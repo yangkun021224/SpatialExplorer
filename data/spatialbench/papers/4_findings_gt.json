@@ -1,0 +1,14 @@
+{
+  "paper_id": 4,
+  "paper_title": "Chen_2022_MouseEmbryo",
+  "findings": [
+    {"id": "F1", "finding": "Spatially auto-correlated gene modules recapitulate organ-specific transcriptional programs across mouse organogenesis, with distinct modules mapping to smooth muscle, lung, liver, epidermis, and cartilage territories", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "GABAergic interneurons in the E16.5 telencephalon originate from the medial ganglionic eminence and migrate tangentially toward the cortex, demonstrated by spatial RNA velocity projected onto physical coordinates", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F3", "finding": "Radial glia cells in the developing dorsal midbrain undergo a temporal switch from neurogenesis to gliogenesis between E12.5 and E16.5, with the transition occurring in the ventricular zone", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "Neurogenesis and gliogenesis in the midbrain are controlled by distinct transcription factor modules that are spatially segregated in the ventricular versus mantle zones", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "Shh and Kitl show co-expression in a spatially restricted pattern along the notochord and floor plate at E9.5, while Sox2 and Pantr1 co-localize in neural progenitor regions", "category": "marker_gene", "evidence_type": "qualitative"},
+    {"id": "F6", "finding": "A spatiotemporal developmental trajectory graph across E9.5-E16.5 reveals continuous lineage relationships between anatomic regions, establishing a spatial map of organ emergence", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F7", "finding": "Chondrocyte subtypes display spatially distinct cell states (proliferative, pre-hypertrophic, hypertrophic) arranged in a gradient pattern within developing skeletal elements", "category": "spatial_pattern", "evidence_type": "qualitative"},
+    {"id": "F8", "finding": "Genes associated with human developmental disorders show organ- and stage-specific enrichment patterns when mapped onto the spatial atlas, providing spatial context for monogenic disease gene expression", "category": "other", "evidence_type": "quantitative"}
+  ]
+}

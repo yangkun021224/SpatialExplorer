@@ -1,0 +1,34 @@
+360  |  Nature  |  Vol 608  |  11 August 2022
+Article
+Spatially resolved clonal copy number 
+alterations in benign and malignant tissue
+Andrew Erickson1,15, Mengxiao He2,15, Emelie Berglund2,15, Maja Marklund2, Reza Mirzazadeh2, 
+Niklas Schultz3, Linda Kvastad2, Alma Andersson2, Ludvig Bergenstråhle2, 
+Joseph Bergenstråhle2, Ludvig Larsson2, Leire Alonso Galicia2, Alia Shamikh4,5, 
+Elisa Basmaci4,5, Teresita Díaz De Ståhl4,5, Timothy Rajakumar1, Dimitrios Doultsinos1, 
+Kim Thrane2, Andrew L. Ji6, Paul A. Khavari6, Firaz Tarish3, Anna Tanoglidi7, Jonas Maaskola2, 
+Richard Colling1,8, Tuomas Mirtti9,10,11, Freddie C. Hamdy1,12, Dan J. Woodcock1,13, 
+Thomas Helleday3,14, Ian G. Mills1, Alastair D. Lamb1,12,16 ✉ & Joakim Lundeberg2,16 ✉
+Defining the transition from benign to malignant tissue is fundamental to improving 
+early diagnosis of cancer1. Here we use a systematic approach to study spatial genome 
+integrity in situ and describe previously unidentified clonal relationships. We used 
+spatially resolved transcriptomics2 to infer spatial copy number variations in >120,000 
+regions across multiple organs, in benign and malignant tissues. We demonstrate that 
+genome-wide copy number variation reveals distinct clonal patterns within tumours 
+and in nearby benign tissue using an organ-wide approach focused on the prostate. 
+Our results suggest a model for how genomic instability arises in histologically benign 
+tissue that may represent early events in cancer evolution. We highlight the power of 
+capturing the molecular and spatial continuums in a tissue context and challenge the 
+rationale for treatment paradigms, including focal therapy.
+Mutations can be either inherited or acquired (somatic). Inherited 
+genomic polymorphisms are readily identifiable as these are present 
+in all cells, whereas post-developmental somatic mutations are usually 
+present in only a small fraction of cells3. To obtain spatial information 
+about these rarer non-heritable genetic events, studies have commonly 
+used laser-capture microdissection to retrieve histologically defined (or 
+biomarker-defined) tissue regions or even single cells1,4,5. These studies 
+have an inherent bias as only a limited number of spatial regions or single 
+cells per tissue section can be collected and examined. The possibility to 
+perform spatial genome analysis without being confined by histological 
+boundaries would therefore provide an important contribution to delin-
+eating the clonal architecture in tumours and co-existing benign tissue.

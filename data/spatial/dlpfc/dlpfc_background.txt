@@ -1,0 +1,19 @@
+Dataset: Human Dorsolateral Prefrontal Cortex (DLPFC) spatial transcriptomics
+Platform: 10x Visium
+Source: Maynard et al., Nature Neuroscience, 2021
+Tissue: Human DLPFC from postmortem brain, cortical layers L1-L6 plus white matter (WM)
+Samples: 12 tissue sections from 3 neurotypical donors, 2 pairs of spatially adjacent replicates per donor
+Spots: ~3,500-4,500 per section, 33,538 genes
+
+Known anatomy:
+- Layer 1 (L1): Molecular layer, sparse neurons, mostly neuropil
+- Layer 2 (L2): External granular layer, small pyramidal neurons
+- Layer 3 (L3): External pyramidal layer, medium pyramidal neurons
+- Layer 4 (L4): Internal granular layer, stellate cells, granular neurons
+- Layer 5 (L5): Internal pyramidal layer, large pyramidal neurons, corticospinal projections
+- Layer 6 (L6): Polymorphic/multiform layer, diverse neuron types
+- White Matter (WM): Myelinated axon bundles, oligodendrocytes
+
+The dataset includes manually annotated cortical layer labels for each Visium spot.
+Analyze this spatial transcriptomics dataset to discover spatially variable genes,
+layer-specific markers, cell-cell communication patterns, and any other spatial biology.

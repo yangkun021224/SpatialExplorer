@@ -1,0 +1,363 @@
+{
+  "summary": {
+    "n_agent_findings": 40,
+    "n_gt_findings": 10,
+    "matched_count": 13,
+    "precision": 0.325,
+    "gt_covered": 3,
+    "recall": 0.3,
+    "note": "Strict matching: 3/10 GT covered (F1,F2,F10). With partial matching: 6/10 GT covered (F1,F2,F3-partial,F4-partial,F9-partial,F10).",
+    "gt_covered_strict": 3,
+    "recall_strict": 0.3,
+    "gt_covered_lenient": 6,
+    "recall_lenient": 0.6,
+    "lenient_partial_matches": [
+      {
+        "gt_id": "F3",
+        "agent_finding": "AQP4 spatial clustering (Moran I=0.162)",
+        "match_type": "PARTIAL"
+      },
+      {
+        "gt_id": "F4",
+        "agent_finding": "4,747/9,317 genes (50.9%) spatially patterned",
+        "match_type": "PARTIAL"
+      },
+      {
+        "gt_id": "F4",
+        "agent_finding": "195/1000 HVGs with significant spatial autocorrelation",
+        "match_type": "PARTIAL"
+      },
+      {
+        "gt_id": "F9",
+        "agent_finding": "All 7 layers show significant intra-layer spatial self-enrichment",
+        "match_type": "PARTIAL"
+      }
+    ]
+  },
+  "matches": [
+    {
+      "agent_finding": "MBP shows the strongest positive cortical depth gradient (Spearman ρ=0.584, FDR=0.000) among all 33,538 genes tested, with expression increasing monotonically from superficial cortical layers toward white matter, confirming its role as the dominant oligodendrocyte/myelin marker in the DLPFC spatial transcriptome.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_1.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "Mitochondrial-encoded genes dominate the superficial-enriched (L1-enriched) gradient: MT-ND1 (ρ=-0.589), MT-ND2 (ρ=-0.574), MT-ATP6 (ρ=-0.514), MT-CO1 (ρ=-0.494), and MT-CYB (ρ=-0.482) are the top negatively correlated genes with cortical depth, showing strongest expression in L1 and decreasing toward white matter, though this pattern may reflect technical confounds such as ambient RNA or cell size effects rather than purely biological signal.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "MT3 (metallothionein-3, ρ=-0.521, FDR=1.21e-288) and CST3 (cystatin C, ρ=-0.442, FDR=1.15e-197) are the strongest biologically validated superficial-enriched genes after excluding mitochondrial genes, with both known astrocyte/glial markers showing peak expression in L1 and decreasing progressively toward white matter across the cortical depth axis.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "A cluster of canonical oligodendrocyte and myelination genes — PLP1 (ρ=0.468), MOBP (ρ=0.351), CNP (ρ=0.292), and TF/transferrin (ρ=0.319) — all show significant positive cortical depth gradients (FDR ranging from 9.98e-81 to 1.62e-225), collectively indicating that the deep cortical gradient in DLPFC is predominantly driven by oligodendrocyte lineage biology concentrated in white matter.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_1.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "SCGB2A2 (ρ=0.425, FDR=3.01e-181) and SCGB1D2 (ρ=0.313, FDR=1.64e-93), secretoglobin family members not typically associated with brain tissue, appear among the top 10 deep-enriched gradient genes in DLPFC, representing an unexpected finding flagged as a potential biological artifact or contamination signal requiring further spatial validation.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "The DLPFC spatial interaction matrix reveals strictly tridiagonal adjacency between cortical layers, with L1 showing 4694 self-interactions and only 208 interactions with L2 (~4% boundary leakage), confirming L1's position at the tissue edge with minimal outward connectivity.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L2 (external granular layer) exhibits the highest relative boundary interaction proportions among all layers, with ~12% of its interactions directed toward L1 (212 counts) and ~10% toward L3 (182 counts), suggesting L2 is a relatively thin or diffuse layer consistent with its known narrow anatomical profile in the DLPFC.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L4 (internal granular layer) shows symmetric cross-talk to both adjacent layers, with 162 interactions toward L3 and 162 interactions toward L5 (~7% each), out of 1892 self-interactions, consistent with its role as a bidirectional thalamocortical input integration layer.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "The L6/WM interface shows 107-109 cross-boundary interactions (L6→WM and WM→L6), representing approximately 4% boundary leakage from WM (2015 self-interactions) and ~4% from L6 (2658 self-interactions), identifying this as the most architecturally distinct cortex-to-white-matter transition boundary in the spatial graph.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L3 is the most populous cortical layer with 1215 cells and exhibits the strongest self-interaction dominance (6946 self-interactions, ~95%), with only 185 interactions toward L2 and 159 toward L4, indicating L3 forms a spatially cohesive and largely self-contained laminar compartment in the DLPFC tissue section.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "MBP, PLP1, and MOBP show among the highest spatial autocorrelation (Moran's I = 0.580, 0.458, and 0.308 respectively, all p=0.0) in the DLPFC, consistent with their roles as myelin/oligodendrocyte markers spatially concentrated in white matter, supporting the hypothesis that WM exhibits the most spatially coherent transcriptional program.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_3.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "GFAP exhibits the highest Moran's I among biologically relevant cortical genes (I = 0.600, p=0.0) after artifact filtering, indicating strong spatial clustering of astrocyte-rich regions, expected to correspond to white matter and layer I of the DLPFC.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Of 1000 highly variable genes tested, only 195 (19.5%) reached spatial autocorrelation significance (p<0.05), and the majority of HVGs clustered near Moran's I ≈ 0, indicating that strong spatial structure is a property of a small minority of genes rather than a general feature of transcriptional variability in the DLPFC.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "AQP4 (Moran's I = 0.162, p=0.0), a canonical astrocyte water channel, and S100B (I = 0.253, p=0.0) and CRYAB (I = 0.245, p=0.0), both glial markers, appear among the top 50 spatially autocorrelated clean genes, collectively suggesting a spatially coherent glial transcriptional program beyond myelin genes in the DLPFC.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "After filtering artifact genes (immunoglobulins IGK*/IGH*/IGL*, keratins KRT*, HBB, ALB, SAA1, SCGB2A2, SCGB1D2), 977 of 1000 genes were retained, and the top-ranked artifact-free spatially variable genes (GFAP I=0.600, MBP I=0.580, PLP1 I=0.458, MGP I=0.413, MOBP I=0.308) are all glial or extracellular matrix markers, indicating that the dominant spatial transcriptional structure in this DLPFC section is driven by white matter and glial architecture rather than neuronal layer identity.",
+      "agent_notebook": "dlpfc_151507_run1_analysis_3.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "MBP shows the strongest positive correlation with cortical depth (Spearman r=0.786, FDR≈0, increasing from L1 to WM), followed by PLP1 (r=0.701), MOBP (r=0.591), TF (r=0.581), and CNP (r=0.562), identifying a coherent cluster of oligodendrocyte/myelin genes that increase monotonically from superficial cortex toward white matter. Per-layer mean expression of MBP rises from 1.578 in L1 to 2.170 in L5, with further increases expected into L6 and WM.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_1.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "ENC1 (Spearman r=-0.528, FDR≈0) and NRGN (r=-0.444, FDR=9.2e-172) are the top non-mitochondrial genes enriched in superficial cortical layers, with NRGN showing per-layer mean expression peaking at 2.629 in L3 and declining to 2.471 in L5, while ENC1 peaks at 2.136 in L2 and drops to 1.514 in L4, indicating these neuronal markers define a transcriptional gradient concentrated in upper cortical layers L1–L3.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Multiple mitochondrial-encoded genes (MT-CO1 r=-0.558, MT-ND1 r=-0.512, MT-ATP6 r=-0.507, MT-ND3 r=-0.479, MT-CYB r=-0.477, MT-CO3 r=-0.448, MT-ND4 r=-0.424, MT-CO2 r=-0.410, MT-ND2 r=-0.365, MT-ND5 r=-0.344) are among the strongest negatively depth-correlated genes (all FDR<1e-98), indicating systematically higher mitochondrial transcript abundance in superficial neuronal layers compared to deep white matter, reflecting elevated oxidative metabolism in upper cortical neurons.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "HOPX (Spearman r=-0.400, FDR=2.5e-136) and CUX2 (r not in top 20 but included in top 25 superficial-enriched genes) show superficial-layer enrichment, with HOPX per-layer mean expression declining from 0.981 in L2 to 0.437 in L5, suggesting a steep L2-to-L5 transition. CUX2 mean expression drops from 0.195 in L2 to 0.034 in L5, consistent with its known role as an upper-layer (L2–L4) cortical neuron marker.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "A total of 4,747 genes out of 9,317 tested (50.9% of genes expressed in >5% of spots) reach statistical significance for cortical depth correlation at FDR<0.05, demonstrating that the transcriptional gradient along the L1-to-WM axis is a pervasive feature of DLPFC gene expression. The gradient is asymmetric, with deep-enriched myelin genes (MBP r=0.786) showing stronger maximum correlations than superficial-enriched neuronal genes (ENC1 r=-0.528), and layer L3 contains the most spots (989 of 3,604 valid spots, ~27%), while L4 is the least represented (218 spots, ~6%).",
+      "agent_notebook": "dlpfc_151673_run1_analysis_1.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "CLDND1 shows the strongest spatial autocorrelation among all tested genes (Moran's I=0.546, p=0.0 after FDR correction) and is spatially concentrated in the lower-left white matter region of the DLPFC tissue section, consistent with its role as a myelin/oligodendrocyte marker.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_2.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "A cluster of canonical myelin and oligodendrocyte genes — CLDND1 (I=0.546), ERMN (I=0.526), CLDN11 (I=0.524), MOG (I=0.486), MAL (I=0.430), MYRF (I=0.303), and NKX6-2 (I=0.364) — all show high spatial autocorrelation (all p=0.0, FDR-corrected) with spatially coherent expression concentrated in white matter, indicating that the dominant spatial transcriptional signal in DLPFC is WM compartmentalization rather than intra-cortical laminar patterning.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_2.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "After excluding canonical WM myelin markers, the top spatially autocorrelated cortical genes include SELENOP (I=0.410), COX6C (I=0.372), IGHG3 (I=0.350), SAA1 (I=0.339), and KRT19 (I=0.325), all with p=0.0 after FDR correction; however, several of these (IGHG3, KRT19, KRT8, SAA1) are not canonical cortical layer markers and likely reflect non-neuronal contamination or vascular/immune cell spatial clustering rather than laminar cytoarchitecture.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "The distribution of Moran's I across 500 highly variable genes is heavily right-skewed with a median near 0, indicating that only a small subset of genes (~5–10% of tested genes, those with I>0.2) exhibit meaningful spatial autocorrelation in the DLPFC, with the biologically coherent spatially structured genes confined to the high-I tail (I=0.29–0.55).",
+      "agent_notebook": "dlpfc_151673_run1_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Layer spot counts across the DLPFC tissue are highly unequal (L3=989 spots, L5=673, L6=692, WM=513, L1=273, L4=218, L2=253), and even after excluding WM myelin genes, WM-biased expression patterns persist in genes such as AQP4, AGT, NEAT1, and XBP1, suggesting that spatial autocorrelation computed globally across all spots is dominated by the WM-versus-cortex boundary rather than finer laminar distinctions within cortical layers L1–L6.",
+      "agent_notebook": "dlpfc_151673_run1_analysis_2.ipynb",
+      "matched_gt": "Layer-level pseudo-bulking reveals that the first principal component separates white and gray matter while the second PC associates with laminar position, demonstrating a clear spatial transcriptomic gradient across cortical layers",
+      "matched_gt_id": "F10",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "Layer 1 (L1) exhibits the highest mitochondrial gene expression fraction across all cortical layers (mean MT fraction = 0.0309, median = 0.0294), contradicting the original hypothesis that deep layers L5/L6 would show elevated oxidative stress signatures. The gradient runs superficial-to-deep (L1 > L6 > L3 > L2 > L4 > L5 > WM), with L5 showing the lowest gray matter MT fraction (mean = 0.0224) and white matter the lowest overall (mean = 0.0217). Kruskal-Wallis testing confirms these layer differences are highly significant (H=605.943, p=1.22e-127).",
+      "agent_notebook": "dlpfc_151673_run2_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L1 is uniquely enriched for mitochondrial genes spanning all respiratory chain complexes, with 11 out of 13 MT- genes appearing in the top 50 differentially expressed genes for L1 (Wilcoxon rank-sum test), including Complex I subunits MT-ND1, MT-ND2, MT-ND3, MT-ND4, MT-ND4L, MT-ND5, Complex III subunit MT-CYB, Complex IV subunits MT-CO1, MT-CO3, and Complex V subunits MT-ATP6 and MT-ATP8. This broad multi-complex upregulation suggests global mitochondrial activation in L1 rather than complex-specific enrichment.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Pairwise Mann-Whitney U tests confirm L1's mitochondrial score is significantly elevated compared to every other cortical layer and white matter, with all comparisons surviving Bonferroni correction (α=0.0083): L1 vs L5 shows the largest effect (U=169082, p=1.98e-91), followed by L1 vs WM (U=131200, p=1.32e-90), L1 vs L3 (U=234433, p=1.20e-77), L1 vs L6 (U=160809, p=6.44e-65), L1 vs L2 (U=61612, p=1.67e-54), and L1 vs L4 (U=52671, p=1.02e-48).",
+      "agent_notebook": "dlpfc_151673_run2_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "White matter shows a dissociated mitochondrial expression pattern: high prevalence of spots expressing MT- genes (large dot sizes in dotplot) but uniformly low mean expression levels (mean MT fraction = 0.0217, lowest across all regions), with zero MT- genes appearing in the top 50 differentially expressed genes for WM. This high-prevalence but low-magnitude pattern in oligodendrocyte-dominated white matter suggests constitutively expressed but transcriptionally suppressed mitochondrial activity.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L5 and L6, predicted to have the highest mitochondrial activity due to large pyramidal neuron metabolic demands, show no MT- genes in the top 50 differentially expressed genes (0 MT- genes each), with L5 having the lowest mean MT fraction among gray matter layers (mean = 0.0224, std = 0.0037) and L6 showing only marginally higher values (mean = 0.0238). In contrast, L3, which contains medium-sized pyramidal neurons, ranks second in MT- gene enrichment with 10 out of 13 MT- genes in its top 50 markers, including MT-CO1, MT-ATP6, MT-CYB, MT-CO2, MT-CO3, MT-ND4, MT-ND3, MT-ND1, MT-ND2, and MT-ND5.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_1.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "PLP1 shows the strongest spatial autocorrelation among all HVGs (Moran's I=0.753, p=0.000) and is most highly expressed in white matter, with a WM-L6 mean expression difference of 1.613, identifying it as the dominant spatially variable myelination marker in the DLPFC tissue.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_2.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "MEDIUM"
+    },
+    {
+      "agent_finding": "White matter is transcriptionally dominated by myelination-associated genes: PLP1 (I=0.753), GFAP (I=0.696), MOBP (I=0.693), CNP (I=0.649), TF (I=0.645), MAG (I=0.585), and CRYAB (I=0.638) all peak in WM, with 27 of the top 30 spatially variable genes showing peak expression in WM, explaining WM's unexpectedly intermediate-to-high transcriptional complexity observed in Step 1.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_2.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "Layer 6 is statistically indistinguishable from white matter in transcriptional complexity (Mann-Whitney U RBC=0.002 for sum_gene and RBC=0.005 for sum_umi, both p_bonf=1.0), yet is distinguished by higher expression of SCGB2A2 (L6-WM diff=+0.092, Moran's I=0.694) and SCGB1D2 (L6-WM diff=+0.149, Moran's I=0.479), suggesting these secretoglobin genes mark the L6/WM boundary.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Layer 1 shows dramatically lower transcriptional complexity than all other cortical layers (positive RBC=0.763 vs WM for sum_gene, p_bonf=8.20e-69) and has only one spatially variable gene peaking there — IGKC (Moran's I=0.403) — consistent with L1's sparse-neuron, neuropil-dominated architecture and suggesting immune-related transcriptional activity in this layer.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "Layers L2–L5 all show significantly lower transcriptional complexity than white matter (negative RBC values ranging from -0.419 to -0.574, all p_bonf<10e-18), with L3 and L5 showing the strongest depletion relative to WM (RBC=-0.512 and -0.472 for sum_gene respectively), indicating that the oligodendrocyte-rich myelination program in WM drives higher per-spot UMI counts than mid-cortical neuronal layers.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_2.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "MBP shows the strongest spatial autocorrelation of all tested marker genes (Moran's I=0.839, p≈0), indicating that white matter has the most transcriptionally homogeneous and spatially coherent identity among all cortical compartments in the DLPFC. MOBP, a second WM marker, also shows very high spatial autocorrelation (Moran's I=0.693, p≈0), confirming the exceptional spatial coherence of the white matter zone.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_3.ipynb",
+      "matched_gt": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+      "matched_gt_id": "F1",
+      "confidence": "HIGH"
+    },
+    {
+      "agent_finding": "FOXP2, a marker gene for layer L6, shows no significant spatial autocorrelation (Moran's I=0.001, p=0.446), making it the only tested marker to fail significance, consistent with the low intra-layer self-enrichment score observed for L6 (log2 enrichment=2.282). This suggests L6 has a transcriptionally heterogeneous or diffuse spatial organization in the DLPFC.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "All 7 cortical layers show statistically significant positive intra-layer spatial self-enrichment (Wilcoxon rank-sum test: p=2.67e-05, effect size Cohen's d=1.74), with mean intra-layer log2 enrichment of 2.81 versus mean inter-layer enrichment of -14.55. L1 exhibits the highest intra-layer self-enrichment (log2=3.615, n=273 spots), contradicting the original hypothesis that boundary layers would show reduced coherence.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "L3 shows the lowest intra-layer self-enrichment score (log2=1.761) among all cortical layers despite having the largest spot count (n=989 spots), and its marker CUX2 shows relatively low spatial autocorrelation (Moran's I=0.103). This suggests L3 is the most spatially heterogeneous cortical layer, possibly reflecting a broad transcriptional gradient rather than a discrete laminar boundary.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_3.ipynb",
+      "matched_gt": null,
+      "matched_gt_id": null,
+      "confidence": "NO_MATCH"
+    },
+    {
+      "agent_finding": "PCP4, a marker for layer L5, shows substantially higher spatial autocorrelation (Moran's I=0.300, p≈0) compared to markers for adjacent layers L4 (RORB: Moran's I=0.107) and L6 (TLE4: Moran's I=0.050; TOX: Moran's I=0.040), indicating that L5 has a particularly sharp and spatially coherent transcriptional identity relative to its neighboring deep cortical layers.",
+      "agent_notebook": "dlpfc_151673_run2_analysis_3.ipynb",
+      "matched_gt": "PCP4 is a layer 5-specific marker gene whose spatial expression pattern confirms laminar organization of the DLPFC",
+      "matched_gt_id": "F2",
+      "confidence": "HIGH"
+    }
+  ],
+  "uncovered_gt": [
+    {
+      "id": "F3",
+      "finding": "Novel layer-enriched genes were discovered and validated by smFISH: AQP4 enriched in L1, TRABD2A in L5, HPCAL1 in L2, and KRT17 in L6",
+      "category": "marker_gene",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F4",
+      "finding": "SpatialDE identified 521-2,217 spatially variable genes per sample (2,775 unique across all 12 samples at FDR < 0.05), revealing widespread spatial gene expression patterning in the DLPFC",
+      "category": "spatial_pattern",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F5",
+      "finding": "Spots with zero cell bodies (neuropil-enriched) show gene expression profiles correlated with vGLUT1+ synaptosome transcripts, confirming that Visium captures extra-nuclear neuropil gene expression missed by snRNA-seq",
+      "category": "spatial_pattern",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F6",
+      "finding": "ASD risk genes (SFARI, Satterstrom) show preferential spatial enrichment in specific cortical layers, particularly L2 and L4, based on Fisher's exact test of layer-enriched gene sets",
+      "category": "pathway",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F7",
+      "finding": "SCZD and BPD GWAS risk variants are significantly enriched in genes spatially enriched in specific cortical layers, as shown by MAGMA gene set testing and LDSC partitioned heritability analysis",
+      "category": "pathway",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F8",
+      "finding": "snRNA-seq cell types can be spatially registered to Visium-derived cortical layers using Pearson correlation of enrichment statistics, mapping oligodendrocytes to WM and excitatory neuron subtypes to specific layers",
+      "category": "domain_structure",
+      "evidence_type": "quantitative"
+    },
+    {
+      "id": "F9",
+      "finding": "Including spatial coordinates as features significantly improves unsupervised clustering performance for recovering cortical layer architecture (p=5.8e-6 across all methods)",
+      "category": "domain_structure",
+      "evidence_type": "quantitative"
+    }
+  ]
+}

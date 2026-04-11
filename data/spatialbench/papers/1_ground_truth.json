@@ -1,0 +1,52 @@
+[
+  {
+    "title": "Manual spot-level cortical layer annotation using spatial histology and gene expression",
+    "description": "Each Visium spot was manually assigned to a cortical layer (L1-L6, WM) by a single experimenter using the spatialLIBD web application. The annotation combined visualization of cytoarchitecture from histology images, dimensionality reduction results (t-SNE), and expression patterns of known marker genes (MBP for WM, PCP4 for L5) displayed in spatial context. This resulted in layer annotations for 47,329 out of 47,681 spots across all 12 samples, with 352 spots on damaged tissue fragments left unassigned.",
+    "category": "S1"
+  },
+  {
+    "title": "Graph-based clustering of Visium spots incorporating spatial coordinates",
+    "description": "An unsupervised clustering approach was applied to Visium spots using combinations of dimensionality reduction methods (top 50 PCs or top 10 UMAP components), feature selection strategies (SpatialDE SVGs per sample, pooled SpatialDE SVGs, or HVGs), and optionally including the x and y spatial coordinates of each spot as additional features. Shared nearest neighbor graphs were constructed using scran and clustered with the Walktrap method from igraph, targeting 8 clusters. This data-driven approach aimed to identify spatially coherent subgroups of spots corresponding to cortical layers in a fully unsupervised manner.",
+    "category": "S1"
+  },
+  {
+    "title": "Spatially Variable Gene (SVG) detection using SpatialDE",
+    "description": "SpatialDE was run individually on each of the 12 Visium samples in Python 3.8.0 to identify genes exhibiting spatially variable expression patterns. Genes with fewer than 1,000 total UMIs summed across spots per sample and mitochondrial genes were filtered out prior to analysis. Statistically significant SVGs were identified at FDR < 0.05, yielding between 521 and 2,217 genes per sample (2,775 unique genes across all samples). These SVGs were subsequently used as features for unsupervised spatial clustering to identify laminar expression patterns.",
+    "category": "S2"
+  },
+  {
+    "title": "Layer-level spatially variable gene modeling (ANOVA, enrichment, pairwise)",
+    "description": "Using pseudo-bulked layer-level Visium data (spots aggregated by layer and sample), three types of linear models were fit using limma to identify genes with spatially variable expression across cortical layers: (1) ANOVA F-statistics testing whether expression varies across layers; (2) enrichment t-statistics comparing each layer against all other six layers; and (3) pairwise t-statistics for each pair of layers. All models blocked by the six pairs of spatially adjacent replicates using duplicateCorrelation. This addressed the biological question of which genes are differentially expressed across the spatial laminar architecture of the DLPFC.",
+    "category": "S2"
+  },
+  {
+    "title": "snRNA-seq spatial registration to Visium cortical layers",
+    "description": "To map snRNA-seq cell types to spatial cortical layers, pseudo-bulk profiles were computed for each cell type within each snRNA-seq dataset (Hodge et al., Velmeshev et al., Mathys et al., and an in-house DLPFC dataset). Cell type enrichment statistics were computed by linear mixed effects modeling comparing each cell type to all others. Pearson correlation coefficients were then computed between these cell type enrichment statistics and the layer enrichment statistics derived from the Visium data, using the 700 most layer-enriched genes. This spatial registration approach mapped snRNA-seq cell types to their likely laminar positions in the DLPFC.",
+    "category": "S11"
+  },
+  {
+    "title": "Neuropil enrichment analysis comparing acellular to cellular Visium spots",
+    "description": "Differential expression analysis was performed at the spot level comparing 4,855 spots estimated to contain 0 cell bodies (neuropil-enriched) to 42,474 spots containing at least 1 cell body, adjusting for fixed effects of cortical layer and spatial replicate. Results were compared to published differential expression statistics from vGLUT1+ enriched synaptosomes in mouse brain (Hafner et al.), using homologous gene IDs. This spatial analysis leveraged the spatial coordinates and histology-derived cell count estimates to characterize neuropil gene expression within the tissue.",
+    "category": "S8"
+  },
+  {
+    "title": "Clinical gene set spatial enrichment across cortical layers using Fisher's exact test",
+    "description": "Predefined clinical gene sets for neuropsychiatric and neurodevelopmental disorders (from Birnbaum et al., SFARI, Satterstrom et al., psychENCODE, BrainSeq, and Down syndrome studies) were tested for enrichment in each cortical layer using Fisher's exact test. A gene was considered layer-enriched if it was significantly more highly expressed in one layer versus all others (FDR < 0.1) based on the Visium layer-level enrichment statistics. This analysis mapped disease-relevant gene sets onto the spatial laminar architecture of the DLPFC.",
+    "category": "S10"
+  },
+  {
+    "title": "MAGMA gene set testing for GWAS traits using spatially layer-enriched genes",
+    "description": "MAGMA v1.07b was used to perform gene set testing for seven spatially defined gene sets (corresponding to six cortical layers and WM), using genes with positive enrichment statistics at FDR < 0.1 from the Visium layer-level modeling. SNPs were aggregated to genes using windows of +35kb and -10kb with the 1000 Genomes EUR reference. GWAS summary statistics for SCZD, BPD, MDD, and ASD were tested. This analysis assessed whether genetic risk variants for psychiatric disorders are enriched in genes spatially enriched in specific cortical layers.",
+    "category": "S10"
+  },
+  {
+    "title": "Partitioned heritability analysis using spatially layer-enriched genomic regions",
+    "description": "Linkage disequilibrium score regression (LDSC v1.0.1) with partitioned heritability analysis was performed using 30 GWAS traits. Genomic regions were defined from genes with positive layer enrichment statistics at FDR < 0.1 from the Visium spatial data, using windows of +10kb and -5kb, lifted over to hg19 coordinates. This analysis tested whether heritability for complex traits is enriched in genomic regions corresponding to spatially layer-enriched genes in the DLPFC.",
+    "category": "S10"
+  },
+  {
+    "title": "Clustering performance evaluation of spatially-aware versus non-spatial clustering",
+    "description": "The unsupervised clustering framework systematically compared clustering configurations that included or excluded the x and y spatial coordinates of each Visium spot as additional features, alongside dimensionality reduction method (PCA or UMAP) and feature selection strategy (SpatialDE SVGs or HVGs). Clustering performance was evaluated against the manually annotated cortical layer labels, allowing direct comparison of spatially-informed versus non-spatial clustering approaches for recovering known laminar architecture.",
+    "category": "S1"
+  }
+]

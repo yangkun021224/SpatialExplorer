@@ -1,0 +1,1037 @@
+Methods
+CONTACT FOR REAGENT AND RESOURCE SHARING
+Further information and requests for resources and reagents should be directed to and will be 
+fulfilled by the Lead Contact: Andrew E Jaffe (andrew.jaffe@libd.org).
+EXPERIMENTAL MODEL AND SUBJECT DETAILS
+Post-mortem human tissue samples—Post-mortem human brain tissue from three 
+donors of European ancestry (Table S1) was obtained by autopsy primarily from the Offices 
+of the Chief Medical Examiner of the District of Columbia, and of the Commonwealth of 
+Virginia, Northern District, all with informed consent from the legal next of kin (protocol 
+90-M-0142 approved by the NIMH/NIH Institutional Review Board). Clinical 
+characterization, diagnoses, and macro- and microscopic neuropathological examinations 
+were performed on all samples using a standardized paradigm, and subjects with evidence of 
+macro- or microscopic neuropathology were excluded. Details of tissue acquisition, 
+handling, processing, dissection, clinical characterization, diagnoses, neuropathological 
+examinations, RNA extraction and quality control measures have been described previously 
+51. Briefly, dorsolateral prefrontal cortex (DLPFC) was microdissected and embedded in 
+OCT in a 10mm x 10mm cryomold. Each sample was dissected in a plane perpendicular to 
+the pial surface in area 46 of the cortex to capture from the pial surface to the gray-white 
+matter junction and spanned L1-6 and the WM.
+Maynard et al.
+Page 13
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+METHOD DETAILS
+Tissue processing and Visium data generation—Frozen samples were embedded in 
+OCT (TissueTek Sakura) and cryosectioned at −10C (Thermo Cryostar). Sections were 
+placed on chilled Visium Tissue Optimization Slides (3000394, 10X Genomics) and Visium 
+Spatial Gene Expression Slides (2000233, 10X Genomics), and adhered by warming the 
+back of the slide. Tissue sections were then fixed in chilled methanol and stained according 
+to the Visium Spatial Gene Expression User Guide (CG000239 Rev A, 10X Genomics) or 
+Visium Spatial Tissue Optimization User Guide (CG000238 Rev A, 10X Genomics). For 
+gene expression samples, tissue was permeabilized for 18 minutes (Supplementary Figure 
+1), which was selected as the optimal time based on tissue optimization time course 
+experiments. Brightfield histology images were taken using a 10X objective (Plan APO) on 
+a Nikon Eclipse Ti2-E (27755 x 50783 pixels for TO, 13332 x 13332 pixels for GEX). Raw 
+images were stitched together using NIS-Elements AR 5.11.00 (Nikon) and exported as .tiff 
+files with low and high resolution settings. For tissue optimization experiments, fluorescent 
+images were taken with a TRITC filter (ex/em brand) using a 10X objective and 400 ms 
+exposure time.
+Libraries were prepared according to the Visium Spatial Gene Expression User Guide 
+(CG000239, https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/
+a1ba41c77cbf60366202805ead8f64d7/
+CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf). Libraries were loaded 
+at 300 pM and sequenced on a NovaSeq 6000 System (Illumina) using a NovaSeq S4 
+Reagent Kit (200 cycles, 20027466, Illumina), at a sequencing depth of approximately 
+250-400M read-pairs per sample. Sequencing was performed using the following read 
+protocol: read 1, 28 cycles; i7 index read, 10 cycles; i5 index read, 10 cycles; read 2, 91 
+cycles.
+Visium raw data processing—Raw FASTQ files and histology images were processed 
+by sample with the Space Ranger software version 1.0.0, which uses STAR v.2.5.1b 52 for 
+genome alignment, against the Cell Ranger hg38 reference genome “refdata-cellranger-
+GRCh38-3.0.0”, available at: http://cf.10xgenomics.com/supp/cell-exp/refdata-cellranger-
+GRCh38-3.0.0.tar.gz. Quality control metrics returned by this software are available in Table 
+S1.
+Histology image processing and segmentation—Histology images were processed 
+and nuclei were segmented using the “Color-Based Segmentation using K-Means 
+Clustering” in MATLAB vR2019a. The MATLAB function rgb2lab is used to convert the 
+image from RGB color space to CIELAB color space also called L*a*b color space (L - 
+Luminosity layer measures lightness from black to white, a - chromaticity-layer measures 
+color along red-green axis, b - chromaticity-layer measures color along blue-yellow axis). 
+The CIELAB color space quantifies the visual differences caused by the different colors in 
+the image. The a*b color space is extracted from the L*a*b converted image and is given to 
+the K-means clustering function imsegkmeans along with the number of colors the user 
+visually identifies in the image. The imsegkmeans outputs a binary mask for each color it 
+identifies. Since the nuclei in the histology images have a bright color that can be easily 
+Maynard et al.
+Page 14
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+differentiated from the background, a binary mask generated for the nuclei color is used as 
+the nuclei segmentation.
+The segmented binary mask was used to estimate the number of nuclei in each spot. For 
+each histology image, there is a JSON file describing some properties of the image, 
+including the spot diameter in pixels at the full-resolution image. Additionally, for each 
+image there is a text file in tabular format that includes one row for each spot with an 
+identification barcode, a row, a column and pixel coordinates for the center of the spot on the 
+full-resolution image. Using this information, the following protocol was implemented. For 
+each spot, all pixels of the binary mask were set to zero except those within the spot radius 
+of the center of that spot. The resulting binary mask was then labeled with a unique integer 
+for each unique contiguous cluster of pixels. The maximum of this labeled mask was stored 
+as an estimate of the number of nuclei within that spot.
+Spot-level data processing—The raw Visium files for each sample (Method Details: 
+Visium raw data processing) were read into R into a custom structure using the 
+SummarizedExperiment R package 53 to keep them paired with the low resolution histology 
+images for visualization purposes. They were then combined into a single 
+SingleCellExperiment 54 v1.8.0 object (sce) to allow us to perform analyses using the gene 
+expression data from all samples. We added information, including the number of estimated 
+cell counts (Method Details: Histology image processing and segmentation), the sum of 
+UMIs per spot, number of expressed genes per spot, and graph-based clustering results 
+(computed by sample) provided by 10x Genomics Space Ranger software to the sce object. 
+We evaluated the per-spot quality metrics using the function perCellQCMetrics from the 
+scran v1.14.3 R Bioconductor package 55 and did not drop any spots given the spatial pattern 
+they presented. We used the scran 55 functions quickCluster, blocking by the six pairs of 
+spatially adjacent replicates, computeSumFactors, and scater’s 56 logNormCounts to 
+compute the log-normalized gene expression counts at the spot-level. By modeling the gene 
+mean expression and variance with the modelGeneVar scran 55 function, blocking again by 
+the six pairs of spatially adjacent replicates, followed by getTopHVGs we identified the top 
+10% highly variable genes (HVGs): 1,942 genes. Using this subset of HVGs, we computed 
+principal components (PCs) with scater’s v1.14.3 56 runPCA to produce 50 components. 
+Using these 50 top PCs, we computed tSNE 57 and UMAP 58 dimension reduction methods 
+using runTSNE (perplexity 5, 20, 50, 80) and runUMAP (15 neighbors) from scater 56. With 
+the top 50 PCs, we performed graph-based clustering across all samples using 50 nearest 
+neighbors using buildSNNGraph from scran 55 and the Walktrap method from implemented 
+by igraph 59 v1.2.4.1 resulting in 28 clusters (snn_k50_k4 through snn_k50_k28). We 
+further cut the graph to produce clusters from 4 to the 28 in increments of 1. We used 
+spatialLIBD 60 v0.99.0 to assign the graph-based clusters from 10x Genomic to the closest 
+anatomical layers for each sample (Maynard and Martinowich).
+All this information was combined and displayed through a shiny 61 v1.4.0 web application 
+at http://spatial.libd.org/spatialLIBD in such a way that we, and now the scientific 
+community, can visualize the expression of a given gene, or a given set of clustering results, 
+across all samples or each sample individually. For any chosen sample, spatialLIBD allows 
+users to view gene expression and selected cluster results both in the context of spatial 
+Maynard et al.
+Page 15
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+histology and given dimension reduction results (PCA, tSNE, UMAP) using plotly 62. Using 
+this web application to visualize cytoarchitecture 63,64 combined with a dimensionality 
+reduction method, specifically t-Distributed Stochastic Neighbor Embedding (t-SNE) 57 as 
+well as the expression patterns of MBP and PCP4, known WM and L5 marker genes, a 
+single experimenter manually assigned each spot to a cortical layer for each sample for all 
+but 352 out of the 47,681 spots across all samples. These 352 spots were located on small 
+fragments of damaged tissue disconnected from the main tissue section. We added these 
+supervised layer annotations to our sce object and the final version is available for download 
+through the fetch_data function in spatialLIBD 60.
+Layer-level data processing—For the subject with brain ID Br5595, which lacked L1 
+and clear cytoarchitecture for L2 and L3, we re-labelled all “L2/L3” ambiguous spots as L3 
+and dropped the 352 un-assigned spots. We then pseudo-bulked 65–67 the spots into layer-
+level data by summing the raw gene expression counts across all spots in a given sample and 
+in a given layer, and repeated this procedure for each gene, sample and layer combination 
+(Figure 2 A). This resulted in 47,329 genes quantified across 76 layer-sample combinations 
+(7 * 12 = 84, because not all layers were clearly observed in each sample as Br5595 had no 
+distinct L1 or L2 across all four spatial replicates, Supplementary Figure 5). This resulted in 
+another SingleCellExperiment 54 object called sce_layer. We used librarySizeFactors and 
+logNormCounts from scater 56 to compute layer-level log normalized gene expression 
+values. We dropped all mitochondrial genes and retained genes that were expressed in at 
+least 5% (4 / 76 layer-sample combinations) and had an average counts greater than 0.5 as 
+computed by calculateAverage from scater 56, resulting in a final set of 22,331 genes. We 
+identified 1,280 top HVGs at the layer-level and computed 20 PCs (Figure 2 B) which we 
+then used in the tSNE (perplexity = 5, 15 and 20) and UMAP (15 neighbors) computations 
+similar to Method Details: Spot-level data processing. We then clustered the layer-level data 
+using several graph-based approaches as well as using k-means. This is the sce_layer data 
+that is available for download through the fetch_data function in spatialLIBD 60.
+Neuropil enrichment analyses—We performed differential expression analysis at the 
+spot-level in our Visium data, comparing the 4,855 spots with 0 cell bodies to the other 
+42,474 spots containing at least 1 cell body, adjusting for fixed effects of layer and spatial 
+replicate. We downloaded differential expression statistics from RNA-seq of vGLUT1+ 
+enriched synaptosomes in mouse brain from Hafner et al. 30, and lined up these data at the 
+gene-level using homologous entrez IDs between mouse and human (via http://
+www.informatics.jax.org/downloads/reports/HMD_HumanPhenotype.rpt). We compared the 
+effects of spots containing 0 cells in our data to vGLUT1+ enriched cells from Hafner et al, 
+both across the full homologous transcript and then within genes significant in the Hafner 
+dataset at FDR < 0.05.
+Layer-level gene modeling—Using the layer-level data we fit three types of models 
+(Figure 2 C, Extended Data 4):
+1.
+ANOVA: For this model we tested for each gene whether the log normalized 
+gene expression counts are variable between the layers by computing F-statistics. 
+We used lmFit and eBayes from limma 68 v3.42.0 after blocking by the six pairs 
+Maynard et al.
+Page 16
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+of spatially adjacent replicates and taking this correlation into account as 
+computed by duplicateCorrelation.
+2.
+Enrichment: Using the same functions and taking into account the same 
+correlation structure, we computed t-statistics comparing one layer against the 
+other six using the layer-level data. This resulted in seven sets of t-statistics (one 
+per layer) with double-sided P-values. We focused on genes with positive t-
+statistics (expressed higher in one layer against the others) as these are enriched 
+genes instead of depleted genes.
+3.
+Pairwise: Using the same functions and taking into account the same correlation 
+structure in addition to using contrasts.fit from limma 68, we computed t-
+statistics for each pair of layers resulting in t-statistics with double-sided P-
+values.
+The modeling results are available for download through the fetch_data function in 
+spatialLIBD 60 as the modeling_results object as well as in Table S4.
+Known marker genes optimal modeling—Using two lists of known layer marker 
+genes derived from previous mouse or human studies 3231, we identified 29 different unique 
+optimal models for these genes. For example, L1 + L2 versus the other layers. Using the 
+same modeling framework (Method Details: Layer-level gene modeling) we computed t-
+statistics for all genes at the layer-level data for each of these 29 unique models. For each of 
+the 29 unique models, we then retained information about the statistics for the known 
+marker genes matching the model as well as the top ranked (with a positive t-statistic gene, 
+Table S5).
+RNAscope single molecule fluorescent in situ hybridization (smFISH)—Fresh 
+frozen DLPFC from the same three neurotypical control samples used for Visium were 
+sectioned at 10μm and stored at −80°C. In situ hybridization assays were performed with 
+RNAscope technology utilizing the RNAscope Fluorescent Multiplex Kit V2 and 4-plex 
+Ancillary Kit (Cat # 323100, 323120 ACD, Hayward, California) according to the 
+manufacturer’s instructions. Briefly, tissue sections (2 to 4 per individual) were fixed with a 
+10% neutral buffered formalin solution (Cat # HT501128 Sigma-Aldrich, St. Louis, 
+Missouri) for 30 minutes at room temperature (RT), series dehydrated in ethanol, pretreated 
+with hydrogen peroxide for 10 minutes at RT, and treated with protease IV for 30 minutes. 
+Sections were incubated with 4 different probe combinations: A) L1 and L5: AQP4, RELN, 
+TRABD2A, BCL11B (Cat 482441-C4, 413051-C2, 532881, 425561-C3, ACD, Hayward, 
+California); B) L3 and L6: CARTPT, FREM3, NR4A2, (506591, 829021-C4, 582621-C3); 
+C) L2/3 and WM: LAMP5, HPCAL1, NDRG1, MBP (487691-C2, 846051-C3, 481471, 
+411051-C4); D) Visium-identified genes: AQP4, TRABD2A, KRT17 (463661-C2), 
+HPCAL1. Following probe labeling, sections were stored overnight in 4x SSC (saline-
+sodium citrate) buffer. After amplification steps (AMP1-3), probes were fluorescently 
+labeled with Opal Dyes (Perkin Elmer, Waltham, MA; 1:500) and stained with DAPI (4′,6-
+diamidino-2-phenylindole) to label the nucleus. Lambda stacks were acquired in z-series 
+using a Zeiss LSM780 confocal microscope equipped with 20x x 1.4 NA and 63x x 1.4NA 
+objectives, a GaAsP spectral detector, and 405, 488, 555, and 647 lasers. All lambda stacks 
+Maynard et al.
+Page 17
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+were acquired with the same imaging settings and laser power intensities. For each subject, a 
+cortical strip was tile imaged at 20x to capture L1 to WM. Following image acquisition, 
+lambda stacks in z-series were linearly unmixed using Zen Black (weighted; no autoscale) 
+using reference emission spectral profiles previously created in Zen for dotdotdot (git has 
+version 4e1350b) 17, stitched, maximum intensity projected, and saved as Carl Zeiss Image 
+“.czi” files.
+snRNA-seq spatial registration—For each snRNA-seq dataset, we utilized publicly-
+available processed unique molecular index (UMI) count data for each gene and nucleus, 
+and provided annotations of cell clusters/subtypes. Within each dataset, we performed 
+‘pseudo-bulking’ 65–67 of nuclei-level UMIs into cell type-specific log-transformed 
+normalized counts for each unique subject. We then computed cell type ‘enrichment’ 
+statistics for each gene and dataset-provided cell type within their pseudo-bulk profiles by 
+performing linear mixed effects modeling comparing each cell type to all other cell types, 
+treating donor as a random intercept 69, and adjusting for study-specific covariates described 
+below. This strategy was analogous to the layer ‘enrichment’ statistics described for our 
+Visium data (Method Details: Layer-level gene modeling). We then computed Pearson 
+correlation coefficients between our layer-enriched ‘enrichment’ statistics and snRNA-seq 
+cell type-specific “enrichment” statistics among the 700 most layer-enriched genes 
+(combining the 100 most significant genes for each of the six layers and WM in the Visium 
+data) expressed in each snRNA-seq dataset. In addition to our DLPFC snRNA-seq dataset 
+(Method Details: DLPFC snRNA-seq data generation), we utilized these publicly-available 
+datasets:
+1.
+Hodge et al. 5: Processed data was obtained from https://portal.brain-map.org/
+atlases-and-data/rnaseq. We retained total gene counts (exons plus introns) from 
+49,494 nuclei corresponding to postmortem human brain tissue across both 
+neurons and non-neurons across 50,281 genes across 6 layers and 2 cell types. 
+These data were reduced to 52 pseudo-bulk profiles, for all unique donor-layer-
+type combinations. We calculated ‘enrichment’ statistics for each of the six 
+layers in their dataset, adjusting for the fixed effect of cell type (neuronal or 
+glial) with a random intercept of donor.
+2.
+Velmeshev et al. 6: Processed data was obtained from https://cells.ucsc.edu/ 
+(under the “Autism” study data download). We used the post-QC UMI counts 
+from all 104,559 nuclei across 65,217 genes across 41 unique donor-region pairs 
+(for 31 unique donors and 2 brain regions) and 17 cell types. These data were 
+reduced to 691 pseudo-bulked profiles, for all unique donor-region-type 
+combinations. We calculated ‘enrichment’ statistics for each of the 17 cell types 
+in this dataset, adjusting for the fixed effect of brain region, age, sex, and ASD 
+diagnosis, with a random intercept of donor.
+3.
+Mathys et al. 10: Processed data were obtained from Synapse at accession: 
+syn18485175. We used the post-QC UMI counts from all 70,634 nuclei across 
+17,926 genes across 48 unique donors and 44 cell subtypes (across 8 broad cell 
+classes). These data were reduced to 1877 pseudo-bulked profiles, for all unique 
+donor-subtype combinations. We calculated ‘enrichment’ statistics for each of 
+Maynard et al.
+Page 18
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+the 44 cell subtypes in this dataset, adjusting for the fixed effect of age, sex, race, 
+and Alzheimer’s disease diagnosis, with a random intercept of donor.
+4.
+We also downloaded and reprocessed RNA-seq data from He et al. 22 from SRA 
+accession SRP199498 using our previously-described RNA-seq processing 
+pipeline 38. These data consisted of homogenate RNA-seq data from 18 serial 
+sections across 4 unique donors.
+DLPFC snRNA-seq data generation—We performed single-nucleus RNA-seq 
+(snRNA-seq) on DLPFC tissue from two neurotypical donors using 10x Genomics 
+Chromium Single Cell Gene Expression V3 technology. Nuclei were isolated using a 
+“Frankenstein” nuclei isolation protocol developed by Martelotto et al. for frozen tissues 
+8,70–73. Briefly, ~40mg of frozen DLPFC tissue was homogenized in chilled Nuclei EZ Lysis 
+Buffer (MilliporeSigma) using a glass dounce with ~15 strokes per pestle. Homogenate was 
+filtered using a 70μm-strainer mesh and centrifuged at 500 x g for 5 minutes at 4°C in a 
+benchtop centrifuge. Nuclei were resuspended in the EZ lysis buffer, centrifuged again, and 
+equilibrated to nuclei wash/resuspension buffer (1x PBS, 1% BSA, 0.2U/μL RNase 
+Inhibitor). Nuclei were washed and centrifuged in this nuclei wash/resuspension buffer three 
+times, before labeling with DAPI (10μg/mL). The sample was then filtered through a 35μm-
+cell strainer and sorted on a BD FACS Aria II Flow Cytometer (Becton Dickinson) at the 
+Johns Hopkins University Sidney Kimmel Comprehensive Cancer Center (SKCCC) Flow 
+Cytometry Core into 10X Genomics reverse transcription reagents. Gating criteria 
+hierarchically selected for whole, singlet nuclei (by forward/side scatter), then for G0/G1 
+nuclei (by DAPI fluorescence). A “null” sort into wash buffer was additionally performed 
+from the same preparation for quantification of nuclei concentration and to ensure nuclei 
+input was free of debris. Approximately 8,500 single nuclei were sorted directly into 25.1μL 
+of reverse transcription reagents from the 10x Genomics Single Cell 3’ Reagents kit 
+(without enzyme). Libraries were prepared according to manufacturer’s instructions (10x 
+Genomics) and sequenced on the Next-seq (Illumina) at the Johns Hopkins University 
+Transcriptomics and Deep Sequencing Core.
+We processed the sequencing data with the 10x Genomics’ Cell Ranger pipeline v3.0.2, 
+aligning to the human reference genome GRCh38, with a reconfigured GTF such that 
+intronic alignments were additionally counted given the nuclear context, to generate UMI/
+feature-barcode matrices (https://support.10xgenomics.com/single-cell-gene-expression/
+software/pipelines/latest/advanced/references). We started with raw feature-barcode matrices 
+for analysis with the Bioconductor suite of R packages for single-cell RNA-seq analysis 74. 
+For quality control and cell calling, we first used a Monte Carlo simulation-based approach 
+to assess and rule out empty droplets or those with random ambient transcriptional noise, 
+such as from debris 75,76. This was then followed by mitochondrial rate adaptive 
+thresholding, which, though expected to be near-zero in this nuclear context, we allowed for 
+a 3x median absolute deviation (MAD) threshold. This allowed for flexibility in output/
+purity of FACS workflows. This QC pipeline yielded 5,399 high-quality nuclei from the 
+DLPFC from two donors, which were then rescaled across all nuclear libraries, then log-
+transformed for determination of highly-variable genes, again with scran’s modelGeneVar, 
+this time taking all genes (9,313) with a greater variance than the fitted trend. Principal 
+Maynard et al.
+Page 19
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+components analysis (PCA) was then performed on these selected genes to reduce the high 
+dimensionality of nuclear transcriptomic data. The optimal PC space was defined with 
+iterative graph-based clustering to determine the d PCs where resulting n clusters stabilize, 
+with the constraint that n clusters </= (d + 1) PCs 55, resulting in a chosen d=81 PCs. In this 
+PCA-reduced space, graph-based clustering was performed (specifically, k-nearest neighbors 
+with k=20 neighbors and the Walktrap method from R package igraph 59 for community 
+detection) to identify 31 preliminary clusters. We then took all feature counts for these 
+assignments and pseudo-bulked counts across 31 preliminary nuclear clusters, rescaling for 
+combined library size and log-transforming normalized counts, then performed hierarchical 
+clustering to identify preliminary cluster relationships and merging with the cutreeDynamic 
+function of R package dynamicTreeCut 77. These broader clusters were finally annotated 
+with well-established cell type markers for nuclear type identity 10. We also used 
+Bioconductor package scater’s 56 implementation of non-linear dimensionality reduction 
+techniques, t-SNE and UMAP, with default parameters and within the aforementioned 
+optimal PC space, simply for visualization of the high-dimensional structure in the data, 
+which complemented the clustering results (Supplementary Figure 9).
+Clinical gene set enrichment analyses—We assessed the laminar enrichment of a 
+series of predefined clinical gene sets for various neuropsychiatric and neurodevelopmental 
+disorders. These gene sets consisted of data from:
+1.
+Birnbaum et al. 34: 10 gene sets across SCZ, ASD, neurodevelopmental 
+disorders, intellectual disability, bipolar disorder, and neurodegenerative 
+disorders.
+2.
+SFARI 35: 3 gene sets consisting of all human genes, high confidence genes, and 
+syndromic genes.
+3.
+Satterstrom et al. 36: 6 gene sets based on exome sequencing studies.
+4.
+psychENCODE 16: 6 gene sets based on DE analyses of patients with ASD, 
+SCZD, and bipolar disorder (BPD), stratified by directionality in cases, and 8 
+gene sets based on TWAS 78 (ASD, SCZD, BPD, SCZD-BPD, stratified by 
+directionality), each at FDR < 0.05.
+5.
+BrainSeq 38: 2 gene sets based on DE analyses of patients with SCZD versus 
+controls (at FDR < 0.05), stratified by directionality.
+6.
+Down syndrome 79: 2 gene sets based on DE analyses of patients with Down 
+syndrome versus controls (at FDR < 0.05), stratified by directionality.
+We collected all reported genes in each gene set, and retained the majority that were 
+expressed in our Visium dataset - these gene set sizes are provided in Table S6. Enrichment 
+for each gene set for each layer was based on a gene being significantly more highly 
+expressed in one layer versus all other layers (at FDR < 0.1, as this cutoff for defining genes 
+with increased expression was approximately as conservative as using an FDR < 0.05 cutoff 
+with either direction). This calculation was performed using Fisher’s exact test, which 
+returned an odds ratio and p-value for each gene set and layer (Table S6). Pooling all p-
+values resulted in FDR control of 5% for marginal p-values < 0.01.
+Maynard et al.
+Page 20
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+We additionally performed MAGMA 37 v1.07b using the subset of 24,347 Ensembl gene 
+IDs expressed in our pseudo-bulked Visium data that were present in the provided GR37/
+hg19 annotation across multiple GWASs for SCZD 41, BPD 42, MDD 80 and ASD 40. We 
+used window sizes of +35kb and −10kb around each gene to aggregate SNPs to genes using 
+the 1000 Genomes EUR reference profile using SNP-wise stats. We then performed gene set 
+testing using MAGMA for seven gene sets (related to the six layers and WM) for genes with 
+positive (+) enrichment statistics at FDR < 0.1. Additionally, we performed linkage 
+disequilibrium score regression (LDSC v1.0.1) and partitioned heritability analysis 39,81 
+using 30 GWAS traits collected by Rizzardi et al 82. Genomic regions were created from the 
+same enriched and FDR < 0.1 genes as above, here with +10kb and −5kb windows, and 
+lifted over to hg19 coordinates.
+Data-driven layer-enriched clustering analysis—For the data-driven layer-enriched 
+clustering, we first performed feature selection in two ways to identify laminar and non-
+laminar patterns in our data. The first method for feature selection used was SpatialDE 83 to 
+identify genes exhibiting spatially variable expression patterns (SVGs). SpatialDE was run 
+in Python version 3.8.0. We ran SpatialDE individually on each of the 12 samples, which 
+returned a set of statistically significant (false discovery rate < 0.05) SVGs per sample. We 
+included an additional filtering step to remove lowly-expressed genes (less than 1,000 total 
+UMIs summed across spots per sample), as well as removing mitochondrial genes. This left 
+between 521 and 2,217 genes per sample (Table S9). In total, there were 2,775 unique genes 
+across samples; for comparison, we also ran clustering methods using this pooled list (Table 
+S9 and Table S10). The second feature selection method used the scran R Bioconductor 
+package 55 to identify (non-spatial) highly variable genes (HVGs) across all samples 
+combined, which identified 1,942 HVGs. Due to slow runtime, it was not possible to run 
+SpatialDE on pooled spots from all samples combined.
+In the ‘unsupervised’ approach to define sub-groups of spots with similar expression profiles 
+in a completely data-driven manner, we considered the possible combinations of (i) two 
+types of methods for dimensionality reduction (top 50 principal components (PCs) with the 
+BiocSingular v1.2.2 Bioconductor package 84, and top 10 UMAP 58 components with the 
+uwot v0.1.5 R package 85 calculated on the top 50 PCs), (ii) the gene sets defined after 
+applying feature selection (SpatialDE genes for each sample, pooled SpatialDE gene lists 
+across all 12 samples, and HVGs), and (iii) including (or not) the two spatial coordinates (x 
+and y coordinates) of each spot as additional features for clustering. For the clustering 
+algorithm, we constructed a shared nearest neighbor graph with the scran Bioconductor 
+package and then applied the Walktrap method from the igraph R package 59 to obtain 
+predicted cluster labels. We set all clustering implementations to return eight final clusters 
+(i.e. one more than the six DLPFC layers plus white matter), which gave slightly improved 
+clustering performance (compared to seven clusters) due to additional splitting of the white 
+matter cluster and some outlier spots. Table S10 contains an overview of all combinations 
+that were tried.
+For comparison, we also implemented a ‘semi-supervised’ approach, where we used the 
+layer-enriched gene sets identified using the DE “enrichment” models described previously 
+Maynard et al.
+Page 21
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+(Extended Data 4), and a ‘markers’ approach using known marker genes from Zeng et al. 32 
+(Table S10).
+To evaluate the performance of the clustering approaches, we used the adjusted Rand index 
+(ARI), which measures the similarity between the predicted cluster labels and “gold 
+standard” cluster labels. The manually-annotated layers were used as the “gold standard” 
+(Figure 7 and Supplementary Figure 11). Higher ARI values correspond to better clustering 
+performance, with a maximum value of 1 indicating perfect clustering agreement. To 
+evaluate the improvement in ARI when including spatial coordinates within the clustering 
+methods, we fit a linear model on the ARI scores, comparing these methods against methods 
+without spatial coordinates across all methods and samples, and recorded the p-value.
+https://github.com/LieberInstitute/HumanPilot/blob/master/Analysis/Layer_Guesses/pdf/
+SFileXX_clustering_compressed.pdf contains visualizations of clustering results for all 
+samples and clustering methods (Table S10) (similar to Extended Data 9 and Extended Data 
+10, which display results for sample 151673 only). A description of the clustering methods 
+is provided in Table S10.
+STATISTICS AND REPRODUCIBILITY
+No statistical methods were used to pre-determine sample sizes, but our sample sizes are 
+greater than previous publications with the earlier Spatial Transcriptomics technology that 
+preceded Visium 23,28. Table S1 contains the demographic information (two males one 
+female neurotypical controls with age at time of death from 30 to 46 years old) for the three 
+donor brains we used to generate the six pairs of spatial replicates (two per donor) for a total 
+of twelve images. All boxplots shown in main and supplementary figures displayed the 
+median as the center, interquartile range (IQR, 25th and 75th percentiles) as the box ranges, 
+and 1.5 times the IQR as the whiskers. All reported p-values were two-sized and all p-values 
+were adjusted for multiple testing with Benjamini-Hochberg correction unless otherwise 
+indicated. Distributions of the residuals of our many linear models were assumed to be 
+normally distributed across all genes and models but this was not formally tested. All points 
+were used in all analyses, e.g. outliers were not removed. We used the six pairs of spatial 
+replicates as a blocking factor in our analyses. Data collection and analysis were not 
+performed blind to the conditions of the experiments. See the Life Sciences Reporting 
+Summary for further details.
+Quantification and statistical analyses—The different subsections of the “Method 
+Details” further specify the statistical models and tests used as well as the versions of the 
+specific software used. Overall, statistical tests were performed using R versions 3.6.1 and 
+3.6.2 with Bioconductor version 3.10 with detailed R session information provided in the 
+code GitHub repositories listed under “Code Availability.” The threshold and method used 
+for statistical significance is listed in the main text along the description of the results. Plots 
+in R were created in either base R or with the ggplot2 R package 86.
+Maynard et al.
+Page 22
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+CODE AVAILABILITY
+The code for this project is publicly available through GitHub and archived through Zenodo. 
+Specifically, the code is available through GitHub at https://github.com/LieberInstitute/
+HumanPilot 87 and https://github.com/LieberInstitute/spatialLIBD 60, both of which are 
+described in their README.md files.
+ADDITIONAL RESOURCES
+In order to visualize the spot-level Visium data we generated, we created a shiny 61 
+interactive browser available at http://spatial.libd.org/spatialLIBD that is powered by the 
+Bioconductor package spatialLIBD 60.
+Extended Data
+Extended Data Fig. 1. PCP4 expression, related to Figure 1 F.
+Maynard et al.
+Page 23
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Log-transformed normalized (logcounts) for PCP4 gene expression across all 12 samples 
+arranged in rows by subject.
+Extended Data Fig. 2. Layer-level dendrogram, related to Results: Gene expression in the 
+DLPFC across cortical laminae and Figure 2.
+Dendrogram from the hierarchical clustering performed across all 76 layer-level 
+combinations: 6 layers plus WM across 12 samples, with two layers visually absent in one 
+sample as shown in Supplementary Figure 5, second row. The layer-level combinations are 
+colored by the brain subject (BR5292, Br5595, Br8100), position (0 or 300) and adjacent 
+spatial replicate number (A or B).
+Extended Data Fig. 3. Enrichment of genes expressed in synaptic terminals among neuropil 
+spots, related to Results: Gene expression in the DLPFC across cortical laminae.
+We compared DEGs from VGLUT1+ labeled synaptosomes from mouse brain from Hafner 
+et al 30 on the x-axis versus the log2 fold change comparing spot-level expression between 
+Maynard et al.
+Page 24
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+spots with 0 cells and spots with >0 cells. Association shown between (A) all expressed 
+homologous genes and (B) those genes that were significant in the Hafner et al. dataset at 
+FDR < 0.05.
+Extended Data Fig. 4. Layer-level modeling strategies illustrated with MOBP, related to Results: 
+Figure 2.
+Overview of the different modeling strategies we performed with the layer-level pseudo-
+bulked expression data. (A) The ANOVA model, which evaluates whether the gene is 
+variable in any of the layers (F-statistic); MOBP is the top 10th ranked of such genes. Colors 
+represent each layer. (B) The enrichment model, which tests one layer against the rest (t-
+statistic); MOBP is the top 36th gene for white matter against other layers. Colors show the 
+comparison being done. (C) The pairwise model where we test one layer against another (t-
+statistic); MOBP is the top ranked gene for WM > L3. Data from layers not used is shown in 
+gray. 76 pseudo-bulked layers were used for computing the statistics in A-C.
+Maynard et al.
+Page 25
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Extended Data Fig. 5. Known marker genes compared to the best gene, related to Results: 
+Identifying novel layer-enriched genes in human cortex.
+Using the optimal models (Method Details: Known marker genes optimal modeling) for 
+each known marker gene we compared the marker genes against the best gene for that given 
+model. Results are visualized using the −log10 p-values for the marker gene (y-axis) against 
+the best gene for that model (x-axis). Points are colored by the −log10 rank percentile of that 
+gene in such a way that the top ranked gene is −log10(1 / 22,331) and colored in yellow.
+Maynard et al.
+Page 26
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Extended Data Fig. 6. Replication of Visium layer-enriched genes by Allen Brain Atlas in situ 
+hybridization (ISH) data, Related to Figure 3.
+(A-F) Left panels: Boxplots of log-transformed normalized expression (logcounts) for genes 
+CUX2 (A, L2>L6, p=3.75e-19), ADCYAP1 (B, L3>rest, p=3.57e-08), RORB (C, L4>rest, 
+p=2.91e-07), PCP4 (D, L5>rest, p=1.81e-19), NTNG2 (E, L6>rest, p=5.22e-13), and MBP 
+(F, WM>rest, p=1.71e-20). Middle panels: Spotplots of log-transformed normalized 
+expression (logcounts) for sample 151673 for CUX2 (A), ADCYAP1 (B), RORB (C), PCP4 
+(D), NTNG2 (E), and MBP (F). Right panels: in situ hybridization (ISH) images from 
+Maynard et al.
+Page 27
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+DLPFC (A, C, D, E, F) or frontal cortex (B) of adult human brain from Allen Brain 
+Institute’s Human Brain Atlas: http://human.brain-map.org/ 33. Scale bar for Allen Brain 
+Atlas ISH images=1.6mm. 76 pseudo-bulked layers were used for computing the statistics in 
+A-F.
+Extended Data Fig. 7. smFISH validation of L1- and L5-enriched genes, related to Figure 4.
+(A-B) Left panels: Boxplots of log-transformed normalized expression (logcounts) for 
+previously identified L1 and L5 marker genes RELN (A, L1>rest, p=7.94e-15,) and 
+BCL11B (B, L5>L3, p=4.44e-02), respectively. Right panels: Spotplots of log-transformed 
+normalized expression (logcounts) for sample 151673 for genes RELN (A) and BCL11B 
+(B). Corresponding boxplots and spotplots for Visium-identified genes AQP4 and 
+TRABD2A in Figure 4. (C) Multiplex single molecule fluorescent in situ hybridization 
+(smFISH) in a cortical strip of DLPFC. Maximum intensity confocal projections depicting 
+expression of DAPI (nuclei), RELN (L1), AQP4 (L1), BCL11B (L5), TRABD2A (L5) and 
+lipofuscin autofluorescence. Merged image without lipofuscin autofluorescence. Scale 
+bar=500μm. 76 pseudo-bulked layers were used for computing the statistics in A-B.
+Maynard et al.
+Page 28
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Extended Data Fig. 8. Spatial registration of snRNA-seq data, related to Figure 5.
+Heatmaps of Pearson correlation values evaluating the relationship between our Visium-
+derived layer-enriched statistics (y-axis) for 700 genes and (A) Data from DLPFC from two 
+donors, with data-driven cluster numbers and broad cell classes on the x-axis. (B) Data from 
+Velmeshev et al. with data-driven clusters provided in their processed data.
+Maynard et al.
+Page 29
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Extended Data Fig. 9. Unsupervised’ clustering results for sample 151673, related to Figure 7.
+Visualization of clustering results for ‘unsupervised’ methods (Table S10) for sample 
+151673. Each panel displays clustering results from one clustering method. Rows display 
+methods either without (top row) or with (bottom row) spatial coordinates included as 
+additional features for clustering. A complete description of the different combinations of 
+methodologies implemented in the clustering methods is provided in Table S10.
+Maynard et al.
+Page 30
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Extended Data Fig. 10. Semi-supervised’ and ‘markers’ clustering results for sample 151673, 
+related to Figure 7.
+Visualization of clustering results for ‘semi-supervised’ and known ‘markers’ gene set-based 
+methods (Table S10) for sample 151673. Each panel displays clustering results from one 
+clustering method. Rows display methods either without (top row) or with (bottom row) 
+spatial coordinates included as additional features for clustering. A complete description of 
+the different combinations of methodologies implemented in the clustering methods is 
+provided in Table S10.
+Supplementary Material
+Refer to Web version on PubMed Central for supplementary material.
+Acknowledgements
+The authors would like to express their gratitude to our colleagues whose efforts have led to the donation of 
+postmortem tissue to advance these studies, including at the Office of the Chief Medical Examiner of the State of 
+Maryland, Baltimore Maryland and the Office of the Chief Medical Examiner of Kalamazoo County Michigan. We 
+also would like to acknowledge the contributions of Llewellyn B. Bigelow, MD and Amy Deep-Soboslay for their 
+diagnostic expertise, and Daniel R. Weinberger for providing constructive commentary and editing of the 
+manuscript. Finally, we are indebted to the generosity of the families of the decedents, who donated the brain tissue 
+used in these studies. We would also like to thank the Accelerating Medicines Partnership - Alzheimer’s Disease 
+(AMP-AD) Target Discovery and Preclinical Validation program and the ROSMAP study. We would like to thank 
+William S. Ulrich for assistance with http://spatial.libd.org/spatialDE and the Department of Biostatistics at the 
+Johns Hopkins Bloomberg School of Public Health for hosting mirrors of our web application. We thank the Johns 
+Hopkins University Sidney Kimmel Comprehensive Cancer Center (SKCCC) Flow Cytometry Core and the Johns 
+Hopkins University Transcriptomics and Deep Sequencing Core for supporting snRNA-seq experiments.
+Maynard et al.
+Page 31
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Funding
+This project was supported by the Lieber Institute for Brain Development. K.R.M., L.C-T., K.M., and A.E.J. were 
+partially supported by the National Institute of Mental Health (U01MH122849). S.C.H. and L.M.W. were supported 
+by the National Cancer Institute (R01CA237170). S.C.H. was also supported by the CZF2019-002443 from the 
+Chan Zuckerberg Initiative DAF, an advised fund of Silicon Valley Community Foundation, the National Human 
+Genome Research Institute (R00HG009007).
+References
+1. DeFelipe J & Fariñas I The pyramidal neuron of the cerebral cortex: morphological and chemical 
+characteristics of the synaptic inputs. Prog. Neurobiol 39, 563–607 (1992). [PubMed: 1410442] 
+2. Harris KD & Shepherd GMG The neocortical circuit: themes and variations. Nat. Neurosci 18, 170–
+181 (2015). [PubMed: 25622573] 
+3. Narayanan RT, Udvary D & Oberlaender M Cell Type-Specific Structural Organization of the Six 
+Layers in Rat Barrel Cortex. Front. Neuroanat 11, 91 (2017). [PubMed: 29081739] 
+4. Radnikow G & Feldmeyer D Layer- and Cell Type-Specific Modulation of Excitatory Neuronal 
+Activity in the Neocortex. Front. Neuroanat 12, 1 (2018). [PubMed: 29440997] 
+5. Hodge RD et al. Conserved cell types with divergent features in human versus mouse cortex. Nature 
+573, 61–68 (2019). [PubMed: 31435019] 
+6. Velmeshev D et al. Single-cell genomics identifies cell type-specific molecular changes in autism. 
+Science 364, 685–689 (2019). [PubMed: 31097668] 
+7. Darmanis S et al. A survey of human brain transcriptome diversity at the single cell level. Proc Natl 
+Acad Sci USA 112, 7285–7290 (2015). [PubMed: 26060301] 
+8. Lake BB et al. Neuronal subtypes and diversity revealed by single-nucleus RNA sequencing of the 
+human brain. Science 352, 1586–1590 (2016). [PubMed: 27339989] 
+9. Lake BB et al. Integrative single-cell analysis of transcriptional and epigenetic states in the human 
+adult brain. Nat. Biotechnol 36, 70–80 (2018). [PubMed: 29227469] 
+10. Mathys H et al. Single-cell transcriptomic analysis of Alzheimer’s disease. Nature 570, 332–337 
+(2019). [PubMed: 31042697] 
+11. Nowakowski TJ et al. Spatiotemporal gene expression trajectories reveal developmental hierarchies 
+of the human cortex. Science 358, 1318–1323 (2017). [PubMed: 29217575] 
+12. Skene NG et al. Genetic identification of brain cell types underlying schizophrenia. Nat. Genet 50, 
+825–833 (2018). [PubMed: 29785013] 
+13. Bakken TE et al. Single-nucleus and single-cell transcriptomes compared in matched cortical cell 
+types. PLoS ONE 13, e0209648 (2018). [PubMed: 30586455] 
+14. Sweet RA, Fish KN & Lewis DA Mapping Synaptic Pathology within Cerebral Cortical Circuits in 
+Subjects with Schizophrenia. Front. Hum. Neurosci 4, 44 (2010). [PubMed: 20631852] 
+15. Moyer CE, Shelton MA & Sweet RA Dendritic spine alterations in schizophrenia. Neurosci. Lett 
+601, 46–53 (2015). [PubMed: 25478958] 
+16. Gandal MJ et al. Transcriptome-wide isoform-level dysregulation in ASD, schizophrenia, and 
+bipolar disorder. Science 362, (2018).
+17. Maynard KR et al. dotdotdot: an automated approach to quantify multiplex single molecule 
+fluorescent in situ hybridization (smFISH) images in complex tissues. Nucleic Acids Res. (2020). 
+doi:10.1093/nar/gkaa312
+18. Burgess DJ Spatial transcriptomics coming of age. Nat. Rev. Genet 20, 317 (2019). [PubMed: 
+30980030] 
+19. Lein E, Borm LE & Linnarsson S The promise of spatial transcriptomics for neuroscience in the 
+era of molecular cell typing. Science 358, 64–69 (2017). [PubMed: 28983044] 
+20. Jaffe AE et al. Profiling gene expression in the human dentate gyrus granule cell layer reveals 
+insights into schizophrenia and its genetic risk. Nat. Neurosci 23, 510–519 (2020). [PubMed: 
+32203495] 
+Maynard et al.
+Page 32
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+21. Dong X et al. Global, integrated analysis of methylomes and transcriptomes from laser capture 
+microdissected bronchial and alveolar cells in human lung. Epigenetics 13, 264–274 (2018). 
+[PubMed: 29465290] 
+22. He Z et al. Comprehensive transcriptome analysis of neocortical layers in humans, chimpanzees 
+and macaques. Nat. Neurosci 20, 886–895 (2017). [PubMed: 28414332] 
+23. Ståhl PL et al. Visualization and analysis of gene expression in tissue sections by spatial 
+transcriptomics. Science 353, 78–82 (2016). [PubMed: 27365449] 
+24. Rodriques SG et al. Slide-seq: A scalable technology for measuring genome-wide expression at 
+high spatial resolution. Science 363, 1463–1467 (2019). [PubMed: 30923225] 
+25. Asp M et al. An Organ-Wide Gene Expression Atlas of the Developing Human Heart. SSRN 
+Journal (2018). doi:10.2139/ssrn.3219263
+26. Moncada R et al. Integrating microarray-based spatial transcriptomics and single-cell RNA-seq 
+reveals tissue architecture in pancreatic ductal adenocarcinomas. Nat. Biotechnol 38, 333–342 
+(2020). [PubMed: 31932730] 
+27. Berglund E et al. Spatial maps of prostate cancer transcriptomes reveal an unexplored landscape of 
+heterogeneity. Nat. Commun 9, 2419 (2018). [PubMed: 29925878] 
+28. Maniatis S et al. Spatiotemporal dynamics of molecular pathology in amyotrophic lateral sclerosis. 
+Science 364, 89–93 (2019). [PubMed: 30948552] 
+29. Gregory JM et al. Spatial transcriptomics identifies spatially dysregulated expression of GRM3 and 
+USP47 in amyotrophic lateral sclerosis. Neuropathol. Appl. Neurobiol (2020). doi:10.1111/
+nan.12597
+30. Hafner A-S, Donlin-Asp PG, Leitch B, Herzog E & Schuman EM Local protein synthesis is a 
+ubiquitous feature of neuronal pre- and postsynaptic compartments. Science 364, (2019).
+31. Molyneaux BJ, Arlotta P, Menezes JRL & Macklis JD Neuronal subtype specification in the 
+cerebral cortex. Nat. Rev. Neurosci 8, 427–437 (2007). [PubMed: 17514196] 
+32. Zeng H et al. Large-scale cellular-resolution gene profiling in human neocortex reveals species-
+specific molecular signatures. Cell 149, 483–496 (2012). [PubMed: 22500809] 
+33. Hawrylycz MJ et al. An anatomically comprehensive atlas of the adult human brain transcriptome. 
+Nature 489, 391–399 (2012). [PubMed: 22996553] 
+34. Birnbaum R, Jaffe AE, Hyde TM, Kleinman JE & Weinberger DR Prenatal expression patterns of 
+genes associated with neuropsychiatric disorders. Am. J. Psychiatry 171, 758–767 (2014). 
+[PubMed: 24874100] 
+35. Abrahams BS et al. SFARI Gene 2.0: a community-driven knowledgebase for the autism spectrum 
+disorders (ASDs). Mol. Autism 4, 36 (2013). [PubMed: 24090431] 
+36. Satterstrom FK et al. Large-Scale Exome Sequencing Study Implicates Both Developmental and 
+Functional Changes in the Neurobiology of Autism. Cell 180, 568–584.e23 (2020). [PubMed: 
+31981491] 
+37. de Leeuw CA, Mooij JM, Heskes T & Posthuma D MAGMA: generalized gene-set analysis of 
+GWAS data. PLoS Comput. Biol 11, e1004219 (2015). [PubMed: 25885710] 
+38. Collado-Torres L et al. Regional Heterogeneity in Gene Expression, Regulation, and Coherence in 
+the Frontal Cortex and Hippocampus across Development and Schizophrenia. Neuron 103, 203–
+216.e8 (2019). [PubMed: 31174959] 
+39. Finucane HK et al. Partitioning heritability by functional annotation using genome-wide 
+association summary statistics. Nat. Genet 47, 1228–1235 (2015). [PubMed: 26414678] 
+40. Grove J et al. Identification of common genetic risk variants for autism spectrum disorder. Nat. 
+Genet 51, 431–444 (2019). [PubMed: 30804558] 
+41. Pardiñas AF et al. Common schizophrenia alleles are enriched in mutation-intolerant genes and in 
+regions under strong background selection. Nat. Genet 50, 381–389 (2018). [PubMed: 29483656] 
+42. Stahl EA et al. Genome-wide association study identifies 30 loci associated with bipolar disorder. 
+Nat. Genet 51, 793–803 (2019). [PubMed: 31043756] 
+43. Jaffe AE et al. Developmental and genetic regulation of the human cortex transcriptome illuminate 
+schizophrenia pathogenesis. Nat. Neurosci 21, 1117–1125 (2018). [PubMed: 30050107] 
+Maynard et al.
+Page 33
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+44. Fromer M et al. Gene expression elucidates functional impact of polygenic risk for schizophrenia. 
+Nat. Neurosci 19, 1442–1453 (2016). [PubMed: 27668389] 
+45. Vickovic S et al. High-definition spatial transcriptomics for in situ tissue profiling. Nat. Methods 
+16, 987–990 (2019). [PubMed: 31501547] 
+46. Chen KH, Boettiger AN, Moffitt JR, Wang S & Zhuang X RNA imaging. Spatially resolved, 
+highly multiplexed RNA profiling in single cells. Science 348, aaa6090 (2015). [PubMed: 
+25858977] 
+47. Codeluppi S et al. Spatial organization of the somatosensory cortex revealed by osmFISH. Nat. 
+Methods 15, 932–935 (2018). [PubMed: 30377364] 
+48. Overly CC, Rieff HI & Hollenbeck PJ Organelle motility and metabolism in axons vs dendrites of 
+cultured hippocampal neurons. J. Cell Sci 109 ( Pt 5), 971–980 (1996). [PubMed: 8743944] 
+49. Harris JJ, Jolivet R & Attwell D Synaptic energy use and supply. Neuron 75, 762–777 (2012). 
+[PubMed: 22958818] 
+50. Biever A, Donlin-Asp PG & Schuman EM Local translation in neuronal processes. Curr. Opin. 
+Neurobiol 57, 141–148 (2019). [PubMed: 30861464] 
+Methods-only References
+51. Lipska BK et al. Critical factors in gene expression in postmortem human brain: Focus on studies 
+in schizophrenia. Biol. Psychiatry 60, 650–658 (2006). [PubMed: 16997002] 
+52. Dobin A et al. STAR: ultrafast universal RNA-seq aligner. Bioinformatics 29, 15–21 (2013). 
+[PubMed: 23104886] 
+53. Martin Morgan VO SummarizedExperiment. Bioconductor (2017). doi:10.18129/
+b9.bioc.summarizedexperiment
+54. Lun Aaron [Aut C, Davide Risso. SingleCellExperiment. Bioconductor (2017). doi:10.18129/
+b9.bioc.singlecellexperiment
+55. Lun ATL, McCarthy DJ & Marioni JC A step-by-step workflow for low-level analysis of single-
+cell RNA-seq data with Bioconductor. [version 2; peer review: 3 approved, 2 approved with 
+reservations]. F1000Res. 5, 2122 (2016). [PubMed: 27909575] 
+56. McCarthy DJ, Campbell KR, Lun ATL & Wills QF Scater: pre-processing, quality control, 
+normalization and visualization of single-cell RNA-seq data in R. Bioinformatics 33, 1179–1186 
+(2017). [PubMed: 28088763] 
+57. van der Maaten L & Hinton G Visualizing Data using t-SNE. Journal of Machine Learning 
+Research 9, 2579–2605 (2008).
+58. McInnes L, Healy J, Saul N & Großberger L UMAP: uniform manifold approximation and 
+projection. JOSS 3, 861 (2018).
+59. Csardi G & Nepusz T The igraph software package for complex network research. InterJournal 
+Complex Systems, 1695 (2006).
+60. Collado-Torres L LieberInstitute/spatialLIBD: spatialLIBD: initial Bioconductor submission. 
+Zenodo (2020). doi:10.5281/zenodo.3689719
+61. Chang W, Cheng J, Allaire JJ, Xie Y & McPherson J shiny: Web Application Framework for R. 
+(2019).
+62. Sievert C plotly for R. (2018).
+63. Rajkowska G & Goldman-Rakic PS Cytoarchitectonic definition of prefrontal areas in the normal 
+human cortex: I. Remapping of areas 9 and 46 using quantitative criteria. Cereb. Cortex 5, 307–
+322 (1995). [PubMed: 7580124] 
+64. Rajkowska G & Goldman-Rakic PS Cytoarchitectonic definition of prefrontal areas in the normal 
+human cortex: II. Variability in locations of areas 9 and 46 and relationship to the Talairach 
+Coordinate System. Cereb. Cortex 5, 323–337 (1995). [PubMed: 7580125] 
+65. Lun ATL & Marioni JC Overcoming confounding plate effects in differential expression analyses 
+of single-cell RNA-seq data. Biostatistics 18, 451–464 (2017). [PubMed: 28334062] 
+66. Kang HM et al. Multiplexed droplet single-cell RNA-sequencing using natural genetic variation. 
+Nat. Biotechnol 36, 89–94 (2018). [PubMed: 29227470] 
+Maynard et al.
+Page 34
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+67. Crowell HL et al. muscat detects subpopulation-specific state transitions from multi-sample multi-
+condition single-cell transcriptomics data. Nat. Commun 11, 6077 (2020). [PubMed: 33257685] 
+68. Ritchie ME et al. limma powers differential expression analyses for RNA-sequencing and 
+microarray studies. Nucleic Acids Res. 43, e47 (2015). [PubMed: 25605792] 
+69. Law CW, Chen Y, Shi W & Smyth GK voom: Precision weights unlock linear model analysis tools 
+for RNA-seq read counts. Genome Biol. 15, R29 (2014). [PubMed: 24485249] 
+70. Habib N et al. Massively parallel single-nucleus RNA-seq with DroNc-seq. Nat. Methods 14, 955–
+958 (2017). [PubMed: 28846088] 
+71. Lacar B et al. Nuclear RNA-seq of single neurons reveals molecular signatures of activation. Nat. 
+Commun 7, 11022 (2016). [PubMed: 27090946] 
+72. Habib N et al. Div-Seq: Single-nucleus RNA-Seq reveals dynamics of rare adult newborn neurons. 
+Science 353, 925–928 (2016). [PubMed: 27471252] 
+73. Hu P et al. Dissecting Cell-Type Composition and Activity-Dependent Transcriptional State in 
+Mammalian Brains by Massively Parallel Single-Nucleus RNA-Seq. Mol. Cell 68, 1006–1015.e7 
+(2017). [PubMed: 29220646] 
+74. Amezquita RA et al. Orchestrating single-cell analysis with Bioconductor. Nat. Methods 17, 137–
+145 (2020). [PubMed: 31792435] 
+75. Lun ATL et al. EmptyDrops: distinguishing cells from empty droplets in droplet-based single-cell 
+RNA sequencing data. Genome Biol. 20, 63 (2019). [PubMed: 30902100] 
+76. Griffiths JA, Richard AC, Bach K, Lun ATL & Marioni JC Detection and removal of barcode 
+swapping in single-cell RNA-seq data. Nat. Commun 9, 2667 (2018). [PubMed: 29991676] 
+77. Langfelder P, Zhang B & with contributions from Steve Horvath. dynamicTreeCut: Methods for 
+Detection of Clusters in Hierarchical Clustering Dendrograms. (2016).
+78. Gusev A et al. Integrative approaches for large-scale transcriptome-wide association studies. Nat. 
+Genet 48, 245–252 (2016). [PubMed: 26854917] 
+79. Olmos-Serrano JL et al. Down syndrome developmental brain transcriptome reveals defective 
+oligodendrocyte differentiation and myelination. Neuron 89, 1208–1222 (2016). [PubMed: 
+26924435] 
+80. Wray NR et al. Genome-wide association analyses identify 44 risk variants and refine the genetic 
+architecture of major depression. Nat. Genet 50, 668–681 (2018). [PubMed: 29700475] 
+81. Bulik-Sullivan B et al. LD Score regression distinguishes confounding from polygenicity in 
+genome-wide association studies. Nat. Genet 47, 291–295 (2015). [PubMed: 25642630] 
+82. Rizzardi LF et al. Neuronal brain-region-specific DNA methylation and chromatin accessibility are 
+associated with neuropsychiatric trait heritability. Nat. Neurosci 22, 307–316 (2019). [PubMed: 
+30643296] 
+83. Svensson V, Teichmann SA & Stegle O SpatialDE: identification of spatially variable genes. Nat. 
+Methods 15, 343–346 (2018). [PubMed: 29553579] 
+84. Lun A BiocSingular. Bioconductor (2019). doi:10.18129/b9.bioc.biocsingular
+85. Melville J uwot: R package. (2019).
+86. Wickham H ggplot2 - Elegant Graphics for Data Analysis. (Springer International Publishing, 
+2016). doi:10.1007/978-3-319-24277-4
+87. Collado-Torres L, Weber L & Hicks S LieberInstitute/HumanPilot: Archive the HumanPilot code 
+for the preprint version of our project. Zenodo (2020). doi:10.5281/zenodo.3691916
+Maynard et al.
+Page 35
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 1: Spatial transcriptomics in DLPFC using Visium.
+(A) Tissue blocks of DLPFC were acquired in the anatomical plane perpendicular to the pial 
+surface and extended to the gray-white matter junction. Each block spanned the 6 cortical 
+layers and WM. (B) Schematic of experimental design including two pairs of ‘spatial 
+replicates’ from three independent neurotypical adult donors. Each pair consisted of two, 
+directly adjacent 10μm serial tissue sections with the second pair located 300μm posterior 
+from the first, resulting in a total of 12 samples run on the Visium platform. (C) DLPFC 
+tissue block and corresponding histology from sample 151673. (D-F) Spotplots depicting 
+log-transformed normalized expression (logcounts) for sample 151673 for genes SNAP25 
+(D), MOBP (E), and PCP4 (F). Expression of these genes confirmed the spatial orientation 
+of each sample by delineating the border between gray matter/neurons (SNAP25) and white 
+matter/oligodendrocytes (MOBP) and defining L5 (PCP4). Spotplots of SNAP25, MOBP, 
+and PCP4 for all 12 samples can be found in Supplementary Figure 2, Supplementary Figure 
+3, and Extended Data 1. See also Table S1.
+Maynard et al.
+Page 36
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 2: Layer-enriched gene expression in the DLPFC.
+(A) Visual description of the ‘pseudo-bulking’ statistical procedure, which collapses the 
+spatial transcriptomics data from spot-level (~4000 spots) to layer-level (6 layers + WM) 
+data within each tissue section. (B) Principal component analysis (PCA) of layer-level 
+(‘pseudo-bulked’) expression profiles across all sections and subjects. The first principal 
+component separates the white and gray matter, and the second principal component 
+associates with laminae. Visual depictions of the three statistical models employed to assess 
+laminar enrichment, using MOBP as an example, including (C) “ANOVA” model, which 
+tests whether the means of the seven layers are different, (D) ‘enrichment’ model, which 
+tests whether each layer differs from all other layers - shown is WM (orange) vs other 6 
+layers (light blue), and (E) ‘pairwise’ model, which tests each layer versus each other layer - 
+shown in WM (orange) versus L3 (light blue), which other layers in gray. 76 pseudo-bulked 
+layers were used for computing the statistics in C-E. See also Supplementary Figure 5, 
+Extended Data 2, Extended Data 4, and Table S4.
+Maynard et al.
+Page 37
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 3: Visium replicates layer-enrichment of previously identified layer marker genes.
+(A-D) Left panels: Boxplots of log-transformed normalized expression (logcounts) for genes 
+FABP7 (A, L1>rest, p=5.01e-19), PVALB (B, L4>rest, p=1.74e-09), CCK (C, L6>WM, 
+p=4.48e-19), and ENC1 (D, L2>WM, p=4.61e-25). Middle panels: Spotplots of log-
+transformed normalized expression (logcounts) for sample 151673 for genes FABP7 (A), 
+PVALB (B), CCK (C), and ENC1 (D). Right panels: in situ hybridization (ISH) images from 
+temporal cortex (A, D), DLPFC (B), or visual cortex (C) of adult human brain from Allen 
+Human Brain Atlas: http://human.brain-map.org/ 33. Box and spot plots can be reproduced 
+Maynard et al.
+Page 38
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+using our web application at: http://spatial.libd.org/spatialLIBD. Scale bar for Allen Brain 
+Atlas ISH images=1.6mm. 76 pseudo-bulked layers were used for computing the statistics in 
+A-D. See also Extended Data 6 and Table S5.
+Maynard et al.
+Page 39
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 4: Discovery and smFISH validation of novel layer-enriched genes.
+(A-D) Left panels: Boxplots of log-transformed normalized expression (logcounts) for genes 
+AQP4 (A, L1>rest, p=1.47e-10), TRABD2A (B, L5>rest, p=4.33e-12), HPCAL1 (C, 
+L2>rest, p=9.73e-11), and KRT17 (D, L6>rest, p=5.05e-12). Middle panels: Spotplots of 
+log-transformed normalized expression (logcounts) for sample 151673 for genes AQP4 (A), 
+TRABD2A (B), HPCAL1 (C) and KRT17(D). (E) Multiplex single molecule fluorescent in 
+situ hybridization (smFISH) in a cortical strip of DLPFC. Maximum intensity confocal 
+projections depicting expression of DAPI (nuclei), AQP4, HPCAL1, TRABD2A, KRT17, 
+Maynard et al.
+Page 40
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+and lipofuscin autofluorescence. Merged image without lipofuscin autofluorescence. Scale 
+bar=200μm. 76 pseudo-bulked layers were used for computing the statistics in A-D. See also 
+Extended Data 7, Supplementary Figure 6, and Supplementary Figure 7.
+Maynard et al.
+Page 41
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 5: Spatial registration of snRNA-seq data.
+(A) Overview of the spatial registration approach. Heatmap of Pearson correlation values 
+evaluating the relationship between our derived layer-enriched statistics (y-axis) for 700 
+genes and (B) layer-enriched statistics from snRNA-seq data in human medial temporal 
+cortex produced by Hodge et al. 5 (these data only profiled layers 1-6 in the gray matter, x-
+axis) and (C) cell type-specific statistics for cellular subtypes that were annotated by Mathys 
+et al. from snRNA-seq data in human prefrontal cortex 10(x-axis). Oli = oligodendrocyte, 
+Ast = astrocyte, Mic = microglia, Opc = oligodendrocyte precursor cell, Per = pericyte, End 
+= endothelial, Ex = excitatory neurons, In = inhibitory neurons. See also Supplementary 
+Figure 8, Supplementary Figure 9, and Extended Data 8.
+Maynard et al.
+Page 42
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 6. Layer-enrichment of neurodevelopmental and neuropsychiatric gene sets.
+We performed enrichment analyses using Fisher’s exact tests for our layer-enriched statistics 
+versus a series of predefined gene sets related. (A) Autism spectrum disorder (ASD) laminar 
+enrichments for SFARI 35 and Satterstrom et al 36 for 102 overall ASD genes (ASC102), 
+which were further stratified into 53 predominantly ASD (ASD53) and 49 predominantly 
+developmental delay (DDID49) genes, as well as genes differentially expressed (DE) in the 
+brains of individuals with ASD versus neurotypical controls as reported in the Gandal et al 
+psychENCODE (PE) study 16.(B) Schizophrenia disorder (SCZD) genes, including those 
+from differential expression (DE) and transcriptome-wide association study (TWAS) 
+analyses of RNA-seq data from brains of individuals with SCZD compared to neurotypical 
+controls in the BrainSeq (BS) 38 and PE 16 studies. ‘Up’ and ‘Down’ labels indicate whether 
+genes are more highly or lowly expressed, respectively, in individuals with ASD or SCZD 
+compared to neurotypical controls. Color scales indicate −log10(p-values), which were 
+thresholded at p=10−12, and numbers within significant heatmap cells indicate odds ratios 
+(ORs) for the enrichments. See also Supplementary Figure 10, Table S6, Table S7, and Table 
+S8.
+Maynard et al.
+Page 43
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Figure 7: Data-driven layer-enriched clustering in the DLPFC.
+(A) Supervised annotation of DLPFC layers based on cytoarchitecture and selected gene 
+markers (as shown in Figure 2A), used as ‘ground truth’ to evaluate the data-driven 
+clustering results, for sample 151673. (B) Schematic illustrating the data-driven clustering 
+pipeline, consisting of: (i) identifying genes (HVGs or SVGs) in an unbiased manner, (ii) 
+clustering on these genes, and (iii) evaluation of clustering performance by comparing with 
+ground truth. (C) Comparison of gene-wise test statistics for SVGs identified using 
+SpatialDE (log-likelihood ratio, LLR) and genes from the DE ‘enrichment’ models 
+(Extended Data 4) (F-statistics; WM included) for sample 151673. Colors indicate selected 
+genes with laminar (yellow shades) and non-laminar (red shades) expression patterns. (D) 
+Expression patterns for selected laminar (top row) and non-laminar (bottom row) genes 
+identified using SpatialDE (corresponding to highlighted genes in (C)) in sample 151673. 
+(E) Visualization of clustering results for the best-performing implementations of: (i) 
+‘unsupervised’ clustering (method ‘HVG_PCA_spatial’, which uses highly variable genes 
+(HVGs) from scran, 50 principal components (PCs) for dimension reduction, and includes 
+Maynard et al.
+Page 44
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+spatial coordinates as features for clustering); (ii) ‘semi-supervised’ clustering guided by 
+layer-enriched genes identified using the DE enrichment models; and (iii) clustering guided 
+by known markers from Zeng et al. 32 (Method Details: Data-driven layer-enriched 
+clustering analysis and Table S10). (F) Evaluation of clustering performance for all methods 
+across all 12 samples, using manually annotated ground truth layers (as in (A)) and adjusted 
+Rand index (ARI). Points represent each method and sample, with results stratified by 
+clustering methodology (Method Details: Data-driven layer-enriched clustering analysis and 
+Table S10). P-values represent statistical significance of the difference in ARI scores when 
+including the two spatial coordinates as features within the clustering, using a linear model 
+fit for each method (overall model across all methods: p=5.8e-6). See also Supplementary 
+Figure 11, Extended Data 9, Extended Data 10,Table S9, and Table S10.
+Maynard et al.
+Page 45
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript

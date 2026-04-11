@@ -1,0 +1,453 @@
+Methods
+Samples and sample collection
+Sample #1. A single formalin-ﬁxed, parafﬁn-embedded (FFPE) breast
+cancer tissue block (TNM stage T2N1M0, ER + /HER2 + /PR −) was col-
+lected on 2021-07-26 and obtained from Discovery Life Sciences.
+Corresponding dissociated tumor cells, fresh frozen in liquid nitrogen,
+were also sampled from the same biopsy (patient matched). 5 μm
+sections were taken from the FFPE tissue using a microtome (Thermo
+Scientiﬁc HM355S; MX35 blades). For the Chromium Single Cell Gene
+Expression Flex (scFFPE-seq) workﬂow, 25 μm FFPE curls were col-
+lected into a tube prior to serial sectioning for Visium CytAssist and
+Xenium (two replicates of 5 μm sections for each spatial platform),
+then an additional 25 μm FFPE curl was collected into the same tube
+reserved for scFFPE-seq. These pooled 25 μm curls (50 μm total) were
+treated as a single replicate. Another replicate could not be performed
+due to the large amount of input material required by scFFPE-seq and
+needing to reserve the same block for multiple technologies.
+Sample #2. A formalin-ﬁxed, parafﬁn-embedded (FFPE) breast
+cancer
+tissue
+block
+(AJCC
+pathologic
+stage
+pT2
+pN1a
+pMX,
+ER −/HER2 + /PR −) was collected on 2009-07-24 and obtained from
+Discovery Life Sciences. 5 μm sections were taken from the FFPE tissue
+using a microtome (Thermo Scientiﬁc HM355S; MX35 blades).
+Chromium 3′ and 5′ single-cell gene expression (GEX)
+We collected Chromium 3′ and 5′ GEX data from dissociated tumor
+cells to benchmark performance against the scFFPE-seq data. Dis-
+sociated tumor cells were recovered following Demonstrated Protocol
+CG000233. For the 3′ and 5′ workﬂows, cells were loaded on to the
+Chromium X instrument following the library preparation protocols in
+the Chromium Next GEM Single Cell 3′ Reagent Kits v3.1 User Guide
+(CG000204) and Chromium Next GEM Single Cell 5′ Reagent Kits v2
+(Dual Index) User Guide (CG000331), respectively. Libraries were
+sequenced on an Illumina NovaSeq with paired-end dual-indexing (28
+cycles Read 1, 10 cycles i7, 10 cycles i5, 90 cycles Read 2). All of the 3′
+and 5′ ﬂowcells were demultiplexed with bcl2fastq (Illumina). FASTQ
+ﬁles were processed with Cell Ranger v7.0.1 (10x Genomics), using the
+cellranger count pipeline on each GEM well with the GRCh38-2020-A
+reference to produce gene-barcode matrices and other output ﬁles,
+followed by aggregation of GEM wells with the cellranger aggr
+pipeline.
+Chromium Single Cell Gene Expression Flex (scFFPE-seq)
+Our goal in producing scFFPE-seq data was to precisely deﬁne the cell
+types present in serial tissue sections to enable downstream integra-
+tion of data types. 50 μm FFPE curls were dissociated with the Miltenyi
+Biotech FFPE Tissue Dissociation Kit. Approximately 600,000 cells
+were washed, counted, and resuspended, loading 16,000 cells per
+each of four GEM wells (targeting 10,000 recovered cells) on a single
+Chromium X chip. Sequencing libraries were generated following the
+User Guide (CG000477). Libraries were sequenced on an Illumina
+NovaSeq with paired-end dual-indexing (28 cycles Read 1, 10 cycles i7,
+10 cycles i5, 90 cycles Read 2). Sequencing libraries were demulti-
+plexed with bcl2fastq (Illumina). FASTQ ﬁles were processed with Cell
+Ranger v7.0.1 (10x Genomics) using the multi pipeline and the
+GRCh38-2020-A reference.
+Visium CytAssist
+Whole transcriptome spatial data. Our goal in producing Visium
+CytAssist data was to obtain whole transcriptome, spatially-barcoded
+sequence data in serial sections. The histology workﬂow was per-
+formed using the Visium CytAssist Spatial Gene Expression for FFPE
+(Demonstrated Protocol CG000520). The tissue was sectioned as
+described in Visium CytAssist Spatial Gene Expression for FFPE – Tis-
+sue Preparation Guide (Demonstrated Protocol CG000518). 5 µm sec-
+tions
+were
+placed
+on
+a
+Superfrost™
+Plus
+Microscope
+Slide
+(Fisherbrand™) and H&E-stained following deparafﬁnization. Sections
+were imaged, decoverslipped, followed by hematoxylin destaining and
+decrosslinking (Demonstrated Protocol CG000520). The glass slide
+with tissue section was processed with a Visium CytAssist instrument
+to transfer analytes to a Visium CytAssist Spatial Gene Expression slide
+with a 0.42 cm2 capture area. The probe extension and library con-
+struction steps follow the standard Visium for FFPE workﬂow outside
+of the instrument. Libraries were sequenced with paired-end dual-
+indexing (28 cycles Read 1, 10 cycles i7, 10 cycles i5, 90 cycles Read 2).
+Sequencing libraries were demultiplexed with bcl2fastq (Illumina). The
+Space Ranger pipeline v2022.0705.1 (10x Genomics) and the GRCh38-
+2020-A reference were used to process FASTQ ﬁles.
+Xenium in situ workﬂow
+Gene panel design. The Xenium In Situ technology uses targeted
+panels to detect gene expression. 313 genes for cell type identiﬁcation
+(280 of which are included in the Xenium Human Breast Panel) were
+selected and curated primarily based on single-cell atlas data for
+human breast tissue4,13,14. The probes were designed to contain two
+complementary sequences that hybridize to the target RNA and a third
+region encoding a gene-speciﬁc barcode, so that the paired ends of the
+probe bind to the target RNA and ligate to generate a circular DNA
+probe. If the probe experiences an off-target binding event, ligation
+should not occur, suppressing off-target signals and ensuring high
+speciﬁcity.
+Xenium sample preparation. The Xenium workﬂow (using in-
+development chemistry and a prototype instrument and consum-
+ables) began by sectioning 5 μm FFPE tissue sections onto a Xenium
+slide, followed by deparafﬁnization and permeabilization to make the
+mRNA accessible. The mRNAs were targeted by the 313 probes
+described above and two negative controls: (1) probe controls to
+assess non-speciﬁc binding and (2) genomic DNA (gDNA) controls to
+ensure the signal is from RNA. Probe hybridization occurred at 50 °C
+overnight with a probe concentration of 10 nM. After stringency
+washing to remove un-hybridized probes, probes were ligated at 37 °C
+for two hours. During this step, a rolling circle ampliﬁcation (RCA)
+primer was also annealed. The circularized probes were then enzy-
+matically ampliﬁed (for one hour at 4 °C followed by two hours at
+37 °C), generating multiple copies of the gene-speciﬁc barcode for
+each RNA binding event, resulting in a strong signal-to-noise ratio.
+Article
+https://doi.org/10.1038/s41467-023-43458-x
+Nature Communications|   (2023) 14:8353 
+11
+After washing, background ﬂuorescence was quenched chemically.
+The biochemistry is designed to mitigate autoﬂuorescence, which is a
+known issue due to the presence of lipofuscins, elastin, collagen, red
+blood cells, and formalin-ﬁxation itself35. Sections were placed into an
+imaging cassette to be loaded onto the Xenium Analyzer instrument.
+Xenium analyzer instrument. The Xenium Analyzer is fully automated
+and includes an imager (imageable area of about 12 × 24 mm per slide),
+sample handling, liquid handling, wide-ﬁeld epiﬂuorescence imaging,
+capacity for two slides per run, and an on-instrument analysis pipeline.
+The imager is a fast area scan camera featuring a high numerical
+aperture, a low read noise sensor, and ~200 nm per-pixel resolution.
+On the Xenium Analyzer, image acquisition was performed in cycles.
+The reagents, including ﬂuorescently labeled probes for detecting
+RNA, were automatically cycled in, incubated, imaged, and removed by
+the instrument. Following the binding of ﬂuorescent oligos to the
+ampliﬁed barcode sequence, the sample underwent 15 rounds of
+ﬂuorescent probe hybridization, imaging, and probe removal. The
+Z-stacks were taken with a 0.75 μm step size across the entire tissue
+thickness.
+Image pre-processing. The Xenium Analyzer captured a Z-stack of
+images every cycle and in every channel, which needed to be pro-
+cessed and stitched to build a spatial map of the transcripts across the
+tissue section. Stitching was performed on the DAPI image, taking all of
+the stacks from different FOVs and colors to create a complete 3D
+morphology image (morphology.ome.tif) for each of the stained
+regions. First, the lens distortion in internal sensor data was corrected
+based on instrument calibration data, which were collected in order to
+characterize the optical system and were saved on-instrument. Next,
+the Z-stacks from the internal sensor data were further subsampled to
+a 3 μm step size, which was determined empirically to be a useful
+resolution for cell segmentation quality. Image features were then
+extracted from the regions where FOVs overlapped. Feature matching
+was performed to estimate the offsets between adjoining FOVs. The
+offsets were used to ensure consistent global alignment across the
+image. Finally, the 3D DAPI image volumes (Z-stacks) generated across
+FOVs were stitched together.
+RCA product image processing. The goal of RCA product image
+processing was to detect and ﬁlter puncta and correct distortion. A
+punctum is a point source in microscopy, smaller than a pixel, and is
+measured in units of observed photons. The 3D image volumes
+(Z-stacks) obtained for each FOV were processed, for four color
+channels and 15 cycles, to detect the puncta in 3D space that corre-
+spond to labeled RCA products. The RNA ﬂuorescence images were
+scanned for punctum signalsthatstand out from the local background.
+The XYZ coordinates of each punctum were reﬁned by examining local
+brightness. The signal intensity of the punctum was determined by
+ﬁtting a Gaussian distribution to the observed emitted light to deter-
+mine the center, size, and intensity of the point sources. We ﬁltered out
+puncta that were unlikely to be from true RCA products (non-punctate
+or low-quality signals). Similar to DAPI images, curvature distortion
+was corrected.
+Decoding. In order to proceed from puncta to transcripts, decoding
+was performed using a Xenium codebook—a collection of codewords
+that were assigned to genes in the gene panel (gene_panel.json). Each
+codeword was deﬁned based on an expected pattern of ﬂuorescent
+signals recorded across channels and cycles. Some codewords were
+reserved for negative controls. The ﬂuorescent signals from all chan-
+nels and cycles were compared to the codebook using a global (across
+all FOVs) maximum likelihood approach. This approach considered
+attributes such as puncta locations, their color and cycle of detections,
+and signal intensities.
+Q-Scores and controls. A Phred-style calibrated quality score
+(Q-Score) was assigned to each decoded transcript to signify the con-
+ﬁdence in the decoded transcript identity. Raw Q-Scores were derived
+from the likelihood of the maximum likelihood codeword (the code-
+word that best explains the observed data) compared to the likelihood
+of other sub-optimal codewords. Codewords were mapped to targets
+using the gene panel information. Final Q-Scores were calculated by ﬁrst
+binning the full range of raw Q-Scores, then the raw Q-Scores in each bin
+were calibrated by the proportion of “Negative Control Codewords” in
+the bin. A ﬁnal Q-Score was assigned to each bin to ensure that each
+bin’s Q-Scores were correctly calibrated. Control probes were built into
+the process to ensure that the ﬁnal Q-Scores were accurately calibrated.
+Three types of controls were used:
+1.
+Negative control codewords are codewords in the codebook that
+do not have any probes matching that code. They are chosen to
+meet the same requirements as regular codewords and can be
+used to assess the speciﬁcity of the decoding algorithm.
+2.
+Negative control probes are probes that exist in the panels but
+target non-biological sequences. They can be used to assess the
+speciﬁcity of the assay.
+3.
+Unassigned codewords are unused codewords. There is no probe
+in this particular gene panel that will generate the codeword.
+We only included transcripts with a Q-Score ≥20 in the cell-
+feature matrix and downstream analyses.
+Cell segmentation. In order to assign mRNA transcripts to cells, we
+ﬁrst segment nuclei based on the signal in the DAPI morphology image
+and then assign transcripts to the closest nucleus within a maximum
+distance of 15 µm. Transcript assignment was performed using a 2D
+segmentation mask that was the result of combining multiple 2D
+segmentations taken at different Z-planes. Individual nuclei were
+detected and nuclei that were close in X, Y, and Z were identiﬁed as a
+single nucleus. The ﬁnal2D segmentation did not allow foroverlapping
+nuclei.
+DAPI-based nucleus segmentation was achieved using a deep-
+neural-network approach. This approach is conceptually similar to the
+popular CellPose algorithm36 in that an encoder-decoder neural net-
+work does not directly solve for the segmentation mask, but instead
+solves a related problem that is easier to learn and allows for the
+imposition of geometric constraints. The training data is based on
+hundreds of thousands of hand-drawn cells covering a wide range of
+tissues imaged on the Xenium instrument. Segmentation quality was
+judged by holding back a subset of hand-labeled images for bench-
+marking purposes. We adopted the evaluation methodology used by
+Greenwald et al., 202137 and ﬁrst proposed in Moen et al., 201938. We
+trained to achieve an F1 score of greater than 0.80 on benchmark
+datasets using an overlap threshold of 0.5 for detection.
+Output ﬁle export. A variety of output ﬁles were produced by the on-
+instrument pipeline. The essential ﬁles used downstream were the
+feature-cell matrix (HDF5 and MEX formats identical to those output
+by Cell Ranger and Space Ranger for Chromium and Visium data,
+respectively), the transcripts (listing each mRNA, its 3D coordinates,
+and a quality score), and the cell boundaries CSV ﬁle. These ﬁles were
+then transferred for downstream analysis off-instrument.
+Post-Xenium histology
+H&E and IF staining. The post-Xenium H&E staining followed
+Demonstrated Protocol CG000160. For post-Xenium IF staining, sec-
+tions were washed with PBST, then incubated in a blocking buffer
+(ScyTek AAA999) for 30 min at room temperature. The primary anti-
+body (Table 1) in the blocking buffer was added and incubated in the
+dark at 4 °C overnight. The following day, the sections were washed
+three times (10 min each) with PBST then incubated with secondary
+Article
+https://doi.org/10.1038/s41467-023-43458-x
+Nature Communications|   (2023) 14:8353 
+12
+antibodies (Table 1) and DAPI in a blocking buffer, in the dark at room
+temperature, for two hours. Next, the sections were washed three
+times (10 min each) with PBST. Sections were imaged in a proprietary
+Xenium imaging buffer and imaged on a Zeiss Axioimager with a 40x
+dipping objective. The Zen Blue software was used for tiling, image
+acquisition, and exporting TIFF ﬁles. Post-Xenium H&E and IF images
+were registered to Xenium data using Fiji BigWarp.
+Downstream analysis & integration
+Chromium & Visium post-processing. The 3′, 5′, and scFFPE-seq data
+were ﬁltered with scanpy 1.19. Cell ﬁltering parameters included largest
+gene fraction ≤0.2, mitochondrial fraction ≤0.15, and number of genes
+observed ≥500. We performed t-distributed stochastic neighbor
+embedding (t-SNE) on Chromium and Xenium data using the monet
+package v0.3.239. A principal component analysis (PCA) was performed
+on the feature-cell matrix, and the top 50 components were input to
+the t-SNE. We subsampled the whole transcriptome Chromium and
+Visium data to only the 313 genes used in the Xenium panel. The
+Xenium t-SNE coordinates were initialized with the scFFPE-seq cluster
+centers. The Visium t-SNE was generated in Loupe, and expression is
+either reported as log2(counts) when shown stand-alone, or as raw
+counts when comparing directly with Xenium transcript counts.
+Supervised labeling & label transfer. We annotated the scFFPE-seq
+data by ﬁrst conducting a differential gene expression (DGE) analysis
+across unsupervised clusters in Loupe. Annotations were built upon
+this DGE analysis, and literature review4,10, and pre-CytAssist H&E
+staining. We assigned labels DCIS #1 and DCIS #2 according to tran-
+scriptional similarity between the scFFPE-seq and Visium platforms.
+We performed a log-normalization step of the data, and then calcu-
+lated a z-score across cells. A PCA was performed and the top 50 PCs
+were selected. From the in situ data, we determined the 30 nearest
+neighbors for each cell after normalization and projection into PC
+space, and if at least 50% were one cell type, then that is the cell type
+that was assigned. If that criteria was not met, then the cell was clas-
+siﬁed as “unlabeled”.
+Unsupervised labeling and subclustering. For Sample #2 (Fig. 6 and
+Supp. Fig. 13), we used the Seurat vignette (https://satijalab.org/seurat/
+articles/spatial_vignette_2.html) as guide to load and analyze the
+Xenium data with the development branch of Seurat 5 (https://github.
+com/satijalab/seurat/tree/develop). We identiﬁed 14 clusters (resolu-
+tion = 0.3), and further subclustered the epithelial and macrophage
+clusters to increase resolution of the cell types within. Annotations
+were aided by single cell atlas data4,13,14. Cropped FOV images with
+segmentation were generated with the ImageFeaturePlot function, and
+a custom ggplot2 script was used to plot individual transcripts on top
+of the segmented cells.
+Chromium and Visium differential gene expression (DGE). Cell
+Ranger, Space Ranger, and Loupe Browser test, for each gene and each
+cluster, whether the in-cluster mean differs from the out-of-cluster
+mean using one of two methods. When gene counts are small, the
+quick and simple method, a version of the negative binomial exact
+test40 was used. For larger counts, a modiﬁed version of the fast
+asymptotic beta test41 was used. For the differential gene expression
+analysis shown in Fig. 6, we created a heatmap in Seurat v4.3 and
+obtained variable features using the vst selection method. These fea-
+tures were used to deﬁne a gene expression proﬁle for tumor, myoe-
+pithelial, and rare boundary cells. We then used the Filter function in
+Loupe Browser v6.4.1 to threshold marker genes and assign identities
+(tumor, myoepithelial, and boundary) to barcodes in the scFFPE-seq
+data. We then performed a locally distinguishing feature comparison
+to ﬁnd novel differentially expressed genes in the rare boundary cells.
+We visualized these genes using VlnPlot in Seurat v4.3.
+Gene ontology analysis. Using spot interpolation (see Supp. Fig. 10),
+we derived information about the cell composition of the triple posi-
+tive region (ERBB2 + /ESR1 + /PGR +). Using Loupe Browser v6.4.1, we
+lassoed around the spots within the triple positive domain that were
+predominantly composed of the DCIS cell type. We then conducted a
+global differential gene expression analysis to derive genes featured in
+Fig. 5j. For the gene ontology analysis, we used Loupe to lasso around
+PGR–DCIS #1 and PGR–DCIS #2 cells, and compared them to the triple
+positive region (PGR +). We then took the differentially expressed
+genes and inputted them into Enrichr to obtain the ontology infor-
+mation shown in Supplemental Fig. 11.
+Xenium differential gene expression (DGE). We drew a region of
+interest (ROI), a polygon around morphological features (individual
+cells, groups of cells, etc.) and performed DGE across these ROIs with
+scanpy v1.19. ROI selection was performed in the Xenium Explorer
+software (development version, 10x Genomics), and signiﬁcance was
+assessed with the Wilcoxon test on log-normalized count data. The
+DGE was performed for each cell type across ROIs.
+Benchmarking sensitivity. The Xenium assay’s sensitivity is unique for
+each gene. Therefore, we designed probes to estimate the effective
+sensitivity of the assay for each gene, and we describe the effective
+sensitivity as an average or median gene sensitivity. Because mean sen-
+sitivity is biased by high expressors, we calculated median gene sensi-
+tivity byﬁrst computing the sensitivityofeach gene separately(the mean
+of the counts per cell), then calculating the median across all genes.
+Because sensitivity is dependent on sequencing saturation, the 3′ and 5′
+GEX data were downsampled to 10,000 mean reads per cell to match the
+sequencing depth of 10,000 reads per cell (the recommended depth) for
+scFFPE-seq, and 20,000 mean reads per cell (the recommended
+sequencing depth for the 3′ and 5′ assays). The 3′ and 5′ GEX data were
+also downsampled to only the genes on the RTL scFFPE-seq probe set.
+Image registration. For registration of IF images to the Xenium mor-
+phology images, which are both DAPI images, we used a SIFT regis-
+tration with the cv2 4.5.4 package in python v3.9.7, which produces the
+transformation between IF and Xenium (see the 10x Analysis Guide
+available at https://www.10xgenomics.com/resources/analysis-guides/
+he-to-xenium-dapi-image-registration-with-ﬁji).
+For
+registration
+of
+Visium to Xenium data, serial sections were rotated 2.58 degrees
+relative to each other, then a manual-deﬁned keypoint registration
+between the corresponding H&E images (serial sections) was used.
+Over 100 landmark features were identiﬁed on commonly shared
+microstructures. Using RANSAC, we determined the subset of coor-
+dinates that matched, and performed the transformation between
+coordinates with the FindHomography() function in the cv2 package.
+Visium/Xenium spot interpolation and deconvolution. Using the
+registration of Xenium to Visium, we binned cells (by centroid) and
+transcripts from Xenium into the Visium spots. This was done by
+proximity. The closest spot to a cell or transcript was identiﬁed as the
+spot a cell or transcript lies within. Robust Cell Type Decomposition
+(RCTD) with spacexr 2.0.142 in R was used to deconvolve Visium spots
+into cell types using the unsupervised scFFPE-seq reference. See the 10x
+Table 1 | Antibodies used for the post-Xenium IF staining
+Protein
+Host
+Fluor
+Vendor
+Catalog
+Dilution
+CD20
+Mouse
+Unconj.
+Abcam
+AB219329
+1:200
+HER2
+Rabbit
+Unconj.
+Abcam
+AB134182
+1:1500
+Ms IgG
+Goat
+Alexa 488
+ThermoFisher
+A-11029
+1:500
+Rb IgG
+Goat
+Alexa 594
+Abcam
+AB150088
+1:500
+Article
+https://doi.org/10.1038/s41467-023-43458-x
+Nature Communications|   (2023) 14:8353 
+13
+Analysis
+Guide
+(https://www.10xgenomics.com/resources/analysis-
+guides/integrating-10x-visium-and-chromium-data-with-r).
+Reporting summary
+Further information on research design is available in the Nature
+Portfolio Reporting Summary linked to this article.
+Data availability
+The raw scFFPE-seq, Visium, and Xenium data generated in this study
+have been deposited in the GEO database under accession code
+GSE243280. The data are available here: Downloadable datasets:
+https://www.10xgenomics.com/products/xenium-in-situ/preview-
+dataset-human-breast.
+Interactive
+data
+explorer:
+https://www.
+10xgenomics.com/products/xenium-in-situ/human-breast-dataset-
+explorer. In addition, source ﬁles have been uploaded which provide
+raw data for the heatmaps, violin plots, and bar graphs in the Arti-
+cle. Source data are provided with this paper.
+Code availability
+The following software programs used for analysis and visualization
+have been previously reported and are made available by 10x Geno-
+mics, Inc. (“10x”) to the public, and current versions can be down-
+loaded from https://www.10xgenomics.com/support#software: Cell
+Ranger, Space Ranger, Xenium Ranger, Loupe Browser, and Xenium
+Explorer (all versions thereof collectively, “Software”). You may
+download and use the Software solely with data generated using 10x
+products, including with the data provided by the authors in connec-
+tion with this manuscript, as detailed in the 10x End User Software
+License, available at https://www.10xgenomics.com/legal/end-user-
+software-license-agreement. To summarize, the right to use Software
+is limited, non-exclusive and revocable, and no right is granted to
+sublicense, transfer, or distribute the Software to a third party, nor to
+permit access to or use of the Software by any third party. Merging,
+combining, modifying, or reverse engineering the Software is strictly
+prohibited. Custom scripts used for this paper that are not Software
+(e.g., for spot interpolation) (“Code”) are availableon GitHub at https://
+github.com/10XGenomics/janesick_nature_comms_2023_companion,
+under the non-exclusive license provided with the Code. You may use
+the Code solely with data generated using 10x products, including for
+the purpose of validating the data and results of this paper, and you
+may not redistribute, license or sublicense the Code to any third party
+without 10x’s prior written permission. Any breach or attempt to cir-
+cumvent the use restrictions above will automatically terminate all
+your rights to use Software and Code under the licenses granted. The
+Software and Code are provided by 10x “AS IS” without warranties of
+any kind, statutory, express or implied, including but not limited to the
+warranties of merchantability, ﬁtness for a particular purpose, or
+noninfringement. 10x is not responsible for any use by you of the
+Software or Code, including any damages related to your use of the
+Software or Code.

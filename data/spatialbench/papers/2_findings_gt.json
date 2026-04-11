@@ -1,0 +1,14 @@
+{
+  "paper_id": 2,
+  "paper_title": "Kuppe_2022_Heart",
+  "findings": [
+    {"id": "F1", "finding": "A gradual cardiomyocyte continuum exists following ischaemic injury, transitioning from healthy vCM1 through vCM2 to stressed vCM3 state with upregulated NPPB and ANKRD1 expression", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "SPP1+ macrophages colocalize with POSTN+ myofibroblasts in the ischaemic and fibrotic zones, indicating coordinated myeloid-fibroblast spatial interactions during cardiac remodelling", "category": "cell_interaction", "evidence_type": "quantitative"},
+    {"id": "F3", "finding": "SCARA5+ fibroblasts represent a homeostatic state that transitions to POSTN+ myofibroblasts during cardiac remodelling, with POSTN+ cells showing increased collagen and matrisome gene expression", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "Tissue organization after myocardial infarction classifies into three structural groups: myogenic-enriched, fibrotic-enriched, and ischaemic-enriched, each with distinct cell-type niche compositions", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "The transcription factor JDP2 regulates TGFB2 in the cardiomyocyte stress trajectory, linking epigenomic changes to TGF-beta signalling during cardiac remodelling", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F6", "finding": "Spatially variable genes in the ischaemic zone are enriched for immune-related processes while the fibrotic zone is enriched for ECM-related processes and the remote zone for muscle contraction", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F7", "finding": "Ion channel transport genes including RYR2 and ATP2B4 are spatially correlated with the healthy vCM1 state and downregulated in stressed vCM3, suggesting electrophysiological disruption in injured cardiomyocytes", "category": "marker_gene", "evidence_type": "quantitative"},
+    {"id": "F8", "finding": "Lymphoid cell abundance predicts myeloid cell abundance with higher importance in ischaemic samples than in myogenic or fibrotic samples, indicating remodelling-stage-specific immune cell co-dependency", "category": "cell_interaction", "evidence_type": "quantitative"}
+  ]
+}

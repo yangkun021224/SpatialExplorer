@@ -1,0 +1,769 @@
+EXPERIMENTAL MODEL AND SUBJECT DETAILS
+In vivo animal studies
+Mice
+WT C57Bl/6J mice (Janvier) were used for this study. Male and Female mice were used for all experiments, with the exception of
+NAFLD experiments were only male mice were used. For NAFLD experiments, mice were put on the SD or WD at 5 weeks of age
+and sacriﬁced after either 24 or 36 weeks on the diet as indicated. Fcgr1-Cre mice (Scott et al., 2018) were obtained from Prof. Ber-
+nard Malissen, CIML, Marseille and Clec4f-Cre mice (Scott et al., 2018) were crossed with Acvrl1ﬂ/ﬂmice (Park et al., 2008) obtained
+from Paul Oh, Barrow Neurological Institute, Florida, USA. Clec4f-Dtr mice (Scott et al., 2016) were crossed to CD45.1 mice (Janvier)
+for KC depletion and development experiments All mice were used between 6 and 12 weeks of age unless otherwise stated. All
+mice maintained at the VIB (Ghent University) under speciﬁc pathogen free conditions. All animals were randomly allocated to
+experimental groups. All experiments were performed in accordance with the ethical committee of the Faculty of Science, UGent
+and VIB.
+Continued
+REAGENT or RESOURCE
+SOURCE
+IDENTIFIER
+GeneOntology
+(Ashburner et al.,
+2000)
+http://geneontology.org/
+GraphPad Prism 9
+GraphPad
+https://www.graphpad.com/
+Harmony
+(Korsunsky et al., 2019)
+https://www.github.com/
+immunogenomics/harmony
+Ilastik
+(Berg et al., 2019)
+https://www.ilastik.org/
+ImageJ
+(Schneider et al., 2012)
+https://imagej.nih.gov/ij
+Qi-Tissue
+Quantitative Imagining
+Systems
+https://www.qi-tissue.com
+genexyz Polylux
+Resolve Biosciences
+Single-Cell Signature Explorer algorithm
+(Pont et al., 2019)
+https://sites.google.com/site/
+fredsoftwares/products/single-
+cell-signature-explorer
+WEB-based GEne SeT AnaLysis Toolkit
+(Liao et al., 2019)
+http://www.webgestalt.org/
+Venn Diagram Generator
+PSB, VIB-Ghent University
+https://bioinformatics.psb.
+ugent.be/webtools/Venn/
+Zen Black
+ZEISS Microscopy
+www.zeiss.com
+Experimental models
+Mouse: B6(C)-Ccr2 tm1.1Cln/J
+The Jackson Laboratory
+JAX: 027619
+Mouse: C57BL/6j SPF
+Janvier Labs
+N/A
+Mouse: B6-Clec4fhDTR/YFP-CIPHE
+(Scott et al., 2016)
+N/A
+Mouse: B6-Clec4fCre-CIPHE
+(Scott et al., 2018)
+N/A
+Mouse: Alk1-ﬂox
+(Park et al., 2008)
+N/A
+ll
+OPEN ACCESS
+e18
+Cell 185, 379–396.e1–e27, January 20, 2022
+Resource
+Pig
+Piglets (female, 10 weeks old) were purchased at a local farm and transported to the animal facilities of the Faculty of Veterinary Med-
+icine. The animals were housed in isolation units as blood donors and had access to feed and water ad libitum. At 30 weeks of age, the
+animals were euthanized by intravenous injection of sodium pentobarbital 20% (60mg/2.5kg) and livers were collected. The animal
+study was reviewed and approved by the Ethical Committee of the Faculty of Veterinary Medicine (EC2018/55).
+Chicken
+Study animals were clinically healthy Leghorn hens of approximately 58 weeks old collected from a commercial farm. The hens were
+housed at the Faculty of Veterinary Medicine according to acceptable welfare standards and were observed at least twice daily for
+health problems. Feed and water was offered ad libitum. The chickens were euthanized through intravenous injection (in the wing)
+with sodium pentobarbital. The EC approval number of this trial was EC2019/015.
+Macaque
+Male Cynomolgus macaques (R2 years) were sourced from China and supplied by Guangzhou Xiangguan Biotech Co., Ltd and
+conﬁrmed healthy before being assigned to the study. Animal handling, husbandry and euthanasia was performed by WuxiAppTec
+Co., Ltd., China according to local ethical guidelines (AAALAC accredited 2010). Study animals consists of 4 groups, orally dosed
+once with a Janssen proprietary immune modulator or vehicle control. Vehicle control animals only were used in this study. Liver tis-
+sue samples were snap-frozen immediately after euthanasia. Samples were thawed once before shipping to Ghent for snRNA-seq
+analysis.
+Hamster
+Female syrian hamsters (Janvier) were housed per one or two in ventilated isolator cages at a temperature of 21C, humidity of 55%
+and 12:12 dark/light cycles, with access to food and water ad libitum and cage enrichment. All hamsters had SPF status at arrival and
+manipulations were performed in a laminar ﬂow cabinet. Housing conditions and experimental procedures were approved by the
+ethical committee of KU Leuven (license P015-2020). Animals were euthanized at 6-8 weeks of age by intraperitoneal injection of
+200 mg/mL sodium pentobarbital and livers were collected for analysis.
+Zebraﬁsh
+Zebraﬁsh were maintained under standard conditions, according to FELASA guidelines (Alestrom et al., 2019). All experimental pro-
+cedures were approved by the ethical committee for animal welfare (CEBEA) from the ULB (Universite´ Libre de Bruxelles) (Protocol
+#594N). The following transgenic lines at 6 months of age were used: Tg(mpeg1:EGFP)gl22 (Ellett et al., 2011); Tg(kdrl:Cre)s89 (Ber-
+trand et al., 2010); Tg(actb2:loxP-STOP-loxP-DsRedexpress)sd5 (Bertrand et al., 2010) enabling macs to be sorted for sequencing
+as DsRed, GFP double positive cells.
+Patient studies
+Patient studies were run in collaboration with Ghent University Hospital. Liver biopsies (1–2mm3) were isolated with informed consent
+from patients undergoing cholecystectomy or gastric bypass. In addition, liver biopsies were isolated from healthy adjacent tissue
+removed during liver resection due to colorectal cancer metastasis. In most cases, a second biopsy was also taken to evaluate liver
+histology. A full overview of all patient samples used in this study can be found in Table S6. Parafﬁn-embedded human liver samples
+were obtained through collaboration with Dr. Jan Lerut (Universite´ Catholique de Louvain, UCL). All studies were performed in accor-
+dance with the ethical committee of the Ghent University Hospital (study numbers: 2015/1334 and 2017/0539).
+METHOD DETAILS
+Isolation of liver cells
+Liver cells were isolated by either ex vivo digestion (all species, except zebraﬁsh) or in vivo liver perfusion (mice only) and digestion as
+described previously (Bonnardel et al., 2019; Scott et al., 2016). Brieﬂy, for ex vivo digestion, livers were isolated, cut into small pieces
+and incubated with 1mg/ml Collagenase A and 10U/ml DNAse at 37
+C for 20 mins with shaking. For in vivo digestion, after retrograde
+cannulation, livers were perfused for 1-2mins with an EGTA-containing solution, followed by a 5min (6ml/min) perfusion with 0.2mg/
+ml collagenase A. Livers were then removed, minced and incubated for 20mins with 0.4mg/ml collagenase A and 10U/ml DNase at
+37C. All subsequent procedures were performed at 4C. Samples were ﬁltered over a 100mm mesh ﬁlter and red blood cells were
+lysed. Samples were again ﬁltered over a 40mm mesh ﬁlter. At this point in vivo digestion samples only were subjected to two centri-
+fugation steps of 1 min at 50g to isolate hepatocytes. Remaining liver cells (leukocytes, LSECs and HSCs; in vivo protocol) and total
+cells from the ex vivo digests were centrifuged at 400g for 5mins before proceeding to antibody staining for ﬂow cytometry. A com-
+bination of Collagenase A and DNase were used to digest livers in both protocols to minimize cleavage of surface epitopes.
+Dissected livers from 6 months old transgenic zebraﬁsh were triturated and treated with Liberase TM at 33C for 20 min. Cells were
+thenﬁlteredthrough40mmnylonmeshandwashedwith2%FBSinPBSbycentrifugation.SytoxRedwasthenaddedtothesamplesata
+ﬁnal concentration of 5nM to exclude nonviable cells before proceeding to ﬂow cytometry. DsRed+GFP+ cells were then FACS-puriﬁed.
+Isolation of liver nuclei
+Nuclei were isolated from snap frozen liver tissue with a sucrose gradient as previously described (Habib et al., 2016). Brieﬂy, frozen
+liver tissue is homogenized using Kimble Douncer grinder set in 1ml homogenization buffer with RNAse inhibitors. Homogenised
+ll
+OPEN ACCESS
+Cell 185, 379–396.e1–e27, January 20, 2022
+e19
+Resource
+tissue is then is then subjected to density gradient (29% cushion – Optiprep) ultracentrifugation (7700rpm, 4
+C, 30 mins). After resus-
+pension, nuclei are stained with DAPI and intact nuclei were FACS-puriﬁed from remaining debris.
+Diet induced murine model of NAFLD/NASH
+To induce NAFLD and NASH, mice were fed a western diet (WD) high in fat, sugar and cholesterol for 24 or 36 weeks as described
+previously (Remmerie et al., 2020). This consisted of 58% fat, 1% cholesterol (Research Diets; D09061703i) and drinking water was
+supplemented with 23.1g/L fructose (MPBio) and 18.9g/L sucrose (VWR). Control mice were fed a standard diet with 11kcal% fat with
+corn starch (D12328i; Research Diets).
+Flow cytometry and cell sorting
+Cells were pre-incubated with 2.4G2 antibody (Bioceros) to block Fc receptors and stained with appropriate antibodies at 4C in the
+dark for 30-45 minutes. Cell viability was assessed using Fixable Viability dyes (eFluor780 or eFluor506; Thermo Fischer) and cell
+suspensions were analyzed with a BD FACSymphony or puriﬁed using a BD Symphony S6, BD FACSAria II or III. Nuclei were sorted
+on basis of DAPI positivity and size. Analysis was performed with FlowJo software (BD). Intracellular staining for CD207 was per-
+formed by ﬁxing and permeabilizing extracellularly stained cells according to the manufacturer’s instructions using the FoxP3 Fixa-
+tion/Permeabilization Kit (Thermo Fischer).
+Confocal microscopy
+Confocal staining was performed as described previously (Bonnardel et al., 2019). Immediately after sacriﬁcing mice with CO2, infe-
+rior vena cava were cannulated and livers were perfused (4 mL/min) with Antigenﬁx (Diapath) for 5 min at room temperature. After
+excision, 2-3 mm slices of livers were ﬁxed further by immersion in Antigenﬁx for 1h at 4C, washed in PBS, infused overnight in
+34% sucrose and frozen in Tissue-Tek OCT compound (Sakura Finetek). 20 mm-thick slices cut on a cryostat (Microm HM 560,
+Thermo Scientiﬁc) were rehydrated in PBS for 5 min, permeabilized with 0,5% saponin and non-speciﬁc binding sites were blocked
+for 30 min with 2% bovine serum albumin, 1% fetal calf serum and 1% donkey or goat serum for 30 minutes. Tissue sections were
+labeled overnight at 4C with primary antibodies followed by incubation for 1h at room temperature with secondary antibodies. When
+two rat antibodies were used on the same section, the directly conjugated rat antibody was incubated for 1h after staining with the
+unconjugated and anti-rat secondary and after an additional blocking step with 1% rat serum for 30 minutes. Slides were mounted in
+ProLong Diamond, imaged with a Zeiss LSM780 confocal microscope (Carl Zeiss, Oberkochen, Germany) with spectral detector and
+using spectral unmixing and analyzed using ImageJ and QuPath software.
+Confocal microscopy combined with RNAScope
+Experiments were performed using the RNAScope Multiplex Fluorescent V2 Assay kit (ACDBio 323100). Probes targeting intronic
+regions for Hs-Cd5l (ACDBio 850511), Mfa-Cd5l (ACDBio 873211), Mm-Cd5l (ACDBio 573271), Mm-Flt3 (ACDBio 487861), Mm-
+Xcr1 (ACDBio 562371), Mm-Mafb (ACDBio 438531) and Mm-Mgl2-O1 (ACDBio 822901) were custom-designed and synthesized.
+They were then labelled with TSA opal 520 (PerkinElmer FP1487001KT), TSA opal 540 (PerkinElmer FP1494001KT), TSA opal 570
+(PerkinElmer FP1488001KT), TSA opal 620 (PerkinElmer FP1495001KT) or TSA opal 650 (PerkinElmer FP1496001KT). Tissues
+were ﬁxed for 16 hours in AntigenFix (Diapath P0016), dehydrated and embedded in OCT as described above. Slices were pre-
+treated with hydrogen peroxide for 10 min and protease III for 20 min. The recommended Antigen retrieval step was not performed
+in order to preserve epitope integrity. Probes were hybridized and ampliﬁed according to the manufacturer’s instructions. Slides were
+then stained for protein markers as described above.
+Visium
+Mice were euthanized by means of carbon dioxide (CO2) overdose. The liver was excised and consequently trimmed, on ice, to smaller
+tissue pieces ﬁtting the 10X Visium capture area. Trimmed tissue pieces were embedded in Tissue-Tek O.C.T.TM Compound (Sakura)
+and snap frozen in isopentane (Sigma) chilled by liquid nitrogen. Embedded tissue pieces where stored at -80C until cryosectioning.
+A 10X Visium Spatial Gene expression slide was placed in the cryostat (Cryostar NX70 Thermo Fisher) 30 minutes prior to cutting.
+10 mm sections where cut and placed within the capture area. Single 10X Visium Spatial Gene expression slides were stored in an
+airtight container at -80C until further processing.
+10X Visium cDNA libraries were generated according the manufacturer’s instructions. In short: Tissue sections where ﬁxed in
+chilled Methanol. A H&E staining was performed to assess tissue morphology and quality. Tissue was lysed and reverse transcription
+was performed followed by second strand synthesis and cDNA denaturation. cDNA was transferred to a PCR tube and concentration
+was determined by qPCR. Spatially barcoded, full length cDNA was ampliﬁed by PCR. Indexed sequencing libraries where generated
+via End Repair, A-tailing, adaptor ligation and sample index PCR. Full length cDNA and indexed sequencing libraries were analyzed
+using the Qubit 4 ﬂuorometer (Thermo Fisher) and Agilent 2100 BioAnalyzer.
+Visium highly multiplexed protein
+Liver slices were prepared as described above for the classical Visium protocol. Slices were dried for 1 min at 37C and subsequently
+ﬁxed using 1% paraformaldehyde in PBS. Next, slices were blocked for 30 min (2% BSA, 0.1ug/ul Salmon Sperm, 0.5% Saponin,
+ll
+OPEN ACCESS
+e20
+Cell 185, 379–396.e1–e27, January 20, 2022
+Resource
+1 U/ml protector RNase inhibitor (Roche) in 3X SSC) and incubated with the oligo-conjugated antibody staining mix (2% BSA, 0.1mg/ml
+Salmon Sperm, 0.5% Saponin, 1 U/ml protector RNase inhibitor, 10uM polyT-blocking oligo (TTTTTTTTTTTTTTTTTTTTTTT*
+T*T*/3InvdT/), in 3X SSC) for 1h at 4C. Slides were mounted (90% glycerol, 1 U/ml protector RNase inhibitor) and imaged on Zeiss
+Axioscan Z1 at 20X magniﬁcation. Samples were then processed for a transcriptomic experiment as per manufacturer’s instructions
+(Visium, 10X Genomics) with modiﬁcations to also capture antibody tags. In short, tissue was permeabilized using Tissue Removal
+Enzyme (Tissue Optimization kit, 10x Genomics) for 9 minutes, as determined by a tissue optimization experiment (10X Genomics,
+Visium Spatial Tissue Optimization). After reverse transcription, 2 ml of 100 mM FB additive primer (CCTTGGCACCCGAGAATT*C*
+C*A) per sample was added to the second strand synthesis mix. During cDNA ampliﬁcation 1 ml of 0,2 mM FB additive primer
+(CCTTGGCACCCGAGAATT*C*C*A) was added. After cDNA ampliﬁcation, antibody products and mRNA derived cDNA were sepa-
+rated by 0.6X SPRI select. The puriﬁed full-length cDNA fraction was quantiﬁed by qRT-PCR using KAPA SYBR FAST-qPCR kit on a
+PCR ampliﬁcation and detection instrument. After enzymatic fragmentation indexed sequencing libraries were generated via End
+Repair, A-Tailing, adaptor ligation and sample index PCR. The supernatant containing antibody product was cleaned up by two
+rounds of 1.9X SPRI select. Next, 45 ml of the puriﬁed antibody fraction was ampliﬁed with a 96 deep well reaction module: 95C
+for 3 min; cycled 8 times: 95C for 20 s, 60C for 30 s, and 72C for 20 s; 72C for 5 min; end at 4C. ADT libraries were puriﬁed
+once more with 1.6X SPRI select. Full length cDNA, indexed cDNA libraries and antibody libraries were analyzed using the Qubit
+4 ﬂuorometer (Thermo Fisher) and Agilent 2100 Bioanalyzer. The separation of the cDNA and ADT libraries were performed according
+to the manufacturer’s instructions (10X genomics).
+MICS (MACSimaT Imaging Cyclic Staining) technology on the MACSimaT Imaging System by Miltenyi Biotec B.V. &
+Co. KG
+The MACSima Imaging System is a fully automated instrument combining liquid handling with wideﬁeld microscopy for cyclic
+immunoﬂuorescence imaging. In brief, staining cycles consisted of the following automated steps: immunoﬂuorescent staining, sam-
+ple washing, multi-ﬁeld imaging, and signal erasure (photobleaching or REAlease).
+Cryosectioned slices on slides were taken out of the -80C storage and the appropriate MACSWellTM imaging frame was mounted
+immediately on the slide. An appropriate volume of ice-cold 4% PFA solution was added (according to the MACSWellTM imaging
+frames datasheet) and incubated for 10 minutes at room temperature. The slide was washed three times with MACSima Running
+Buffer. After washing the appropriate initial sample volume of MACSima Running Buffer was added (according to the MACSWellTM
+imaging frames datasheet). Right before the start of the MACSima TM instrument a DAPI pre-staining was performed: the MACSima
+Running Buffer was removed from the sample to be analysed and stained for 10 min with a 1:10 dilution of a DAPI staining solution
+(volume depends on working volume for the different MACSwellTM formats, see datasheet). The DAPI staining solution was removed
+and 3 washing steps were performed (MACSima Running Buffer). Finally, the initial sample volume of MACSima Running Buffer was
+added. Details of the antibodies used can be found in the key resources table.
+Molecular cartographyTM
+Tissue sections
+Liver was frozen and sectioned as described above for Visium analysis and liver slices were placed within capture areas on Resolve
+BioScience slides. Samples were then sent to Resolve BioSciences on dry ice for analysis. Upon arrival, tissue sections were thawed
+and ﬁxed with 4% v/v Formaldehyde (Sigma-Aldrich F8775) in 1x PBS for 30 min at 4 C. After ﬁxation, sections were washed twice
+in 1x PBS for two min, followed by one min washes in 50% Ethanol and 70% Ethanol at room temperature. Fixed samples were
+used for Molecular CartographyTM (100-plex combinatorial single molecule ﬂuorescence in-situ hybridization) according to the manu-
+facturer’s instructions (protocol 3.0; available for download from Resolve’s website to registered users), starting with the aspiration of
+ethanol and the addition of buffer BST1 (step 6 and 7 of the tissue priming protocol). Brieﬂy, tissues were primed followed by overnight
+hybridization ofall probesspeciﬁcforthe targetgenes(seebelowfor probedesigndetailsand targetlist).Sampleswerewashedthenext
+day to remove excess probes and ﬂuorescently tagged in a two-step color development process. Regions of interest were imaged as
+described below and ﬂuorescent signals removed during decolorization. Color development, imaging and decolorization were repeated
+for multiple cycles to build a unique combinatorial code for every target gene that was derived from raw images as described below.
+Probe Design
+The probes for 100 genes were designed using Resolve’s proprietary design algorithm. Brieﬂy, the probe-design was performed at
+the gene-level. For every targeted gene all full-length protein-coding transcript sequences from the ENSEMBL database were used
+as design targets if the isoform had the GENCODE annotation tag ‘basic’ (Frankish et al., 2019; Yates et al., 2020). To speed up the
+process, the calculation of computationally expensive parts, especially the off-target searches, the selection of probe sequences
+was not performed randomly, but limited to sequences with high success rates. To ﬁlter highly repetitive regions, the abundance
+of k-mers was obtained from the background transcriptome using Jellyﬁsh (Marc¸ ais and Kingsford, 2011). Every target sequence
+was scanned once for all k-mers, and those regions with rare k-mers were preferred as seeds for full probe design. A probe candidate
+was generated by extending a seed sequence until a certain target stability was reached. A set of simple rules was applied to discard
+sequences that were found experimentally to cause problems.
+After these fast screens, every kept probe candidate was mapped to the background transcriptome using Thermonucleotide-
+BLAST (Gans and Wolinsky, 2008) and probes with stable off-target hits were discarded. Speciﬁc probes were then scored based
+ll
+OPEN ACCESS
+Cell 185, 379–396.e1–e27, January 20, 2022
+e21
+Resource
+on the number of on-target matches (isoforms), which were weighted by their associated APPRIS level (Rodriguez et al., 2018), fa-
+voring principal isoforms over others. A bonus was added if the binding-site was inside the protein-coding region. From the pool of
+accepted probes, the ﬁnal set was composed by greedily picking the highest scoring probes. Probe details are included in the key
+resources table.
+Imaging
+Samples were imaged on a Zeiss Celldiscoverer 7, using the 50x Plan Apochromat water immersion objective with an NA of 1.2 and
+the 0.5x magniﬁcation changer, resulting in a 25x ﬁnal magniﬁcation. Standard CD7 LED excitation light source, ﬁlters, and dichroic
+mirrors were used together with customized emission ﬁlters optimized for detecting speciﬁc signals. Excitation time per image was
+1000 ms for each channel (DAPI was 20 ms). A z-stack was taken at each region with a distance per z-slice according to the Nyquist-
+Shannon sampling theorem. The custom CD7 CMOS camera (Zeiss Axiocam Mono 712, 3.45 mm pixel size) was used.
+For each region, a z-stack per ﬂuorescent color (two colors) was imaged per imaging round. A total of 8 imaging rounds were done
+for each position, resulting in 16 z-stacks per region. The completely automated imaging process per round (including water immer-
+sion generation and precise relocation of regions to image in all three dimensions) was realized by a custom python script using the
+scripting API of the Zeiss ZEN software (Open application development).
+Spot segmentation
+The algorithms for spot segmentation were written in Java and are based on the ImageJ library functionalities. Only the iterative
+closest point algorithm is written in C++ based on the libpointmatcher library (https://github.com/ethz-asl/libpointmatcher).
+Preprocessing
+As a ﬁrst step all images were corrected for background ﬂuorescence. A target value for the allowed number of maxima was deter-
+mined based upon the area of the slice in mm2 multiplied by the factor 0.5. This factor was empirically optimized. The brightest max-
+ima per plane were determined, based upon an empirically optimized threshold. The number and location of the respective maxima
+was stored. This procedure was done for every image slice independently. Maxima that did not have a neighboring maximum in an
+adjacent slice (called z-group) were excluded. The resulting maxima list was further ﬁltered in an iterative loop by adjusting the al-
+lowed thresholds for (Babs-Bback) and (Bperi-Bback) to reach a feature target value (Babs: absolute brightness, Bback: local back-
+ground, Bperi: background of periphery within 1 pixel). This feature target values were based upon the volume of the 3D-image. Only
+maxima still in a z-group of at least 2 after ﬁltering were passing the ﬁlter step. Each z-group was counted as one hit. The members of
+the z-groups with the highest absolute brightness were used as features and written to a ﬁle. They resemble a 3D-point cloud.
+Final signal segmentation and decoding
+To align the raw data images from different imaging rounds, images had to be corrected. To do so the extracted feature point clouds
+were used to ﬁnd the transformation matrices. For this purpose, an iterative closest point cloud algorithm was used to minimize the
+error between two point-clouds. The point clouds of each round were aligned to the point cloud of round one (reference point cloud).
+The corresponding point clouds were stored for downstream processes. Based upon the transformation matrices the corresponding
+images were processed by a rigid transformation using trilinear interpolation.
+The aligned images were used to create a proﬁle for each pixel consisting of 16 values (16 images from two color channels in 8
+imaging rounds). The pixel proﬁles were ﬁltered for variance from zero normalized by total brightness of all pixels in the proﬁle.
+Matched pixel proﬁles with the highest score were assigned as an ID to the pixel.
+Pixels with neighbors having the same ID were grouped. The pixel groups were ﬁltered by group size, number of direct adjacent
+pixels in group, number of dimensions with size of two pixels. The local 3D-maxima of the groups were determined as potential ﬁnal
+transcript locations. Maxima were ﬁltered by number of maxima in the raw data images where a maximum was expected. Remaining
+maxima were further evaluated by the ﬁt to the corresponding code. The remaining maxima were written to the results ﬁle and consid-
+ered to resemble transcripts of the corresponding gene. The ratio of signals matching to codes used in the experiment and signals
+matching to codes not used in the experiment were used as estimation for speciﬁcity (false positives).
+Downstream analysis
+Final image analysis was performed in ImageJ using genexyz Polylux tool plugin from Resolve BioSciences to examine speciﬁc Mo-
+lecular CartographyTM signals.
+RNA sequencing, CITE-seq, and qPCR
+Sorting and RNA Isolation
+40000-160000 cells of interest from livers of the different species were FACS-puriﬁed and pelleted by centrifugation at 400g for
+5 mins. To ensure sufﬁcient numbers of all cell types were present in our analyses, depending on the sample distinct populations
+of cells including Live CD45+, Live CD45-, Hepatocytes, Myeloid cells and Stromal cells were FACS-puriﬁed. When CITE-seq was
+to be performed, cells were then stained with 2.4G2 antibody to block Fc receptors and CITE-seq antibodies for 20mins at 4C,
+before being washed in excess PBS with 2% FCS and 2mM EDTA. Antibody details are included in the key resources table.
+40000-100000 nuclei were also FACS-puriﬁed based on DAPI expression. These were sorted into BSA coated tubes and pelleted
+by centrifuging for 3 mins at 400g and 5 mins at 600g sequentially. Cells/Nuclei were then resuspended in PBS with 0.04%BSA
+at 1000 cells/ml. Cell suspensions (target recovery of 8000-10000 cells) were loaded on a GemCode Single-Cell Instrument (10x
+Genomics, Pleasanton, CA, USA) to generate single-cell Gel Bead-in-Emulsions (GEMs). Single-cell RNA-Seq libraries were pre-
+pared using GemCode Single-Cell 3ʹGel Bead and Library Kit (10x Genomics, V2 and V3 technology) according to the manufacturer’s
+ll
+OPEN ACCESS
+e22
+Cell 185, 379–396.e1–e27, January 20, 2022
+Resource
+instructions. Brieﬂy, GEM-RT was performed in a 96-Deep Well Reaction Module: 55C for 45min, 85C for 5 min; end at 4C. After
+RT, GEMs were broken down and the cDNA was cleaned up with DynaBeads MyOne Silane Beads (Thermo Fisher Scientiﬁc,
+37002D) and SPRIselect Reagent Kit (SPRI; Beckman Coulter; B23318). cDNA was ampliﬁed with 96-Deep Well Reaction Module:
+98C for 3 min; cycled 12 times : 98C for 15s, 67C for 20 s, and 72C for 1 min; 72C for 1 min; end at 4C. Ampliﬁed cDNA product
+was cleaned up with SPRIselect Reagent Kit prior to enzymatic fragmentation. Indexed sequencing libraries were generated using
+the reagents in the GemCode Single-Cell 3ʹ Library Kit with the following intermediates: (1) end repair; (2) A-tailing; (3) adapter ligation;
+(4) post-ligation SPRIselect cleanup and (5) sample index PCR. Pre-fragmentation and post-sample index PCR samples were
+analyzed using the Agilent 2100 Bioanalyzer.
+qPCR
+RNA was extracted from 10000 sorted cells (gated using strategies shown) from livers of C57BL/6 mice using a RNeasy Plus micro kit
+(QIAGEN). Sensifast cDNA synthesis kit (Bioline) was used to transcribe total RNA to cDNA. Real-time RT-PCR using SensiFast SYBR
+No-Rox kit (Bioline) was performed to determine gene expression, therefore a PCR ampliﬁcation and detection instrument
+LightCycler 480 (Roche) was used. Gene expression was normalized to b-actin gene expression. Primers used in the study can
+be found in the key resources table.
+RNA sequencing analysis
+sc/snRNA-seq libraries were loaded on an Illumina HiSeq or Illumina NovaSeq 6000 with sequencing settings recommended by 10X
+Genomics (26/8/0/98 – 2.1pM loading concentration, ADT and cDNA libraries were pooled in a 25:75 ratio). Visium sequencing li-
+braries were loaded on an Illumina NovaSeq 6000 with sequencing settings recommended by 10X Genomics (28/10/10/75 –
+2.1pM loading concentration). Sequencing was performed at the VIB Nucleomics Core (VIB, Leuven). The demultiplexing of the
+raw data was performed using CellRanger software (10x – version 3.1.0; cellranger mkfastq which wraps Illumina’s bcl2fastq).
+The reads obtained from the demultiplexing were used as the input for ‘cellranger count’ (CellRanger software), which aligns the
+reads to the mouse reference genome (mm10) using STAR and collapses to unique molecular identiﬁer (UMI) counts. The result is
+a large digital expression matrix with cell barcodes as rows and gene identities as columns.
+Preprocessing data
+To remove ambient RNA, the FastCAR R package (v0.1.0) with a contamination chance cutoff of 0.05 was run on the samples sepa-
+rately before merging them. The UMI cut off was determined individually for the different samples, using the CellRanger web_summary
+output plot (see GitHub). The Scater R package (v1.14.6) was used for the preprocessing of the data. The workﬂow to identify the out-
+liers, based on 3 metrics (library size, number of expressed genes and mitochondrial proportion) described by the Marioni lab (Lun
+et al., 2016) was followed. As a ﬁrst step cells with a value x median absolute deviation (MADs) higher or lower than the median value
+for each metric were removed. This value was determined individually for the different datasets (see github). Secondly, the runPCA
+function (default parameters) of the Scater R package was used to generate a principal component analysis (PCA) plot. The outliers
+in this PCA plot were identiﬁed by the R package mvoutlier. By creating the Seurat object, genes that didn’t have an expression in at
+least 3 cells were removed. To normalize, scale and detecting the highly variable genes, the R package SCTransform (v0.2.1) was
+used. If batch correction (on sample level) was needed, the NormalizeData (log2 transformation), FindVariableFeatures and ScaleData
+functions of the Seurat R package (v3.1.2) were used in combination with the Harmony R package (v1.0). The Seurat pipeline was fol-
+lowed to ﬁnd the clusters and create the UMAP plots. The number of principal components used for the clustering and the resolution
+were determined individually for the different datasets (see GitHub). On these initial UMAP plots we did multiple rounds of cleaning by
+removing proliferating and contaminating (e.g. doublets) cells. For non CITE-seq datasets thecount data for the clean cells acquired by
+the previous steps were further processed with the scVI model (scvi Python package v0.6.7) (Lopez et al., 2018). Datasets including
+Cite-seq samples were further processed with the TotalVI model (Gayoso et al., 2021). The workﬂows described on scvi-tools.org
+were followed to generate new UMAPs, DEGs and DEPs. This information was further processed with the pheatmap R package
+(v1.0.12) to create heatmaps using the normalized values (denoised genes) calculated in the scVI/TotalVI workﬂow. The plots showing
+the expression of certain genes or proteins are created with the ggplot2 R package (v3.2.1) with a quantile cut off of 0.01.
+For mouse all the ABs from the whitelist (181 ABs) were loaded into TotalVI, while for the other species only the added ABs were
+loaded into TotalVI. For the ‘human liver-pool of techniques and patients’ we noticed that the batch correction (between samples)
+faced difﬁculties for the hepatocytes and stellate cells as the cells all originated from snRNA-Seq samples, while the other cell types
+originated from both snRNA-seq and scRNA-seq samples. To overcome this issue we randomly allocated 30% of the hepatocytes to
+scRNA-seq samples which were not CITE-seq samples. We did the same for 30% of the stellate cells.
+Heatmaps were made by scaling the normalized values (denoised values; calculated in the scVI/TotalVI workﬂow) using the sca-
+le_quantile function of the SCORPIUS R package (v1.0.7) and the pheatmap R package (v1.0.12). The plots showing the expression
+of certain genes or proteins were created based on the normalized values (denoised values) using a quantile cutoff of 0.99 and via
+either the ggplot2 R package (v3.2.1) or the scanpy.pl.umap function of the Scanpy Python package (v1.5.1).
+Conserved human-mouse KC signature
+To ﬁnd the conserved human and mouse KC markers we started by identifying the human KC markers. We mapped the annotation of
+the human myeloid UMAP on the human pool of techniques/patients UMAP to identify the real KCs in this last UMAP. The real KCs
+were identiﬁed as the top part of the mac cluster. Using this new annotation we then calculated the DE genes and DE proteins for each
+cluster. Some genes are listed as marker for multiple clusters, only for the cluster where the gene had the highest score (raw_nor-
+malized_mean1/raw_normalized_mean2*lfc_mean), the gene was kept as marker. This way we found 110 potential human KC
+ll
+OPEN ACCESS
+Cell 185, 379–396.e1–e27, January 20, 2022
+e23
+Resource
+markers. We then created a heatmap of these 110 genes (using denoised gene values scaled between 0 and 1) and ﬁltered this heat-
+map by removing the genes where the scaled normalized value was higher than 0.50 in more than 30% of the cells of a certain cell
+type other than KCs. Except for the macs, we only removed a gene when it had a scaled normalized value higher than 0.50 in more
+than 70% of the macs. After this ﬁltering we ended up with 36 human KC markers. Next we converted these human gene symbols into
+MGI IDs via the BioMart tool on the HGNC website (https://biomart.genenames.org/martform/#!/default/HGNC?datasets=hgnc_
+gene_mart). We found a MGI ID for 30 genes. We then converted these MGI IDs into mouse gene symbols via the MGI webtool
+(http://www.informatics.jax.org/batch/).
+To identify the mouse KC markers we similarly mapped the annotation of the mouse myeloid UMAP on the mouse pool of
+techniques UMAP to identify the real KCs in this last UMAP. The real KCs matched with the mac cluster. Similarly as in human,
+the DE genes for each cluster was calculated and genes listed as marker for multiple clusters were dealt with in a similar way.
+This way we found 264 potential mouse KC markers. We then removed the genes that had a score (raw_normalized_mean1/
+raw_normalized_mean2*lfc_mean) lower than 10 and ended up with 214 genes. We then created a heatmap of these 214 genes
+(using denoised gene values scaled between 0 and 1) and ﬁltered this heatmap by removing the genes where the scaled
+normalized value was higher than 0.50 in more than 30% of the cells of a certain cell type other than KCs. After this ﬁltering
+we ended up with 68 mouse KC markers. Next we converted these mouse gene symbols into MGI IDs via the MGI webtool
+(http://www.informatics.jax.org/batch/). We then converted these MGI IDs into human gene symbols via the BioMart tool on
+the HGNC website (https://biomart.genenames.org/martform/#!/default/HGNC?datasets=hgnc_gene_mart) and ended up
+with 60 genes.
+At this point we found 30 human KC markers and 60 mouse KC markers. In a next step, we only kept the human KC markers that we
+identiﬁed as a Highly Variable Gene (HVG) in the mouse pool of techniques UMAP (20 genes) and the mouse KC markers that were
+identiﬁed as HVGs in the human pool of the techniques UMAP (30 genes). We next put these 20 mouse KC markers in SingleCell-
+SignatureExplorer (Pont et al., 2019) to see where these genes are enriched in the mouse pool of techniques UMAP. In order to
+only get an enrichment in the KCs we decided to only use top 10 mouse KC markers (ordered on score), together with Slc40a1
+and Hmox1. We then started to add the top human KC markers as long as we keep the enrichment solely in the KCs. This way
+we ended up with ﬁnal list of 15 human-mouse conserved KC markers.
+We next converted these KC markers into the monkey, pig, chicken or zebraﬁsh orthologs by looking up the human gene symbol on
+NCBI (https://www.ncbi.nlm.nih.gov/search/) and checking if there is an ortholog of the species of interest listed under the ‘Ortholog’
+tab. The found orthologs were then used as input for the SingleCellSignatureExplorer tool.
+Conversion of the CITE-seq data into a ﬂow cytometry ﬁle
+The protein normalized values (denoised values; calculated in the TotalVI workﬂow) were converted into an FCS ﬁle using the
+write.FCS function of the ﬂowCore R package (v1.50.0).
+Preprocessing Visium data
+We ﬁrst removed per sample all spots that were clear outliers compared to the location of the tissue. Each sample was then normal-
+ized individually using the SCTransform function of the Seurat R package (v3.2.3) with default parameters. All samples were then
+merged with the merge function of the Seurat R package (v3.2.3) with default parameters. Next, we determined the HVGs, created
+a PCA plot, performed clustering and created an UMAP plot as described in the spatial workﬂow available on the Seurat website
+(https://satijalab.org/seurat/articles/spatial_vignette.html). Clusters which showed high mitochondrial gene expression were
+removed. Spots located at the darker parts of the tissue were also removed as these parts are considered to be dead tissue or of
+bad quality.
+Modelling of Visium data
+Probabilistic graphical modeling
+For modelling the cell type composition and zonation, spatial CITE-seq and transcriptomics data were analyzed using probabilistic
+graphical models, similar to what is used in tools such as cell2location and scVI. In brief, transcriptomics data was modelled as a
+NegativeBinomial distribution, parameterized with a mean m and dispersion q, the latter optimized as a free parameter for each
+gene. Visium Highly Multiplexed Protein data was modelled as a mixture of NegativeBinomials, with a mbackground and mforeground
+and a shared dispersion q. The actual foreground/background signal within a modality was modelled as a r that depends on the latent
+space, and which is multiplied with the empirical library size to get m. For Visium Highly Multiplexed Protein, rbackground was modelled
+as a latent variable speciﬁc for each gene. rforeground for Visium Highly Multiplexed Protein and r for RNA-seq were modelled as deter-
+ministic functions depending on the use case as described in the following paragraphs. The posterior of the probabilistic graphical
+model was inferred using black-box variational inference (Ranganath et al., 2013), in which the variational distribution was speciﬁed
+as a diagonal Normal distribution, transformed into the correct domain using transforms (R /R + : ex, R /D :
+exi
+P
+iexi, R /
+½0; 1 :
+ex
+ex + 1). Free parameters within this model were optimized using gradient descent, with the ELBO as loss function and Adam
+as optimizer as implemented in Pytorch (Paszke et al., 2019) (pytorch.org). We used a learning rate of 0.01 for variational parameters,
+and 0.001 for parameters of the amortization functions.
+ll
+OPEN ACCESS
+e24
+Cell 185, 379–396.e1–e27, January 20, 2022
+Resource
+Reference for deconvolution
+To calculate the average expression of each gene within a cell type, we used a linear model in which both r and q were modelled as a
+latent variable speciﬁc for each gene and cell type. The r for nuclei were multiplied with a gene-speciﬁc correction factor (optimized
+as a latent variable) that corrected for differences between scRNA-seq and snRNA-seq. Given that spatial transcriptomics data se-
+quences the whole cell, the uncorrected r values were used for spatial deconvolution.
+Deconvolution
+To infer the proportions of each cell type within a spot, we used a model in which the gene expression is modelled as a linear com-
+bination of cell type proportions and average expression in each cell type:
+rspot;gene = nspot;celltype3rcelltype;gene
+For rcelltype;gene we adapted the values from the reference, but included
+- A capture bias per gene, which corrects for technical and biological differences between spatial and sc/sn-RNA-seq. The cap-
+ture bias was modelled as a latent variable with prior Normalð0; 1Þ
+- A red blood cell cell type, which was not included in the reference dataset but nonetheless had a dominant presence in the spatial
+data. The r of this cell type was set to zero for all genes except Hbb-bt, Hbb-bs, Hba-a1, Hba-a2 for mouse and HBB, HBA1, HBA2
+for human, which were modelled as free parameters.
+- Similarly, the expression of complement factors (C3, C2, C4B/C4b) within hepatocytes was modelled as free parameters.
+A background signal shared for all spots was also modelled as follows:
+mspot;gene = rspot;gene3lib3foreground + mbackground
+With foreground˛½0; 1 a latent variable speciﬁc to each spot and mbackground˛R a latent variable speciﬁc to each gene.
+A likelihood ratio test was used to assess whether a cell type was signiﬁcantly present in a spot. Speciﬁcally, if x is the gene expres-
+sion of all genes at a particular spot, we used Monte Carlo samples from the posterior to estimate:
+P
+
+x
+ncelltype
+
+P
+
+x
+ncelltype = 0
+
+A cell type was deemed signiﬁcantly present if the log-likelihood was higher than 10.
+Zonation
+The zonation of spots was modelled as a univariate latent variable z  Uniformð0; 1Þ speciﬁc to each spot. This latent variable inﬂu-
+enced the gene expression r using a spline function by using a gaussian basis function (s = 0:05) with 10 knots at uniform ﬁxed
+positions. The coefﬁcients of this spline were modelled as a latent variable speciﬁc for each gene, with prior a Gaussian random
+walk distribution, and the step  Normalð0; sgeneÞ. sgene was determined empirically as 2 times the standard deviation of the
+log1p transformed expression values in the whole dataset. The variational parameters of the zonation mz and sz were not optimized
+directly but were estimated using an amortization function. This amortization function used the count matrix as input, and estimated
+the variational parameters using the following layers: Linear (with 100 output dimensions), BatchNorm, ReLU, Linear (again with 100
+output dimensions), ReLU, and a ﬁnal Linear layer. This amortization function was used to transfer the zonation onto a different data-
+set, i.e., 1) to transfer the zonation trained on mouse spatial transcriptomics onto mouse Visium highly multiplexed protein and 2) to
+transfer the zonation trained on human low steatosis (<10%) onto human high steatosis (>30%).
+Differential abundance along zonation
+To determine the differential abundance of a cell type across zonation, the signiﬁcant presence of a cell type within a spot ˛ f0; 1g
+was modelled using a spline function with the zonation of a cell type as input. The coefﬁcients of this spline function were modelled as
+a latent variable with the step size  Normalð0; 1Þ. To determine differences in abundance between patients with high and low stea-
+tosis, we ﬁrst modelled the zonation on human data on patients with steatosis < 10%. Potential interaction effects between zonation
+and steatosis status were then modelled using a spline function as before, but with a separate set of coefﬁcients for both high and low
+steatosis. A likelihood ratio test was then used to determine whether this interaction was present signiﬁcantly, by comparing the likeli-
+hood of this model with a model with shared coefﬁcients.
+Differential NicheNet
+To analyze cell-cell communication in the hepatic mac niches, we applied Differential NicheNet, which is an extension of the default
+NicheNet pipeline to compare cell-cell interactions between different niches and better predict niche-speciﬁc ligand-receptor (L-R)
+pairs. It uses a ﬂexible prioritization scheme that allows ranking L-R pairs according to several properties, such as niche- and region-
+speciﬁc expression of the L-R pair, ligand activity, and level of database curation. This in contrast to the default NicheNet pipeline
+which prioritizes expressed L-R pairs solely based on ligand activity predictions. All analyses were conducted according to the Dif-
+ferential NicheNet tutorial (https://github.com/saeyslab/nichenetr/blob/master/vignettes/differential_nichenet.md). As input to the
+Differential NicheNet pipeline, we used the data after normalization via SCTransform and integration of scRNA-seq and snRNA-
+seq according to the Seurat procedure for integration (Stuart et al., 2019).
+ll
+OPEN ACCESS
+Cell 185, 379–396.e1–e27, January 20, 2022
+e25
+Resource
+For the mouse analyses, Differential NicheNet was ﬁrst performed for the following 3 niche comparisons: 1) KCs versus central
+vein macs; 2) KCs versus capsule macs; 3) KCs versus LAMs. Following sender cell types were considered for these niches: KC
+niche: periportal hepatocytes, periportal LSECs, and periportal stellate cells; Central vein mac niche: central vein ECs and central
+vein ﬁbroblasts; Capsule mac niche: mesothelial cells and capsule ﬁbroblasts; LAM niche: cholangiocytes and bile duct
+ﬁbroblasts.
+Because of the preferentially periportal localization of KCs in the mouse liver, we also included a ‘region speciﬁcity’ factor in the
+Differential NicheNet prioritization framework. This was done to increase the ranking of ligands that are more strongly expressed in
+periportal than pericentral niche cells. Periportal sender cells were determined after subclustering based on the following markers:
+Hal and Sds for hepatocytes; Mecom, Msr1, and Efnb2 for LSECs; Ngfr, Igfbp3, and Dach1 for stellate cells.
+In the heatmap (Figure S8G), we show the prioritization scores of the top 40 ligands (and their highest scoring receptor) in the KC
+niche (score averaged over the 3 analyses), and of all the non-KC niche L-R pairs with a prioritization score R the score of the lowest
+scoring KC L-R pair of this top 40. For each L-R pair/niche combination, we only displayed the score of the sender cell with the highest
+score (e.g. for the Csf1-Csf1r interaction in the KC niche, the score is shown for the LSEC-KC interaction because that score was
+higher than for Stellate–KC and Hepatocyte–KC; in the LAM niche, the score of Csf1-Csf1r is shown for the bile duct ﬁbroblast –
+LAM interaction and not for the cholangiocyte–LAM interaction, etc.).
+Because of the strong concordance between the top-ranked L-R pairs in these 3 non-KC mac niches, it was decided to also
+conduct a subsequent analysis in which the KC niche is compared against all non-KC hepatic mac niches combined. For this ﬁnal
+‘KC versus all non-KC mac analysis’, KCs were compared to central vein macs, capsule macs, and LAMs together, with the same
+sender cell types as described here above (but now analyzed together).
+For the human analyses, Differential NicheNet was performed to compare the KC niche with the non-KC mac niches (similarly as
+the ﬁnal analysis in mouse). For the KC niche, all hepatocytes, LSECs, and stellate cells were selected as sender cells; and KCs as
+receiver cells. For the non-KC mac niche, cholangiocytes, ﬁbroblasts, and central vein ECs were considered as the sender cells; Mat.
+LAMs, Imm. LAMs, and Mac1s as the receiver cells (Figure 4H).
+To ﬁnd KC-niche-speciﬁc L-R pairs that are conserved across mouse and human, the individual mouse and human prioriti-
+zation scores were averaged to form a ‘conservation score’. The 40 ligands (and maximally 3 of their highest scoring receptors)
+with the highest conservation score were selected for further analysis (note: the L-R pair should be expressed by the same
+sender-receiver pair in both species). In the circos plot (Figure 6C; Gu et al., 2014), only a subset of these top L-R pairs is shown
+to keep the ﬁgure clearly interpretable. Following ligands were not shown: ITGA9, SEMA6D, JAM3, ITGB1 (stellate cells); ITGA9,
+F8, CD274, HSP90B1 (LSECs); C5, F9, F2, FGA, TF, TTR, COL18A1, COL5A3, SERPINA1, SERPINC1 (hepatocytes). The de-
+picted target genes are KC-speciﬁc in both mouse and human, and a top-predicted target according to the NicheNet ligand-
+target regulatory potential scores. NR1H3 was manually added as a NOTCH2 target based on recent studies (Bonnardel
+et al., 2019).
+Staining of human liver parafﬁn sections
+Resected human liver was ﬁxed in 4% formalin for 24-48h and subsequently embedded in parafﬁn. Samples were stored for 10-15
+years at RT before analysis. Sections of 6 mm thick were cut using a Microm HM360 and mounted on a polarized glass slide. These
+sections were deparafﬁnized in xylene and rehydrated in a graded ethanol series. Antigen retrieval was performed by immersing the
+samples for 5 min in pH 8.3 TRIS-EDTA at 98C. Slides were then cooled to RT and washed in PBS. Confocal staining was performed
+as described above.
+Isolation and culture of BM monocytes with acetylated LDL
+BM was isolated from the tibia and femur of mice by centrifugation. Red blood cells were lysed and single cell suspensions were
+stained with antibodies for ﬂow cytometry. BM monocytes were sorted as live CD45+ CD11b+ Ly6G- Ly6C+ CD115+ cells using
+a BD FACSAria III. Monocytes were resuspended in DMEM/F12 media supplemented with 10% FCS, 30ng/ml CSF1, 2mM Glutamine
+and 100U/ml penicillin and streptomycin. 150,000 monocytes were seeded in each well of an adherent 24-well plate pre-coated with
+bovine collagen type I and cultured overnight (37C, 5% CO2). The following day 0, 25 or 50ng/ml of ac-LDL was added. Ac-LDL was
+kindly provided by Sophie Janssens, Ghent, Belgium who received the material from Wilfried Le Goff, Paris, France. 14 hours later
+cells were harvested and live F4/80+ cells were FACS-puriﬁed in RLT plus buffer containing 1% b-mercaptoethanol. RNA isolation,
+cDNA synthesis and qPCR were performed as described above.
+Generation of bone marrow chimeras
+Bone marrow chimeras were generated as described previously (Scott et al., 2016). Brieﬂy, 6-12 week old Clec4f-Dtr mice (CD45.1)
+were anaesthetized by intraperitoneal administration of Ketamine (150 mg/kg) and Xylazine (10 mg/kg). Mice were lethally irradiated
+with 8 Gy, with the livers being protected with a 3-cm-thick lead cover. Once recovered from the anesthesia, mice were reconstituted
+by intravenous administration of 5-103106 BM cells from CD45.2 Acvrl1ﬂ/ﬂor Fcgr1-CrexAcvrl1ﬂ/fl mice. 4 weeks after reconstitution
+mice were administrated a single dose of 500ng DT via intraperitoneal injection to deplete KCs. Chimerism was assessed 7 or 13 days
+later by ﬂow cytometry and compared with chimerism levels in blood Ly6Chi monocytes.
+ll
+OPEN ACCESS
+e26
+Cell 185, 379–396.e1–e27, January 20, 2022
+Resource
+Administration of Fc traps
+Clec4f-Dtr mice were administered 10mg/kg ALK1Fc, TGFbRIIFc or appropriate isotype controls (hIgG1 and mIgG2a; Acceleron
+Pharma) by intraperitoneal injection on days -1, 2, 3 and 5. On Day 0 mice were also administered a single dose of 500ng DT i.p.
+to deplete KCs. Livers were harvested at day 7 to assess KC development.
+QUANTIFICATION AND STATISTICAL ANALYSIS
+In all experiments, data are presented as mean ±SEM and/or individual data points are presented unless stated otherwise. Statistical
+tests were selected based on appropriate assumptions with respect to data distribution and variance characteristics. Details of the
+precise test used for each analysis can be found in the ﬁgure legends. Statistical signiﬁcance was deﬁned as p<0.05. Sample sizes
+were chosen according to standard guidelines. Number of animals/patients is indicated as ‘‘n’’. The investigators were not blinded to
+the group allocation, unless otherwise stated.
+ADDITIONAL RESOURCES
+The sc/snRNA-sequencing, CITE-seq FCS ﬁles and spatial transcriptomics datasets will be made available for visualization, analysis
+and download at www.livercellatlas.org.
+ll
+OPEN ACCESS
+Cell 185, 379–396.e1–e27, January 20, 2022
+e27
+Resource
+Supplemental ﬁgures
+(legend on next page)
+ll
+OPEN ACCESS
+Resource
+Figure S1. Cell types identiﬁed in transcriptomic studies depend upon cell/nuclei isolation technique used, related to Figure 1
+Cells were isolated from livers of healthy C57B/l6 mice by either ex vivo or in vivo enzymatic digestion. Alternatively, livers were snap frozen and nuclei sub-
+sequently isolated following tissue homogenization by a sucrose gradient (3 mice per isolation method). Live cells/intact nuclei were identiﬁed and puriﬁed using
+ﬂow cytometry. For the cells, either live CD45+, live CD45 or live hepatocytes were sorted. 1 ex vivo digested sample and 1 in vivo digested sample were also
+stained with a panel of 107 (ex vivo cells) or 161 (in vivo cells) oligo-conjugated antibodies for CITE-seq analysis. FACS-puriﬁed cells/nuclei were loaded onto the
+103 chromium platform and scRNA-seq, CITE-seq, or snRNA-seq performed. Following clean up and QC, cells from the same mice were pooled together in the
+same ratios (CD45+:CD45:Heps) as found in the tissue as a whole before sorting, different mice were then pooled together and the data were analyzed us-
+ing scVI.
+(A–C) UMAPs showing annotations of cell types and proportions of each cell type as a % of total cells in the UMAP isolated using (A) ex vivo digestion; 13,144 cells,
+(B) in vivo digestion; 24,014 cells and (C) nuclei; 8,583 nuclei.
+(D) Average number of genes/cell in the annotated mac, B cell, hepatocyte, endothelial, and stromal cell populations following each isolation method. *p < 0.05
+one-way ANOVA with Bonferroni post-test per cell type.
+(E) Correlation plot showing genes captured within the mac population when the liver is digested with the in vitro versus the in vivo digestion protocol.
+(F) Correlation plots showing genes captured within the mac, endothelial cell, and hepatocyte populations when cells are isolated using the in vivo digestion
+protocol or nuclei are isolated.
+(G–L) Confocal microscopy images to determine true abundance of (G) stromal cells and cholangiocytes (H) endothelial cells, (I) macs, (J) dendritic cells,
+(K) B cells, and (L) T cells in vivo. Scale bars, 200 mm.
+(M) The percentage of each population was calculated based on the percentage of a given population divided by the total number of nuclei. A threshold was
+applied to the DAPI channel (picture 1) in ImageJ (picture 2) and nuclei were automatically counted based on the ImageJ ‘‘analyze particles’’ plugin (size ). Due to
+the density of some liver zones, some nuclei were not automatically counted (arrow, picture 3). Those were then manually counted and added to the total number
+of nuclei. For the populations of interest, cells were counted manually based on speciﬁc markers (for example, CD3 for T cells, picture 4). Counting was performed
+blinded prior to analysis of the sequencing results.
+(N) Proportion of indicated cell types as a % of total cells identiﬁed in confocal microscopy images. Data are from 3–7 images per cell type taken from 2–4 mice.
+ll
+OPEN ACCESS
+Resource
+Figure S2. Combination of CITE-seq, scRNA-seq, snRNA-seq, and spatial analyses enables identiﬁcation of all hepatic cell types including
+bona ﬁde cell doublets, related to Figure 1
+(A and B) Top DEGs (A) and DEPs (B) for cell types from Figure 1B.
+(C) Distinct proﬁles of cells or nuclei within the UMAP depending on isolation protocols; 71,162 cells from ex vivo digestions, 96,066 cells from in vivo digestions,
+and 18,666 nuclei. Numbers on plots represent numbers of cells/nuclei per population.
+(D) Correlation plots showing genes captured within the KC, B cell and neutrophil populations with and without addition of CITE-seq antibodies.
+(E) Expression of VSIG4, CD206, and ESAM (protein, top) and Vsig4, Mrc1, and Esam (mRNA, bottom).
+(F) UMAP showing clusters of cells when only minimal QC for gene number and % mitochondrial genes is performed; 17,669 cells pooled from 3 samples.
+Expression of Cd5l, Cd19, and Kdr by the clusters facilitating identiﬁcation of cell types per annotation.
+(G) CITE-seq data from (F) in Flow-Jo showing expression of CD206 and ESAM in total KCs (left) and total B cells (middle). Numbers represent % of entire KC or B
+cell population. Identiﬁed populations were then mapped back onto the original UMAP (right).
+(H) Expression of CD31, CD26, and CD38 by indicated populations.
+(I) Heatmaps showing expression of top DEGs between KC1s and LSECs (left), KC2s and KC1s + LSECs (middle) and B cell2s and B cell1s + LSECs (right).
+(J) 3D reconstruction of murine liver following perfusion with antigen ﬁx to inﬂate endothelial cells and staining with antibodies against CD31, CD206, and F4/80.
+(K) UMAP showing clusters generated from Visium analysis of liver tissue (4 samples) and liver capsule (1 sample).
+(L) Top unbiased genes deﬁning zonation trajectory from portal to central vein in Visium.
+(M) Expression of Glul and Epcam by confocal microscopy (left), annotation of portal, periportal, mid, and central regions on same tissue section (middle) and
+overlay of both datasets (right).
+(N) Identiﬁcation of cholangiocyte (left) and cDC (right) signatures on zonated Visium spots.
+(P) Molecular Cartography showing expression of indicated zonated hepatocyte mRNAs in liver tissue. Data are representative of 2 mice.
+(O) Expression of Itgae (encoding CD103) in the UMAP of the total liver (left) and ﬂow cytometric analysis of total cDC1s for CD103 and MHCII expression in the
+healthy murine liver (right).
+ll
+OPEN ACCESS
+Resource
+Figure S3. Validated ﬂow cytometry gating strategy for murine myeloid cells, related to Figure 2
+(A) CITE-seq data from the murine myeloid cells in Figure 2A were exported as an FCS ﬁle and an in silico gating strategy identiﬁed in FlowJo software.
+(B) Application of the in silico gating strategy with a 21-color ﬂow cytometry panel. Myeloid cells were pre-gated as live CD45+ lineage cells
+(Ly6GCD19NK1.1B220CD3). Data are representative of 3 experiments with 3–6 mice per experiment.
+(C) cDC1s, cDC2s, migratory cDCs (Mig. cDCs), peritoneal macs (Peri. Macs), KCs, and non-KC macs (non-KCs) were FACS-puriﬁed using gating strategy in (B),
+mRNA was isolated and qPCR performed to examine expression of indicated genes deﬁning each population to validate their identity. Data are representative of 2
+experiments with n = 3–6.
+(D) Putative peritoneal macs were FACS-puriﬁed using gating strategy in (B) and expression of Gata6 was examined by qPCR compared with other hepatic
+myeloid populations. Data are from a single experiment with n = 6.
+(E) Peritoneal macs as a % of total macs recovered from the liver using different digestion techniques (in vivo, ex vivo, or capsule) or in supernatants in which livers
+were washed following removal from the mouse but prior to digestion (wash). Data are from a single experiment with n = 4. *p < 0.05, **p < 0.01 one-way ANOVA
+with Bonferroni post-test compared with wash data.
+(F) Expression of CD14 and CD207 within the non-KC mac population from (B) (left) and % of CD207+ and CD207 populations among total macs in livers
+digested using the ex vivo or in vivo protocols or in dissected and digested liver capsule (right). Data are representative of two experiments with n = 4–5 mice per
+experiment. ****p < 0.0001 mixed effects analysis with Tukey’s multiple comparison test.
+(G) Expression of VSIG4, F4/80, GLUL, and DAPI by confocal microscopy. Insets represent zones featured in Figures 2E, 2G, and S3I.
+(H) Molecular Cartography of indicated genes and cell types. Insets represent zones featured in Figures 2F, 2H, and S3J.
+(I) Expression of VSIG4, F4/80, GLUL, and DAPI by confocal microscopy at the central vein. Scale bars, 50 mm.
+(J) Molecular Cartography of indicated genes and cell types at central vein.
+(K) Expression of F4/80, EPCAM, CCR2, GPNMB, and DAPI by confocal microscopy at a portal vein (top) or F4/80 or GPNMB alone (bottom). Scale bars, 25 mm.
+(L) Quantiﬁcation of % of Gpnmb & Trem2 counts over Adgre1 counts in indicated regions of tissue as assessed using Molecular Cartography data. Each dot
+represents an individual region. *p < 0.05, ****p > 0.0001 one-way ANOVA with Bonferroni post-test.
+(M) Expression of DESMIN and F4/80 at the liver capsule and underlying parenchyma (left) or EPCAM, DESMIN and F4/80 at the bile duct by confocal microscopy.
+PV, portal vein; CV, central vein; HA, hepatic artery; BD, bile duct. Arrows indicate speciﬁc cell types, where color corresponds to cell type/markers. All images are
+representative of 2–6 mice.
+ll
+OPEN ACCESS
+Resource
+(legend on next page)
+ll
+OPEN ACCESS
+Resource
+Figure S4. Protein markers of murine CD45 cell subsets, related to Figure 3
+(A) CITE-seq data from the murine CD45 cells in Figure 3A were exported as an FCS ﬁle and an in silico gating strategy identiﬁed in FlowJo.
+(B) Gated cell overlay of populations identiﬁed using strategy in (A).
+(C) Expression of CD90, CD204, CD73, and CD29 markers by indicated cell types.
+(D) Expression of indicated protein markers in 60-plex MICS analysis in endothelial cells.
+(E) Expression of DESMIN, EPCAM, LYVE1, and CD31 at a portal triad (left) with inset (right).
+(F) Expression of indicated protein markers in 60-plex MICS analysis in stromal cells.
+(G) Molecular Cartography of indicated genes and cell types at portal vein. PV, portal vein; CV, central vein. Arrows indicate speciﬁc cell types, where color
+corresponds to cell type/markers. All images are representative of 2–6 mice.
+ll
+OPEN ACCESS
+Resource
+Figure S5. Combination of CITE-seq, scRNA-seq, snRNA-seq, and spatial analyses enables generation of a human liver atlas, related to
+Figure 4
+(A) Murine lymphoid cells (B cells, T cells, NK cells, ILC1s, pDCs; 27,398 cells) were isolated from Figure 1B and re-clustered with TotalVI.
+(B and C) Top DEGs (B) and DEPs (C) for the cell types from Figure S5A.
+(D) CITE-seq data from Figure S5A were exported as an FCS ﬁle and an in silico gating strategy identiﬁed in FlowJo.
+(E) Human lymphoid cells (B cells, T cells, NK cells, ILC1s, pDCs; 105,790 cells) were isolated from Figure 4B and re-clustered with TotalVI.
+(F and G) Top DEGs (F) and DEPs (G) for the cell types from Figure S5E.
+(H) CITE-seq data from Figure S5E were exported as an FCS ﬁle and an in silico gating strategy identiﬁed in FlowJo.
+(I) Proportion of indicated cell types arising from patients with <10% (purple) or >10% steatosis (yellow).
+(J) Hepatic cells were isolated from 22 C57B/l6 mice fed either a standard diet (SD) or a western diet (WD) for 24 or 36 weeks to induce NAFLD and NASH by
+ex vivo (10 samples) or in vivo (12 samples) enzymatic digestion. Alternatively, livers were snap frozen and nuclei isolated by tissue homogenization (14 samples).
+Live cells/intact nuclei were puriﬁed using FACS. For cells, total live, live CD45+, live CD45, live hepatocytes or myeloid cells (live CD45+, CD3, CD19, B220,
+NK1.1) were sorted. 10 samples were also stained with a panel of 107–161 barcode-labeled antibodies for CITE-seq analysis. All datasets were pooled together
+and after QC 121,980 cells/nuclei were clustered using TotalVI.
+(K) Murine lymphoid cells (B cells, T cells, NK cells, ILC1s, pDCs; 21,322 cells) from mice fed the SD or WD for 24 or 36 weeks were isolated from Figure S5J and
+re-clustered with TotalVI.
+(L) Proportion of indicated cell types arising from mice fed the SD (purple) or WD (yellow).
+(M) Top DEGs between CTLs isolated from mice fed the SD (purple) or WD (yellow).
+ll
+OPEN ACCESS
+Resource
+Figure S6. Combination of CITE-seq, scRNA-seq, snRNA-seq, and spatial analyses enables generation of a human liver atlas and identiﬁ-
+cation of bona ﬁde human KCs, related to Figure 4
+(A and B) Top DEGs (A) and DEPs (B) for the cell types from Figure 4B.
+(C) Distinct proﬁles of cells or nuclei within the UMAP depending on isolation protocol used; 152,535 cells from ex vivo digestions and 15,063 nuclei.
+(D) Proportion of each cell type per patient proﬁled.
+(E) Proportion of indicated cell types as a % of total CD45+ cells calculated from ex vivo digested samples per surgery type. Ch; cholecystectomy, Re; resection,
+GB; gastric bypass. *p < 0.05; one-way ANOVA with Bonferroni post-test.
+(F) Mapping of Visium UMAP zonation patterns onto tissue sections from patient H35 and H37.
+(G) Expression of indicated zonation genes in patients H35–H38 assessed by Molecular Cartography.
+(H and I) Expression of indicated proteins by MICS 100-plex protein analysis in the healthy (H) and steatotic (I) human liver.
+(J) Murine myeloid cells (cDC1s, cDC2s, Mig. cDCs, Macs, monocytes, and monocyte-derived cells; 42,922 cells) from mice fed the SD or WD for 24 or 36 weeks
+were isolated from Figure S5J and re-clustered with TotalVI.
+(K) Distribution of cells in UMAP originating from SD- (purple) or WD- (yellow) fed mice.
+(L) Proportion of indicated cell types arising from mice fed the SD (purple) or WD (yellow).
+(M and N) Flow cytometry analysis of indicated cell populations in SD and WD-fed mice (24 weeks). Representative gating strategies (M) and absolute number of
+indicated populations (N). *p < 0.05, **p < 0.01 Student’s t test. Data are from 2 independent experiments with n = 5–6 per diet.
+(O and P) Top DEGs (O) and DEPs (P) for cell types from Figure 4H.
+(Q) Top 25 Murine KC genes as expressed by the human myeloid cell clusters.
+(R) Mapping of KC signature onto Visium trajectory for healthy (purple) and steatotic (orange) livers.
+(S) Expression of VSIG4 mRNA within human myeloid cells.
+(T) Expression of VSIG4 (red) and CD163 (gray, top) or CD169 (gray, bottom) by MICS analysis in healthy human liver.
+(U) Representative images showing KC location (red) as assessed by MICS analysis in the healthy (left) and steatotic (right) human liver. PV, portal vein; CV, central
+Vein, dashed line indicates zones of steatosis.
+(V) Representative image of CD68 and CD163 staining in 10–15-year-old human liver parafﬁn sections. Image is representative of 6 different patients.
+(W) In silico gating strategy to isolate distinct myeloid cell populations identiﬁed from CITE-seq data.
+(X) Expression of VSIG4 and FOLR2 by live CD45+ cells also expressing CD14 in indicated human liver biopsies by ﬂow cytometry. Data are representative of 21
+biopsy samples analyzed.
+ll
+OPEN ACCESS
+Resource
+Figure S7. Conserved and unique features of KCs across species, related to Figure 4
+(A and B) Expression of human-murine KC signature genes across cell types in mouse (A) and human (B).
+(C) Unbiased identiﬁcation of KCs in mouse and human using the human-murine KC signature and the signature ﬁnder algorithm (Pont et al., 2019).
+(D–H) Annotated UMAPs from indicated species and expression of top KC-speciﬁc genes compared with other cells per species.
+(I) Expression of previously identiﬁed core murine transcription factors (Bonnardel et al., 2019) by KCs across species.
+(J) Venn diagram showing convergence and divergence of expression of top 50 KC genes per species across species, see Table S9 for genes lists per species.
+(K) Top DEPs (identiﬁed with cross reactive human antibodies) in the pig CITE-seq data.
+(L) Expression of VSIG4 in the porcine liver by confocal microscopy.
+(M) Expression of VSIG4, CD68 (protein), and CD5L (mRNA) in macaque liver. PV, portal vein; HA, hepatic artery; BD, bile duct. All images are representative of
+2 livers.
+(N and O) Conserved expression of indicated genes across CD45 (N) and CD45+ (O) cell types and species.
+ll
+OPEN ACCESS
+Resource
+Figure S8. Evolutionarily conserved signals regulate LAM and KC development, related to Figures 5 and 7
+(A) Confocal microscopy of healthy human liver showing expression of indicated markers. Scale bars, 200 mm.
+(B and C) Expression of conserved human-murine bile-duct LAM signature in human (B) and mouse (C) hepatic myeloid cells.
+(D) Proportion of indicated myeloid cell populations as a % of total myeloid cells in human liver biopsies proﬁled by scRNA-seq when divided based on presence
+of steatosis.
+(E) Mice were fed a western diet (WD) or standard diet (SD) for 36 weeks to induce NAFLD and Visium analysis was performed. Analysis is pooled from 1 liver slice
+from the SD condition and 3 liver slices from the WD condition. Shown are cluster and sample annotations.
+(F) Zonation of all cell types from Figure S5J in murine NAFLD map (SD&WD).
+(G) Differential NicheNet highlighting prioritized conserved (human-mouse) ligand-receptor (LR) pairs between indicated macs and their niche cells. LR pairs are
+grouped according to the niche cell type with highest ligand expression.
+(H) Expression of ALK1 (ACVRL1), BMP9 (GDF2), and BMP10 in human, mouse, and macaque livers where both KCs and stellate cells were proﬁled.
+(I) Livers were harvested from Clec4f-CrexAcvrl1ﬂ/ﬂmice or Acvrl1ﬂ/ﬂcontrols and KCs examined (top) and quantiﬁed (middle) using VSIG4 expression.
+Expression of indicated KC markers by mac populations in Clec4f-CrexAcvrl1ﬂ/ﬂor Acvrl1ﬂ/ﬂcontrol mice (bottom). Data are pooled from 2 independent ex-
+periments with n = 14 per group. Student’s t test. ****p < 0.0001.
+(J) Expression of CD31 (ECs), DESMIN (stromal cells), F4/80 (Macs), and EPCAM (cholangiocytes) by confocal microscopy in Fcgr1-CrexAcvrl1ﬂ/ﬂmice and
+Acvrl1+/+ controls. PV, portal vein; CV, central vein. Images are representative of 2 mice per group.
+ll
+OPEN ACCESS
+Resource

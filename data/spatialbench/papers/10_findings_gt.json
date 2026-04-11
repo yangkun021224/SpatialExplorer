@@ -1,0 +1,15 @@
+{
+  "paper_id": 10,
+  "paper_title": "Erickson_2022_Prostate",
+  "findings": [
+    {"id": "F1", "finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "Distinct genomically defined tumor clones occupy spatially contiguous but non-overlapping tissue regions across a whole prostate, consistent with clonal expansion during branching morphogenesis", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F3", "finding": "A genomically altered benign clone harbors distinct CNVs yet resides in histologically benign ducts confirmed by p63+/AMACR- staining, representing a putative pre-malignant field effect", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "Differential expression between altered benign and normal benign clones reveals enrichment in epithelial-mesenchymal transition pathways, suggesting molecular reprogramming occurs before histological evidence of cancer", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "SNV analysis of Visium spots within spatially defined clones confirms shared amplification of the same allele at specific loci, providing allele-level validation of transcriptome-based clone trees", "category": "other", "evidence_type": "quantitative"},
+    {"id": "F6", "finding": "Prostate cancer clonal architecture follows a spatial pattern consistent with ductal-acinar branching morphogenesis, where descendant clones occupy downstream branches from ancestral clones", "category": "domain_structure", "evidence_type": "qualitative"},
+    {"id": "F7", "finding": "DNA FISH targeting MYC and PTEN loci confirms spatial copy number gains and losses inferred from spatial transcriptomics data, validating the computational approach", "category": "other", "evidence_type": "quantitative"},
+    {"id": "F8", "finding": "A second prostate patient independently confirms that benign ductal epithelium harbors distinct CNVs not present in neighboring benign acinar glands, demonstrating reproducibility of spatial genomic mosaicism", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F9", "finding": "Spatial inferCNV analysis generalizes beyond prostate to identify genomically distinct clonal populations in squamous cell carcinoma, medulloblastoma, breast carcinoma, and glioblastoma with spatially coherent distributions", "category": "domain_structure", "evidence_type": "quantitative"}
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Visium spatial transcriptomics spot annotation and cell type mapping",
+    "description": "Visium spatial gene expression was performed on 23 kidney tissue sections from 22 individuals. Tissue sections were imaged and spots were mapped to histologically validated kidney regions. Spot annotations were performed by mapping snCv3/scCv3 cell type marker genes onto Visium spots, enabling spatial localization of cell types across the corticomedullary axis. Orthogonal validation of spatial transcriptomic annotations confirmed similar marker gene expression between snCv3/scCv3 and Visium technologies, with spatial localization corresponding to histologically validated spot mapping. This analysis addressed the biological question of where specific kidney cell types are located within tissue architecture.",
+    "category": "S1"
+  },
+  {
+    "title": "Slide-seq spatial transcriptomics cell type mapping",
+    "description": "Slide-seq was performed on 67 tissue pucks from 6 individuals to spatially map kidney cell types at near-single-cell resolution. Cell type identities from the snCv3 reference atlas were transferred to Slide-seq beads, enabling spatial localization of cell populations across kidney tissue. Two individuals were also analysed using snCv3 or Visium, allowing cross-platform validation of spatial annotations. This analysis addressed the spatial distribution of kidney cell types and their regional organization along the corticomedullary axis.",
+    "category": "S1"
+  },
+  {
+    "title": "Spatial deconvolution of Visium spots using snCv3 reference",
+    "description": "Visium spatial transcriptomics spots, which capture RNA from multiple cells, were deconvolved using the snCv3 single-nucleus reference atlas. Cell type proportions within each Visium spot were estimated by mapping snCv3 cell type signatures onto spatial spots. This approach leveraged the comprehensive cell type annotations from the snCv3 atlas (77 subclasses) to decompose the mixed transcriptional signal in each spot into constituent cell type contributions, addressing the question of cellular composition across kidney tissue regions.",
+    "category": "S3"
+  },
+  {
+    "title": "In situ hybridization (ISH) spatial validation of marker genes",
+    "description": "In situ hybridization was performed on 6 tissue samples (4 biopsies and 2 nephrectomies) to spatially validate the expression of marker genes identified from the snCv3 atlas. ISH provided spatial localization of specific transcripts within kidney tissue sections, confirming the regional distribution of cell type markers along the corticomedullary axis. This orthogonal spatial validation approach confirmed that cell type annotations from single-nucleus sequencing corresponded to expected anatomical locations within the kidney.",
+    "category": "S11"
+  },
+  {
+    "title": "Spatial registration of snCv3 cell types to corticomedullary axis",
+    "description": "Cell type identities and regional locations from snCv3 clustering were validated and registered to known anatomical regions of the kidney (cortex, outer medulla, inner medulla, papilla) using spatial technologies including Visium and Slide-seq. The regional distribution of clusters across the corticomedullary axis was used as a feature in cluster annotation, with histological composition of dissected regions informing the stratification of distinct cortical and outer and inner medullary cell populations. This spatial registration addressed the question of how transcriptionally defined cell types map onto kidney anatomical compartments.",
+    "category": "S11"
+  },
+  {
+    "title": "Spatial localization of altered state cell populations using Visium and Slide-seq",
+    "description": "Altered state cell populations (degenerative, adaptive epithelial, adaptive stromal, cycling) identified from snCv3/scCv3 were spatially mapped using Visium and Slide-seq data. Altered state scores computed from conserved gene sets were projected onto spatial transcriptomics data to determine the spatial distribution of injury-associated cell states within kidney tissue from AKI and CKD samples. This analysis addressed the biological question of where disease-associated transcriptional states are located within kidney tissue architecture and whether they show regional enrichment.",
+    "category": "S9"
+  }
+]

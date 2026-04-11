@@ -1,0 +1,544 @@
+id,paper_doi,title,tissue,platform,pdf_file,context,analyses_titles,analyses_full,categories
+1,PMID:33558751,1_Maynard_2021_DLPFC,Human DLPFC brain,10x Visium,1_Maynard_2021_DLPFC.pdf,"Introduction
+The spatial organization of the brain is fundamentally related to its function. This structure-
+function relationship is especially apparent in the context of the laminar organization of the 
+human cerebral cortex where cells residing within different cortical layers show distinct 
+gene expression patterns and exhibit differing patterns of morphology, physiology, and 
+connectivity 1–4. To the extent that structure entrains function, understanding normal brain 
+development as well as disorders of the central nervous system will require identifying the 
+cell types that make up the brain, and ultimately linking functional correlates of individual 
+cell classes with structural architecture.
+Maynard et al.
+Page 2
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Major advances in single-cell (scRNA-seq) and single-nuclei (snRNA-seq) sequencing 
+technologies have dramatically increased identification of molecularly-defined cell types in 
+the human brain and implicated unique cell classes in risk for specific brain disorders 5–11. 
+While scRNA-seq approaches are common in rodent brain tissue, the relatively large size 
+and fragility of human neurons, coupled with the fact that most available postmortem human 
+brain tissue is frozen, has resulted in nearly all available data in the human brain being 
+generated on isolated nuclei with snRNA-seq approaches 12. While nuclear profiles are 
+generally representative of whole cell profiles 13, isolated nuclei lack the cytoplasmic 
+compartment as well as axons and proximal dendrites, which limits our understanding of 
+gene expression in the cytosol and neuropil 12. This is problematic for studies of brain 
+disorders as converging evidence suggests that impairments in the formation or maintenance 
+of synapses in critical cortical microcircuits are involved in many neuropsychiatric and 
+neurodevelopmental disorders, including schizophrenia disorder (SCZD) and autism 
+spectrum disorder (ASD) 6,14,15. Indeed, studies in the postmortem brains of individuals 
+with these disorders have implicated not only specific cell types 6,12,16, but also revealed 
+differences in neuronal and synaptic structure that are spatially localized to specific cortical 
+layers 6,14. Furthermore, genes associated with increased risk for SCZD that were identified 
+by genome-wide association studies (GWAS) are preferentially enriched for synaptic 
+neuropil transcripts 12, suggesting that the extra-nuclear information missed by snRNA-seq 
+approaches may be especially relevant for understanding genetic risk for brain disorders. 
+While molecular profiles derived from sc/sn-RNAseq data can be used to predict anatomical 
+location based on canonical marker genes described in the literature or from curated 
+datasets, precisely assigning gene expression to the spatial coordinates of individual cell 
+populations within intact brain cytoarchitecture of postmortem human brain tissue would 
+significantly advance our understanding of studies of human brain development and disease.
+Because it is considered a gold standard for quantifying gene expression with high spatial 
+resolution, we recently established and optimized methods for using multiplex single-
+molecule fluorescent in situ hybridization (smFISH) in postmortem human brain tissue 17. 
+However, multiplexing with these technologies is limited, and even for methodologies that 
+can accommodate hundreds to thousands of transcripts simultaneously, molecular crowding 
+within cells leads to fluorescence overlap, which introduces significant microscopy-related 
+issues and computational challenges 18,19. The relatively large size of the human brain and 
+lipofuscin-derived autofluorescence pose additional challenges for microscopy-based spatial 
+transcriptomic methods in postmortem human tissue. While methods such as laser capture 
+microdissection (LCM)-seq do allow for transcriptome-wide profiling from cytosol in a 
+spatially-defined area 20–22, the tissue is removed from the surrounding spatial context and 
+processed separately, hindering the ability to analyze gradients of gene expression and 
+examine spatial relationships within intact sections.
+Emerging technologies for genome-wide spatial transcriptomics offer significant potential 
+for providing detailed molecular maps that overcome limitations associated with sn/scRNA-
+seq and microscopy-based spatial transcriptomic methods. Importantly, these technologies 
+use an on-slide cDNA synthesis approach that captures gene expression in the architecture of 
+intact tissue, meaning that information from cytosol and neuronal processes is retained 23,24. 
+To further our understanding of gene expression within the context of the spatial 
+Maynard et al.
+Page 3
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+organization of the human cortex, we used the recently-released, 10x Genomics Visium 
+platform, a novel barcoding-based transcriptome-wide spatial transcriptomics technology, to 
+generate spatial maps of gene expression in the six-layered dorsolateral prefrontal cortex 
+(DLPFC) of the adult human brain. The Visium platform expands the spatial resolution 5-
+fold beyond the first-generation ‘Spatial Transcriptomics’ approach 23 upon which it is 
+based. While the original approach was successfully used to generate gene expression 
+atlases and identify perturbations in transcriptional pathways for several normal and 
+pathological human tissues, including the developing heart 25, invasive ductal cancer 23, 
+pancreatic ductal adenocarcinoma 26, prostate cancer 27, postmortem spinal cord 28 and 
+cerebellum 29 of patients with amyotrophic lateral sclerosis (ALS), it lacked the necessary 
+spatial resolution to resolve both individual cells and laminar structures in the human cortex.
+Since some differences in pathology and gene expression associated with neuropsychiatric 
+disorders are localized to specific cortical layers 6,14, the ability to localize spatial gene 
+expression in the human brain at cellular resolution will be critical to gain further insight 
+into disease mechanisms. Towards this end, we sought to define the laminar topography of 
+gene expression in the human DLPFC, a brain area that has been implicated in a number of 
+neuropsychiatric disorders. We overlaid data from recent large-scale snRNA-seq studies in 
+the human brain with our spatial data to first confirm our layer-enriched expression 
+signatures, and to then increase precision in manual annotation of gene expression-driven 
+clusters to cortical laminae. To exemplify the potential of this type of data for clinical 
+translation, we integrated our dataset with various neuropsychiatric disorder gene sets to 
+demonstrate preferential layer-enriched expression of ASD risk genes and layer-enriched 
+association of risk for several neuropsychiatric disorders. Finally, we compared the 
+manually-annotated laminar clusters to entirely data-driven spatial clusters in the same 
+human cortical tissue, using an approach that can also be applied to other human tissues and 
+brain regions that do not have as clear morphological patterning as the cerebral cortex. We 
+provide these data and analysis tools as a significant scientific resource for the neuroscience 
+community to augment current molecular profiling and spatial transcriptomics efforts in the 
+human brain.","['Manual spot-level cortical layer annotation using spatial histology and gene expression', 'Graph-based clustering of Visium spots incorporating spatial coordinates', 'Spatially Variable Gene (SVG) detection using SpatialDE', 'Layer-level spatially variable gene modeling (ANOVA, enrichment, pairwise)', 'snRNA-seq spatial registration to Visium cortical layers', 'Neuropil enrichment analysis comparing acellular to cellular Visium spots', ""Clinical gene set spatial enrichment across cortical layers using Fisher's exact test"", 'MAGMA gene set testing for GWAS traits using spatially layer-enriched genes', 'Partitioned heritability analysis using spatially layer-enriched genomic regions', 'Clustering performance evaluation of spatially-aware versus non-spatial clustering']","[{'title': 'Manual spot-level cortical layer annotation using spatial histology and gene expression', 'description': 'Each Visium spot was manually assigned to a cortical layer (L1-L6, WM) by a single experimenter using the spatialLIBD web application. The annotation combined visualization of cytoarchitecture from histology images, dimensionality reduction results (t-SNE), and expression patterns of known marker genes (MBP for WM, PCP4 for L5) displayed in spatial context. This resulted in layer annotations for 47,329 out of 47,681 spots across all 12 samples, with 352 spots on damaged tissue fragments left unassigned.', 'category': 'S1'}, {'title': 'Graph-based clustering of Visium spots incorporating spatial coordinates', 'description': 'An unsupervised clustering approach was applied to Visium spots using combinations of dimensionality reduction methods (top 50 PCs or top 10 UMAP components), feature selection strategies (SpatialDE SVGs per sample, pooled SpatialDE SVGs, or HVGs), and optionally including the x and y spatial coordinates of each spot as additional features. Shared nearest neighbor graphs were constructed using scran and clustered with the Walktrap method from igraph, targeting 8 clusters. This data-driven approach aimed to identify spatially coherent subgroups of spots corresponding to cortical layers in a fully unsupervised manner.', 'category': 'S1'}, {'title': 'Spatially Variable Gene (SVG) detection using SpatialDE', 'description': 'SpatialDE was run individually on each of the 12 Visium samples in Python 3.8.0 to identify genes exhibiting spatially variable expression patterns. Genes with fewer than 1,000 total UMIs summed across spots per sample and mitochondrial genes were filtered out prior to analysis. Statistically significant SVGs were identified at FDR < 0.05, yielding between 521 and 2,217 genes per sample (2,775 unique genes across all samples). These SVGs were subsequently used as features for unsupervised spatial clustering to identify laminar expression patterns.', 'category': 'S2'}, {'title': 'Layer-level spatially variable gene modeling (ANOVA, enrichment, pairwise)', 'description': 'Using pseudo-bulked layer-level Visium data (spots aggregated by layer and sample), three types of linear models were fit using limma to identify genes with spatially variable expression across cortical layers: (1) ANOVA F-statistics testing whether expression varies across layers; (2) enrichment t-statistics comparing each layer against all other six layers; and (3) pairwise t-statistics for each pair of layers. All models blocked by the six pairs of spatially adjacent replicates using duplicateCorrelation. This addressed the biological question of which genes are differentially expressed across the spatial laminar architecture of the DLPFC.', 'category': 'S2'}, {'title': 'snRNA-seq spatial registration to Visium cortical layers', 'description': 'To map snRNA-seq cell types to spatial cortical layers, pseudo-bulk profiles were computed for each cell type within each snRNA-seq dataset (Hodge et al., Velmeshev et al., Mathys et al., and an in-house DLPFC dataset). Cell type enrichment statistics were computed by linear mixed effects modeling comparing each cell type to all others. Pearson correlation coefficients were then computed between these cell type enrichment statistics and the layer enrichment statistics derived from the Visium data, using the 700 most layer-enriched genes. This spatial registration approach mapped snRNA-seq cell types to their likely laminar positions in the DLPFC.', 'category': 'S11'}, {'title': 'Neuropil enrichment analysis comparing acellular to cellular Visium spots', 'description': 'Differential expression analysis was performed at the spot level comparing 4,855 spots estimated to contain 0 cell bodies (neuropil-enriched) to 42,474 spots containing at least 1 cell body, adjusting for fixed effects of cortical layer and spatial replicate. Results were compared to published differential expression statistics from vGLUT1+ enriched synaptosomes in mouse brain (Hafner et al.), using homologous gene IDs. This spatial analysis leveraged the spatial coordinates and histology-derived cell count estimates to characterize neuropil gene expression within the tissue.', 'category': 'S8'}, {'title': ""Clinical gene set spatial enrichment across cortical layers using Fisher's exact test"", 'description': ""Predefined clinical gene sets for neuropsychiatric and neurodevelopmental disorders (from Birnbaum et al., SFARI, Satterstrom et al., psychENCODE, BrainSeq, and Down syndrome studies) were tested for enrichment in each cortical layer using Fisher's exact test. A gene was considered layer-enriched if it was significantly more highly expressed in one layer versus all others (FDR < 0.1) based on the Visium layer-level enrichment statistics. This analysis mapped disease-relevant gene sets onto the spatial laminar architecture of the DLPFC."", 'category': 'S10'}, {'title': 'MAGMA gene set testing for GWAS traits using spatially layer-enriched genes', 'description': 'MAGMA v1.07b was used to perform gene set testing for seven spatially defined gene sets (corresponding to six cortical layers and WM), using genes with positive enrichment statistics at FDR < 0.1 from the Visium layer-level modeling. SNPs were aggregated to genes using windows of +35kb and -10kb with the 1000 Genomes EUR reference. GWAS summary statistics for SCZD, BPD, MDD, and ASD were tested. This analysis assessed whether genetic risk variants for psychiatric disorders are enriched in genes spatially enriched in specific cortical layers.', 'category': 'S10'}, {'title': 'Partitioned heritability analysis using spatially layer-enriched genomic regions', 'description': 'Linkage disequilibrium score regression (LDSC v1.0.1) with partitioned heritability analysis was performed using 30 GWAS traits. Genomic regions were defined from genes with positive layer enrichment statistics at FDR < 0.1 from the Visium spatial data, using windows of +10kb and -5kb, lifted over to hg19 coordinates. This analysis tested whether heritability for complex traits is enriched in genomic regions corresponding to spatially layer-enriched genes in the DLPFC.', 'category': 'S10'}, {'title': 'Clustering performance evaluation of spatially-aware versus non-spatial clustering', 'description': 'The unsupervised clustering framework systematically compared clustering configurations that included or excluded the x and y spatial coordinates of each Visium spot as additional features, alongside dimensionality reduction method (PCA or UMAP) and feature selection strategy (SpatialDE SVGs or HVGs). Clustering performance was evaluated against the manually annotated cortical layer labels, allowing direct comparison of spatially-informed versus non-spatial clustering approaches for recovering known laminar architecture.', 'category': 'S1'}]","['S1', 'S1', 'S2', 'S2', 'S11', 'S8', 'S10', 'S10', 'S10', 'S1']"
+2,PMID:35948637,2_Kuppe_2022_Heart,Human heart,10x Visium,2_Kuppe_2022_Heart.pdf,"Myocardial infarction is a leading cause of death worldwide1. Although advances have 
+been made in acute treatment, an incomplete understanding of remodelling 
+processes has limited the effectiveness of therapies to reduce late-stage mortality2. 
+Here we generate an integrative high-resolution map of human cardiac remodelling 
+after myocardial infarction using single-cell gene expression, chromatin accessibility 
+and spatial transcriptomic profiling of multiple physiological zones at distinct time 
+points in myocardium from patients with myocardial infarction and controls. 
+Multi-modal data integration enabled us to evaluate cardiac cell-type compositions at 
+increased resolution, yielding insights into changes of the cardiac transcriptome and 
+epigenome through the identification of distinct tissue structures of injury, repair and 
+remodelling. We identified and validated disease-specific cardiac cell states of major 
+cell types and analysed them in their spatial context, evaluating their dependency on 
+other cell types. Our data elucidate the molecular principles of human myocardial 
+tissue organization, recapitulating a gradual cardiomyocyte and myeloid continuum 
+following ischaemic injury. In sum, our study provides an integrative molecular map 
+of human myocardial infarction, represents an essential reference for the field and 
+paves the way for advanced mechanistic and therapeutic studies of cardiac disease.
+Coronary heart disease driving acute myocardial infarction is the larg-
+est contributor to cardiovascular mortality, which in turn is the leading 
+cause of death worldwide1. Substantial progress has been made in the 
+acute therapy of myocardial infarction, focusing primarily on percu-
+taneous coronary intervention resulting in decreased acute mortality. 
+However, the morbidity and mortality caused by left ventricular cardiac 
+remodelling after myocardial infarction remain unacceptably high2. 
+Cardiac remodelling after myocardial infarction involves immune cell 
+recruitment and demarcation of the infarcted area followed by resorp-
+tion of necrotic tissue, phagocytosis, myofibroblast activation, scar 
+formation and neovascularization3. Understanding the exact cellular 
+and molecular mechanisms of cardiac remodelling processes from the 
+acute ischaemic event to the chronic cardiac scar formation in their 
+spatial context will be key to developing novel therapeutics.","['Nuclei quantification per Visium spot using VistoSeg', 'Spatial transcriptomics data preprocessing and spot-level gene expression profiling', 'Spatial deconvolution of Visium spots using cell2location', 'Spatial domain identification of cardiac tissue regions', 'Spatially variable gene detection across cardiac tissue zones', 'Spatial mapping of fibroblast and cardiomyocyte subclusters onto Visium tissue sections', 'Spatial co-localization analysis of cell type pairs across tissue zones', 'Spatial gene set enrichment analysis across cardiac tissue regions']","[{'title': 'Nuclei quantification per Visium spot using VistoSeg', 'description': 'To quantify nuclei from H&E staining of Visium slides, the automated MATLAB pipeline VistoSeg was used. Individual TIFF files were processed for nuclei segmentation using k-means colour-based segmentation in the image processing toolbox. Binary images were refined with the refineVNS() function for accurate nuclei detection. A CSV and JSON file was generated containing metrics to reconstruct the spot grid, enabling nuclei quantification per 10X Visium detection spot using the countNuclei() function. Images were individually verified with the spotspotcheck() function. This analysis spatially maps nuclear density to each capture spot on the Visium array, providing a spatial measure of cellularity across the tissue section.', 'category': 'S1'}, {'title': 'Spatial transcriptomics data preprocessing and spot-level gene expression profiling', 'description': ""Spatial transcriptomics data from 10X Visium slides were preprocessed using SpaceRanger software (v1.3.2) with the option '--reorient-images' enabled for automatic image alignment. The hg38 reference genome was used for alignment of human data. This generated spatially resolved gene expression matrices where each spot retains its tissue coordinate, forming the basis for all downstream spatial analyses of cardiac tissue regions including infarct, border zone, and remote zones."", 'category': 'S11'}, {'title': 'Spatial deconvolution of Visium spots using cell2location', 'description': 'To infer the cellular composition of each Visium capture spot, cell2location was applied using the snRNA-seq-derived cell type signatures as a reference. This approach deconvolves the mixed transcriptomic signal within each spatially resolved spot into contributions from distinct cardiac cell types (cardiomyocytes, fibroblasts, endothelial cells, myeloid cells, etc.). The spatial coordinates of each spot were used to map cell type abundances across the tissue, enabling visualization of how different cell populations are spatially distributed across infarct, border zone, and remote myocardial regions.', 'category': 'S3'}, {'title': 'Spatial domain identification of cardiac tissue regions', 'description': 'Spatial transcriptomics data from Visium slides were used to identify distinct spatial domains corresponding to cardiac tissue regions such as the infarct zone, border zone, and remote myocardium. Spots were annotated based on their spatial gene expression profiles and histological context from co-registered H&E images. This spatial domain identification allowed the study to assign transcriptional states and cell type compositions to anatomically defined regions of the infarcted heart, forming the basis for region-specific comparisons in both human and mouse samples.', 'category': 'S1'}, {'title': 'Spatially variable gene detection across cardiac tissue zones', 'description': 'Spatially variable genes were identified across the Visium spatial transcriptomics data to determine which genes show non-random spatial expression patterns across the cardiac tissue sections. This analysis leveraged the spatial coordinates of Visium spots to detect genes whose expression varies systematically across tissue regions such as the infarct core, border zone, and remote myocardium, thereby identifying spatially restricted transcriptional programs associated with cardiac remodeling after myocardial infarction.', 'category': 'S2'}, {'title': 'Spatial mapping of fibroblast and cardiomyocyte subclusters onto Visium tissue sections', 'description': 'Following sub-clustering of fibroblasts, cardiomyocytes, endothelial cells, and myeloid cells from the integrated snRNA-seq/snATAC-seq atlas, the resulting cell subtype signatures were projected back onto the Visium spatial transcriptomics data using deconvolution. This enabled spatial localization of specific cell subtypes—such as POSTN+ myofibroblasts, SPP1+ macrophages, and stressed cardiomyocytes—within the tissue architecture, revealing their preferential enrichment in spatially defined zones such as the infarct border zone versus remote myocardium.', 'category': 'S3'}, {'title': 'Spatial co-localization analysis of cell type pairs across tissue zones', 'description': 'Using the cell type abundance estimates derived from spatial deconvolution of Visium spots, co-localization of cell type pairs was assessed across the spatial tissue map. This analysis examined whether specific cell types, such as SPP1+ macrophages and POSTN+ fibroblasts, tend to occupy the same spatial locations within the infarct border zone, providing spatial evidence for potential cell-cell interactions and niche formation in the remodeling myocardium.', 'category': 'S5'}, {'title': 'Spatial gene set enrichment analysis across cardiac tissue regions', 'description': 'Gene set enrichment analysis was performed in a spatially resolved manner using the Visium spot-level expression data. Pathway activity scores or gene module scores were computed per spot and mapped onto the tissue to identify spatially restricted activation of biological pathways such as fibrosis, inflammation, and stress response programs. This allowed identification of spatially defined transcriptional programs enriched in specific cardiac zones including the infarct, border zone, and remote myocardium.', 'category': 'S10'}]","['S1', 'S11', 'S3', 'S1', 'S2', 'S3', 'S5', 'S10']"
+3,PMID:35021063,3_Guilliams_2022_Liver,Mouse/human liver,10x Visium,3_Guilliams_2022_Liver.pdf,"INTRODUCTION
+The immense advances in single-cell transcriptomics have
+enabled a better understanding of the cellular composition of
+different organs across species. However, we still lack informa-
+tion regarding how these cells are organized in their distinct
+microenvironmental niches. Moreover, the speciﬁc cell-cell in-
+teractions determining the identity of individual cells within
+1Laboratory of Myeloid Cell Biology in Tissue Homeostasis and Regeneration, VIB-UGent Center for Inﬂammation Research,
+Technologiepark-Zwijnaarde 71, Ghent 9052, Belgium
+2Department of Biomedical Molecular Biology, Faculty of Science, Ghent University, Belgium
+3Hepatology Research Unit, Department Internal Medicine and Pediatrics, Liver Research Center, Ghent University, Belgium
+4Gut-Liver Immunopharmacology Unit, Department of Basic and Applied Medical Sciences, Liver Research Center, Ghent University,
+Belgium
+5Laboratory of Myeloid Cell Biology in Tissue Damage and Inﬂammation, VIB-UGent Center for Inﬂammation Research,
+Technologiepark-Zwijnaarde 71, Ghent 9052, Belgium
+6Data Mining and Modelling for Biomedicine, VIB-UGent Center for Inﬂammation Research, Technologiepark-Zwijnaarde 71, Ghent 9052,
+Belgium
+7Department of Applied Mathematics, Computer Science and Statistics, Faculty of Science, Ghent University, Ghent, Belgium
+8VIB BioImaging Core, VIB-UGent Center for Inﬂammation Research, Technologiepark-Zwijnaarde 71, Ghent 9052, Belgium
+9Laboratory of Immunology, Department of Translational Physiology, Infectiology and Public Health, Faculty of Veterinary Medicine, Ghent
+University, Belgium
+10Institut de Recherche Interdisciplinaire en Biologie Humaine et Mole´ culaire (IRIBHM), Universite´ Libre de Bruxelles (ULB), Brussels, Belgium
+11ULB Institute of Neuroscience (UNI), Universite´ Libre de Bruxelles (ULB), Brussels, Belgium
+12WELBIO, Universite´ Libre de Bruxelles (ULB), Brussels, Belgium
+13Center for Medical Genetics Ghent, Department of Biomolecular Medicine, Ghent University, Ghent, Belgium
+14KU Leuven Department of Microbiology, Immunology and Transplantation, Rega Institute, Laboratory of Virology and Chemotherapy,
+Molecular Vaccinology and Vaccine Discovery, Leuven, Belgium
+15Laboratory of Parasitology, Department of Translational Physiology, Infectiology and Public Health, Faculty of Veterinary Medicine, Ghent
+University, Ghent, Belgium
+(Afﬁliations continued on next page)
+ll
+OPEN ACCESS
+Cell 185, 379–396, January 20, 2022 ª 2021 The Authors. Published by Elsevier Inc.
+379
+This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+tissues remain to be deﬁned (Guilliams and Scott, 2017; Linde-
+boom et al., 2021). While the spatial organization of hepatocytes
+within the liver is understood (Halpern et al., 2017), that of non-
+parenchymal liver cells remains unclear. This is the case for the
+mouse liver, but even more so for the human liver, where the
+identity and the precise localization of most hepatic cells is un-
+known. Moreover, the link between the transcriptome and the
+proteome has not been studied, resulting in a lack of reliable sur-
+face markers to identify these cells by ﬂow cytometry and
+confocal microscopy. Here, we used proteogenomic techniques
+including cellular indexing of transcriptomes and epitomes by
+sequencing (CITE-seq) and spatial approaches to identify all
+cells and their speciﬁc locations within the healthy and obese
+livers of mice and humans. By doing so, we have developed stra-
+tegies for the identiﬁcation and further study of hepatic cells.
+Demonstrating the usefulness of this approach, we identify the
+evolutionary conserved and spatially restricted signals driving
+the distinct hepatic macrophage phenotypes.","['Spatial domain identification using 10X Visium spatial transcriptomics', 'Spatial deconvolution of Visium spots using scRNA-seq reference', 'Spatial gene expression mapping using Molecular Cartography (100-plex smFISH)', 'Spatial protein mapping using Visium highly multiplexed protein (CITE-seq adapted Visium)', 'Spatial neighborhood and co-localization analysis using Molecular Cartography smFISH signals', 'Spatial registration and alignment of multi-round smFISH imaging data in Molecular Cartography']","[{'title': 'Spatial domain identification using 10X Visium spatial transcriptomics', 'description': ""10X Visium spatial gene expression was performed on mouse liver cryosections to map transcriptomic profiles across liver tissue. Tissue sections (10 µm) were placed on Visium capture areas, fixed in methanol, H&E stained, and processed according to manufacturer's instructions to generate spatially barcoded cDNA libraries. Sequencing was performed on Illumina NovaSeq 6000 with settings recommended by 10X Genomics (28/10/10/75). CellRanger was used to align reads to mm10 and generate UMI count matrices. The spatial data was integrated with scRNA-seq reference data to identify spatially distinct liver zones and cell type domains, addressing the biological question of how different hepatic cell populations and transcriptional programs are organized across the liver lobule."", 'category': 'S1'}, {'title': 'Spatial deconvolution of Visium spots using scRNA-seq reference', 'description': 'To determine the cellular composition of each Visium spot, the Single-Cell Signature Explorer algorithm was applied to deconvolve bulk spatial transcriptomic signals from Visium spots using scRNA-seq-derived cell type signatures as a reference. This approach allowed the assignment of cell type proportions to each spatially barcoded spot, enabling mapping of Kupffer cells, liver sinusoidal endothelial cells, hepatocytes, and other liver-resident cell types across the tissue section. This addressed the biological question of where specific cell populations reside within the liver architecture.', 'category': 'S3'}, {'title': 'Spatial gene expression mapping using Molecular Cartography (100-plex smFISH)', 'description': ""Molecular Cartography (Resolve BioSciences), a 100-plex combinatorial single-molecule fluorescence in situ hybridization (smFISH) approach, was performed on mouse liver cryosections to spatially resolve the expression of 100 target genes at single-molecule resolution. Probes were designed using Resolve's proprietary algorithm targeting protein-coding transcripts from ENSEMBL. Tissue sections were fixed, primed, and hybridized overnight with all probes. Fluorescent tagging was performed in a two-step color development process over 8 imaging rounds (2 colors per round, 16 images total per region) on a Zeiss Celldiscoverer 7 at 25x final magnification. Spot segmentation and decoding were performed using iterative closest point alignment and combinatorial barcode matching. Downstream analysis was performed in ImageJ using the genexyz Polylux plugin. This approach addressed the spatial distribution of key macrophage, endothelial, and hepatocyte marker genes within the liver tissue context."", 'category': 'S2'}, {'title': 'Spatial protein mapping using Visium highly multiplexed protein (CITE-seq adapted Visium)', 'description': 'A modified Visium protocol incorporating oligo-conjugated antibodies (analogous to CITE-seq) was used to simultaneously capture spatially resolved protein and transcriptomic information from mouse liver cryosections. Tissue sections were fixed with 1% paraformaldehyde, blocked, and incubated with an oligo-conjugated antibody staining mix. Slides were imaged on a Zeiss Axioscan Z1 at 20x magnification before processing for spatial transcriptomics. A polyT-blocking oligo and FB additive primer were incorporated to enable capture of antibody-derived tags (ADT) alongside mRNA. ADT and cDNA libraries were separated by SPRI select and sequenced separately. This approach enabled spatial mapping of protein markers alongside gene expression across the liver tissue, addressing the co-localization of protein and RNA signals for liver macrophage and other cell type markers.', 'category': 'S1'}, {'title': 'Spatial neighborhood and co-localization analysis using Molecular Cartography smFISH signals', 'description': 'Following Molecular Cartography smFISH imaging and transcript detection, the spatial coordinates of individual transcript molecules were used to assess co-localization and neighborhood relationships between different cell type marker genes within the liver tissue. The genexyz Polylux tool in ImageJ was used to examine specific Molecular Cartography signals and their spatial relationships, enabling assessment of which cell types and transcripts are spatially proximate within the liver lobule microenvironment. This addressed the biological question of whether specific macrophage subpopulations (e.g., Kupffer cells marked by Clec4f, Cd5l) are spatially associated with particular vascular or hepatocyte zones.', 'category': 'S5'}, {'title': 'Spatial registration and alignment of multi-round smFISH imaging data in Molecular Cartography', 'description': 'To align raw fluorescence images acquired across 8 sequential imaging rounds in the Molecular Cartography experiment, an iterative closest point (ICP) algorithm was applied to align 3D point clouds of detected fluorescent maxima from each imaging round to the reference point cloud from round one. Transformation matrices were computed and applied as rigid transformations using trilinear interpolation to correct for any spatial drift between imaging rounds. This alignment step was essential for accurate combinatorial barcode decoding across rounds and ensured that transcript coordinates were consistently registered across the full imaging series, enabling reliable spatial mapping of all 100 target genes.', 'category': 'S11'}]","['S1', 'S3', 'S2', 'S1', 'S5', 'S11']"
+4,PMID:35545564,4_Chen_2022_MouseEmbryo,Mouse embryo,Stereo-seq,4_Chen_2022_MouseEmbryo.pdf,"INTRODUCTION
+Since the time of Aristotle, understanding how a single totipotent
+cell, the zygote, develops into a complex organism such as a
+mammal in a precisely controlled manner, over time and space,
+is one of the most fascinating scientiﬁc challenges. The labora-
+tory mouse is an excellent model animal to study development
+and establish parallels with larger mammalian species. Recent
+cell atlases using high-throughput single-cell RNA-sequencing
+(scRNA-seq) and single-cell assay for transposase accessible
+chromatin sequencing (scATAC-seq) technologies have pro-
+vided an increasingly detailed view of mouse developmental
+gene expression and gene regulatory dynamics (Cao et al.,
+2019; He et al., 2020; Pijuan-Sala et al., 2020). However, the
+lack of topographical information greatly complicates the inter-
+pretations of the hierarchical mechanisms underlying the emer-
+gence
+of
+cell
+positioning
+and
+identities.
+High-throughput
+spatially resolved analysis of gene expression will be a critical
+enabler for further dissecting the intricacies of mammalian
+development.
+Several remarkable methodologies have been developed
+recently that allow systematic spatially resolved transcriptomic
+proﬁling of tissue sections (Rao et al., 2021). These techniques
+all have speciﬁc advantages and disadvantages in resolution
+and applicability but share a major caveat in the limited ﬁeld of
+view. Early mouse embryos (Lohoff et al., 2022; Peng et al.,
+2019), speciﬁc late-stage-embryonic tissues such as the cere-
+bral cortex (Di Bella et al., 2021; Stickels et al., 2021), and whole
+midgestation embryos (Liu et al., 2020; Srivatsan et al., 2021;
+Yao et al., 2020) have been analyzed using these approaches.
+However, no available technology can proﬁle whole mouse em-
+bryos in mid- or late-stage gestation in an unbiased manner and
+with high deﬁnition (single-cell resolution and high sensitivity).
+This poses a tremendous challenge for studying the differentia-
+tion continuum across separate areas of the same tissue and
+for comparing different tissues simultaneously. Here, we report
+the development of a DNB-based genome-wide technology,
+Stereo-seq, that combines single-cell resolution, high sensitivity,
+and a large ﬁeld of view, and report its use to generate a spatially
+resolved transcriptomic atlas of mouse organogenesis.","['Spatially Constrained Clustering (SCC) of tissue sections', 'Spatial RNA velocity analysis of inhibitory neurons', 'Identification of spatially autocorrelated gene modules using Hotspot', 'Spatially resolved gene regulatory network activity mapping', 'Spatial mapping of scRNA-seq cell types using Tangram', 'Spatial gene enrichment analysis of human developmental disorder genes', 'Spatial diffusion analysis of transcripts relative to cell centroids', 'Spatial registration of nucleic acid staining image to Stereo-seq DNB coordinates', 'Spatial visualization of Tangram-inferred cell type distributions for radial glia']","[{'title': 'Spatially Constrained Clustering (SCC) of tissue sections', 'description': ""Spatially constrained clustering was performed on binned Stereo-seq expression data (bin 14 for adult mouse olfactory bulb, bin 50 for mouse brain and mouse embryo sections). The method integrates spatial information by building a spatial k-nearest neighbor graph (Gk1_spatial, k1=8, representing 8 nearest spatial neighbors) using Squidpy, then taking the union with a transcriptomic k-nearest neighbor graph (Gk2_expression, k2=30). The combined graph (Gcombined = Gk1_spatial ∪ Gk2_expression) was used as input for Leiden clustering. Clusters were annotated using marker genes identified by SCANPY's rank_genes_groups function and anatomic references (eHistology Kaufman Annotations and Allen Brain Atlas). This approach addresses the biological question of identifying spatially coherent tissue domains corresponding to anatomical regions across multiple developmental stages and tissue types."", 'category': 'S1'}, {'title': 'Spatial RNA velocity analysis of inhibitory neurons', 'description': ""RNA velocity analysis was performed using dynamo on inhibitory neurons extracted from the E16.5 telencephalon. Unspliced and spliced RNA counts were extracted using SAW. Inhibitory neurons were identified based on Tangram scores for forebrain GABAergic neuroblasts or neurons. After normalization, feature gene selection, and PCA, kinetic parameters and gene-wise RNA velocity vectors were estimated and projected to physical space using the 'Fokker-Planck' kernel implemented in dynamo. Streamlines of inhibitory neurons were visualized in physical/spatial coordinates. A continuous vector field was reconstructed in PCA space, and Hodge decomposition on simplicial complexes was used to infer vector field-based pseudotime (vf pseudotime). Gene expression dynamics along vf pseudotime were also illustrated. This analysis addresses the spatial migratory trajectories of inhibitory neurons during brain development."", 'category': 'S7'}, {'title': 'Identification of spatially autocorrelated gene modules using Hotspot', 'description': 'Spatially autocorrelated gene and regulon modules were identified using Hotspot. The expression matrix for the top 5,000 variable genes and all regulon activity matrices for each embryo section were used as input. Data were normalized by total UMI per bin, and a k-nearest neighbor graph of genes was created using create_knn_graph (n_neighbors=30 for genes, n_neighbors=10 for regulons). Genes or regulons with significant spatial autocorrelation (FDR < 0.05) were retained, and modules were identified using create_modules with parameters min_gene_threshold=20 and fdr_threshold=0.05 (min_gene_threshold=5 and fdr_threshold=0.05 for regulons). This analysis identifies co-expressed gene programs that are spatially organized across embryonic tissue sections, revealing organ- and region-specific gene expression modules.', 'category': 'S6'}, {'title': 'Spatially resolved gene regulatory network activity mapping', 'description': 'Regulon activity was computed using the SCENIC pipeline on binned (bin 50) or segmented cell expression data. The expression matrix was processed through GENIE3 to reconstruct co-expressed gene networks per transcription factor, followed by RcisTarget filtering and AUCell scoring to determine active regulons per bin or cell. The resulting regulon activity scores were then mapped back to their physical spatial coordinates on the tissue section, enabling visualization of transcription factor regulatory programs in spatial context. This analysis addresses the spatial organization of gene regulatory networks during mouse embryonic development, including neurogenesis and gliogenesis.', 'category': 'S10'}, {'title': 'Spatial mapping of scRNA-seq cell types using Tangram', 'description': ""Tangram was used to project annotated scRNA-seq data onto Stereo-seq spatial data to validate cell type distribution patterns. Marker genes for single-cell clusters were identified using Seurat's FindAllMarkers function, and the top 20 differentially expressed genes by fold change were selected as training genes. Tangram then projected single-cell profiles from annotated mouse embryonic brain data (Linnarsson Lab) or mouse developing cortex (GSE153164) onto the Stereo-seq spatial grid. Normalized cell type probabilities were visualized in spatial coordinates. This analysis addresses the spatial distribution of specific cell types across developing brain regions and whole embryo sections."", 'category': 'S3'}, {'title': 'Spatial gene enrichment analysis of human developmental disorder genes', 'description': 'Genes associated with monogenic developmental disorders were retrieved from DDG2P (v2.29), and after filtering low-expressed genes (CPM < 1 in all anatomic regions), 1,919 genes were retained. Expression levels of indicated organs at selected developmental time points were aggregated, Z-score normalized, and visualized as scatterplots with physical spatial information from the Stereo-seq data. This analysis maps the spatial expression patterns of disease-associated genes across embryonic anatomical regions to identify which organs and developmental stages are most relevant to specific human developmental disorders.', 'category': 'S10'}, {'title': 'Spatial diffusion analysis of transcripts relative to cell centroids', 'description': 'Lateral diffusion of transcripts was assessed spatially by measuring the distance between individual transcripts and the centroid of their corresponding segmented cells. Three transcript sets were analyzed: nuclear-localized lncRNAs (Malat1 and Neat1), mitochondrial RNAs, and Vip transcripts specific to Vip+ interneurons. For the first two sets, 100 cells were sampled and mean transcript-to-centroid distances were calculated across 50 repetitions. For Vip transcripts, diffusion distances in Stereo-seq were compared to published smFISH data from the Linnarsson Lab. Cell centroids were determined using rearrr. This spatial analysis validates the capture fidelity and lateral diffusion characteristics of the Stereo-seq platform.', 'category': 'S6'}, {'title': 'Spatial registration of nucleic acid staining image to Stereo-seq DNB coordinates', 'description': 'To enable single-cell segmentation, the nucleic acid staining image was registered to the Stereo-seq chip coordinate system. A spatial density matrix was generated by summing total UMI at each DNB spot, then converted to a grayscale image where each pixel corresponds to one DNB. This DNB-derived image was manually registered with the nucleic acid staining image. After alignment, the Scikit-image package (v0.18.1) was used to perform watershed-based cell segmentation on the staining image, with Gaussian-weighted local threshold binarization (block size=41, offset=0.003) and Euclidean distance transformation (distance 13 or 15). UMIs from all DNBs within each segmented cell boundary were aggregated to generate a cell-by-gene matrix. This analysis enables spatially resolved single-cell gene expression profiling.', 'category': 'S11'}, {'title': 'Spatial visualization of Tangram-inferred cell type distributions for radial glia', 'description': 'Tangram was used to infer and spatially map the distributions of different types of radial glia cells onto an E9.5 embryo section (E1S1). Annotated single-cell mouse developing brain data from La Manno et al. (2021) was used as the reference. The top 20 DEGs per cluster were used as training genes, and normalized cell type probabilities for radial glia subtypes were projected and visualized in the physical spatial coordinates of the Stereo-seq section. This analysis addresses the spatial organization of radial glia subtypes in the early developing mouse embryo.', 'category': 'S3'}]","['S1', 'S7', 'S6', 'S10', 'S3', 'S10', 'S6', 'S11', 'S3']"
+5,PMID:34493872,5_Wu_2021_BreastCancer,Human breast cancer,10x Visium,5_Wu_2021_BreastCancer.pdf,"Introduction
+Breast cancers are clinically stratified based on the expression of the estrogen receptor 
+(ER), progesterone receptor (PR) and overexpression of HER2 or amplification of the HER2 
+gene ERBB2. This results in three broad subtypes that correlate with prognosis and define 
+treatment strategies: Luminal (ER+, PR+/−), HER2+ (HER2+, ER+/−, PR+/−) and triple 
+negative (TNBC; ER−, PR−, HER2−). Breast cancers are also stratified based on bulk 
+transcriptomic profiling using the ‘PAM50’ gene signature into five ‘intrinsic’ molecular 
+subtypes: luminal-like (LumA and LumB), HER2-enriched (HER2E), basal-like (BLBC) 
+and normal-like. There is ~70-80% concordance between molecular subtypes and clinical 
+subtypes1,2. While PAM50 has provided important insights into prognosis and treatment3–6, 
+the functional understanding of these subtypes at cellular resolution is currently limited.
+Breast cancers are diverse cellular microenvironments, whereby heterotypic interactions 
+are important in defining disease etiology and response to treatment7,8. While breast 
+cancers are generally considered to have a low mutational burden and immunogenicity, 
+there is evidence that immune activation is pivotal in a subset of patients. For instance, 
+the presence of tumor infiltrating lymphocytes (TILs) is a biomarker for good clinical 
+outcome and complete pathological response to neoadjuvant chemotherapy9. In contrast, 
+tumour associated macrophages (TAM) are often associated with poor prognosis10 and are 
+recognised as important emerging targets for cancer immunotherapy11–13. Mesenchymal 
+cells have also emerged as important regulators of the malignant phenotype, chemotherapy 
+response7 and anti-tumor immunity14,15. However, progress has been impeded by a lack 
+of a clear cellular taxonomy (recently reviewed in Sahai et al.16). Recent studies of cancer-
+associated fibroblasts (CAFs) identify two polarized states defined by extracellular matrix 
+(ECM) production or inflammatory secretomes17–19. The relationship of these distinct 
+cellular subsets with each other, with other cells in the TME, and with disease status and 
+progression remains to be elucidated in breast tumors.
+Our understanding of the cellular heterogeneity and tissue architecture of human breast 
+cancers has been largely derived from histology, bulk-sequencing, low dimensionality 
+hypothesis-based studies and experimental model systems. Single cell RNA-Sequencing 
+(scRNA-Seq) offers remarkable new opportunities to systematically describe the cellular 
+landscape of tumors20,21 and reveal novel insights into cell biology, disease etiology and 
+drug response. Several studies have successfully applied scRNA-Seq to selected populations 
+in human breast tumors, to reveal a continuum of differentiation states within TILs22; a 
+role for tissue resident CD8 cells in TNBC23; and chemoresistance of neoplastic cells in 
+TNBC24. Recent studies have used mass cytometry with panels of antibody markers to 
+analyse millions of cells from hundreds of patients to interrogate breast cancer cell types 
+and ecosystems25,26. Therefore a more detailed transcriptional atlas of breast tumors at high 
+Wu et al.
+Page 3
+Nat Genet. Author manuscript; available in PMC 2022 April 27.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+molecular resolution, representative of all subtypes and cell types, is required to further 
+define the taxonomy of the disease, identify heterotypic cellular interactions and determine 
+cellular differentiation events. Just as importantly, there exists little data systematically 
+mapping the spatial transcriptomic architecture of breast tumors, which can determine how 
+cells in the TME are organized as functional units.","['Visium Spatial Transcriptomics Data Processing with NMF', 'Spatial Deconvolution of Cell Type Proportions using Stereoscope', 'Spatial Mapping of Cancer Gene Modules using AUCell', 'Spatial Co-localization Analysis of Cell Types via Pearson Correlation', 'Spatial Cell Signaling Prediction between iCAFs and T-cells']","[{'title': 'Visium Spatial Transcriptomics Data Processing with NMF', 'description': 'Spatial transcriptomics data from breast cancer tissue sections were processed using the Visium Spatial Gene Expression Kit (10X Genomics). Reads were demultiplexed and mapped to the reference genome GRCh38 using Space Ranger Software v1.0.0. Count matrices were loaded into Seurat v3.2.0 and STutility (v0.1.0) for data filtering, normalization, dimensional reduction, and visualization. Data normalization was performed on independent tissue sections using the variance stabilizing transformation method implemented in the SCTransform function in Seurat. Non-negative matrix factorization (NMF) was applied to the normalized expression matrix using STutility with nfactors=20. Spots were annotated by a specialist breast pathologist using Loupe v4.0.0 software. This analysis aimed to characterize the spatial gene expression landscape of breast tumor tissue sections and identify spatially organized transcriptional programs.', 'category': 'S1'}, {'title': 'Spatial Deconvolution of Cell Type Proportions using Stereoscope', 'description': 'Deconvolution of spatial tissue locations was performed using Stereoscope v0.2.0, a probabilistic model that estimates cell type proportions at each Visium spot using annotated scRNA-seq data as a reference. Spatial and single-cell data were matched with respect to breast cancer clinical subtype. Cell types were deconvolved across three tiers of classification including major, minor, and subset lineages. Default parameters were used. This analysis addressed the biological question of which cell types are present at each spatial location within the tumor tissue, enabling mapping of the tumor microenvironment composition across tissue sections.', 'category': 'S3'}, {'title': 'Spatial Mapping of Cancer Gene Modules using AUCell', 'description': 'To investigate breast cancer gene modules in spatial context, all Visium spots where cancer epithelial cells were called by Stereoscope deconvolution (filter threshold of 10%) were first selected. The seven gene module gene lists (GM1-GM7) derived from scRNA-seq intra-tumor heterogeneity analysis were then scored at each spatial spot using the AUCell method v1.4.1. Gene module correlations were computed using Pearson correlation across all spots using R (cor.test function; p-value cutoff of 0.05). All regions annotated as normal ductal by pathology were excluded. This analysis mapped the spatial distribution of cancer cell transcriptional states and their co-occurrence patterns across the tissue.', 'category': 'S10'}, {'title': 'Spatial Co-localization Analysis of Cell Types via Pearson Correlation', 'description': 'To assess cell-cell co-localizations across all tissue domains, Pearson correlation was computed from the cell type abundances (estimated by Stereoscope deconvolution) across tissue locations from 13 patients, including 7 additional HER2+ datasets generated on a platform similar to Visium. The correlation was computed using R (cor.test function; p-value cutoff of 0.05). All regions annotated as normal ductal by pathology were excluded. This spatial analysis identified which cell types tend to co-occur or mutually exclude each other within the same spatial regions of the tumor microenvironment.', 'category': 'S5'}, {'title': 'Spatial Cell Signaling Prediction between iCAFs and T-cells', 'description': 'To predict cell-cell signaling interactions in spatial context, Visium spots containing both iCAFs and CD4/CD8+ T-cells were first selected using the product of the two respective Stereoscope deconvolution values as a co-localization filter. Interaction scores were defined as the product of the ligand and receptor log expression levels at co-localized spots, using two independent cell-signaling gene sets. Only ligands and receptors differentially expressed by iCAFs and CD4/CD8+ T-cells in the scRNA-seq data (MAST; avg.logfc threshold 0.1) were included. All regions annotated as normal ductal by pathology were excluded. This analysis identified spatially co-localized ligand-receptor interactions between cancer-associated fibroblast subtypes and T-cells within the tumor microenvironment.', 'category': 'S4'}]","['S1', 'S3', 'S10', 'S5', 'S4']"
+6,PMID:37468583,6_Lake_2023_Kidney,Human kidney,10x Visium,6_Lake_2023_Kidney.pdf,"Nature  |  Vol 619  |  20 July 2023  |  585
+Article
+An atlas of healthy and injured cell states and 
+niches in the human kidney
+Blue B. Lake1,40,41, Rajasree Menon2,41, Seth Winfree3,41, Qiwen Hu4,41, Ricardo Melo Ferreira5,41, 
+Kian Kalhor1,41, Daria Barwinska5, Edgar A. Otto6, Michael Ferkowicz5, Dinh Diep1,40, 
+Nongluk Plongthongkum1, Amanda Knoten7, Sarah Urata1, Laura H. Mariani6, Abhijit S. Naik6, 
+Sean Eddy6, Bo Zhang7, Yan Wu1,40, Diane Salamon7, James C. Williams5, Xin Wang4, 
+Karol S. Balderrama8, Paul J. Hoover8, Evan Murray8, Jamie L. Marshall8, Teia Noel8, 
+Anitha Vijayan7, Austin Hartman9, Fei Chen8, Sushrut S. Waikar10, Sylvia E. Rosas11,12, 
+Francis P. Wilson13, Paul M. Palevsky14, Krzysztof Kiryluk15, John R. Sedor16, Robert D. Toto17, 
+Chirag R. Parikh18, Eric H. Kim19, Rahul Satija9, Anna Greka8, Evan Z. Macosko8, 
+Peter V. Kharchenko4,40, Joseph P. Gaut20, Jeffrey B. Hodgin21, KPMP Consortium*, 
+Michael T. Eadon5 ✉, Pierre C. Dagher5 ✉, Tarek M. El-Achkar5 ✉, Kun Zhang1,40 ✉, 
+Matthias Kretzler6 ✉ & Sanjay Jain7,20 ✉
+Understanding kidney disease relies on defining the complexity of cell types  
+and states, their associated molecular profiles and interactions within tissue 
+neighbourhoods1. Here we applied multiple single-cell and single-nucleus assays 
+(>400,000 nuclei or cells) and spatial imaging technologies to a broad spectrum of 
+healthy reference kidneys (45 donors) and diseased kidneys (48 patients). This has 
+provided a high-resolution cellular atlas of 51 main cell types, which include rare  
+and previously undescribed cell populations. The multi-omic approach provides 
+detailed transcriptomic profiles, regulatory factors and spatial localizations spanning 
+the entire kidney. We also define 28 cellular states across nephron segments and 
+interstitium that were altered in kidney injury, encompassing cycling, adaptive 
+(successful or maladaptive repair), transitioning and degenerative states. Molecular 
+signatures permitted the localization of these states within injury neighbourhoods 
+using spatial transcriptomics, while large-scale 3D imaging analysis (around 1.2 million 
+neighbourhoods) provided corresponding linkages to active immune responses. 
+These analyses defined biological pathways that are relevant to injury time-course 
+and niches, including signatures underlying epithelial repair that predicted 
+maladaptive states associated with a decline in kidney function. This integrated 
+multimodal spatial cell atlas of healthy and diseased human kidneys represents a 
+comprehensive benchmark of cellular states, neighbourhoods, outcome-associated 
+signatures and publicly available interactive visualizations.
+The human kidneys have vital systemic roles in the preservation of 
+body fluid homeostasis, metabolic waste product removal and blood 
+pressure maintenance. After injury, dynamic acute and chronic changes 
+occur in the renal tubules and surrounding interstitial niche. The bal-
+ance between successful or maladaptive repair processes may ulti-
+mately contribute to the progressive decline in kidney function2–5. 
+Defining the underlying molecular diversity at a single-cell level is key 
+to understanding progression of acute kidney injury (AKI) to chronic 
+kidney disease (CKD), kidney failure, heart disease or death—issues 
+that remain a global concern6,7.
+We report a multimodal single-cell and spatial atlas with integrated 
+transcriptomic, epigenomic and imaging data over three major con-
+sortia: the Human Biomolecular Atlas Program (HuBMAP)8, the Kidney 
+Precision Medicine Project (KPMP)9 and the Human Cell Atlas (HCA)10. 
+To ensure robust cell state profiles, healthy reference tissues were 
+obtained from multiple sources, and biopsies were collected from 
+patients with AKI and CKD under rigorous quality assurance and con-
+trol procedures8,9,11. We define niches for healthy and altered states 
+across different regions of the human kidney spanning the cortex to 
+the papillary tip, and identify gene expression and regulatory mod-
+ules in altered states associated with worsening kidney function. The 
+resultant atlas greatly expands on existing efforts12–15 and will serve as 
+an important resource for investigators and clinicians working towards 
+a better understanding of kidney pathophysiology.","['Visium spatial transcriptomics spot annotation and cell type mapping', 'Slide-seq spatial transcriptomics cell type mapping', 'Spatial deconvolution of Visium spots using snCv3 reference', 'In situ hybridization (ISH) spatial validation of marker genes', 'Spatial registration of snCv3 cell types to corticomedullary axis', 'Spatial localization of altered state cell populations using Visium and Slide-seq']","[{'title': 'Visium spatial transcriptomics spot annotation and cell type mapping', 'description': 'Visium spatial gene expression was performed on 23 kidney tissue sections from 22 individuals. Tissue sections were imaged and spots were mapped to histologically validated kidney regions. Spot annotations were performed by mapping snCv3/scCv3 cell type marker genes onto Visium spots, enabling spatial localization of cell types across the corticomedullary axis. Orthogonal validation of spatial transcriptomic annotations confirmed similar marker gene expression between snCv3/scCv3 and Visium technologies, with spatial localization corresponding to histologically validated spot mapping. This analysis addressed the biological question of where specific kidney cell types are located within tissue architecture.', 'category': 'S1'}, {'title': 'Slide-seq spatial transcriptomics cell type mapping', 'description': 'Slide-seq was performed on 67 tissue pucks from 6 individuals to spatially map kidney cell types at near-single-cell resolution. Cell type identities from the snCv3 reference atlas were transferred to Slide-seq beads, enabling spatial localization of cell populations across kidney tissue. Two individuals were also analysed using snCv3 or Visium, allowing cross-platform validation of spatial annotations. This analysis addressed the spatial distribution of kidney cell types and their regional organization along the corticomedullary axis.', 'category': 'S1'}, {'title': 'Spatial deconvolution of Visium spots using snCv3 reference', 'description': 'Visium spatial transcriptomics spots, which capture RNA from multiple cells, were deconvolved using the snCv3 single-nucleus reference atlas. Cell type proportions within each Visium spot were estimated by mapping snCv3 cell type signatures onto spatial spots. This approach leveraged the comprehensive cell type annotations from the snCv3 atlas (77 subclasses) to decompose the mixed transcriptional signal in each spot into constituent cell type contributions, addressing the question of cellular composition across kidney tissue regions.', 'category': 'S3'}, {'title': 'In situ hybridization (ISH) spatial validation of marker genes', 'description': 'In situ hybridization was performed on 6 tissue samples (4 biopsies and 2 nephrectomies) to spatially validate the expression of marker genes identified from the snCv3 atlas. ISH provided spatial localization of specific transcripts within kidney tissue sections, confirming the regional distribution of cell type markers along the corticomedullary axis. This orthogonal spatial validation approach confirmed that cell type annotations from single-nucleus sequencing corresponded to expected anatomical locations within the kidney.', 'category': 'S11'}, {'title': 'Spatial registration of snCv3 cell types to corticomedullary axis', 'description': 'Cell type identities and regional locations from snCv3 clustering were validated and registered to known anatomical regions of the kidney (cortex, outer medulla, inner medulla, papilla) using spatial technologies including Visium and Slide-seq. The regional distribution of clusters across the corticomedullary axis was used as a feature in cluster annotation, with histological composition of dissected regions informing the stratification of distinct cortical and outer and inner medullary cell populations. This spatial registration addressed the question of how transcriptionally defined cell types map onto kidney anatomical compartments.', 'category': 'S11'}, {'title': 'Spatial localization of altered state cell populations using Visium and Slide-seq', 'description': 'Altered state cell populations (degenerative, adaptive epithelial, adaptive stromal, cycling) identified from snCv3/scCv3 were spatially mapped using Visium and Slide-seq data. Altered state scores computed from conserved gene sets were projected onto spatial transcriptomics data to determine the spatial distribution of injury-associated cell states within kidney tissue from AKI and CKD samples. This analysis addressed the biological question of where disease-associated transcriptional states are located within kidney tissue architecture and whether they show regional enrichment.', 'category': 'S9'}]","['S1', 'S1', 'S3', 'S11', 'S11', 'S9']"
+7,PMID:37945903,7_Janesick_2023_Xenium,Human breast cancer,10x Xenium,7_Janesick_2023_Xenium.pdf,"Single-cell and spatial technologies that proﬁle gene expression across a whole
+tissue are revolutionizing the resolution of molecular states in clinical samples.
+Current commercially available technologies provide whole transcriptome
+single-cell, whole transcriptome spatial, or targeted in situ gene expression
+analysis. Here, we combine these technologies to explore tissue heterogeneity
+in large, FFPE human breast cancer sections. This integrative approach allowed
+us to explore molecular differences that exist between distinct tumor regions
+and to identify biomarkers involved in the progression towards invasive car-
+cinoma. Further, we study cell neighborhoods and identify rare boundary cells
+that sit at the critical myoepithelial border conﬁning the spread of malignant
+cells. Here, we demonstrate that each technology alone provides information
+about molecular signatures relevant to understanding cancer heterogeneity;
+however, it is the integration of these technologies that leads to deeper
+insights, ushering in discoveries that will progress oncology research and the
+development of diagnostics and therapeutics.
+High-throughput methods in single-cell genomics have made it pos-
+sible to cluster thousands to millions of cells from a single experiment
+into distinct types based on whole transcriptome gene expression and
+cell surface protein data, sparking ambitious collaborations to proﬁle
+every cell type in the human body1–5. Meanwhile, advances in spatial
+transcriptomics have introduced unbiased gene expression analysis
+with spatial context for tissue sections, combining genomics, imaging,
+and tissue pathology6,7. These technologies are complementary in that
+single-cell methods lack spatial context, while spatial methods may
+require integration with single-cell data to infer detailed information
+about cell type composition. There has been signiﬁcant progress in
+integrating these data types through transcript distribution prediction
+and cell type deconvolution8. However, analysis of high-resolution
+cell–cell and ligand–receptor interactions that comprise intercellular
+communication is lacking, as is the deﬁnitive assignment of transcripts
+to a particular cell with spatial context at high gene plexy. An ideal
+solution would provide high-plex, high throughput, multi-modal
+readouts with spatial context and subcellular resolution, without
+compromising tissue integrity, and be compatible with both fresh
+frozen (FF) and formalin-ﬁxed parafﬁn embedded (FFPE) tissues. Sev-
+eral high plex in situ technologies have recently been commercialized
+to address these needs and include: CosMx (NanoString), MERSCOPE
+(Vizgen), Molecular Cartography (Resolve), and Xenium In Situ (10x
+Genomics). However, a major challenge remains in integrating these
+data types with whole transcriptome single cell or spatial data.
+Here, we use single cell, spatial and in situ technologies on serial
+sections of an FFPE-preserved breast cancer block to explore the het-
+erogeneity within the tumor (Fig. 1). We use Chromium Single Cell
+Received: 15 November 2022
+Accepted: 9 November 2023
+Check for updates
+110x Genomics Inc., Pleasanton, CA 94566, USA. *A list of authors and their afﬁliations appears at the end of the paper.
+e-mail: correspondence@10xgenomics.com; sarah.taylor@10xgenomics.com
+Nature Communications|   (2023) 14:8353 
+1
+1234567890():,;
+1234567890():,;
+Gene Expression Flex (RNA templated ligation (RTL) technology)
+applied to FFPE tissues (scFFPE-seq), which unlocks vast biobanks of
+samples while also improving sensitivity9. We use Visium CytAssist to
+obtain whole transcriptome spatial data. Xenium provides subcellular
+spatial resolution, which is particularly suited for studying tumor
+invasion in ductal carcinoma in situ (DCIS), due to its high molecular
+complexity and close proximity of different cell types. Using human
+breast cancer cell atlas data, we selected 313 genes of interest for the
+targeted Xenium In Situ panel. We show how three tumor subtypes
+differ in their microenvironment, particularly with respect to distinct
+myoepithelial cell populations, and how invasive cells intrude upon a
+DCIS domain. We demonstrate how whole transcriptome and targeted
+in situ data can be integrated to provide complementary and additive
+biological information. Combining scFFPE-seq and Visium CytAssist
+enhances the annotation of cell types in the sample, which is further
+reﬁned by mapping the transcripts to the Xenium data. The large
+imageable area provided by Xenium permits us to comprehensively
+explore two tumor samples and identify rare cell types. Downstream
+H&E staining on the same tissue section renders a useful registration of
+morphology and RNA, thus fostering comparison between the mole-
+cular readout from Xenium with pathologists’ annotations. In the ﬁrst
+tissue block (Sample #1), the Xenium data allows us to identify a cell
+type positive for the RNA of three breast cancer classifying receptors
+(estrogen, progesterone, and HER2) that the other technologies did
+not detect. We derive high resolution spatially resolved whole
+transcriptome information for this group of cells through integration
+of Visium and Xenium data, revealing differentially expressed genes
+associated with the triple-positive tumor region. In the second tissue
+block (Sample #2), we locate a small population of “boundary cells”
+expressing markers for both tumor and myoepithelial cells. We then
+identify these cells in the single cell data from Sample #1, and derive
+whole transcriptome information. By studying these tissues with our
+integrative, multi-modal approach we are able to gain a deeper
+understanding of the complex and diverse network of cells within the
+tumor microenvironment.","['Spatial domain identification using Visium CytAssist with Loupe Browser', 'Spatial domain identification and subclustering of Xenium in situ data using Seurat 5', 'Spatial deconvolution of Visium spots using RCTD with scFFPE-seq reference', 'Spatial registration and alignment of Visium to Xenium data', 'Spatial registration of post-Xenium immunofluorescence images to Xenium morphology images', 'Xenium spot interpolation: binning Xenium cells and transcripts into Visium spots', 'Spatially-resolved differential gene expression across Xenium regions of interest', 'Spatial gene ontology and pathway enrichment analysis of Visium spots in the triple-positive region', 'Label transfer from scFFPE-seq to Xenium in situ data using spatial nearest-neighbor classification']","[{'title': 'Spatial domain identification using Visium CytAssist with Loupe Browser', 'description': 'Visium CytAssist whole-transcriptome spatial data from FFPE breast cancer sections were analyzed to identify spatial domains corresponding to distinct tissue regions and cell types. The Visium t-SNE was generated in Loupe Browser, and expression was reported as log2(counts) for stand-alone visualization or raw counts when comparing directly with Xenium transcript counts. Spatial barcodes were annotated based on differential gene expression analysis across unsupervised clusters, and labels such as DCIS #1 and DCIS #2 were assigned according to transcriptional similarity between the scFFPE-seq and Visium platforms. This analysis addressed the biological question of identifying spatially distinct tumor subpopulations and tissue compartments within the breast cancer tissue.', 'category': 'S1'}, {'title': 'Spatial domain identification and subclustering of Xenium in situ data using Seurat 5', 'description': 'For Sample #2, Xenium in situ data were loaded and analyzed using the development branch of Seurat 5 following the Seurat spatial vignette. Unsupervised clustering at resolution 0.3 identified 14 clusters, and epithelial and macrophage clusters were further subclustered to increase resolution of cell types. Annotations were aided by single-cell atlas data. Cropped field-of-view (FOV) images with segmentation were generated using the ImageFeaturePlot function, and a custom ggplot2 script was used to plot individual transcripts on top of segmented cells, explicitly incorporating the spatial coordinates of each cell and transcript. This analysis addressed the biological question of identifying spatially resolved cell type distributions and subpopulations within the breast cancer tissue at single-cell resolution.', 'category': 'S1'}, {'title': 'Spatial deconvolution of Visium spots using RCTD with scFFPE-seq reference', 'description': 'Robust Cell Type Decomposition (RCTD), implemented in the spacexr 2.0.1 R package, was used to deconvolve Visium spatial transcriptomics spots into constituent cell types. The unsupervised scFFPE-seq data served as the single-cell reference. Prior to deconvolution, Xenium cell centroids and transcripts were binned into Visium spots using a proximity-based spot interpolation approach, where the closest Visium spot to each Xenium cell or transcript was identified via the spatial registration between the two platforms. This analysis addressed the biological question of resolving the cellular composition of each Visium spot, which contains contributions from multiple cells, by leveraging the higher-resolution single-cell reference data.', 'category': 'S3'}, {'title': 'Spatial registration and alignment of Visium to Xenium data', 'description': 'To enable cross-platform spatial integration, Visium and Xenium data from serial sections were spatially registered. Serial sections were first rotated 2.58 degrees relative to each other to account for sectioning angle differences. A manual keypoint-based registration was then performed between the corresponding H&E images of the serial sections, with over 100 landmark features identified on commonly shared microstructures. RANSAC was used to determine the subset of matching coordinates, and the spatial transformation between coordinate systems was computed using the FindHomography() function in the cv2 (OpenCV 4.5.4) Python package. This analysis addressed the need to map spatial coordinates between the two platforms to enable downstream integration, spot interpolation, and comparative analyses.', 'category': 'S11'}, {'title': 'Spatial registration of post-Xenium immunofluorescence images to Xenium morphology images', 'description': 'Post-Xenium immunofluorescence (IF) images were registered to Xenium DAPI morphology images to enable spatial co-visualization of protein and RNA data. A SIFT (Scale-Invariant Feature Transform) registration algorithm was applied using the cv2 4.5.4 package in Python v3.9.7, producing the spatial transformation between the IF and Xenium coordinate systems. Additionally, post-Xenium H&E and IF images were registered to Xenium data using Fiji BigWarp. This analysis addressed the biological question of spatially correlating protein expression (e.g., HER2, CD20) with the RNA-based cell type assignments from Xenium in situ data.', 'category': 'S11'}, {'title': 'Xenium spot interpolation: binning Xenium cells and transcripts into Visium spots', 'description': 'Using the spatial registration between Xenium and Visium coordinate systems, Xenium cells (by centroid) and individual transcripts were binned into their corresponding Visium spots based on proximity. For each Xenium cell or transcript, the closest Visium spot was identified as the spot it resides within. This spatial binning approach allowed the high-resolution single-cell Xenium data to be projected onto the Visium spot grid, enabling derivation of cell composition information for each Visium spot and facilitating downstream analyses such as identifying the cell composition of the triple-positive (ERBB2+/ESR1+/PGR+) region.', 'category': 'S11'}, {'title': 'Spatially-resolved differential gene expression across Xenium regions of interest', 'description': 'Regions of interest (ROIs) were defined by drawing polygons around morphological features (individual cells, groups of cells, etc.) in the Xenium Explorer software. Differential gene expression (DGE) analysis was then performed across these spatially defined ROIs using scanpy v1.19, with significance assessed using the Wilcoxon test on log-normalized count data. DGE was performed for each cell type across ROIs. This analysis addressed the biological question of identifying spatially restricted gene expression differences between distinct morphological regions within the breast cancer tissue, such as comparing boundary cells to tumor and myoepithelial cells.', 'category': 'S8'}, {'title': 'Spatial gene ontology and pathway enrichment analysis of Visium spots in the triple-positive region', 'description': 'Using spot interpolation to derive cell composition information, spots within the triple-positive (ERBB2+/ESR1+/PGR+) spatial domain that were predominantly composed of the DCIS cell type were selected by lassoing in Loupe Browser v6.4.1. A global differential gene expression analysis was conducted to identify genes enriched in this spatial domain. For gene ontology analysis, PGR-negative DCIS #1 and DCIS #2 cells were compared to the triple-positive (PGR+) region by lassoing the respective spatial areas in Loupe Browser. The resulting differentially expressed genes were input into Enrichr to obtain gene ontology information. This analysis addressed the biological question of identifying biological pathways and processes enriched in spatially distinct tumor subregions defined by hormone receptor status.', 'category': 'S10'}, {'title': 'Label transfer from scFFPE-seq to Xenium in situ data using spatial nearest-neighbor classification', 'description': ""Cell type labels annotated in the scFFPE-seq data were transferred to Xenium in situ cells using a nearest-neighbor approach that incorporated spatial and transcriptional context. After log-normalization and z-score calculation, PCA was performed and the top 50 principal components were selected. For each cell in the Xenium in situ data, the 30 nearest neighbors were determined after normalization and projection into PC space. If at least 50% of the nearest neighbors belonged to one cell type, that label was assigned; otherwise, the cell was classified as 'unlabeled'. This analysis addressed the biological question of mapping well-characterized cell type identities from dissociated single-cell data onto spatially resolved in situ measurements to produce a spatially annotated cell type map of the tissue."", 'category': 'S1'}]","['S1', 'S1', 'S3', 'S11', 'S11', 'S11', 'S8', 'S10', 'S1']"
+8,PMID:35110399,8_Lohoff_2022_seqFISH,Mouse embryo,seqFISH,8_Lohoff_2022_seqFISH.pdf,"Spatiotemporal orchestration of gene expression is required for proper 
+embryonic development. The use of single-cell technologies has begun to 
+provide improved resolution of early regulatory dynamics, including detailed 
+molecular definitions of most cell states during mouse embryogenesis. 
+Here we used Slide-seq to build spatial transcriptomic maps of complete 
+embryonic day (E) 8.5 and E9.0, and partial E9.5 embryos. To support 
+their utility, we developed sc3D, a tool for reconstructing and exploring 
+three-dimensional ‘virtual embryos’, which enables the quantitative 
+investigation of regionalized gene expression patterns. Our measurements 
+along the main embryonic axes of the developing neural tube revealed 
+several previously unannotated genes with distinct spatial patterns. We also 
+characterized the conflicting transcriptional identity of ‘ectopic’ neural 
+tubes that emerge in Tbx6 mutant embryos. Taken together, we present 
+an experimental and computational framework for the spatiotemporal 
+investigation of whole embryonic structures and mutant phenotypes.
+Embryonic development necessitates the precise timing and location 
+of numerous molecular, cellular and tissue-level processes1–5. These 
+events are directed via spatiotemporal control of gene expression 
+that orchestrates cell type specification, migration and localization6–9. 
+Any disruption of this regulation often results in embryonic lethality 
+or developmental defects5,10,11. At the end of gastrulation and 
+the onset of organogenesis (embryonic days (E) 8.5–9.5), tissues 
+experience major morphological changes, such as heart looping, 
+brain compartmentalization and neural tube folding, to guarantee 
+proper structure and function12–14. Through neurulation, epithelial cells 
+in the neural plate fold to form a morphologically defined tube, which 
+exhibits a stratified gene expression signature along its dorsoventral 
+(DV) axis, which is necessary for subsequent neuronal subtype diversifi-
+cation15–21. Many genes involved in this process have been identified, but 
+the precise gene regulatory networks governing these patterns remain 
+under investigation. Recent single-cell studies have begun to provide","['Spatial cell state annotation using Seurat label transfer and RCTD', 'Differential expression analysis at brain boundaries using spatial distance', 'Spatially variable gene identification in the developing eye', '3D spatial reconstruction of embryo sections using sc3D', 'RNA velocity analysis projected onto physical spatial coordinates', 'Spatial trajectory and pseudotime analysis in the trunk region', 'Correlation between transcriptional dynamics and spatial distance in the trunk', 'Spatially variable gene identification in the neural tube using SPARK', 'Spatial density mapping and projection of Tbx6 mutant data onto reference']","[{'title': 'Spatial cell state annotation using Seurat label transfer and RCTD', 'description': 'Cell state annotation was performed directly on spatially barcoded beads from Slide-seq V2 arrays. For E8.5 replicate 1 and E9.5 data, Seurat label transfer (FindTransferAnchors and TransferData) was used to map cell identities onto beads using a previously published E8.5 scRNA-seq dataset as reference. For the second E8.5 replicate and E9.0 data, robust cell type decomposition (RCTD) was applied due to its robustness to lower UMI counts. Both methods assign cell state labels to spatially positioned beads, enabling visualization of cell type distributions across the embryo sections and addressing the question of where specific cell populations are located during mouse embryogenesis.', 'category': 'S3'}, {'title': 'Differential expression analysis at brain boundaries using spatial distance', 'description': 'To identify genes differentially expressed near brain boundaries, spatial marker gene velocities were first used to define three brain boundaries: the mid-hindbrain boundary (Fgf8), the telencephalon-diencephalon boundary (Foxg1, Barhl2, Wnt8b), and the diencephalon-midbrain boundary (Barhl2, Pax6). The Euclidean distance from each bead to these boundaries was calculated using spatial coordinates, and beads within 300 µm of each boundary were selected. An edgeR quasi-likelihood model (glmQLFit) was then applied to identify genes whose expression correlated with the spatial distance to the boundary. The top 40 genes ranked by FDR were visualized in a heatmap, addressing the question of which genes define or are regulated near brain compartment boundaries.', 'category': 'S8'}, {'title': 'Spatially variable gene identification in the developing eye', 'description': 'Beads associated with the developing eye were identified in a semi-supervised manner using spatial coordinates and gene expression. Known marker genes (Rax, Vax1, Six6) were used to extract co-expressed genes, which were then subjected to PCA and clustering in Seurat using the top 5 principal components. DBSCAN was subsequently applied to spatially refine the clustering results and remove spatial outliers from the eye cluster. Differentially expressed genes between the eye cluster and the forebrain cluster were identified using FindMarkers, revealing new marker genes specifically expressed in the developing eye region and addressing the spatial organization of early eye development.', 'category': 'S2'}, {'title': '3D spatial reconstruction of embryo sections using sc3D', 'description': 'Multiple serial Slide-seq V2 sections collected at defined intervals (30 µm for E8.5, 20 µm for E9.0) were computationally reconstructed into a 3D spatial model using the custom sc3D package. This approach integrates the spatial coordinates from individual 2D sections along with gene expression data to build a volumetric representation of the embryo, enabling 3D spatially variable gene identification and visualization of gene expression patterns across the entire embryo volume. The analysis addresses the question of how gene expression is organized in three-dimensional space during early mouse embryogenesis.', 'category': 'S11'}, {'title': 'RNA velocity analysis projected onto physical spatial coordinates', 'description': ""RNA velocity was computed on Slide-seq V2 beads by adapting the scVelo (v.0.2.4) stochastic model with default parameters, using exonic and intronic counts extracted from each spatially barcoded bead. The resulting velocity vectors were projected into physical 2D space using the bead spatial coordinates. For visualization, velocity vectors were averaged over a 50×50 µm spatial grid using the 50 nearest spatial neighbors. Velocity confidence was calculated as the sum of cosine angles between a bead's velocity vector and its 50 spatial neighbors, and velocity length reflected the speed of transcriptomic change. The rank_velocity_genes function identified genes driving the spatial vector field, addressing the question of transcriptional dynamics and differentiation directionality in physical space."", 'category': 'S7'}, {'title': 'Spatial trajectory and pseudotime analysis in the trunk region', 'description': 'Beads annotated as neuromesodermal progenitors (NMPs), somites, and neural tube from E8.5 and E9.5 Slide-seq arrays were selected, with beads having prediction scores below 0.6 discarded to reduce cell mixture contamination. The selected beads were integrated across stages using Harmony (v.0.1.0) and subjected to UMAP dimensionality reduction. Monocle3 (v.1.0.0) was then used to calculate pseudotime trajectories from the UMAP output. Genes correlated with pseudotime were identified using an edgeR quasi-likelihood model, with genes selected at FDR < 0.01 and log fold change > 0.05. This analysis incorporates spatial identity of beads to address the temporal and spatial progression of cell differentiation in the trunk region.', 'category': 'S7'}, {'title': 'Correlation between transcriptional dynamics and spatial distance in the trunk', 'description': 'Following pseudotime trajectory analysis in the trunk region, pairwise spatial distances between beads within each cell state were calculated using their physical spatial coordinates from the Slide-seq arrays. Simultaneously, pairwise pseudotime differences were computed for the same bead pairs, generating a spatial distance matrix and a pseudotime distance matrix. These two matrices were then compared and plotted to assess whether transcriptional progression (pseudotime) correlates with physical spatial distance, addressing the question of whether spatial position predicts differentiation state in the developing trunk.', 'category': 'S6'}, {'title': 'Spatially variable gene identification in the neural tube using SPARK', 'description': ""Beads assigned to the neural tube identity in the E9.5 Slide-seq array (E9.5_10) were used to identify spatially variable genes. Slingshot (v.2.0.0) was applied to the beads' physical spatial coordinates to calculate principal curves, ordering beads along the anterior-to-posterior axis. The dorsal-to-ventral distance was computed as the distance of each bead to the convex hull of the neural tube and split into eight equally spaced bins. SPARK (v.1.1.1) with default parameters was then used to identify spatially variable genes based on spatial coordinates. The intersection of SPARK-identified spatially variable genes and Seurat variable genes was used as input for spatial module analysis. Dynamic time warping (Dtwclust v.5.5.6, tsclust with k=8) was applied to group genes with coherent spatial patterns into modules, and edgeR was used to find additional genes correlated with each spatial pattern. PANTHER (v.17.0) was used for pathway enrichment of the spatially variable genes."", 'category': 'S2'}, {'title': 'Spatial density mapping and projection of Tbx6 mutant data onto reference', 'description': 'Slide-seq V2 data from transversal sections of WT and Tbx6 mutant embryos were analyzed to characterize spatial reorganization of cell types. Raster spatial density of each cluster was computed using MASS::kde2d (v.7.3-54) and combined by taking the highest density at each spatial position, enabling visualization of cluster spatial distributions. WT and Tbx6 mutant data were mapped to the E9.5 trunk reference dataset using fast mutual nearest neighbor correction, with ten nearest neighbors selected in integrated PCA space as anchors. Projection uncertainty was computed as the variance of the dimensionality-reduced neighbor matrix, and averaged UMAP coordinates were projected onto the reference UMAP with point size representing uncertainty. This analysis addresses how the Tbx6 mutation spatially reorganizes neural tube and somite cell populations.', 'category': 'S1'}]","['S3', 'S8', 'S2', 'S11', 'S7', 'S7', 'S6', 'S2', 'S1']"
+9,PMID:35803260,9_Biermann_2022_Melanoma,Human brain metastases,10x Visium,9_Biermann_2022_Melanoma.pdf,"INTRODUCTION
+Melanoma brain metastases (MBMs) are the third most common
+cause of brain metastases after carcinomas of the lung and
+breast (Eichler et al., 2011) and lead to signiﬁcant morbidity
+and mortality (Davies et al., 2011). While treatment with combi-
+nation immune checkpoint blockade can be effective in patients
+with MBM (Tawbi et al., 2018), many patients do not respond,
+and MBM frequently develops or evolves in situations where
+extracranial disease is controlled, thus posing a particular thera-
+peutic challenge (Brastianos et al., 2013). Prior genomic proﬁling
+studies identiﬁed divergent somatic mutations (and putative
+1Department of Medicine, Division of Hematology/Oncology, and Herbert Irving Comprehensive Cancer Center, Columbia University Irving
+Medical Center, New York, NY 10032, USA
+2Program for Mathematical Genomics, Columbia University, New York, NY 10032, USA
+3Columbia Center for Translational Immunology, Columbia University Irving Medical Center, New York, NY 10032, USA
+4Department of Pathology, NYU Grossman School of Medicine, New York, NY 10016, USA
+5Department of Systems Biology, Columbia University Irving Medical Center, New York, NY 10032, USA
+6Broad Institute of Harvard and MIT, Cambridge, MA 02142, USA
+7Heidelberg University, Faculty of Medicine, and Heidelberg University Hospital, Institute for Computational Biomedicine, Bioquant, 69120
+Heidelberg, Germany
+8Department of Oncology UNIL CHUV, Lausanne Branch, Ludwig Institute for Cancer Research Lausanne, CHUV and University of Lausanne,
+Lausanne, 1066 E´ palinges, Switzerland
+9Swiss Institute of Bioinformatics, 1015 Lausanne, Switzerland
+10Department of Genetics and Development, Columbia University Medical Center, New York, NY 10032, USA
+11Department of Pathology and Cell Biology, Columbia University Medical Center, New York, NY 10032, USA
+12Columbia University Vagelos College of Physicians and Surgeons, New York, NY 10032, USA
+13Department of Neurological Surgery, New York Presbyterian/Columbia University Irving Medical Center, New York, NY 10032, USA
+14Department of Cancer Immunology and Virology, Dana-Farber Cancer Center, Boston, MA 02215, USA
+15Department of Neurosurgery, Brigham and Women’s Hospital, Harvard Medical School, Boston, MA 02115, USA
+(Afﬁliations continued on next page)
+ll
+Cell 185, 2591–2608, July 7, 2022 ª 2022 Elsevier Inc.
+2591
+drivers) in brain metastasis across carcinomas (Brastianos et al.,
+2015), but not in MBM (Fischer et al., 2019). This suggests that
+other genomic, phenotypic, or tumor-microenvironmental fea-
+tures play a role in MBM (Fischer et al., 2019; Fukumura et al.,
+2021), yet a precise understanding of the cellular composition,
+as well as molecular and spatial underpinnings of the MBM
+ecosystem remains rudimentary.
+Single-cell RNA sequencing (scRNA-seq) has provided impor-
+tantbiologicalinsightsinmultiplecancer types,including metasta-
+tic melanoma, revealing cell states associated with resistance to
+targeted/immune-therapies (Jerby-Arnon et al., 2018; Tirosh
+etal.,2016).Todate,scRNA-seq studies(includingastudyofbrain
+metastasis; Gonzalez et al., 2022) have been conducted on fresh
+tissue specimens, the use of which poses signiﬁcant practical
+challenges, and frequently result in inclusion of patients with vari-
+able prior treatment exposures, thus making it challenging to
+discern underlying biology from potential therapy effects.
+Here, we built a multi-omic single-cell atlas of treatment-naive
+MBMsand extracranial melanomametastases(ECMs).Integrated
+analyses of this atlas coupled with validation in pre-clinical models
+and additional patient cohorts identiﬁed genomic, adaptive, and
+tumor-microenvironmental features enriched in MBM ecosys-
+tems. This study offers important insights into salient MBM
+biology, identiﬁes putative targets for therapeutic modulation,
+and a rich reference for the brain metastasis research community.","['Spatial deconvolution of cell type composition using Visium spatial transcriptomics', 'Spatial proximity analysis of immune and tumor cells via multiplexed immunofluorescence']","[{'title': 'Spatial deconvolution of cell type composition using Visium spatial transcriptomics', 'description': 'Spatial transcriptomics data (10x Visium) was used to deconvolve cell type compositions across tissue sections of melanoma brain metastases and extracranial metastases. The spatial gene expression profiles from Visium spots were used in conjunction with the single-cell/single-nucleus RNA-seq reference atlas to estimate the abundance of different cell types at each spatial location, enabling mapping of cell type distributions across the tumor microenvironment in a spatially resolved manner.', 'category': 'S3'}, {'title': 'Spatial proximity analysis of immune and tumor cells via multiplexed immunofluorescence', 'description': 'Multiplexed immunofluorescence (mIF) staining was performed on 19 metastatic brain lesions and 23 liver lesions from patients with metastatic melanoma using antibodies targeting CD8, CD68, CD138, HMB45, NCAM1, and SOX10. After spectral unmixing with InForm v2.5.1 software, cell segmentation and phenotyping were performed, and spatial coordinates of individual cells were used to quantify the proximity and neighborhood relationships between immune cell populations (CD8+ T cells, macrophages, plasma cells) and tumor cells (HMB45+/SOX10+ melanoma cells). This spatial analysis addressed whether specific immune cell types preferentially localize near or away from tumor cells in brain versus extracranial metastatic sites, providing insight into the spatial organization of the tumor immune microenvironment across different metastatic locations.', 'category': 'S5'}]","['S3', 'S5']"
+10,PMID:35361816,10_Erickson_2022_Prostate,Human prostate cancer,10x Visium,10_Erickson_2022_Prostate.pdf,"360  |  Nature  |  Vol 608  |  11 August 2022
+Article
+Spatially resolved clonal copy number 
+alterations in benign and malignant tissue
+Andrew Erickson1,15, Mengxiao He2,15, Emelie Berglund2,15, Maja Marklund2, Reza Mirzazadeh2, 
+Niklas Schultz3, Linda Kvastad2, Alma Andersson2, Ludvig Bergenstråhle2, 
+Joseph Bergenstråhle2, Ludvig Larsson2, Leire Alonso Galicia2, Alia Shamikh4,5, 
+Elisa Basmaci4,5, Teresita Díaz De Ståhl4,5, Timothy Rajakumar1, Dimitrios Doultsinos1, 
+Kim Thrane2, Andrew L. Ji6, Paul A. Khavari6, Firaz Tarish3, Anna Tanoglidi7, Jonas Maaskola2, 
+Richard Colling1,8, Tuomas Mirtti9,10,11, Freddie C. Hamdy1,12, Dan J. Woodcock1,13, 
+Thomas Helleday3,14, Ian G. Mills1, Alastair D. Lamb1,12,16 ✉ & Joakim Lundeberg2,16 ✉
+Defining the transition from benign to malignant tissue is fundamental to improving 
+early diagnosis of cancer1. Here we use a systematic approach to study spatial genome 
+integrity in situ and describe previously unidentified clonal relationships. We used 
+spatially resolved transcriptomics2 to infer spatial copy number variations in >120,000 
+regions across multiple organs, in benign and malignant tissues. We demonstrate that 
+genome-wide copy number variation reveals distinct clonal patterns within tumours 
+and in nearby benign tissue using an organ-wide approach focused on the prostate. 
+Our results suggest a model for how genomic instability arises in histologically benign 
+tissue that may represent early events in cancer evolution. We highlight the power of 
+capturing the molecular and spatial continuums in a tissue context and challenge the 
+rationale for treatment paradigms, including focal therapy.
+Mutations can be either inherited or acquired (somatic). Inherited 
+genomic polymorphisms are readily identifiable as these are present 
+in all cells, whereas post-developmental somatic mutations are usually 
+present in only a small fraction of cells3. To obtain spatial information 
+about these rarer non-heritable genetic events, studies have commonly 
+used laser-capture microdissection to retrieve histologically defined (or 
+biomarker-defined) tissue regions or even single cells1,4,5. These studies 
+have an inherent bias as only a limited number of spatial regions or single 
+cells per tissue section can be collected and examined. The possibility to 
+perform spatial genome analysis without being confined by histological 
+boundaries would therefore provide an important contribution to delin-
+eating the clonal architecture in tumours and co-existing benign tissue.","['Spatial Copy Number Variation Inference using SpatialInferCNV (siCNV)', 'Spatial Clone Identification and Visualization from inferCNV Dendrograms', 'Spatial SNV Analysis of Visium Spots within Inferred CNV Clones', 'Spatial Domain Identification via Expression-Based Clustering on Spatial Transcriptomics Data', 'Spatially Resolved Gene Expression Factorization using GEF (Generalized Expression Factors)', 'Spatial Visualization and Validation of CNV Clones using DNA FISH on Consecutive Tissue Sections', 'Synthetic Spatial Tissue Simulation for siCNV Evaluation']","[{'title': 'Spatial Copy Number Variation Inference using SpatialInferCNV (siCNV)', 'description': ""The authors developed an R package called SpatialInferCNV to infer copy number variations (CNVs) from spatial transcriptomics data by applying inferCNV to spatially barcoded spots. Histological annotations from pathologist consensus were merged with UMI count matrices from Space Ranger output, filtered for quality (spots with ≤500 counts removed), and input into inferCNV with a benign luminal epithelial reference set. Both unsupervised (HMM=FALSE) and supervised (HMM=TRUE, cluster_by_groups=TRUE) modes were used. For global visualization across an entire prostate (1k arrays, 21 sections), inferCNV was run in 'cells' analysis mode with HMM reporting per cell, and resultant gene-level CNV calls were thresholded (≥35% of all spots dataset-wide and ≥45% per section) to reduce noise. CNV gains and losses were then mapped back onto spatial coordinates to visualize genomic alterations across tissue sections, addressing the biological question of how somatic copy number alterations are spatially distributed within the prostate tumor."", 'category': 'S12'}, {'title': 'Spatial Clone Identification and Visualization from inferCNV Dendrograms', 'description': 'Following inferCNV analysis, hierarchical clustering dendrograms were used to identify subclonal populations (clones) among spatially barcoded spots. Nodes in the dendrogram were manually selected and assigned clone identities, with each barcode (Visium spot) assigned to a specific clone. Clones were then spatially visualized using Loupe Browser version 5.0 (10x Genomics), mapping clone identity back onto the tissue section coordinates. Clones present in fewer than 10 spatial spots in a given section were excluded from visualization. This analysis addressed the spatial distribution and organization of genomically distinct tumor subclones within prostate tissue sections.', 'category': 'S12'}, {'title': 'Spatial SNV Analysis of Visium Spots within Inferred CNV Clones', 'description': 'Single nucleotide variants (SNVs) were called from Visium spatial transcriptomics data using the cb_sniffer pipeline. Candidate SNV loci were identified from 1000 Genomes variants overlapping genes with inferCNV HMM-predicted alterations in clones from prostate patient 1, section H2_1. Clonal variant allele fractions were calculated per clone by assessing the ratio of reference to alternative allele reads detected within spots assigned to each specific clone. Spot percentage coverage of each SNV locus was computed as the fraction of clone-assigned spots with a detected read at that locus. This analysis used spatial clone assignments to interrogate allelic variation at the level of spatially defined subclonal populations.', 'category': 'S12'}, {'title': 'Spatial Domain Identification via Expression-Based Clustering on Spatial Transcriptomics Data', 'description': 'For non-prostate samples (human lymph node, glioblastoma, breast cancer, SCC, childhood brain tumor), spatial transcriptomics data were processed using Seurat (v3.2.2) and STUtility (v0.1.0). After filtering and SCTransform normalization, PCA was performed and the top 20 (or 10 for childhood brain tumor) principal components were used to construct a shared nearest neighbor (SNN) graph via FindNeighbors. Clusters were identified using FindClusters at resolution 0.8 (or 0.2 for childhood brain tumor), and a 2D UMAP embedding was constructed. The resulting cluster assignments were mapped back onto spatial coordinates of the tissue sections, enabling identification of spatially coherent expression domains corresponding to distinct tissue regions or cell type niches.', 'category': 'S1'}, {'title': 'Spatially Resolved Gene Expression Factorization using GEF (Generalized Expression Factors)', 'description': 'Factorized negative binomial regression (GEF analysis) was applied to prostate spatial transcriptomics data (1k arrays and Visium for patients 1 and 2) to decompose spatial gene expression into latent factors. The data were factorized into T=25, 24, and 20 GEFs for the 1k, Visium patient 1, and Visium patient 2 datasets respectively, with optimization run for 5,000 iterations until convergence (assessed by tracking the negative unnormalized log posterior). Spots were annotated by section to control for batch effects. This analysis decomposes spatially resolved transcriptomes into interpretable factors that capture spatially coherent gene expression programs across tissue sections, addressing the biological question of identifying spatially structured transcriptional programs in the prostate.', 'category': 'S1'}, {'title': 'Spatial Visualization and Validation of CNV Clones using DNA FISH on Consecutive Tissue Sections', 'description': 'To spatially validate inferred CNV clones identified from spatial transcriptomics data, DNA FISH was performed on consecutive cryosections from the same prostate tissue blocks. FISH probes targeting MYC/8cent, PTEN/10cent, CKS1B/1cent, and EHD2/19cent were applied to 5-µm sections adjacent to those used for spatial transcriptomics. Microscopy images were acquired with a ×100/1.45-NA objective and consisted of 30–40 focal plane z-stacks spaced 0.3 µm apart. The spatial location of FISH signals was compared to the spatial clone maps derived from siCNV analysis, providing orthogonal spatial validation of genomic copy number alterations in specific tissue regions identified by spatial transcriptomics.', 'category': 'S12'}, {'title': 'Synthetic Spatial Tissue Simulation for siCNV Evaluation', 'description': 'To evaluate the accuracy of applying inferCNV to spatial transcriptomics data, a generative computational model was developed (growmeatissue, implemented in Python) that simulated a spatially structured tissue with known clonotype populations. Virtual cells with defined genome structures were placed in a spatial domain and allowed to grow, move, generate offspring, or die over time, producing a synthetic spatial gene expression dataset with ground-truth clone assignments and CNV states. The synthetic data were then analyzed using the same siCNV pipeline as real data, and accuracy was computed per clone by comparing inferred CNV states (deletion, neutral, amplification) to ground-truth copy number values averaged across cells assigned to each spot. This analysis directly assessed whether spatial inferCNV could recover spatially structured clonal CNV patterns.', 'category': 'S12'}]","['S12', 'S12', 'S12', 'S1', 'S1', 'S12', 'S12']"

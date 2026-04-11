@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Spatial cell state annotation using Seurat label transfer and RCTD",
+    "description": "Cell state annotation was performed directly on spatially barcoded beads from Slide-seq V2 arrays. For E8.5 replicate 1 and E9.5 data, Seurat label transfer (FindTransferAnchors and TransferData) was used to map cell identities onto beads using a previously published E8.5 scRNA-seq dataset as reference. For the second E8.5 replicate and E9.0 data, robust cell type decomposition (RCTD) was applied due to its robustness to lower UMI counts. Both methods assign cell state labels to spatially positioned beads, enabling visualization of cell type distributions across the embryo sections and addressing the question of where specific cell populations are located during mouse embryogenesis.",
+    "category": "S3"
+  },
+  {
+    "title": "Differential expression analysis at brain boundaries using spatial distance",
+    "description": "To identify genes differentially expressed near brain boundaries, spatial marker gene velocities were first used to define three brain boundaries: the mid-hindbrain boundary (Fgf8), the telencephalon-diencephalon boundary (Foxg1, Barhl2, Wnt8b), and the diencephalon-midbrain boundary (Barhl2, Pax6). The Euclidean distance from each bead to these boundaries was calculated using spatial coordinates, and beads within 300 µm of each boundary were selected. An edgeR quasi-likelihood model (glmQLFit) was then applied to identify genes whose expression correlated with the spatial distance to the boundary. The top 40 genes ranked by FDR were visualized in a heatmap, addressing the question of which genes define or are regulated near brain compartment boundaries.",
+    "category": "S8"
+  },
+  {
+    "title": "Spatially variable gene identification in the developing eye",
+    "description": "Beads associated with the developing eye were identified in a semi-supervised manner using spatial coordinates and gene expression. Known marker genes (Rax, Vax1, Six6) were used to extract co-expressed genes, which were then subjected to PCA and clustering in Seurat using the top 5 principal components. DBSCAN was subsequently applied to spatially refine the clustering results and remove spatial outliers from the eye cluster. Differentially expressed genes between the eye cluster and the forebrain cluster were identified using FindMarkers, revealing new marker genes specifically expressed in the developing eye region and addressing the spatial organization of early eye development.",
+    "category": "S2"
+  },
+  {
+    "title": "3D spatial reconstruction of embryo sections using sc3D",
+    "description": "Multiple serial Slide-seq V2 sections collected at defined intervals (30 µm for E8.5, 20 µm for E9.0) were computationally reconstructed into a 3D spatial model using the custom sc3D package. This approach integrates the spatial coordinates from individual 2D sections along with gene expression data to build a volumetric representation of the embryo, enabling 3D spatially variable gene identification and visualization of gene expression patterns across the entire embryo volume. The analysis addresses the question of how gene expression is organized in three-dimensional space during early mouse embryogenesis.",
+    "category": "S11"
+  },
+  {
+    "title": "RNA velocity analysis projected onto physical spatial coordinates",
+    "description": "RNA velocity was computed on Slide-seq V2 beads by adapting the scVelo (v.0.2.4) stochastic model with default parameters, using exonic and intronic counts extracted from each spatially barcoded bead. The resulting velocity vectors were projected into physical 2D space using the bead spatial coordinates. For visualization, velocity vectors were averaged over a 50×50 µm spatial grid using the 50 nearest spatial neighbors. Velocity confidence was calculated as the sum of cosine angles between a bead's velocity vector and its 50 spatial neighbors, and velocity length reflected the speed of transcriptomic change. The rank_velocity_genes function identified genes driving the spatial vector field, addressing the question of transcriptional dynamics and differentiation directionality in physical space.",
+    "category": "S7"
+  },
+  {
+    "title": "Spatial trajectory and pseudotime analysis in the trunk region",
+    "description": "Beads annotated as neuromesodermal progenitors (NMPs), somites, and neural tube from E8.5 and E9.5 Slide-seq arrays were selected, with beads having prediction scores below 0.6 discarded to reduce cell mixture contamination. The selected beads were integrated across stages using Harmony (v.0.1.0) and subjected to UMAP dimensionality reduction. Monocle3 (v.1.0.0) was then used to calculate pseudotime trajectories from the UMAP output. Genes correlated with pseudotime were identified using an edgeR quasi-likelihood model, with genes selected at FDR < 0.01 and log fold change > 0.05. This analysis incorporates spatial identity of beads to address the temporal and spatial progression of cell differentiation in the trunk region.",
+    "category": "S7"
+  },
+  {
+    "title": "Correlation between transcriptional dynamics and spatial distance in the trunk",
+    "description": "Following pseudotime trajectory analysis in the trunk region, pairwise spatial distances between beads within each cell state were calculated using their physical spatial coordinates from the Slide-seq arrays. Simultaneously, pairwise pseudotime differences were computed for the same bead pairs, generating a spatial distance matrix and a pseudotime distance matrix. These two matrices were then compared and plotted to assess whether transcriptional progression (pseudotime) correlates with physical spatial distance, addressing the question of whether spatial position predicts differentiation state in the developing trunk.",
+    "category": "S6"
+  },
+  {
+    "title": "Spatially variable gene identification in the neural tube using SPARK",
+    "description": "Beads assigned to the neural tube identity in the E9.5 Slide-seq array (E9.5_10) were used to identify spatially variable genes. Slingshot (v.2.0.0) was applied to the beads' physical spatial coordinates to calculate principal curves, ordering beads along the anterior-to-posterior axis. The dorsal-to-ventral distance was computed as the distance of each bead to the convex hull of the neural tube and split into eight equally spaced bins. SPARK (v.1.1.1) with default parameters was then used to identify spatially variable genes based on spatial coordinates. The intersection of SPARK-identified spatially variable genes and Seurat variable genes was used as input for spatial module analysis. Dynamic time warping (Dtwclust v.5.5.6, tsclust with k=8) was applied to group genes with coherent spatial patterns into modules, and edgeR was used to find additional genes correlated with each spatial pattern. PANTHER (v.17.0) was used for pathway enrichment of the spatially variable genes.",
+    "category": "S2"
+  },
+  {
+    "title": "Spatial density mapping and projection of Tbx6 mutant data onto reference",
+    "description": "Slide-seq V2 data from transversal sections of WT and Tbx6 mutant embryos were analyzed to characterize spatial reorganization of cell types. Raster spatial density of each cluster was computed using MASS::kde2d (v.7.3-54) and combined by taking the highest density at each spatial position, enabling visualization of cluster spatial distributions. WT and Tbx6 mutant data were mapped to the E9.5 trunk reference dataset using fast mutual nearest neighbor correction, with ten nearest neighbors selected in integrated PCA space as anchors. Projection uncertainty was computed as the variance of the dimensionality-reduced neighbor matrix, and averaged UMAP coordinates were projected onto the reference UMAP with point size representing uncertainty. This analysis addresses how the Tbx6 mutation spatially reorganizes neural tube and somite cell populations.",
+    "category": "S1"
+  }
+]

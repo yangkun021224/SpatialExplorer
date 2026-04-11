@@ -1,0 +1,14 @@
+{
+  "paper_id": 8,
+  "paper_title": "Lohoff_2022_seqFISH",
+  "findings": [
+    {"id": "F1", "finding": "Spatially variable genes define distinct brain compartment boundaries at E9.5: Fgf8 marks the mid-hindbrain boundary, Foxg1/Barhl2/Wnt8b define the telencephalon-diencephalon boundary, with unique distance-correlated gene gradients", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "The developing eye at E9.5 expresses spatially specific marker genes (Rax, Vax1, Six6) that distinguish it from surrounding forebrain, with precise boundary of eye-specific gene expression revealed by spatial clustering", "category": "marker_gene", "evidence_type": "quantitative"},
+    {"id": "F3", "finding": "Hox gene expression along the neural tube anterior-posterior axis organizes into eight distinct spatial modules identifiable by dynamic time warping, each representing coherent co-regulated gene patterns", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "RNA velocity projected onto physical spatial coordinates shows that transcriptional dynamics correlate with physical position, with neuromesodermal progenitors transitioning to somites and neural tube along spatially defined trajectories", "category": "cell_interaction", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "Pseudotime distance between cells correlates with their physical spatial distance in the trunk region, demonstrating that cells closer in tissue space are also closer in differentiation trajectory", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F6", "finding": "Tbx6 mutant embryos produce ectopic neural tubes with conflicting transcriptional identity partially resembling both neural tube and somite fates, with spatial density mapping revealing reorganized cell populations", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F7", "finding": "3D virtual embryo reconstruction from serial sections enables identification of genes with 3D spatially variable expression not apparent from individual 2D sections", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F8", "finding": "The neural tube exhibits a stratified dorsoventral gene expression signature with spatially variable genes organized into modules corresponding to known morphogen-patterned domains", "category": "domain_structure", "evidence_type": "quantitative"}
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Spatial domain identification using 10X Visium spatial transcriptomics",
+    "description": "10X Visium spatial gene expression was performed on mouse liver cryosections to map transcriptomic profiles across liver tissue. Tissue sections (10 µm) were placed on Visium capture areas, fixed in methanol, H&E stained, and processed according to manufacturer's instructions to generate spatially barcoded cDNA libraries. Sequencing was performed on Illumina NovaSeq 6000 with settings recommended by 10X Genomics (28/10/10/75). CellRanger was used to align reads to mm10 and generate UMI count matrices. The spatial data was integrated with scRNA-seq reference data to identify spatially distinct liver zones and cell type domains, addressing the biological question of how different hepatic cell populations and transcriptional programs are organized across the liver lobule.",
+    "category": "S1"
+  },
+  {
+    "title": "Spatial deconvolution of Visium spots using scRNA-seq reference",
+    "description": "To determine the cellular composition of each Visium spot, the Single-Cell Signature Explorer algorithm was applied to deconvolve bulk spatial transcriptomic signals from Visium spots using scRNA-seq-derived cell type signatures as a reference. This approach allowed the assignment of cell type proportions to each spatially barcoded spot, enabling mapping of Kupffer cells, liver sinusoidal endothelial cells, hepatocytes, and other liver-resident cell types across the tissue section. This addressed the biological question of where specific cell populations reside within the liver architecture.",
+    "category": "S3"
+  },
+  {
+    "title": "Spatial gene expression mapping using Molecular Cartography (100-plex smFISH)",
+    "description": "Molecular Cartography (Resolve BioSciences), a 100-plex combinatorial single-molecule fluorescence in situ hybridization (smFISH) approach, was performed on mouse liver cryosections to spatially resolve the expression of 100 target genes at single-molecule resolution. Probes were designed using Resolve's proprietary algorithm targeting protein-coding transcripts from ENSEMBL. Tissue sections were fixed, primed, and hybridized overnight with all probes. Fluorescent tagging was performed in a two-step color development process over 8 imaging rounds (2 colors per round, 16 images total per region) on a Zeiss Celldiscoverer 7 at 25x final magnification. Spot segmentation and decoding were performed using iterative closest point alignment and combinatorial barcode matching. Downstream analysis was performed in ImageJ using the genexyz Polylux plugin. This approach addressed the spatial distribution of key macrophage, endothelial, and hepatocyte marker genes within the liver tissue context.",
+    "category": "S2"
+  },
+  {
+    "title": "Spatial protein mapping using Visium highly multiplexed protein (CITE-seq adapted Visium)",
+    "description": "A modified Visium protocol incorporating oligo-conjugated antibodies (analogous to CITE-seq) was used to simultaneously capture spatially resolved protein and transcriptomic information from mouse liver cryosections. Tissue sections were fixed with 1% paraformaldehyde, blocked, and incubated with an oligo-conjugated antibody staining mix. Slides were imaged on a Zeiss Axioscan Z1 at 20x magnification before processing for spatial transcriptomics. A polyT-blocking oligo and FB additive primer were incorporated to enable capture of antibody-derived tags (ADT) alongside mRNA. ADT and cDNA libraries were separated by SPRI select and sequenced separately. This approach enabled spatial mapping of protein markers alongside gene expression across the liver tissue, addressing the co-localization of protein and RNA signals for liver macrophage and other cell type markers.",
+    "category": "S1"
+  },
+  {
+    "title": "Spatial neighborhood and co-localization analysis using Molecular Cartography smFISH signals",
+    "description": "Following Molecular Cartography smFISH imaging and transcript detection, the spatial coordinates of individual transcript molecules were used to assess co-localization and neighborhood relationships between different cell type marker genes within the liver tissue. The genexyz Polylux tool in ImageJ was used to examine specific Molecular Cartography signals and their spatial relationships, enabling assessment of which cell types and transcripts are spatially proximate within the liver lobule microenvironment. This addressed the biological question of whether specific macrophage subpopulations (e.g., Kupffer cells marked by Clec4f, Cd5l) are spatially associated with particular vascular or hepatocyte zones.",
+    "category": "S5"
+  },
+  {
+    "title": "Spatial registration and alignment of multi-round smFISH imaging data in Molecular Cartography",
+    "description": "To align raw fluorescence images acquired across 8 sequential imaging rounds in the Molecular Cartography experiment, an iterative closest point (ICP) algorithm was applied to align 3D point clouds of detected fluorescent maxima from each imaging round to the reference point cloud from round one. Transformation matrices were computed and applied as rigid transformations using trilinear interpolation to correct for any spatial drift between imaging rounds. This alignment step was essential for accurate combinatorial barcode decoding across rounds and ensured that transcript coordinates were consistently registered across the full imaging series, enabling reliable spatial mapping of all 100 target genes.",
+    "category": "S11"
+  }
+]

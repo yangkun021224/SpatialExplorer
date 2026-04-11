@@ -1,0 +1,59 @@
+Nature  |  Vol 619  |  20 July 2023  |  585
+Article
+An atlas of healthy and injured cell states and 
+niches in the human kidney
+Blue B. Lake1,40,41, Rajasree Menon2,41, Seth Winfree3,41, Qiwen Hu4,41, Ricardo Melo Ferreira5,41, 
+Kian Kalhor1,41, Daria Barwinska5, Edgar A. Otto6, Michael Ferkowicz5, Dinh Diep1,40, 
+Nongluk Plongthongkum1, Amanda Knoten7, Sarah Urata1, Laura H. Mariani6, Abhijit S. Naik6, 
+Sean Eddy6, Bo Zhang7, Yan Wu1,40, Diane Salamon7, James C. Williams5, Xin Wang4, 
+Karol S. Balderrama8, Paul J. Hoover8, Evan Murray8, Jamie L. Marshall8, Teia Noel8, 
+Anitha Vijayan7, Austin Hartman9, Fei Chen8, Sushrut S. Waikar10, Sylvia E. Rosas11,12, 
+Francis P. Wilson13, Paul M. Palevsky14, Krzysztof Kiryluk15, John R. Sedor16, Robert D. Toto17, 
+Chirag R. Parikh18, Eric H. Kim19, Rahul Satija9, Anna Greka8, Evan Z. Macosko8, 
+Peter V. Kharchenko4,40, Joseph P. Gaut20, Jeffrey B. Hodgin21, KPMP Consortium*, 
+Michael T. Eadon5 ✉, Pierre C. Dagher5 ✉, Tarek M. El-Achkar5 ✉, Kun Zhang1,40 ✉, 
+Matthias Kretzler6 ✉ & Sanjay Jain7,20 ✉
+Understanding kidney disease relies on defining the complexity of cell types  
+and states, their associated molecular profiles and interactions within tissue 
+neighbourhoods1. Here we applied multiple single-cell and single-nucleus assays 
+(>400,000 nuclei or cells) and spatial imaging technologies to a broad spectrum of 
+healthy reference kidneys (45 donors) and diseased kidneys (48 patients). This has 
+provided a high-resolution cellular atlas of 51 main cell types, which include rare  
+and previously undescribed cell populations. The multi-omic approach provides 
+detailed transcriptomic profiles, regulatory factors and spatial localizations spanning 
+the entire kidney. We also define 28 cellular states across nephron segments and 
+interstitium that were altered in kidney injury, encompassing cycling, adaptive 
+(successful or maladaptive repair), transitioning and degenerative states. Molecular 
+signatures permitted the localization of these states within injury neighbourhoods 
+using spatial transcriptomics, while large-scale 3D imaging analysis (around 1.2 million 
+neighbourhoods) provided corresponding linkages to active immune responses. 
+These analyses defined biological pathways that are relevant to injury time-course 
+and niches, including signatures underlying epithelial repair that predicted 
+maladaptive states associated with a decline in kidney function. This integrated 
+multimodal spatial cell atlas of healthy and diseased human kidneys represents a 
+comprehensive benchmark of cellular states, neighbourhoods, outcome-associated 
+signatures and publicly available interactive visualizations.
+The human kidneys have vital systemic roles in the preservation of 
+body fluid homeostasis, metabolic waste product removal and blood 
+pressure maintenance. After injury, dynamic acute and chronic changes 
+occur in the renal tubules and surrounding interstitial niche. The bal-
+ance between successful or maladaptive repair processes may ulti-
+mately contribute to the progressive decline in kidney function2–5. 
+Defining the underlying molecular diversity at a single-cell level is key 
+to understanding progression of acute kidney injury (AKI) to chronic 
+kidney disease (CKD), kidney failure, heart disease or death—issues 
+that remain a global concern6,7.
+We report a multimodal single-cell and spatial atlas with integrated 
+transcriptomic, epigenomic and imaging data over three major con-
+sortia: the Human Biomolecular Atlas Program (HuBMAP)8, the Kidney 
+Precision Medicine Project (KPMP)9 and the Human Cell Atlas (HCA)10. 
+To ensure robust cell state profiles, healthy reference tissues were 
+obtained from multiple sources, and biopsies were collected from 
+patients with AKI and CKD under rigorous quality assurance and con-
+trol procedures8,9,11. We define niches for healthy and altered states 
+across different regions of the human kidney spanning the cortex to 
+the papillary tip, and identify gene expression and regulatory mod-
+ules in altered states associated with worsening kidney function. The 
+resultant atlas greatly expands on existing efforts12–15 and will serve as 
+an important resource for investigators and clinicians working towards 
+a better understanding of kidney pathophysiology.

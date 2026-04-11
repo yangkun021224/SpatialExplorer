@@ -1,0 +1,506 @@
+[
+  {
+    "notebook": "breast_cancer_run1_analysis_1.ipynb",
+    "dataset": "breast_cancer",
+    "run": "run1",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "MALAT1 exhibits the highest spatial autocorrelation among all highly variable genes (Moran's I = 0.751), suggesting spatially coherent tumor nest regions, though this may partly reflect RNA quality gradients across the tissue."
+      },
+      {
+        "id": "F2",
+        "finding": "Immunoglobulin genes (IGHG3 I=0.700, IGLC2 I=0.691, IGKC I=0.682, IGHG4 I=0.628, IGHG1 I=0.623, IGLC1 I=0.554, IGLC3 I=0.510) dominate the top spatially autocorrelated genes, indicating spatially coherent plasma cell aggregates consistent with tertiary lymphoid structures in the breast cancer tissue."
+      },
+      {
+        "id": "F3",
+        "finding": "Luminal breast cancer markers TFF3 (I=0.618), TFF1 (I=0.477), SCGB2A2 (I=0.477), and SLC39A6 (I=0.474) all show strong spatial autocorrelation, indicating that luminal tumor cell populations form spatially distinct and coherent domains within the tissue."
+      },
+      {
+        "id": "F4",
+        "finding": "Stromal/ECM genes COL1A2 (I=0.485), CXCL14 (I=0.561), TIMP1 (I=0.532), and CSTA (I=0.551) exhibit high spatial coherence, indicating that stromal compartments are spatially confined and well-separated from tumor and immune regions."
+      },
+      {
+        "id": "F5",
+        "finding": "Of 2,000 highly variable genes tested, 1,170 (58.5%) show statistically significant spatial autocorrelation (FDR-corrected p<0.05), but the distribution is heavily right-skewed with a median Moran's I of ~0.027, meaning the top 30 genes (I>0.47) represent genuine spatial outliers with exceptionally strong tissue-level patterning."
+      }
+    ]
+  },
+  {
+    "notebook": "breast_cancer_run1_analysis_2.ipynb",
+    "dataset": "breast_cancer",
+    "run": "run1",
+    "analysis_idx": 2,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "The MIF–CD74 ligand-receptor axis is the highest-ranked interaction at the cluster 0↔0 interface (mean=4.19, p=0.0) and remains the top-ranked pair at the cluster 0↔1 interface (mean=4.02, p=0.012), indicating that MIF-mediated immunomodulatory signaling is the dominant autocrine and paracrine communication axis in the tumor microenvironment."
+      },
+      {
+        "id": "F2",
+        "finding": "Cluster 0 communicates with tumor-associated clusters (2, 3, 4) predominantly through HLA class I/II molecules (HLA-A, HLA-B, HLA-C, HLA-DRA, HLA-DRB1) binding ERBB2 and DDR1 receptors (e.g., HLA-B→ERBB2 mean=3.04–3.19, p=0.0; HLA-C→DDR1 mean=3.13, p=0.0), suggesting non-canonical HLA-mediated signaling to oncogenic receptor tyrosine kinases at the immune-tumor interface."
+      },
+      {
+        "id": "F3",
+        "finding": "Cluster 2 is nearly completely spatially segregated from clusters 3, 5, 6, 7, and 8 (zero adjacency counts), yet the cluster 0→2 interface shows 3,810 significant ligand-receptor pairs including IGFBP5→ESR1 (mean=3.15, p=0.0) and S100A6→ESR1 (mean=2.87, p=0.0), indicating that this isolated compartment is an estrogen receptor-positive region receiving growth factor signaling from the adjacent cluster 0 stroma."
+      },
+      {
+        "id": "F4",
+        "finding": "APOE engages multiple receptors across the major spatial interfaces: APOE→LRP1 (mean=2.79, p=0.0) and APOE→APP (mean=2.60, p=0.0) within cluster 0, and APOE→APP (mean=2.50, p=0.0) and APOE→LSR (mean=2.33, p=0.0) at the 0→1 interface, revealing lipid metabolism-associated signaling as a consistent paracrine axis at the dominant tumor-stroma boundary."
+      },
+      {
+        "id": "F5",
+        "finding": "Clusters 0 and 1 form the strongest spatial interface in the tissue with 811 adjacency counts—far exceeding the next highest pair (cluster 6↔0 at 185)—while cluster 6 acts as a spatial bridge between them (6↔0=185, 6↔1=159), suggesting a three-compartment spatial architecture where cluster 6 may represent an immune or transitional zone at the tumor-stroma boundary."
+      }
+    ]
+  },
+  {
+    "notebook": "breast_cancer_run1_analysis_3.ipynb",
+    "dataset": "breast_cancer",
+    "run": "run1",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Leiden cluster 2 is the most proliferative spatial domain in the breast cancer tissue, with a median proliferation score of 0.0563 and approximately 85% of its spots in G2M or S phase (only ~15% in G1), compared to quiescent clusters 0 and 7 which are >80% G1 with median proliferation scores of -0.107 and -0.114, respectively."
+      },
+      {
+        "id": "F2",
+        "finding": "Proliferation state differs dramatically across Leiden clusters (Kruskal-Wallis H=1333.6, p=1.27e-282), with pairwise comparisons between the top proliferative cluster 2 and quiescent cluster 0 yielding U=331,215, p=1.15e-146, confirming profound intratumoral heterogeneity in cell cycle activity."
+      },
+      {
+        "id": "F3",
+        "finding": "Complement genes C1QA, C1QB, and C1QC exhibit the highest spatial autocorrelation among all tested genes (Moran's I = 0.452, 0.364, and 0.291, respectively; all p < 0.01), indicating that immune/macrophage-associated spots form highly spatially coherent domains distinct from proliferative tumor regions."
+      },
+      {
+        "id": "F4",
+        "finding": "Cell cycle markers TOP2A and PCNA show significant spatial autocorrelation (Moran's I = 0.202 and 0.165, respectively; p < 0.01), confirming that proliferative spots are spatially clustered in defined tissue regions rather than randomly dispersed, and CDK1 also shows spatial coherence (Moran's I = 0.136)."
+      },
+      {
+        "id": "F5",
+        "finding": "The immune marker CD52 (Moran's I = 0.274) and the lymphocyte kinase LCK (Moran's I = 0.133) are among the top spatially autocorrelated genes, suggesting that lymphocyte-enriched niches form spatially distinct domains that are largely separate from the proliferative tumor clusters dominated by cluster 2."
+      }
+    ]
+  },
+  {
+    "notebook": "breast_cancer_run2_analysis_1.ipynb",
+    "dataset": "breast_cancer",
+    "run": "run2",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "MALAT1, an oncogenic lncRNA, is the most spatially autocorrelated gene in the breast cancer tissue (Moran's I = 0.751, p < 0.05), indicating it is highly concentrated in spatially contiguous tumor nests rather than diffusely expressed, consistent with its known role in tumor proliferation and metastasis."
+      },
+      {
+        "id": "F2",
+        "finding": "Immunoglobulin genes (IGHG3 I=0.700, IGLC2 I=0.691, IGKC I=0.682, IGHG4 I=0.628, IGHG1 I=0.623) form a tightly co-ranked cluster among the top spatially variable genes, indicating a spatially coherent plasma cell-rich immune infiltrate zone that is sharply demarcated from surrounding tissue compartments."
+      },
+      {
+        "id": "F3",
+        "finding": "Stromal and ECM remodeling genes including CXCL14 (I=0.561), TIMP1 (I=0.532), APOE (I=0.598), and C3 (I=0.581) all exhibit high spatial autocorrelation, revealing a spatially organized stromal/immune-interface compartment distinct from both the tumor (MALAT1) and plasma cell (immunoglobulin) domains."
+      },
+      {
+        "id": "F4",
+        "finding": "Of 923 highly variable genes expressed in >10% of spots, 850 (92%) show statistically significant spatial autocorrelation (pval_norm < 0.05), demonstrating that the vast majority of variable gene expression in this breast cancer tissue is spatially structured rather than randomly distributed."
+      },
+      {
+        "id": "F5",
+        "finding": "ALB (albumin) shows unexpectedly high spatial autocorrelation (Moran's I = 0.593) in the breast cancer tissue, suggesting either a distinct normal epithelial/hepatic-like spatial domain, contamination from adjacent tissue, or an unusual secretory phenotype localized to a specific tissue region."
+      }
+    ]
+  },
+  {
+    "notebook": "breast_cancer_run2_analysis_3.ipynb",
+    "dataset": "breast_cancer",
+    "run": "run2",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "EMT activator genes (VIM, FN1, CDH2, TWIST1, SNAI1, SNAI2, ZEB1, ZEB2, MMP2, MMP9, ACTA2, SPARC, ITGB6, TGFB1) show strong spatial autocorrelation (Moran's I = 0.517, p ≈ 0), indicating EMT activity is spatially clustered in coherent tissue domains rather than randomly distributed, consistent with invasion-front biology in invasive ductal carcinoma."
+      },
+      {
+        "id": "F2",
+        "finding": "Proliferation signature (MKI67, TOP2A, PCNA, CCNB1, CDK1, MCM2, MCM6, TYMS, BIRC5, AURKB) has significantly weaker spatial autocorrelation (Moran's I = 0.310) compared to EMT (I = 0.517), indicating proliferative activity is more spatially fragmented and patchy while EMT forms larger coherent spatial domains."
+      },
+      {
+        "id": "F3",
+        "finding": "Leiden cluster 0 has the highest mean EMT activator score (0.666), nearly 4-fold higher than the lowest-scoring cluster 5 (0.170), demonstrating that EMT activity is strongly enriched in a specific spatial compartment rather than uniformly distributed across the tissue."
+      },
+      {
+        "id": "F4",
+        "finding": "EMT scores are broadly elevated across the tissue (mean = 0.454, all spots positive at the median) while proliferation scores are centered near zero (mean = -0.077), suggesting widespread stromal/mesenchymal gene expression throughout the IDC tissue with proliferative activity restricted to focal tumor subpopulations, consistent with expected mutual exclusivity between EMT and proliferation programs."
+      },
+      {
+        "id": "F5",
+        "finding": "Spatial mapping reveals high-EMT activator zones concentrated at specific tissue regions (upper-left, right edges, and a hotspot near coordinates ~12000, 13000) forming spatially coherent domains at cluster boundaries, supporting the hypothesis that EMT activity marks the tumor-stroma interface and invasion front rather than the tumor core."
+      }
+    ]
+  },
+  {
+    "notebook": "lymph_node_run1_analysis_1.ipynb",
+    "dataset": "lymph_node",
+    "run": "run1",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "IGKC shows the strongest spatial autocorrelation (Moran's I=0.73, p<0.001) among all 2,000 highly variable genes tested, followed closely by IGHG4 (0.72) and IGHG1 (0.70), indicating that immunoglobulin-producing B-cell/plasma cell populations form highly spatially coherent zones in the human lymph node."
+      },
+      {
+        "id": "F2",
+        "finding": "Follicular dendritic cell markers FDCSP (Moran's I=0.68) and CR2 (Moran's I=0.57), along with the B-cell chemoattractant CXCL13 (Moran's I=0.51) and clusterin CLU (Moran's I=0.50), are among the top 15 spatially autocorrelated genes, demonstrating that germinal center stromal architecture is one of the most spatially organized features of the lymph node tissue."
+      },
+      {
+        "id": "F3",
+        "finding": "T-cell zone chemokines CCL21 (Moran's I=0.67) and CCL19 (Moran's I=0.48) rank among the top 20 spatially variable genes, revealing that the paracortical T-cell zone represents a second major spatially distinct compartment, separate from the germinal center B-cell/FDC domain."
+      },
+      {
+        "id": "F4",
+        "finding": "Six mitochondrial genes (MT-CO1=0.59, MT-CO3=0.56, MT-CO2=0.56, MT-ND4=0.50, MT-ND3=0.49, MT-ATP6=0.48) are interspersed among the top 20 spatially autocorrelated genes, suggesting the existence of spatially defined zones of high mitochondrial activity that may correspond to metabolically active germinal center dark zones or sinusoidal regions."
+      },
+      {
+        "id": "F5",
+        "finding": "Of 2,000 highly variable genes tested, 1,011 (50.6%) exhibit statistically significant spatial autocorrelation (p<0.05), while the bottom-ranked genes such as UFSP2 (Moran's I=-0.026) and USP31 (-0.025) show weak negative autocorrelation, indicating that roughly half the transcriptome is spatially patterned in lymph node tissue while housekeeping-type genes are spatially random."
+      }
+    ]
+  },
+  {
+    "notebook": "lymph_node_run1_analysis_3.ipynb",
+    "dataset": "lymph_node",
+    "run": "run1",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Leiden cluster 0 exhibits the highest spatial aggregation (peak Ripley's L = 1123.7), nearly 9-fold greater than the most dispersed cluster 6 (peak L = 130.9), confirming strongly non-random spatial organization across the lymph node tissue with a clear hierarchy: 0 > 1 (831.7) > 2 (753.9) > 3 (568.4) > 4 (403.2) > 5 (337.0) > 6 (130.9)."
+      },
+      {
+        "id": "F2",
+        "finding": "Cluster 4 has the highest germinal center signature score (GC_score = 0.635, driven by BCL6, AICDA, RGS13, CXCR4, CD38, LMO2, MYBL1, MEF2B, EZH2) but only moderate spatial aggregation (Ripley's L = 403.2), ranking 5th of 7 clusters, contradicting the hypothesis that germinal center B-cell clusters would be the most tightly spatially aggregated."
+      },
+      {
+        "id": "F3",
+        "finding": "The most spatially aggregated cluster (cluster 0, L = 1123.7) is dominated by T-cell zone markers (TC_score = 0.252, driven by CD3D, CD3E, CCR7, LEF1, TCF7, IL7R), while the T-cell zone signature is even stronger in cluster 3 (TC_score = 0.750) and cluster 6 (TC_score = 0.477), suggesting T-cell populations span multiple spatial domains with varying degrees of aggregation."
+      },
+      {
+        "id": "F4",
+        "finding": "Cluster 5 shows the highest sinusoidal/medullary signature score (Sinusoid_score = 0.328, driven by LYVE1, PDPN, CD163, MRC1, STAB2) and correspondingly low spatial aggregation (Ripley's L = 337.0), consistent with the diffuse spatial distribution expected of lymphatic sinusoidal endothelium and medullary macrophages."
+      },
+      {
+        "id": "F5",
+        "finding": "Spearman correlations between peak Ripley's L and compartment gene signatures across the 7 clusters are weak and non-significant (GC_score: rho = -0.143, p = 0.760; TC_score: rho = -0.143, p = 0.760; Sinusoid_score: rho = 0.286, p = 0.535), indicating that spatial aggregation intensity does not linearly map onto canonical lymph node compartment identities defined by these marker gene sets."
+      }
+    ]
+  },
+  {
+    "notebook": "lymph_node_run2_analysis_1.ipynb",
+    "dataset": "lymph_node",
+    "run": "run2",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Immunoglobulin genes dominate the most spatially autocorrelated genes in the lymph node, with IGKC showing the highest Moran's I (0.731), followed by IGHG4 (0.724), IGHG1 (0.701), IGHG2 (0.643), IGHM (0.501), IGHA1 (0.490), and JCHAIN (0.464), indicating that plasma cell and B-cell antibody-producing zones form the most spatially coherent compartments in the tissue."
+      },
+      {
+        "id": "F2",
+        "finding": "Germinal center structural markers FDCSP (Moran's I=0.681) and CR2/CD21 (Moran's I=0.573), along with the B-cell-recruiting chemokine CXCL13 (Moran's I=0.509), are among the top 10 spatially autocorrelated genes, confirming that follicular dendritic cell networks and germinal center architecture produce strong, spatially localized gene expression domains."
+      },
+      {
+        "id": "F3",
+        "finding": "T-cell zone chemokines CCL21 (Moran's I=0.672) and CCL19 (Moran's I=0.483) show high spatial autocorrelation, with CCL21 ranking 5th overall, while the T-cell marker IL7R has a lower but significant Moran's I of 0.375, suggesting the paracortical T-cell zone is a well-defined spatial compartment with particularly strong stromal chemokine patterning."
+      },
+      {
+        "id": "F4",
+        "finding": "Interferon-stimulated genes IFIT1 (Moran's I=0.392) and ISG15 (Moran's I=0.363) unexpectedly appear in the top 20 spatially autocorrelated genes, indicating a spatially localized interferon response zone within the lymph node that is distinct from the canonical B-cell follicle and T-cell zone compartments."
+      },
+      {
+        "id": "F5",
+        "finding": "Of 1500 highly variable genes tested, 761 (50.7%) show statistically significant spatial autocorrelation (pval_norm < 0.05), but the distribution is heavily right-skewed with a median Moran's I of approximately 0.015, meaning only a small subset (~50 genes with I > 0.2) exhibit strong spatial patterning — consistent with a tissue organized into a few discrete architectural compartments rather than diffuse gradients."
+      }
+    ]
+  },
+  {
+    "notebook": "lymph_node_run2_analysis_3.ipynb",
+    "dataset": "lymph_node",
+    "run": "run2",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Cluster 4 is strongly enriched for germinal center markers (BCL6, AICDA, CD38, MKI67, CXCR4, LMO2, MYBL1, RGS13) with a mean signature score of 0.635, and spatially these spots form discrete, circular high-score foci across the tissue section — recapitulating the classic punctate histological appearance of germinal centers in lymph node cross-sections."
+      },
+      {
+        "id": "F2",
+        "finding": "Cluster 3 is the strongest T-cell zone compartment (mean T-cell zone score = 0.642 based on CD3D, CD3E, CD3G, CCR7, IL7R, CD27, LEF1, TCF7), and its spatial distribution is diffuse and interstitial, consistent with the paracortex spanning large areas between B-cell follicles."
+      },
+      {
+        "id": "F3",
+        "finding": "Cluster 1 co-enriches for both naive B-cell (mean = 0.296; MS4A1, CD19, IGHD, IGHM, TCL1A, FCER2, IL4R) and mantle zone (mean = 0.445; CD44, CD22, SELL, CXCR5) signatures, suggesting it represents mantle zone or primary follicle B cells that surround germinal centers — consistent with the known phenotypic overlap of these populations."
+      },
+      {
+        "id": "F4",
+        "finding": "Cluster 5 is the most enriched for sinusoidal markers (LYVE1, PECAM1, VWF, PROX1, PDPN; mean score = 0.376), and spatially these spots localize to tissue edges and periphery, consistent with the anatomical position of subcapsular and medullary sinusoids in the lymph node."
+      },
+      {
+        "id": "F5",
+        "finding": "All five lymph node compartment gene signatures show highly significant variation across leiden clusters (Kruskal-Wallis H-statistics ranging from 585.86 for Mantle Zone to 1707.42 for T-Cell Zone, all p < 2.61×10⁻¹²³), confirming that transcriptionally defined spatial clusters correspond to distinct immunological compartments rather than arising by chance."
+      }
+    ]
+  },
+  {
+    "notebook": "mouse_brain_run1_analysis_1.ipynb",
+    "dataset": "mouse_brain",
+    "run": "run1",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Prkcd exhibits the highest spatial autocorrelation among all tested genes (Moran's I = 0.797), followed closely by Pmch (I = 0.793) and Hcrt (I = 0.776), indicating these genes are expressed in tightly spatially restricted domains in the mouse brain section."
+      },
+      {
+        "id": "F2",
+        "finding": "Hypothalamic neuropeptide genes Pmch (prepro-melanin-concentrating hormone), Hcrt (hypocretin/orexin), and Avp (arginine vasopressin) all rank among the top 20 spatially variable genes (Moran's I = 0.793, 0.776, and 0.621 respectively), confirming that the lateral hypothalamus and hypothalamic nuclei form a highly spatially coherent transcriptional domain."
+      },
+      {
+        "id": "F3",
+        "finding": "White matter/oligodendrocyte markers Mobp (Moran's I = 0.758) and Cldn11 (I = 0.634) are both among the top spatially variable genes, indicating that myelinated fiber tracts such as the corpus callosum form a spatially distinct domain clearly separable from surrounding gray matter regions."
+      },
+      {
+        "id": "F4",
+        "finding": "Thalamic marker Tcf7l2 shows strong spatial autocorrelation (Moran's I = 0.745, ranked 5th), while the subcortical excitatory neuron marker Slc17a6/VGluT2 also ranks highly (I = 0.632), together delineating thalamic and subcortical excitatory territories as spatially coherent regions distinct from cortex and hypothalamus."
+      },
+      {
+        "id": "F5",
+        "finding": "Of the 500 highly variable genes tested, 401 (80.2%) are significantly spatially variable (FDR-corrected p < 0.05), with the Moran's I distribution right-skewed (median ~0.105), demonstrating that the majority of highly variable genes in the mouse brain possess significant spatial structure, though only a subset (~top 20 with I > 0.6) show strong region-specific patterning."
+      }
+    ]
+  },
+  {
+    "notebook": "mouse_brain_run1_analysis_3.ipynb",
+    "dataset": "mouse_brain",
+    "run": "run1",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Spatial interaction analysis reveals that Leiden clusters are overwhelmingly spatially segregated rather than intermixed, with mean self-interaction scores (12.65) far exceeding mean cross-interaction scores (-0.69) at extreme statistical significance (t=20.10, p=1.92e-46), confirming that transcriptomically defined clusters correspond to spatially compact anatomical compartments in the adult mouse brain."
+      },
+      {
+        "id": "F2",
+        "finding": "Cluster 12 is the most spatially compact cluster (self-interaction score=31.78) and its top marker genes—Rsph1, Cfap126, Mlf1, Ezr, and Pltp—are characteristic of choroid plexus/ependymal cells rather than neuronal populations, indicating this cluster represents a discrete non-neuronal structure within the brain section."
+      },
+      {
+        "id": "F3",
+        "finding": "Cluster 11 is identified as striatum based on its top differentially expressed genes Penk (score=15.37, padj=4.11e-49), Ppp1r1b (score=14.35, padj=8.61e-43), and Gpr88 (score=14.21, padj=4.71e-42)—all canonical striatal medium spiny neuron markers—and it exhibits high spatial compactness (self-interaction score=23.43), consistent with the anatomically discrete striatal territory."
+      },
+      {
+        "id": "F4",
+        "finding": "Clusters 11 and 12 show moderate spatial cross-interaction (0.90) despite most cluster pairs being strongly segregated (near -1.0), and Cluster 4 shows anomalously high cross-interaction with Cluster 12 (3.41), suggesting these clusters occupy spatially adjacent or interdigitating anatomical territories, potentially reflecting the proximity of choroid plexus to ventricular/periventricular structures."
+      },
+      {
+        "id": "F5",
+        "finding": "Seven canonical brain region gene signatures (Cortex, CA1, CA3, Dentate Gyrus, Striatum, Thalamus, White Matter) were scored across all 2,903 spots, and one-way ANOVA across Leiden clusters confirmed statistically significant enrichment differences for each signature, demonstrating that unsupervised Leiden clustering recapitulates known neuroanatomical boundaries defined by established marker gene panels."
+      }
+    ]
+  },
+  {
+    "notebook": "mouse_brain_run2_analysis_1.ipynb",
+    "dataset": "mouse_brain",
+    "run": "run2",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Prkcd exhibits the highest spatial autocorrelation among 500 highly variable genes (Moran's I = 0.797, FDR-corrected p = 0.0), indicating extremely strong regional confinement consistent with its known expression in cerebellar and striatal interneuron populations in the mouse brain."
+      },
+      {
+        "id": "F2",
+        "finding": "Hypothalamic neuropeptide genes Pmch (Moran's I = 0.793), Hcrt/orexin (I = 0.776), Avp (I = 0.621), and Cartpt (I = 0.611) are among the top 20 spatially autocorrelated genes, reflecting their extremely focal expression in hypothalamic nuclei and confirming that these spatially restricted neuropeptide-producing cell populations form tight, coherent spatial clusters on the tissue section."
+      },
+      {
+        "id": "F3",
+        "finding": "White matter and oligodendrocyte markers Mobp (Moran's I = 0.758), Cldn11 (I = 0.634), and Trf (I = 0.627) all rank in the top 20 spatially variable genes, demonstrating that myelinated fiber tracts such as the corpus callosum and internal capsule form spatially coherent domains clearly delineated by gene expression."
+      },
+      {
+        "id": "F4",
+        "finding": "Thalamic marker genes Tcf7l2 (Moran's I = 0.745), Shox2 (I = 0.652), and the glutamatergic transporter Slc17a6/VGluT2 (I = 0.632) show strong spatial autocorrelation, indicating that thalamic nuclei are transcriptionally distinct spatial domains readily identifiable through spatial gene expression patterns."
+      },
+      {
+        "id": "F5",
+        "finding": "The distribution of Moran's I across 500 highly variable genes is right-skewed with a median of 0.105, while the top spatially autocorrelated genes reach values of 0.60–0.80 — approximately 6–8× the median — demonstrating that a small subset of genes exhibit exceptionally strong spatial patterning far exceeding the background level of spatial organization in the mouse brain transcriptome."
+      }
+    ]
+  },
+  {
+    "notebook": "mouse_brain_run2_analysis_3.ipynb",
+    "dataset": "mouse_brain",
+    "run": "run2",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Spatial compactness differs dramatically across Leiden clusters in the mouse brain section (Kruskal-Wallis H=1184.75, p=3.33e-246), with compactness indices ranging from 0.207 (cluster 11) to 1.208 (cluster 10) — a nearly 6-fold difference — confirming that transcriptomic clusters reflect distinct anatomical organization patterns."
+      },
+      {
+        "id": "F2",
+        "finding": "Cluster 11 is the most spatially compact structure (compactness index=0.207, mean intra-cluster distance=1216 µm, n=87 spots), consistent with a discrete, tightly bounded anatomical nucleus such as the hippocampal dentate gyrus or a specific thalamic nucleus."
+      },
+      {
+        "id": "F3",
+        "finding": "Cluster 10 is a striking outlier — despite having only 94 spots, it is the most spatially dispersed cluster (compactness index=1.208, mean intra-cluster distance=7081 µm), suggesting it corresponds to a spatially elongated or discontinuous structure such as a white matter tract (e.g., corpus callosum) or a thin cortical layer."
+      },
+      {
+        "id": "F4",
+        "finding": "Cluster size and spatial compactness are not significantly correlated (Spearman r=0.385, p=0.194), indicating that compactness differences across brain region clusters are not artifacts of cluster size but reflect genuine differences in anatomical organization — small structures can be dispersed (cluster 10) and large structures can be moderately compact (cluster 5, n=260, CI=0.29)."
+      },
+      {
+        "id": "F5",
+        "finding": "The three most compact clusters (11, 6, 9; CI=0.207–0.240) have small-to-medium sizes (87–180 spots) and likely represent subcortical or hippocampal subfield structures, while the least compact clusters (1, 4; CI~0.70, n=287–417) likely correspond to broad cortical layers that are spatially extended across the tissue section."
+      }
+    ]
+  },
+  {
+    "notebook": "squidpy_brain_run1_analysis_2.ipynb",
+    "dataset": "squidpy_brain",
+    "run": "run1",
+    "analysis_idx": 2,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Myelin/oligodendrocyte marker genes dominate the top spatially autocorrelated genes in the mouse brain section, with Plp1 (Moran's I=0.70), Mal (I=0.62), Cldn11 (I=0.61), Bcas1 (I=0.56), Tspan2 (I=0.53), Ermn (I=0.52), and Ugt8a (I=0.50) all showing highly significant spatial clustering, indicating that white matter tracts represent one of the strongest spatial transcriptional signals in the tissue."
+      },
+      {
+        "id": "F2",
+        "finding": "Thalamic/hypothalamic markers Shox2 (Moran's I=0.65), Irs4 (I=0.58), and Arhgap36 (I=0.61) exhibit very high spatial autocorrelation, indicating that thalamic and hypothalamic regions form tightly spatially coherent transcriptional domains distinct from surrounding brain areas."
+      },
+      {
+        "id": "F3",
+        "finding": "Cortical neuron markers Tbr1 (Moran's I=0.59) and Lamp5 (I=0.58) show strong spatial patterning, reflecting layer-specific cortical organization of excitatory and inhibitory neuronal populations within the cortex."
+      },
+      {
+        "id": "F4",
+        "finding": "Itpka (Moran's I=0.70) and Olfm1 (I=0.66) rank among the top three most spatially autocorrelated genes alongside Plp1, suggesting that hippocampal/cortical neuronal populations marked by these genes form highly spatially coherent domains comparable in spatial organization strength to oligodendrocyte-enriched white matter tracts."
+      },
+      {
+        "id": "F5",
+        "finding": "Of 500 highly variable genes tested, 391 (78.2%) show statistically significant spatial autocorrelation (p<0.05), with a mean Moran's I of 0.19 and a right-skewed distribution reaching a maximum of 0.70, demonstrating that the majority of transcriptional variation in the mouse brain section is spatially organized rather than randomly distributed."
+      }
+    ]
+  },
+  {
+    "notebook": "squidpy_brain_run1_analysis_3.ipynb",
+    "dataset": "squidpy_brain",
+    "run": "run1",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Brain regions differ dramatically in transcriptional complexity: Pyramidal_layer and Pyramidal_layer_dentate_gyrus spots detect the most genes (median ~7,670-7,680 genes/spot) while Hippocampus spots detect the fewest (median ~3,771), a ~2-fold difference that is highly significant (Kruskal-Wallis H=1250.3, p=2.64e-258), with pairwise Mann-Whitney tests confirming Hippocampus vs Cortex_3 (U=1248, p=7.84e-71) and Hippocampus vs Pyramidal_layer (U=145.5, p=2.47e-23) as among the most divergent pairs."
+      },
+      {
+        "id": "F2",
+        "finding": "Pyramidal layer spots have the highest total transcript counts (median ~51,280 UMIs) yet the lowest mitochondrial percentage (mean 11.4%, median 10.3%), while Hippocampus and Cortex_5 show the opposite pattern with low total counts (median ~14,507-14,718) but the highest mitochondrial fractions (mean ~23.0-23.2%), suggesting an inverse relationship between transcriptional output and mitochondrial transcript burden in these regions."
+      },
+      {
+        "id": "F3",
+        "finding": "Mitochondrial gene percentage varies significantly across brain regions (Kruskal-Wallis H=1298.7, p=1.03e-268) with Fiber_tract and Hypothalamus_1 showing notably low mitochondrial fractions (mean 13.6% and 13.8% respectively), contrasting sharply with Cortex_5 (mean 23.2%) and Hippocampus (mean 23.0%); the Fiber_tract vs Hippocampus comparison is among the most significant pairwise differences (U=976, p=2.62e-69)."
+      },
+      {
+        "id": "F4",
+        "finding": "Fiber_tract spots exhibit a distinctive profile of moderate gene detection (median 4,445 genes) with low mitochondrial content (mean 13.6%) and low total counts (median 18,895), significantly different from all cortical subregions in transcriptional complexity (e.g., vs Cortex_1: U=5142, p=9.69e-60; vs Striatum: U=1480.5, p=1.46e-51), consistent with the expected low metabolic and transcriptional activity of myelinated axon bundles."
+      },
+      {
+        "id": "F5",
+        "finding": "Cortex_5 stands out among cortical subregions with dramatically lower transcriptional complexity (median 3,832 genes vs 6,194-6,659 for other cortical clusters) and the highest mitochondrial percentage of any region (mean 23.2%), differing significantly from Cortex_1 (n_genes: U=1422, p=4.80e-51; pct_mt: U=34840, p=6.88e-49), suggesting this cortical subregion has a fundamentally different cellular composition or metabolic state."
+      }
+    ]
+  },
+  {
+    "notebook": "squidpy_brain_run2_analysis_1.ipynb",
+    "dataset": "squidpy_brain",
+    "run": "run2",
+    "analysis_idx": 1,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "All 15 annotated brain regions exhibit strong spatial self-clustering (high diagonal values in the interaction matrix, e.g., Cortex_1: 1352, Thalamus_1: 1382, Hypothalamus_1: 1080), confirming that each anatomical domain forms a spatially compact and coherent neighborhood in the tissue section."
+      },
+      {
+        "id": "F2",
+        "finding": "Cortex sublayers show laminar adjacency patterns consistent with neuroanatomical organization: Cortex_1↔Cortex_3 (145 interactions), Cortex_1↔Cortex_4 (128), Cortex_4↔Cortex_5 (140), and Cortex_2↔Cortex_5 (87), reflecting the physical stacking of cortical layers where only neighboring layers share spatial borders."
+      },
+      {
+        "id": "F3",
+        "finding": "Fiber_tract acts as a spatial connectivity hub, showing non-zero interactions with Hippocampus (92), Hypothalamus_2 (90), Lateral_ventricle (84), Striatum (43), Thalamus_1 (35), and Thalamus_2 (24), consistent with white matter tracts physically traversing and connecting multiple deep brain structures."
+      },
+      {
+        "id": "F4",
+        "finding": "Hippocampal substructures form a tightly interconnected spatial unit: Hippocampus↔Pyramidal_layer (128 interactions) and Hippocampus↔Pyramidal_layer_dentate_gyrus (104 interactions), while Pyramidal_layer_dentate_gyrus is largely isolated from non-hippocampal regions (0 interactions with all Cortex sublayers and Striatum), reflecting the self-contained cytoarchitecture of the hippocampal formation."
+      },
+      {
+        "id": "F5",
+        "finding": "Thalamus and Hypothalamus regions are spatially bridged through Hypothalamus_2, which shows substantial interactions with both Thalamus_1 (64) and Thalamus_2 (39), as well as with Fiber_tract (90), whereas Hypothalamus_1 is primarily self-contained (1080 self-interactions) with minimal cross-region contacts, suggesting distinct spatial positioning of the two hypothalamic subdomains."
+      }
+    ]
+  },
+  {
+    "notebook": "squidpy_brain_run2_analysis_3.ipynb",
+    "dataset": "squidpy_brain",
+    "run": "run2",
+    "analysis_idx": 3,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Cortex_5 is entirely composed of border spots (129/129, 100%) with the highest mean border score of 0.401, suggesting it represents a thin transitional cortical layer or laminar boundary zone rather than a spatially compact region, consistent with its anatomical position as an interface between other cortical and subcortical domains."
+      },
+      {
+        "id": "F2",
+        "finding": "Thalamus_2 border spots are enriched for oligodendrocyte/myelin-associated genes including Plp1 (log2FC=0.147, p_adj=2.76e-05), Trf (log2FC=0.311, p_adj=4.37e-05), and Cnp (log2FC=0.193, p_adj=4.57e-05), indicating that thalamic boundary zones harbor increased myelinating oligodendrocyte signatures likely reflecting white matter tracts at thalamic borders."
+      },
+      {
+        "id": "F3",
+        "finding": "Thalamus_1 border spots show significant upregulation of the astrocyte marker Gfap (log2FC=1.577, p_adj=4.03e-05) and Nbl1 (log2FC=1.191, p_adj=1.37e-05), suggesting reactive or fibrous astroglia are concentrated at thalamic region boundaries, consistent with glial boundary formation between anatomical compartments."
+      },
+      {
+        "id": "F4",
+        "finding": "Fiber tract border spots are enriched for neuronal markers Cplx1 (log2FC=0.594, p_adj=1.29e-08) and Nefm (log2FC=1.125, p_adj=2.53e-05), indicating that the edges of white matter tracts contain mixed neuronal-glial transcriptional profiles reflecting the transition from axonal bundles to adjacent gray matter regions."
+      },
+      {
+        "id": "F5",
+        "finding": "The glial gene Dbi is recurrently border-enriched across multiple regions, appearing as a top marker in both Cortex_1 (log2FC=0.090, p_adj=2.56e-03) and Striatum (log2FC=0.114, p_adj=1.40e-04), suggesting that diazepam binding inhibitor-expressing astrocytes or ependymal cells are a common feature of inter-regional boundary zones throughout the brain."
+      }
+    ]
+  },
+  {
+    "notebook": "r3_stability_test_analysis_1.ipynb",
+    "dataset": "r3_stability_test_analysis_1",
+    "run": "run0",
+    "analysis_idx": 0,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "CR2 (complement receptor 2/CD21) exhibits the strongest spatial autocorrelation among all tested genes (Moran's I = 0.573, p < 0.05), and shows the most significant differential expression across Leiden clusters (Kruskal-Wallis statistic = 2090.66, adjusted p ≈ 0), indicating that germinal center B-cell populations form highly spatially coherent domains in the lymph node."
+      },
+      {
+        "id": "F2",
+        "finding": "The top three spatially autocorrelated genes — CR2 (I = 0.573), IGLC1 (I = 0.526), and CXCL13 (I = 0.509) — form a coherent germinal center/follicular B-cell signature, with CXCL13 (the canonical B-cell zone chemokine) and immunoglobulin light chain genes co-ranking at the top, consistent with organized follicular architecture driving the strongest spatial gene expression patterns."
+      },
+      {
+        "id": "F3",
+        "finding": "A distinct stromal/vascular gene module comprising smooth muscle markers MYL9 (I = 0.202), ACTG2 (I = 0.201), DES (I = 0.200), ACTA2 (I = 0.196), and MYH11 (I = 0.137) shows significant spatial autocorrelation, indicating that capsular, trabecular, or vascular smooth muscle structures form spatially discrete compartments separate from immune cell zones."
+      },
+      {
+        "id": "F4",
+        "finding": "Interferon-stimulated genes IFIT1 (I = 0.392) and ISG15 (I = 0.363) rank among the top 5 spatially autocorrelated genes and show significant cluster-differential expression (IFIT1 KW statistic = 496.8, ISG15 KW statistic = 356.3, both adjusted p < 1e-72), suggesting a spatially confined interferon-active microenvironment distinct from the germinal center and stromal compartments."
+      },
+      {
+        "id": "F5",
+        "finding": "Of 300 highly variable genes tested, 107 (35.7%) show significant spatial autocorrelation (p < 0.05), but the distribution of Moran's I is strongly right-skewed with a median near 0.008, indicating that while most HVGs lack spatial structure, a biologically interpretable tail of genes with I > 0.1 maps to known lymph node architectural compartments including B-cell follicles, interferon-active zones, and stromal structures."
+      }
+    ]
+  }
+]

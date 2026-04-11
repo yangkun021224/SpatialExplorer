@@ -1,0 +1,8 @@
+Dataset: Human Lymph Node spatial transcriptomics (10x Visium)
+Tissue: Human lymph node
+Platform: 10x Visium
+Known structures: Germinal centers (B cells), T-cell zones,
+  paracortex, sinusoids, follicles
+Expected biology: Immune cell compartmentalization,
+  B cell maturation zones, T-B cell boundary interactions,
+  germinal center dark/light zone organization

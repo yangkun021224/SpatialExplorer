@@ -1,0 +1,850 @@
+{
+  "overall": {
+    "macro_precision": 0.6071,
+    "macro_recall": 0.3452,
+    "micro_precision": 0.6014,
+    "micro_recall": 0.3463,
+    "total_agent_findings": 84,
+    "total_matched_agent": 51,
+    "total_gt_findings": 84,
+    "total_matched_gt": 29
+  },
+  "per_paper": [
+    {
+      "paper_id": "1",
+      "n_agent_findings": 10,
+      "n_gt_findings": 10,
+      "n_matched_agent": 10,
+      "n_matched_gt": 6,
+      "precision": 1.0,
+      "recall": 0.6,
+      "judgments": [
+        {
+          "agent_finding": "Layer-enriched marker genes were identified for each of the six cortical layers and white matter in the human DLPFC, enabling transcriptome-wide spatial annotation of laminar architecture",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "PCP4 is a layer 5-specific marker gene whose spatial expression pattern confirms laminar organization of the DLPFC",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the identification of layer-specific marker genes in the human DLPFC that reveal laminar organization. The ground truth is a specific instance (PCP4 as a layer 5 marker) of the broader observation described by the agent (layer-enriched markers for all cortical layers and white matter). They describe the same biological conclusion - that spatially-resolved transcriptomics identifies layer-specific markers confirming laminar architecture in DLPFC."
+          }
+        },
+        {
+          "agent_finding": "MOBP and MBP show strong enrichment in white matter spots, serving as reliable white matter markers in Visium spatial transcriptomics of the human DLPFC",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "MOBP and MBP are white matter-specific marker genes in the human DLPFC, delineating the boundary between gray matter and white matter in Visium spatial data",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings identify MOBP and MBP as white matter marker genes in the human DLPFC using Visium spatial transcriptomics. The agent's finding emphasizes 'strong enrichment in white matter spots' while the ground truth emphasizes 'delineating the boundary between gray matter and white matter,' but these are describing the same biological observation from slightly different angles."
+          }
+        },
+        {
+          "agent_finding": "Genes associated with autism spectrum disorder (ASD) risk show preferential enrichment in specific cortical layers of the DLPFC, particularly in superficial layers",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "ASD risk genes (SFARI, Satterstrom) show preferential spatial enrichment in specific cortical layers, particularly L2 and L4, based on Fisher's exact test of layer-enriched gene sets",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe ASD risk genes showing preferential enrichment in specific cortical layers. The agent mentions 'superficial layers' while the ground truth specifies 'L2 and L4' - L2 is indeed a superficial layer, and L4 is an inner granular layer. The core biological observation is the same: ASD risk genes are spatially enriched in particular cortical layers. The agent's description is slightly less precise (saying 'superficial layers' rather than 'L2 and L4') but captures the same fundamental finding."
+          }
+        },
+        {
+          "agent_finding": "Schizophrenia GWAS risk genes are enriched among layer-specific gene sets, with particular enrichment in deeper cortical layers associated with synaptic neuropil transcripts",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F7",
+            "gt_finding": "SCZD and BPD GWAS risk variants are significantly enriched in genes spatially enriched in specific cortical layers, as shown by MAGMA gene set testing and LDSC partitioned heritability analysis",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: schizophrenia GWAS risk genes/variants are enriched in genes associated with specific cortical layers. The agent's finding adds detail about deeper layers and synaptic neuropil but omits BPD and the specific methods (MAGMA, LDSC). However, the fundamental biological conclusion is the same - psychiatric GWAS risk is enriched in layer-specific gene sets. The omission of BPD is a partial mismatch but the primary observation about SCZD layer-specific enrichment is clearly shared."
+          }
+        },
+        {
+          "agent_finding": "Spatial gene expression clusters derived in a data-driven manner largely recapitulate the manually annotated six-layer laminar architecture of the human DLPFC",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "PCP4 is a layer 5-specific marker gene whose spatial expression pattern confirms laminar organization of the DLPFC",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe evidence that spatial gene expression patterns confirm the laminar organization of the DLPFC. The agent's finding is about data-driven clustering recapitulating the six-layer architecture, while the ground truth is about PCP4 as a layer 5-specific marker confirming laminar organization. They share the same overarching biological conclusion (spatial gene expression reflects DLPFC laminar structure), but the specific evidence differs - one is about unsupervised clustering and the other about a specific marker gene. This is a related but not identical observation."
+          }
+        },
+        {
+          "agent_finding": "Integration of snRNA-seq cell type signatures with Visium spatial data confirms predicted laminar positions of molecularly-defined cell types, such as excitatory neuron subtypes mapping to their expected cortical layers",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "PCP4 is a layer 5-specific marker gene whose spatial expression pattern confirms laminar organization of the DLPFC",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the confirmation of laminar organization in the DLPFC through spatial data. The ground truth focuses specifically on PCP4 as a layer 5 marker confirming laminar structure, while the agent's finding describes a broader integration of cell type signatures with spatial data confirming expected laminar positions. The agent's finding encompasses the same general biological conclusion (spatial data confirms laminar organization of cortical cell types) but at a more general level rather than the specific PCP4/layer 5 example. They are related but the specificity differs significantly - the ground truth is about one specific marker gene, while the agent describes a general integration approach."
+          }
+        },
+        {
+          "agent_finding": "Spatially variable genes across the cortical depth reveal continuous gradients of gene expression across laminar boundaries rather than strictly discrete layer-specific patterns",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F10",
+            "gt_finding": "Layer-level pseudo-bulking reveals that the first principal component separates white and gray matter while the second PC associates with laminar position, demonstrating a clear spatial transcriptomic gradient across cortical layers",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: gene expression across cortical layers forms continuous spatial gradients rather than (or in addition to) discrete layer-specific patterns. The ground truth specifies the PCA-based evidence (PC1 separates WM/GM, PC2 associates with laminar position) demonstrating a transcriptomic gradient across cortical layers, while the agent's finding describes the same biological conclusion about continuous gradients across laminar boundaries. They are describing the same spatial transcriptomic observation."
+          }
+        },
+        {
+          "agent_finding": "Layer 5 of the DLPFC is enriched for genes involved in synaptic signaling and genes implicated in neuropsychiatric disorder risk through GWAS",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F7",
+            "gt_finding": "SCZD and BPD GWAS risk variants are significantly enriched in genes spatially enriched in specific cortical layers, as shown by MAGMA gene set testing and LDSC partitioned heritability analysis",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the enrichment of neuropsychiatric disorder GWAS risk genes/variants in specific cortical layers. The agent's finding is more specific (Layer 5, synaptic signaling, DLPFC) while the ground truth is broader (SCZD and BPD, multiple layers, MAGMA/LDSC methods). They overlap in the core observation that GWAS risk variants for neuropsychiatric disorders are enriched in layer-specific gene sets, but the agent's finding is narrower and adds synaptic signaling detail not in the ground truth. Still, the fundamental biological conclusion is the same."
+          }
+        },
+        {
+          "agent_finding": "Visium spatial transcriptomics captures cytoplasmic and neuropil-localized transcripts that are missed by single-nucleus RNA-seq, including synapse-related genes enriched in the cortical neuropil",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Spots with zero cell bodies (neuropil-enriched) show gene expression profiles correlated with vGLUT1+ synaptosome transcripts, confirming that Visium captures extra-nuclear neuropil gene expression missed by snRNA-seq",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: Visium spatial transcriptomics captures neuropil-localized/extra-nuclear transcripts (particularly synapse-related genes) that are missed by single-nucleus RNA-seq. The agent's finding mentions synapse-related genes enriched in cortical neuropil, while the ground truth specifies the correlation with vGLUT1+ synaptosome transcripts and zero-cell-body spots, but they describe the same biological conclusion."
+          }
+        },
+        {
+          "agent_finding": "Distinct neuropsychiatric disorders including schizophrenia, ASD, and bipolar disorder show differential layer-enriched genetic risk associations, suggesting disorder-specific vulnerability of particular cortical laminae",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "ASD risk genes (SFARI, Satterstrom) show preferential spatial enrichment in specific cortical layers, particularly L2 and L4, based on Fisher's exact test of layer-enriched gene sets",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe layer-specific enrichment of neuropsychiatric disorder risk genes in cortical laminae. The ground truth specifically focuses on ASD risk genes enriched in L2 and L4, while the agent's finding is broader, mentioning schizophrenia, ASD, and bipolar disorder with differential layer enrichment. The agent's finding encompasses the ground truth but is less specific. They describe the same general biological observation - disorder risk genes showing preferential enrichment in particular cortical layers - though the agent's version is more general and the ground truth is more precise about ASD and specific layers."
+          }
+        }
+      ]
+    },
+    {
+      "paper_id": "2",
+      "n_agent_findings": 8,
+      "n_gt_findings": 8,
+      "n_matched_agent": 6,
+      "n_matched_gt": 5,
+      "precision": 0.75,
+      "recall": 0.625,
+      "judgments": [
+        {
+          "agent_finding": "Cardiomyocytes display a spatial transcriptomic continuum from the remote uninjured myocardium through the border zone to the ischemic core, with progressive loss of contractile gene expression and gain of stress-response programs",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "A gradual cardiomyocyte continuum exists following ischaemic injury, transitioning from healthy vCM1 through vCM2 to stressed vCM3 state with upregulated NPPB and ANKRD1 expression",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same biological observation: a gradual cardiomyocyte continuum from healthy/remote myocardium through intermediate states to stressed/ischemic states, with changes in gene expression programs. The agent's description of 'progressive loss of contractile gene expression and gain of stress-response programs' aligns with the ground truth's mention of transitioning from healthy vCM1 through vCM2 to stressed vCM3 with upregulated stress markers (NPPB, ANKRD1). The agent's finding is slightly more general but captures the same core observation."
+          }
+        },
+        {
+          "agent_finding": "SPP1+ macrophages spatially co-localize with POSTN+ activated myofibroblasts in the border and fibrotic zones, forming a coupled injury-repair niche during cardiac remodelling",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "SPP1+ macrophages colocalize with POSTN+ myofibroblasts in the ischaemic and fibrotic zones, indicating coordinated myeloid-fibroblast spatial interactions during cardiac remodelling",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe SPP1+ macrophages co-localizing with POSTN+ myofibroblasts in ischemic/border and fibrotic zones, indicating coordinated myeloid-fibroblast spatial interactions during cardiac remodelling. The agent says 'border and fibrotic zones' while the ground truth says 'ischaemic and fibrotic zones', but these refer to essentially the same regions. The agent adds 'coupled injury-repair niche' which is a minor interpretive addition but the core spatial biology observation is identical."
+          }
+        },
+        {
+          "agent_finding": "Distinct spatial tissue structures corresponding to ischemic, border, fibrotic, and remote zones are identifiable by unique transcriptomic signatures, with the border zone exhibiting the highest cellular heterogeneity and transcriptional diversity",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F4",
+            "gt_finding": "Tissue organization after myocardial infarction classifies into three structural groups: myogenic-enriched, fibrotic-enriched, and ischaemic-enriched, each with distinct cell-type niche compositions",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the identification of distinct spatial tissue structures/zones after myocardial infarction characterized by unique transcriptomic/cellular compositions. However, the agent identifies four zones (ischemic, border, fibrotic, remote) while the ground truth identifies three structural groups (myogenic-enriched, fibrotic-enriched, ischaemic-enriched). The agent also adds a specific claim about border zone heterogeneity not in the ground truth. The core observation - that post-MI tissue organizes into distinct spatial structures with unique molecular/cellular signatures - is shared, but the zone classifications differ enough to lower confidence."
+          }
+        },
+        {
+          "agent_finding": "Myeloid cell populations form a spatial gradient from pro-inflammatory states in the acute ischemic zone to anti-inflammatory and pro-fibrotic states in the border and fibrotic zones, recapitulating a continuous myeloid activation trajectory",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "Spatially variable genes in the ischaemic zone are enriched for immune-related processes while the fibrotic zone is enriched for ECM-related processes and the remote zone for muscle contraction",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe spatial zonation of biological processes across cardiac zones after MI. The ground truth states that the ischemic zone is enriched for immune processes while the fibrotic zone is enriched for ECM processes. The agent's finding describes myeloid cells transitioning from pro-inflammatory in the ischemic zone to pro-fibrotic in the fibrotic zone, which is a more specific version of the same spatial pattern (immune→ECM/fibrotic). However, the agent focuses specifically on myeloid cells and frames it as a continuous gradient/trajectory, while the ground truth is broader (spatially variable genes, includes remote zone/muscle contraction). They overlap substantially but the agent's finding is a subset/specific interpretation of the ground truth."
+          }
+        },
+        {
+          "agent_finding": "Disease-specific fibroblast states expressing extracellular matrix remodelling genes such as POSTN, FAP, and COL1A1 are spatially restricted to the infarct and border zones and are temporally enriched during the repair phase",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F3",
+            "gt_finding": "SCARA5+ fibroblasts represent a homeostatic state that transitions to POSTN+ myofibroblasts during cardiac remodelling, with POSTN+ cells showing increased collagen and matrisome gene expression",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe disease-specific fibroblast states involving POSTN and collagen/ECM gene expression during cardiac remodelling after myocardial infarction. The ground truth focuses on the SCARA5+ to POSTN+ transition and associated collagen/matrisome upregulation, while the agent's finding emphasizes the spatial restriction and temporal enrichment of these fibroblast states. They overlap substantially on the POSTN+ fibroblast state with ECM remodelling genes, but the agent omits the SCARA5+ homeostatic state and the transition concept, and adds spatial/temporal details not in the ground truth. They describe related but not identical observations."
+          }
+        },
+        {
+          "agent_finding": "Endothelial cell states associated with neovascularization and angiogenic gene programs are spatially enriched in the border zone and peri-infarct regions during subacute and chronic remodelling time points",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Chromatin accessibility changes in border zone cardiomyocytes reveal activation of stress-responsive transcription factor motifs (such as AP-1/JUN and NF-κB) that are spatially correlated with proximity to the ischemic injury site",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Cell-cell communication analysis reveals spatially dependent ligand-receptor interactions between myeloid cells and fibroblasts in the infarct zone that drive fibrotic remodelling, which are absent in remote unaffected myocardium",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "SPP1+ macrophages colocalize with POSTN+ myofibroblasts in the ischaemic and fibrotic zones, indicating coordinated myeloid-fibroblast spatial interactions during cardiac remodelling",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe spatially dependent myeloid-fibroblast interactions in the infarct/ischaemic zone that drive cardiac remodelling/fibrosis. The agent's finding is more general (myeloid cells and fibroblasts, ligand-receptor interactions) while the ground truth specifies the cell subtypes (SPP1+ macrophages and POSTN+ myofibroblasts) and uses colocalization rather than cell-cell communication analysis, but they describe the same core biological observation: coordinated spatial interactions between myeloid and fibroblast populations in damaged myocardium driving fibrotic remodelling."
+          }
+        }
+      ]
+    },
+    {
+      "paper_id": "3",
+      "n_agent_findings": 8,
+      "n_gt_findings": 8,
+      "n_matched_agent": 5,
+      "n_matched_gt": 3,
+      "precision": 0.625,
+      "recall": 0.375,
+      "judgments": [
+        {
+          "agent_finding": "Kupffer cells are spatially restricted to specific hepatic zonation regions and their identity is maintained by zone-specific signals from neighboring cells such as hepatic stellate cells and endothelial cells",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F4",
+            "gt_finding": "KC identity is maintained by spatially restricted niche signals from hepatocytes, LSECs, and stellate cells via the BMP9/BMP10-ALK1 axis; ALK1 deletion in KCs leads to loss of KC-specific markers",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe that Kupffer cell identity is maintained by spatially restricted niche signals from neighboring cells including stellate cells and endothelial cells. However, the agent's finding omits hepatocytes as a key signaling source, omits the specific BMP9/BMP10-ALK1 molecular axis, and omits the ALK1 deletion consequence. The agent also adds a claim about KC zonation restriction that isn't the core point of the ground truth. The core concept overlaps substantially but the agent's version is less precise and partially incomplete."
+          }
+        },
+        {
+          "agent_finding": "Distinct hepatic macrophage populations (Kupffer cells vs. lipid-associated macrophages) occupy non-overlapping spatial niches within the liver lobule, with Kupffer cells residing in periportal and mid-zonal sinusoids",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Kupffer cells are preferentially located in the periportal zone of the liver lobule and share a conserved 15-gene KC signature across mouse, human, macaque, pig, chicken, and zebrafish",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe Kupffer cells being preferentially located in the periportal zone of the liver lobule. The agent's finding adds detail about distinct spatial niches of different macrophage populations (Kupffer cells vs. LAMs) but captures the core observation about periportal KC localization. However, the ground truth also emphasizes the conserved 15-gene KC signature across species, which the agent's finding does not mention. The spatial localization component matches, but the cross-species conservation aspect is missing."
+          }
+        },
+        {
+          "agent_finding": "Non-parenchymal liver cells including endothelial cells, stellate cells, and immune cells display spatial zonation patterns along the portal-central axis analogous to hepatocyte zonation",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Hepatic cell types show strong zonation patterns along the portal-central vein axis in Visium spatial data for hepatocytes, endothelial cells, and stellate cells",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe spatial zonation of liver cell types along the portal-central axis. The agent mentions endothelial cells, stellate cells, and immune cells, while the ground truth mentions hepatocytes, endothelial cells, and stellate cells. The core observation is the same: non-hepatocyte liver cell types (specifically endothelial and stellate cells) show zonation patterns along the portal-central axis. The agent adds immune cells and the ground truth adds hepatocytes, but the key biological observation about spatial zonation of these cell types is semantically equivalent."
+          }
+        },
+        {
+          "agent_finding": "The spatial microenvironment of Kupffer cells is evolutionarily conserved between mouse and human liver, with conserved ligand-receptor interactions from neighboring cells driving their tissue-specific identity",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Kupffer cells are preferentially located in the periportal zone of the liver lobule and share a conserved 15-gene KC signature across mouse, human, macaque, pig, chicken, and zebrafish",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the evolutionary conservation of Kupffer cell identity/microenvironment across species. The agent emphasizes conserved ligand-receptor interactions and spatial microenvironment, while the ground truth specifies periportal zonation and a conserved 15-gene signature across six species. They overlap on the concept of cross-species conservation of KC identity, but the ground truth includes specific details (periportal location, 15-gene signature, specific species) that the agent's finding doesn't mention, and the agent emphasizes ligand-receptor interactions not highlighted in the ground truth. They are related but not describing exactly the same observation."
+          }
+        },
+        {
+          "agent_finding": "In obese livers, lipid-associated macrophages (LAMs) form crown-like structures around steatotic hepatocytes, representing a spatially distinct niche from homeostatic Kupffer cells",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Periportal and pericentral hepatic stellate cells and liver sinusoidal endothelial cells provide spatially restricted DLL4-Notch, BMP, and Wnt signals that instruct zone-specific Kupffer cell phenotypes",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F4",
+            "gt_finding": "KC identity is maintained by spatially restricted niche signals from hepatocytes, LSECs, and stellate cells via the BMP9/BMP10-ALK1 axis; ALK1 deletion in KCs leads to loss of KC-specific markers",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe how spatially restricted niche signals from stellate cells and LSECs (and other cells) maintain Kupffer cell identity/phenotype. The agent emphasizes DLL4-Notch, BMP, and Wnt signals driving zone-specific KC phenotypes, while the ground truth specifically highlights the BMP9/BMP10-ALK1 axis and loss of KC markers upon ALK1 deletion. They overlap substantially in the core concept (niche signals from stellate cells and LSECs instruct KC identity), but the agent's finding emphasizes zonation and multiple pathways while the ground truth focuses specifically on the ALK1 axis and its functional validation. They describe the same general biological observation but with different emphasis and specificity."
+          }
+        },
+        {
+          "agent_finding": "CITE-seq-defined surface markers validated by spatial imaging confirm that CLEC4F+ and TIM4+ Kupffer cells are specifically localized within the sinusoidal space while recruited monocyte-derived macrophages occupy distinct periportal or necrotic regions",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Loss of the Kupffer cell niche signals during obesity leads to replacement of embryonic Kupffer cells by monocyte-derived macrophages that fail to fully acquire the spatial zonation-dependent Kupffer cell transcriptomic identity",
+          "matched": false,
+          "best_match": null
+        }
+      ]
+    },
+    {
+      "paper_id": "4",
+      "n_agent_findings": 8,
+      "n_gt_findings": 8,
+      "n_matched_agent": 0,
+      "n_matched_gt": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "judgments": [
+        {
+          "agent_finding": "Spatially variable genes define distinct compartment boundaries across all three germ layers during mouse organogenesis, delineating neural tube, somite, and gut tube domains at mid-gestation stages",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Continuous spatial gradients of transcription factor expression along the anterior-posterior axis of the developing neural tube reveal positional identity specification at single-cell resolution",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Distinct cell-type niches in the developing mouse heart show spatially restricted co-localization of cardiomyocyte subtypes with endocardial and epicardial populations that define chamber-specific transcriptional programs",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatially resolved ligand-receptor interaction analysis reveals localized signaling crosstalk between the notochord and adjacent neural tube floor plate cells mediated by SHH-PTCH1 signaling during embryonic patterning",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Hepatoblasts in the developing liver bud display spatial transcriptomic heterogeneity with a gradient of maturation markers from the periphery to the center, reflecting the progressive nature of hepatic differentiation",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Somite maturation along the anterior-posterior axis is captured as a continuous spatial transcriptomic trajectory, with newly formed posterior somites transitioning to differentiated sclerotome, dermomyotome, and myotome compartments anteriorly",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatially distinct domains of Hox gene expression are mapped across the whole embryo at cellular resolution, confirming collinear Hox code patterning in the neural tube, paraxial mesoderm, and lateral plate mesoderm simultaneously",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Brain regionalization at late organogenesis stages reveals sharply bounded spatial domains of transcription factors such as Pax6, Emx2, and Dlx2 that demarcate the developing cortex, ganglionic eminences, and diencephalon",
+          "matched": false,
+          "best_match": null
+        }
+      ]
+    },
+    {
+      "paper_id": "5",
+      "n_agent_findings": 8,
+      "n_gt_findings": 8,
+      "n_matched_agent": 2,
+      "n_matched_gt": 2,
+      "precision": 0.25,
+      "recall": 0.25,
+      "judgments": [
+        {
+          "agent_finding": "Distinct spatial niches in breast tumors are defined by the co-localization of specific stromal, immune, and cancer cell types, revealing recurrent multicellular tissue architectures that differ across clinical subtypes (Luminal, HER2+, TNBC)",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "ECM-producing myofibroblast-like CAFs and inflammatory CAFs occupy spatially distinct compartments within breast tumors, with myofibroblast CAFs enriched at the tumor-stroma interface and inflammatory CAFs positioned more distally in immune-rich regions",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F4",
+            "gt_finding": "Inflammatory CAFs (iCAFs) spatially co-localize with CD4/CD8+ T cells in the tumour microenvironment where predicted ligand-receptor signalling occurs",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the spatial positioning of inflammatory CAFs (iCAFs) in relation to immune cells/immune-rich regions. The ground truth specifically states iCAFs co-localize with CD4/CD8+ T cells, while the agent's finding states inflammatory CAFs are positioned in immune-rich regions. Both also implicitly or explicitly contrast iCAF positioning with other spatial compartments. However, the agent's finding emphasizes the myofibroblast CAF vs iCAF spatial distinction and tumor-stroma interface positioning, while the ground truth focuses specifically on iCAF-T cell co-localization and ligand-receptor signaling. The core spatial observation about iCAFs being in immune-rich/T cell regions overlaps, but the agent adds claims about myofibroblast CAFs not in the ground truth and misses the ligand-receptor signaling aspect."
+          }
+        },
+        {
+          "agent_finding": "SPP1+ or TREM2+ tumor-associated macrophages are spatially enriched within the tumor core and co-localize with hypoxic or ECM-remodeling niches, while pro-inflammatory macrophages localize to the tumor periphery or lymphocyte-rich areas",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "T cell exhaustion signatures are spatially confined to specific tumor subregions where they co-localize with myeloid immunosuppressive populations, indicating localized immune suppression microenvironments rather than tumor-wide immunosuppression",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "PD-L1 and PD-L2 are predominantly expressed by myeloid cells (especially LAM2) rather than cancer cells, with spatial co-localization of LAM2 and T cells showing PD-1/PD-L1 co-expression",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe spatial co-localization of T cells with myeloid immunosuppressive populations in the context of localized immune suppression. The ground truth specifies PD-L1/PD-L2 expression by myeloid cells (LAM2) co-localizing with PD-1+ T cells, while the agent describes T cell exhaustion signatures co-localizing with myeloid immunosuppressive populations in specific tumor subregions. These are describing the same core biological observation - spatially confined T cell-myeloid immune checkpoint interactions - though the agent's version is more general and the ground truth is more specific about the molecular players (PD-1/PD-L1/PD-L2, LAM2)."
+          }
+        },
+        {
+          "agent_finding": "Basal-like/TNBC tumors display a spatially organized immune-hot niche with dense TIL infiltration directly adjacent to tumor epithelium, whereas luminal tumors show immune exclusion with lymphocytes restricted to perivascular or stromal compartments",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatial mapping reveals that PAM50 intrinsic subtype heterogeneity exists within individual tumors, with spatially segregated regions displaying different molecular subtype signatures such as adjacent LumA and LumB or basal-like and HER2-enriched zones",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Ligand-receptor interaction analysis mapped onto spatial coordinates identifies spatially restricted signaling axes between cancer cells and their neighboring stromal or immune cells, including CXCL12-CXCR4 and TGFβ-mediated interactions that are subtype-specific",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Perivascular niches in breast tumors harbor a distinct cellular ecosystem enriched for endothelial cells, pericytes, and immunosuppressive myeloid cells, forming a spatially defined microenvironment associated with immune evasion and poor prognosis markers",
+          "matched": false,
+          "best_match": null
+        }
+      ]
+    },
+    {
+      "paper_id": "6",
+      "n_agent_findings": 9,
+      "n_gt_findings": 9,
+      "n_matched_agent": 6,
+      "n_matched_gt": 2,
+      "precision": 0.6667,
+      "recall": 0.2222,
+      "judgments": [
+        {
+          "agent_finding": "Maladaptive repair epithelial cell states spatially co-localize with pro-inflammatory and pro-fibrotic immune and stromal cells, forming distinct injury niches in the kidney cortex",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the spatial co-localization of epithelial cell states with immune and stromal populations forming injury niches in the kidney. However, the agent specifies 'maladaptive repair' epithelial cells while the ground truth specifies 'adaptive' epithelial cells. These are related but distinct cell states. The core observation about epithelial-immune-stromal co-localization in injury niches is the same, but the specific epithelial cell state differs. Given that the paper likely discusses both adaptive and maladaptive states in injury niches, and the overall spatial biology conclusion is very similar, this is a partial match."
+          }
+        },
+        {
+          "agent_finding": "Cycling proximal tubule cells and adaptive repair states are spatially enriched in acute kidney injury neighborhoods, whereas degenerative proximal tubule states predominate in chronic kidney disease tissue niches",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the spatial organization of cell states in kidney injury niches identified through spatial transcriptomics. The ground truth focuses on adaptive epithelial cells colocalizing with immune/stromal populations in injury neighborhoods, while the agent's finding describes specific proximal tubule cell states (cycling, adaptive repair, degenerative) enriched in AKI vs CKD niches. They overlap substantially on the concept of adaptive epithelial cells being spatially organized in injury niches, but the agent's finding emphasizes the AKI/CKD distinction and specific PT states rather than the immune/stromal colocalization aspect highlighted in the ground truth."
+          }
+        },
+        {
+          "agent_finding": "Spatial transcriptomics resolved 28 injury-associated cellular states to specific nephron segments and interstitial zones, including previously undescribed transitioning states localized at the corticomedullary junction",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "Twenty-eight distinct cellular injury states were identified across nephron segments, encompassing cycling, adaptive, transitioning, and degenerative states",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the identification of 28 distinct cellular injury states across nephron segments. The agent's finding adds spatial detail (corticomedullary junction localization, interstitial zones) and mentions transitioning states, while the ground truth lists cycling, adaptive, transitioning, and degenerative states. The core observation—28 injury-associated cellular states mapped across nephron segments including transitioning states—is the same."
+          }
+        },
+        {
+          "agent_finding": "Large-scale 3D imaging of approximately 1.2 million tissue neighborhoods revealed that immune cell infiltration patterns are spatially organized around injured tubular segments and correlate with the degree of epithelial dedifferentiation",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the spatial colocalization of immune cells with injured/adaptive epithelial cells forming organized tissue neighborhoods. The agent emphasizes 3D imaging and immune infiltration around injured tubules correlating with dedifferentiation, while the ground truth emphasizes adaptive epithelial cells colocalizing with immune/stromal populations in injury niches via Visium spatial transcriptomics. The core biological observation is the same - spatial organization of immune-epithelial interactions in injury neighborhoods - though the agent's finding adds details about 3D imaging scale and dedifferentiation while the ground truth specifies the method (Visium) and includes stromal populations."
+          }
+        },
+        {
+          "agent_finding": "Maladaptive proximal tubule repair states expressing VCAM1, HAVCR1, and pro-fibrotic markers are spatially associated with activated myofibroblasts and predict progressive decline in kidney function",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Rare novel cell populations, including a distinct intercalated-principal transitional cell type, were spatially mapped to specific collecting duct regions in the medulla and papilla",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatial gene expression signatures distinguish successful adaptive repair neighborhoods—characterized by proliferative and regenerative epithelial markers—from maladaptive niches enriched in TNF/NF-κB and TGF-β signaling pathways",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Injured thick ascending limb and distal convoluted tubule cells form spatially distinct injury niches separate from proximal tubule injury zones, each with unique immune cell recruitment patterns",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe the concept of spatially distinct injury niches where specific epithelial cell types colocalize with particular immune/stromal populations. The agent's finding focuses specifically on TAL/DCT injury niches being separate from PT injury zones with unique immune recruitment, while the ground truth more broadly describes adaptive epithelial cells forming microenvironmental neighborhoods with immune and stromal populations. They overlap substantially in the core concept of spatially organized injury niches with cell-type-specific immune interactions, though the agent's finding is more specific about the tubule types and the ground truth emphasizes the Visium spatial transcriptomics methodology."
+          }
+        },
+        {
+          "agent_finding": "Spatially resolved ligand-receptor interaction analysis reveals that SPP1 and PDGF signaling are enriched at the interface between degenerative tubular epithelium and surrounding interstitial fibroblasts in fibrotic kidney regions",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F5",
+            "gt_finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe spatial colocalization/interaction between epithelial cells and surrounding stromal/immune populations in kidney injury/fibrotic regions identified through spatial transcriptomics. The agent's finding is more specific (SPP1/PDGF signaling, ligand-receptor interactions, fibroblasts) while the ground truth is broader (adaptive epithelial cells, immune and stromal populations, microenvironmental neighborhoods). They both capture the same core concept of spatially resolved cell-cell interactions forming injury niches, though the agent adds specific signaling details not mentioned in the ground truth and the ground truth emphasizes neighborhood identification more broadly."
+          }
+        }
+      ]
+    },
+    {
+      "paper_id": "7",
+      "n_agent_findings": 7,
+      "n_gt_findings": 7,
+      "n_matched_agent": 7,
+      "n_matched_gt": 4,
+      "precision": 1.0,
+      "recall": 0.5714,
+      "judgments": [
+        {
+          "agent_finding": "A rare triple-positive (ER+/PR+/HER2+) tumor cell population was identified in breast cancer DCIS tissue through Xenium in situ data that was undetectable by single-cell or Visium spatial transcriptomics alone",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "A triple-positive cell population co-expressing ERBB2 (HER2), ESR1, and PGR was identified within the DCIS region by Xenium in situ analysis, undetectable by whole-transcriptome or single-cell technologies alone",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same observation: a triple-positive (ER+/PR+/HER2+, i.e., ESR1/PGR/ERBB2 co-expressing) cell population identified in DCIS tissue by Xenium in situ analysis that was undetectable by other transcriptomic technologies (single-cell and spatial/Visium). The agent's finding and ground truth are semantically identical."
+          }
+        },
+        {
+          "agent_finding": "Rare boundary cells co-expressing both tumor epithelial markers and myoepithelial markers were identified at the myoepithelial border of DCIS, representing a transitional cell state at the interface confining malignant cell spread",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F3",
+            "gt_finding": "Rare boundary cells co-expressing markers of both tumor epithelial and myoepithelial cells were identified at the critical myoepithelial border confining DCIS spread",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "The agent's finding describes the same observation as the ground truth: rare boundary cells co-expressing tumor epithelial and myoepithelial markers at the myoepithelial border of DCIS that confines malignant spread. The agent adds a minor interpretive detail ('transitional cell state at the interface') but the core biological observation is identical."
+          }
+        },
+        {
+          "agent_finding": "Three distinct tumor subtypes within the same breast cancer tissue section exhibited different microenvironmental compositions, particularly characterized by distinct myoepithelial cell populations surrounding each subtype",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "Three transcriptionally distinct tumor subtypes (DCIS #1, DCIS #2, and invasive tumor) show different microenvironment compositions, with distinct myoepithelial populations surrounding each subtype",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe three distinct tumor subtypes within breast cancer tissue that have different microenvironmental compositions, specifically characterized by distinct myoepithelial cell populations surrounding each subtype. The agent's finding omits the specific labels (DCIS #1, DCIS #2, invasive tumor) but captures the same core biological observation."
+          }
+        },
+        {
+          "agent_finding": "Integration of Visium whole-transcriptome spatial data with Xenium subcellular-resolution data revealed differentially expressed genes uniquely associated with the triple-positive tumor region that were not identifiable from either technology independently",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "A triple-positive cell population co-expressing ERBB2 (HER2), ESR1, and PGR was identified within the DCIS region by Xenium in situ analysis, undetectable by whole-transcriptome or single-cell technologies alone",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the identification of a triple-positive (ERBB2/ESR1/PGR) tumor population/region that was only detectable through the integration of spatial technologies (specifically Xenium in situ analysis), not identifiable by whole-transcriptome or single-cell technologies alone. The agent's finding frames it as 'differentially expressed genes uniquely associated with the triple-positive tumor region' revealed by integrating Visium and Xenium, while the ground truth specifies the 'triple-positive cell population co-expressing ERBB2, ESR1, and PGR' identified by Xenium and undetectable by other technologies alone. Both describe the same core biological observation about a triple-positive population uniquely revealed through targeted spatial technology integration."
+          }
+        },
+        {
+          "agent_finding": "Invasive carcinoma cells were observed intruding into a DCIS domain, with subcellular transcript mapping revealing the spatial progression and molecular signatures associated with the transition from in situ to invasive disease",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "Invasive carcinoma cells intrude upon the DCIS domain with spatially identifiable patterns of encroachment, suggesting a spatial continuum from in situ to invasive disease",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same observation: invasive carcinoma cells intruding into a DCIS domain, with spatial evidence suggesting a continuum/progression from in situ to invasive disease. The agent's finding adds mention of 'subcellular transcript mapping' and 'molecular signatures' as additional detail, but the core biological observation is the same."
+          }
+        },
+        {
+          "agent_finding": "Cell neighborhood analysis revealed distinct spatial organization of cell types around DCIS ducts, with myoepithelial cells forming structured niches whose composition varied depending on the molecular subtype of the adjacent tumor cells",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "Three transcriptionally distinct tumor subtypes (DCIS #1, DCIS #2, and invasive tumor) show different microenvironment compositions, with distinct myoepithelial populations surrounding each subtype",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: distinct tumor subtypes in DCIS have different microenvironment compositions, specifically with varying myoepithelial cell populations surrounding different tumor subtypes. The agent's finding mentions 'molecular subtype of adjacent tumor cells' corresponding to the ground truth's 'transcriptionally distinct tumor subtypes,' and both highlight that myoepithelial cell composition varies by subtype."
+          }
+        },
+        {
+          "agent_finding": "Boundary cells identified spatially in Sample #2 at the myoepithelial-tumor interface were subsequently confirmed in single-cell whole-transcriptome data from Sample #1, revealing a unique gene expression program with biomarkers implicated in progression toward invasive carcinoma",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F3",
+            "gt_finding": "Rare boundary cells co-expressing markers of both tumor epithelial and myoepithelial cells were identified at the critical myoepithelial border confining DCIS spread",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the identification of boundary cells at the myoepithelial-tumor interface in DCIS. The ground truth specifies these are rare cells co-expressing markers of both tumor epithelial and myoepithelial cells at the myoepithelial border. The agent's finding describes the same boundary cells identified spatially at the myoepithelial-tumor interface, with additional detail about cross-validation between samples and implications for invasive carcinoma progression. The core biological observation is the same: boundary cells at the myoepithelial-tumor interface."
+          }
+        }
+      ]
+    },
+    {
+      "paper_id": "8",
+      "n_agent_findings": 8,
+      "n_gt_findings": 8,
+      "n_matched_agent": 4,
+      "n_matched_gt": 3,
+      "precision": 0.5,
+      "recall": 0.375,
+      "judgments": [
+        {
+          "agent_finding": "Three-dimensional virtual embryo reconstructions from Slide-seq data recapitulate known anatomical organization of E8.5 and E9.0 mouse embryos, enabling quantitative measurement of gene expression gradients along the anteroposterior, dorsoventral, and mediolateral axes",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Previously unannotated genes exhibit distinct regionalized expression patterns along the dorsoventral axis of the developing neural tube, expanding the known set of spatially patterned genes beyond canonical morphogens like Shh and BMPs",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F8",
+            "gt_finding": "The neural tube exhibits a stratified dorsoventral gene expression signature with spatially variable genes organized into modules corresponding to known morphogen-patterned domains",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe spatially organized gene expression along the dorsoventral axis of the neural tube, with genes showing regionalized/stratified patterns corresponding to morphogen-patterned domains. However, the agent's finding emphasizes the novelty of 'previously unannotated genes' expanding the known set, while the ground truth focuses on the modular organization of spatially variable genes into known morphogen-patterned domains. The core biological observation (DV-patterned gene expression in the neural tube) is shared, but the emphasis differs somewhat."
+          }
+        },
+        {
+          "agent_finding": "Ectopic neural tubes in Tbx6 mutant embryos display a conflicting transcriptional identity, co-expressing dorsal and ventral neural tube markers that are normally mutually exclusive along the DV axis",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "Tbx6 mutant embryos produce ectopic neural tubes with conflicting transcriptional identity partially resembling both neural tube and somite fates, with spatial density mapping revealing reorganized cell populations",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe ectopic neural tubes in Tbx6 mutant embryos with conflicting transcriptional identity. However, the agent focuses specifically on co-expression of dorsal and ventral neural tube markers, while the ground truth describes the conflicting identity as partially resembling both neural tube and somite fates, with spatial density mapping revealing reorganized cell populations. The core observation of conflicting transcriptional identity in ectopic neural tubes overlaps, but the specific nature of the conflict differs (DV axis markers vs neural tube/somite fates)."
+          }
+        },
+        {
+          "agent_finding": "Spatially resolved gene expression along the anteroposterior axis of the neural tube reveals graded transitions in regional identity markers corresponding to forebrain, midbrain, hindbrain, and spinal cord compartments at E8.5–E9.0",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Spatially variable genes define distinct brain compartment boundaries at E9.5: Fgf8 marks the mid-hindbrain boundary, Foxg1/Barhl2/Wnt8b define the telencephalon-diencephalon boundary, with unique distance-correlated gene gradients",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe spatially resolved gene expression patterns along the anteroposterior axis of the neural tube/brain that define regional compartment boundaries. The ground truth is more specific (naming particular genes like Fgf8, Foxg1, Barhl2, Wnt8b at specific boundaries at E9.5), while the agent's finding is more general (graded transitions in regional identity markers across forebrain/midbrain/hindbrain/spinal cord at E8.5-E9.0). They describe the same biological phenomenon - spatial gene expression defining brain compartment identities - but the agent's version lacks the specific gene-level and boundary-level detail of the ground truth, and references slightly different timepoints. The core observation is similar but the specificity differs substantially."
+          }
+        },
+        {
+          "agent_finding": "Paraxial mesoderm-fated cells in Tbx6 mutants adopt neural fate and form ectopic neural tubes in positions normally occupied by somitic mesoderm, confirming the spatial mislocalization of neural tissue at transcriptomic resolution",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F6",
+            "gt_finding": "Tbx6 mutant embryos produce ectopic neural tubes with conflicting transcriptional identity partially resembling both neural tube and somite fates, with spatial density mapping revealing reorganized cell populations",
+            "match": true,
+            "confidence": "MEDIUM",
+            "reason": "Both findings describe ectopic neural tubes forming in Tbx6 mutants in positions normally occupied by somitic mesoderm, analyzed with spatial transcriptomics. However, the ground truth emphasizes 'conflicting transcriptional identity partially resembling both neural tube and somite fates' and 'spatial density mapping revealing reorganized cell populations,' while the agent's finding states cells simply 'adopt neural fate' without mentioning the conflicting/mixed identity. This is a meaningful difference in the biological conclusion - the ground truth highlights ambiguous identity while the agent describes a clean fate switch. Despite this discrepancy, the core observation (ectopic neural tubes in Tbx6 mutants characterized spatially) is shared."
+          }
+        },
+        {
+          "agent_finding": "Heart looping and brain compartmentalization are reflected in spatially distinct transcriptional domains that can be quantitatively delineated in the 3D reconstructed embryos between E8.5 and E9.0",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatially variable genes define sharp transcriptional boundaries between adjacent embryonic tissue compartments such as neural tube, surface ectoderm, notochord, and somites at E9.0",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Comparison of spatial gene expression maps across E8.5, E9.0, and E9.5 timepoints reveals dynamic temporal refinement of dorsoventral patterning domains in the neural tube, with initially broad expression domains becoming progressively restricted",
+          "matched": false,
+          "best_match": null
+        }
+      ]
+    },
+    {
+      "paper_id": "9",
+      "n_agent_findings": 9,
+      "n_gt_findings": 9,
+      "n_matched_agent": 2,
+      "n_matched_gt": 1,
+      "precision": 0.2222,
+      "recall": 0.1111,
+      "judgments": [
+        {
+          "agent_finding": "Melanoma brain metastases exhibit spatially distinct immune-cold niches with reduced T cell infiltration compared to extracranial melanoma metastases",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Melanoma brain metastases harbor a distinct tumor microenvironment compared to extracranial metastases, with significantly higher CD68+ macrophages and lower CD8+ T cells",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: melanoma brain metastases have a distinct tumor microenvironment compared to extracranial metastases, specifically characterized by reduced T cell infiltration. The agent's finding mentions 'immune-cold niches with reduced T cell infiltration,' which aligns with the ground truth's 'lower CD8+ T cells.' The ground truth additionally mentions higher CD68+ macrophages, which the agent omits, but the central biological conclusion about distinct TME with reduced T cells is the same."
+          }
+        },
+        {
+          "agent_finding": "Immunosuppressive macrophages and microglia are spatially enriched at the tumor-brain interface in melanoma brain metastases, forming a barrier-like niche",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Melanoma cells in brain metastases adopt a neuronal-like or oxidative phosphorylation transcriptional program that is spatially organized within the tumor core",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Reactive astrocytes co-localize with tumor cells at the brain metastasis border and express immunosuppressive ligands such as CHI3L1 and lipocalin-2",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "CD8+ T cells in melanoma brain metastases are spatially restricted to perivascular regions and largely excluded from tumor parenchyma",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatial mapping reveals that MBM tumor cells expressing an MHC-I low/immune evasion program cluster together in spatially coherent domains distinct from immune-infiltrated regions",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Ligand-receptor interactions between tumor cells and brain-resident myeloid cells, including CSF1-CSF1R and NECTIN2-TIGIT, are spatially concentrated at the tumor-stroma interface in brain metastases",
+          "matched": false,
+          "best_match": null
+        },
+        {
+          "agent_finding": "Spatial deconvolution reveals that the brain metastasis microenvironment is dominated by tumor-associated macrophages and lacks the dendritic cell-rich niches observed in extracranial metastases",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Melanoma brain metastases harbor a distinct tumor microenvironment compared to extracranial metastases, with significantly higher CD68+ macrophages and lower CD8+ T cells",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: brain metastases have a distinct immune microenvironment compared to extracranial metastases, characterized by macrophage dominance. The agent mentions tumor-associated macrophages dominating (matching CD68+ macrophages being higher) and lacking dendritic cell-rich niches (a different immune cell deficit than CD8+ T cells, but the overall theme is the same - immunologically distinct TME with macrophage enrichment and reduced adaptive immune components). However, the agent specifies dendritic cells while the ground truth specifies CD8+ T cells as the deficient population, which is a meaningful difference. Despite this partial mismatch in the specific depleted cell type, the overarching biological conclusion is the same: MBMs have a macrophage-rich, immune-suppressed microenvironment distinct from extracranial metastases."
+          }
+        },
+        {
+          "agent_finding": "Spatially resolved analysis identifies a gradient of mesenchymal-like melanoma cell states from the tumor core to the invasive margin, with the invasive front enriched for epithelial-to-mesenchymal transition signatures",
+          "matched": false,
+          "best_match": null
+        }
+      ]
+    },
+    {
+      "paper_id": "10",
+      "n_agent_findings": 9,
+      "n_gt_findings": 9,
+      "n_matched_agent": 9,
+      "n_matched_gt": 3,
+      "precision": 1.0,
+      "recall": 0.3333,
+      "judgments": [
+        {
+          "agent_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations, suggesting genomic instability precedes morphological transformation",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same observation: histologically benign prostate epithelium contains spatially localized clonal copy number alterations, indicating genomic instability precedes morphological/histological transformation. The agent's version omits the specific method (inferCNV via spatial transcriptomics) and uses 'morphological transformation' instead of 'histological transformation,' but these are semantically equivalent."
+          }
+        },
+        {
+          "agent_finding": "Spatially resolved copy number variation profiles reveal distinct tumor clonal subpopulations that map to anatomically defined regions within individual prostate tumors",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "Distinct genomically defined tumor clones occupy spatially contiguous but non-overlapping tissue regions across a whole prostate, consistent with clonal expansion during branching morphogenesis",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: spatially resolved copy number analysis reveals distinct tumor clonal subpopulations that occupy defined spatial/anatomical regions within prostate tissue. The ground truth adds specificity about 'spatially contiguous but non-overlapping' regions and 'branching morphogenesis,' while the agent's finding uses 'anatomically defined regions,' but the fundamental biological conclusion is the same - distinct genomic clones map to distinct spatial territories in the prostate."
+          }
+        },
+        {
+          "agent_finding": "Clonal copy number alterations in benign-appearing tissue are spatially contiguous with adjacent malignant regions, implying a field effect of genomic instability extending beyond tumor margins",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: clonal copy number alterations are found in histologically benign/benign-appearing tissue, indicating genomic instability that precedes or extends beyond overt malignancy. The agent emphasizes spatial contiguity with adjacent malignant regions (field effect), while the ground truth emphasizes that these alterations arise before histological transformation. These are complementary framings of the same biological phenomenon - CNAs in benign tissue detected via spatial methods suggesting early genomic instability."
+          }
+        },
+        {
+          "agent_finding": "Organ-wide spatial mapping of the prostate reveals that genetically aberrant clones in benign tissue can be found at considerable distances from the primary tumor focus, challenging the rationale for focal therapy",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: genetically aberrant (clonal copy number altered) clones exist in histologically benign prostate tissue. The agent adds the spatial detail about distance from tumor and implications for focal therapy, while the ground truth emphasizes that this suggests genomic instability precedes histological transformation, but the underlying biological observation is the same - clonal CNAs detected in benign prostate epithelium via spatial methods."
+          }
+        },
+        {
+          "agent_finding": "Copy number alteration-defined clonal boundaries do not align with histopathological boundaries, indicating that morphology alone underestimates the true extent of genomic aberrations in tissue",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: CNA-defined clonal regions extend beyond what histopathology identifies as abnormal tissue. The agent emphasizes that clonal boundaries don't align with histopathological boundaries (morphology underestimates genomic aberrations), while the ground truth states that histologically benign tissue harbors clonal CNAs (genomic instability precedes histological transformation). These are semantically equivalent observations - both conclude that genomic alterations exist in tissue that appears morphologically normal/benign."
+          }
+        },
+        {
+          "agent_finding": "Recurrent cancer-associated copy number losses and gains (such as losses at 8p and gains at 8q) are detectable in spatially resolved transcriptomic data from benign prostate tissue adjacent to tumors",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: copy number alterations (CNAs) can be detected in histologically benign prostate tissue adjacent to tumors using spatial transcriptomics. The agent specifies examples like 8p losses and 8q gains, while the ground truth emphasizes the implication of genomic instability preceding histological transformation, but the fundamental biological observation is the same - spatially resolved CNA detection in benign prostate tissue."
+          }
+        },
+        {
+          "agent_finding": "Multiple spatially distinct clones with independent copy number alteration profiles coexist within the same tumor, demonstrating intra-tumoral spatial heterogeneity at the genomic level",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F2",
+            "gt_finding": "Distinct genomically defined tumor clones occupy spatially contiguous but non-overlapping tissue regions across a whole prostate, consistent with clonal expansion during branching morphogenesis",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: distinct tumor clones with different genomic (copy number alteration) profiles occupy separate spatial regions within the same tumor, demonstrating intra-tumoral spatial heterogeneity. The ground truth adds specific detail about prostate tissue and branching morphogenesis, but the fundamental biological observation—spatially segregated, genomically distinct clones coexisting within a tumor—is the same."
+          }
+        },
+        {
+          "agent_finding": "Spatial copy number variation analysis across multiple organ types (beyond prostate) confirms that transcriptomics-inferred CNVs can reliably distinguish malignant from benign tissue in situ",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F9",
+            "gt_finding": "Spatial inferCNV analysis generalizes beyond prostate to identify genomically distinct clonal populations in squamous cell carcinoma, medulloblastoma, breast carcinoma, and glioblastoma with spatially coherent distributions",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: spatial CNV analysis (using transcriptomics-inferred/inferCNV methods) generalizes beyond prostate to multiple other organ/tumor types, successfully distinguishing malignant from benign tissue with spatially coherent patterns. The agent's finding is slightly more general while the ground truth specifies the exact tumor types and mentions clonal populations, but they describe the same biological conclusion."
+          }
+        },
+        {
+          "agent_finding": "Benign tissue clones sharing partial copy number profiles with adjacent tumors suggest a stepwise clonal evolution model in which early genomic events accumulate before histological malignancy becomes apparent",
+          "matched": true,
+          "best_match": {
+            "gt_id": "F1",
+            "gt_finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations detectable by spatial transcriptomics-based inferCNV, suggesting genomic instability arises before histological transformation",
+            "match": true,
+            "confidence": "HIGH",
+            "reason": "Both findings describe the same core observation: histologically benign prostate tissue harbors clonal copy number alterations, implying that genomic changes precede histological transformation. The agent adds interpretation about 'stepwise clonal evolution' and 'partial copy number profiles shared with adjacent tumors,' which is a slightly more detailed mechanistic framing, but the fundamental biological observation is the same - benign tissue contains spatially localized CNAs detectable before malignancy is apparent."
+          }
+        }
+      ]
+    }
+  ]
+}

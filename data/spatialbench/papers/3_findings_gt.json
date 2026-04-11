@@ -1,0 +1,14 @@
+{
+  "paper_id": 3,
+  "paper_title": "Guilliams_2022_Liver",
+  "findings": [
+    {"id": "F1", "finding": "Kupffer cells are preferentially located in the periportal zone of the liver lobule and share a conserved 15-gene KC signature across mouse, human, macaque, pig, chicken, and zebrafish", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "Non-KC hepatic macrophage populations occupy distinct spatial niches: central vein macrophages near central veins, capsule macrophages at the liver capsule, and lipid-associated macrophages near bile ducts", "category": "domain_structure", "evidence_type": "qualitative"},
+    {"id": "F3", "finding": "VSIG4 is a conserved surface protein marker for Kupffer cells across species and can distinguish bona fide KCs from recruited macrophages together with CD163 and FOLR2", "category": "marker_gene", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "KC identity is maintained by spatially restricted niche signals from hepatocytes, LSECs, and stellate cells via the BMP9/BMP10-ALK1 axis; ALK1 deletion in KCs leads to loss of KC-specific markers", "category": "cell_interaction", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "Hepatic cell types show strong zonation patterns along the portal-central vein axis in Visium spatial data for hepatocytes, endothelial cells, and stellate cells", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F6", "finding": "In NAFLD/NASH, lipid-associated macrophages expressing Gpnmb and Trem2 expand while KC numbers decrease and KC zonation shifts in steatotic livers", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F7", "finding": "Bona fide cell doublets (KC-LSEC and B cell-LSEC) exist in the liver and reflect true physical associations between sinusoidal cell types in vivo", "category": "cell_interaction", "evidence_type": "quantitative"},
+    {"id": "F8", "finding": "CD5L is a robust KC marker gene distinguishing Kupffer cells from recruited monocyte-derived macrophages across both mouse and human liver", "category": "marker_gene", "evidence_type": "quantitative"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "paper_id": 6,
+  "paper_title": "Lake_2023_Kidney",
+  "findings": [
+    {"id": "F1", "finding": "The human kidney contains at least 51 main cell types including rare populations such as juxtaglomerular renin-producing granular cells, macula densa cells, and a Schwann/neuronal population expressing NRXN1, PLP1, and S100B", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F2", "finding": "Twenty-eight distinct cellular injury states were identified across nephron segments, encompassing cycling, adaptive, transitioning, and degenerative states", "category": "cell_interaction", "evidence_type": "quantitative"},
+    {"id": "F3", "finding": "Adaptive epithelial cell state scores (aPT and aTAL) are elevated in diabetic nephropathy and predict kidney functional decline (40% eGFR loss or ESKD) in the NEPTUNE cohort", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F4", "finding": "Three descending thin limb subtypes, distinct cortical and medullary thick ascending limb populations, and two distal convoluted tubule subtypes are resolved along the corticomedullary axis", "category": "domain_structure", "evidence_type": "quantitative"},
+    {"id": "F5", "finding": "Adaptive epithelial cells spatially colocalize with specific immune and stromal populations in injury niches, forming microenvironmental neighborhoods identifiable by Visium spatial transcriptomics", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F6", "finding": "CKD and AKI tissues show enrichment of degenerative and adaptive cell states versus reference nephrectomy tissue, with distinct spatial distributions confirmed by Visium spot-level deconvolution", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F7", "finding": "TAL trajectory modules are regulated by gene regulatory networks involving ESRRB, which is linked to kidney GWAS traits for eGFR and chronic kidney disease", "category": "pathway", "evidence_type": "quantitative"},
+    {"id": "F8", "finding": "Twelve distinct immune cell types and multiple fibroblast populations are distributed along the corticomedullary axis, with cell-cell proximity enrichment patterns confirmed by Slide-seq analysis", "category": "spatial_pattern", "evidence_type": "quantitative"},
+    {"id": "F9", "finding": "Cross-species alignment of human and mouse injury trajectories reveals conserved and divergent gene modules in the adaptive PT and TAL repair programs", "category": "pathway", "evidence_type": "quantitative"}
+  ]
+}

@@ -1,0 +1,408 @@
+[
+  {
+    "paper_id": "1",
+    "n_gt": 10,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Layer-enriched marker genes were identified for each of the six cortical layers and white matter in the human DLPFC, enabling transcriptome-wide spatial annotation of laminar architecture"
+      },
+      {
+        "id": "F2",
+        "finding": "MOBP and MBP show strong enrichment in white matter spots, serving as reliable white matter markers in Visium spatial transcriptomics of the human DLPFC"
+      },
+      {
+        "id": "F3",
+        "finding": "Genes associated with autism spectrum disorder (ASD) risk show preferential enrichment in specific cortical layers of the DLPFC, particularly in superficial layers"
+      },
+      {
+        "id": "F4",
+        "finding": "Schizophrenia GWAS risk genes are enriched among layer-specific gene sets, with particular enrichment in deeper cortical layers associated with synaptic neuropil transcripts"
+      },
+      {
+        "id": "F5",
+        "finding": "Spatial gene expression clusters derived in a data-driven manner largely recapitulate the manually annotated six-layer laminar architecture of the human DLPFC"
+      },
+      {
+        "id": "F6",
+        "finding": "Integration of snRNA-seq cell type signatures with Visium spatial data confirms predicted laminar positions of molecularly-defined cell types, such as excitatory neuron subtypes mapping to their expected cortical layers"
+      },
+      {
+        "id": "F7",
+        "finding": "Spatially variable genes across the cortical depth reveal continuous gradients of gene expression across laminar boundaries rather than strictly discrete layer-specific patterns"
+      },
+      {
+        "id": "F8",
+        "finding": "Layer 5 of the DLPFC is enriched for genes involved in synaptic signaling and genes implicated in neuropsychiatric disorder risk through GWAS"
+      },
+      {
+        "id": "F9",
+        "finding": "Visium spatial transcriptomics captures cytoplasmic and neuropil-localized transcripts that are missed by single-nucleus RNA-seq, including synapse-related genes enriched in the cortical neuropil"
+      },
+      {
+        "id": "F10",
+        "finding": "Distinct neuropsychiatric disorders including schizophrenia, ASD, and bipolar disorder show differential layer-enriched genetic risk associations, suggesting disorder-specific vulnerability of particular cortical laminae"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Layer-enriched marker genes were identified for each of the six cortical layers and white matter in the human DLPFC, enabling transcriptome-wide spatial annotation of laminar architecture\"},\n  {\"id\": \"F2\", \"finding\": \"MOBP and MBP show strong enrichment in white matter spots, serving as reliable white matter markers in Visium spatial transcriptomics of the human DLPFC\"},\n  {\"id\": \"F3\", \"finding\": \"Genes associated with autism spectrum disorder (ASD) risk show preferential enrichment in specific cortical layers of the DLPFC, particularly in superficial layers\"},\n  {\"id\": \"F4\", \"finding\": \"Schizophrenia GWAS risk genes are enriched among layer-specific gene sets, with particular enrichment in deeper cortical layers associated with synaptic neuropil transcripts\"},\n  {\"id\": \"F5\", \"finding\": \"Spatial gene expression clusters derived in a data-driven manner largely recapitulate the manually annotated six-layer laminar architecture of the human DLPFC\"},\n  {\"id\": \"F6\", \"finding\": \"Integration of snRNA-seq cell type signatures with Visium spatial data confirms predicted laminar positions of molecularly-defined cell types, such as excitatory neuron subtypes mapping to their expected cortical layers\"},\n  {\"id\": \"F7\", \"finding\": \"Spatially variable genes across the cortical depth reveal continuous gradients of gene expression across laminar boundaries rather than strictly discrete layer-specific patterns\"},\n  {\"id\": \"F8\", \"finding\": \"Layer 5 of the DLPFC is enriched for genes involved in synaptic signaling and genes implicated in neuropsychiatric disorder risk through GWAS\"},\n  {\"id\": \"F9\", \"finding\": \"Visium spatial transcriptomics captures cytoplasmic and neuropil-localized transcripts that are missed by single-nucleus RNA-seq, including synapse-related genes enriched in the cortical neuropil\"},\n  {\"id\": \"F10\", \"finding\": \"Distinct neuropsychiatric disorders including schizophrenia, ASD, and bipolar disorder show differential layer-enriched genetic risk associations, suggesting disorder-specific vulnerability of particular cortical laminae\"}\n]\n```"
+  },
+  {
+    "paper_id": "2",
+    "n_gt": 8,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Cardiomyocytes display a spatial transcriptomic continuum from the remote uninjured myocardium through the border zone to the ischemic core, with progressive loss of contractile gene expression and gain of stress-response programs"
+      },
+      {
+        "id": "F2",
+        "finding": "SPP1+ macrophages spatially co-localize with POSTN+ activated myofibroblasts in the border and fibrotic zones, forming a coupled injury-repair niche during cardiac remodelling"
+      },
+      {
+        "id": "F3",
+        "finding": "Distinct spatial tissue structures corresponding to ischemic, border, fibrotic, and remote zones are identifiable by unique transcriptomic signatures, with the border zone exhibiting the highest cellular heterogeneity and transcriptional diversity"
+      },
+      {
+        "id": "F4",
+        "finding": "Myeloid cell populations form a spatial gradient from pro-inflammatory states in the acute ischemic zone to anti-inflammatory and pro-fibrotic states in the border and fibrotic zones, recapitulating a continuous myeloid activation trajectory"
+      },
+      {
+        "id": "F5",
+        "finding": "Disease-specific fibroblast states expressing extracellular matrix remodelling genes such as POSTN, FAP, and COL1A1 are spatially restricted to the infarct and border zones and are temporally enriched during the repair phase"
+      },
+      {
+        "id": "F6",
+        "finding": "Endothelial cell states associated with neovascularization and angiogenic gene programs are spatially enriched in the border zone and peri-infarct regions during subacute and chronic remodelling time points"
+      },
+      {
+        "id": "F7",
+        "finding": "Chromatin accessibility changes in border zone cardiomyocytes reveal activation of stress-responsive transcription factor motifs (such as AP-1/JUN and NF-κB) that are spatially correlated with proximity to the ischemic injury site"
+      },
+      {
+        "id": "F8",
+        "finding": "Cell-cell communication analysis reveals spatially dependent ligand-receptor interactions between myeloid cells and fibroblasts in the infarct zone that drive fibrotic remodelling, which are absent in remote unaffected myocardium"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Cardiomyocytes display a spatial transcriptomic continuum from the remote uninjured myocardium through the border zone to the ischemic core, with progressive loss of contractile gene expression and gain of stress-response programs\"},\n  {\"id\": \"F2\", \"finding\": \"SPP1+ macrophages spatially co-localize with POSTN+ activated myofibroblasts in the border and fibrotic zones, forming a coupled injury-repair niche during cardiac remodelling\"},\n  {\"id\": \"F3\", \"finding\": \"Distinct spatial tissue structures corresponding to ischemic, border, fibrotic, and remote zones are identifiable by unique transcriptomic signatures, with the border zone exhibiting the highest cellular heterogeneity and transcriptional diversity\"},\n  {\"id\": \"F4\", \"finding\": \"Myeloid cell populations form a spatial gradient from pro-inflammatory states in the acute ischemic zone to anti-inflammatory and pro-fibrotic states in the border and fibrotic zones, recapitulating a continuous myeloid activation trajectory\"},\n  {\"id\": \"F5\", \"finding\": \"Disease-specific fibroblast states expressing extracellular matrix remodelling genes such as POSTN, FAP, and COL1A1 are spatially restricted to the infarct and border zones and are temporally enriched during the repair phase\"},\n  {\"id\": \"F6\", \"finding\": \"Endothelial cell states associated with neovascularization and angiogenic gene programs are spatially enriched in the border zone and peri-infarct regions during subacute and chronic remodelling time points\"},\n  {\"id\": \"F7\", \"finding\": \"Chromatin accessibility changes in border zone cardiomyocytes reveal activation of stress-responsive transcription factor motifs (such as AP-1/JUN and NF-κB) that are spatially correlated with proximity to the ischemic injury site\"},\n  {\"id\": \"F8\", \"finding\": \"Cell-cell communication analysis reveals spatially dependent ligand-receptor interactions between myeloid cells and fibroblasts in the infarct zone that drive fibrotic remodelling, which are absent in remote unaffected myocardium\"}\n]\n```"
+  },
+  {
+    "paper_id": "3",
+    "n_gt": 8,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Kupffer cells are spatially restricted to specific hepatic zonation regions and their identity is maintained by zone-specific signals from neighboring cells such as hepatic stellate cells and endothelial cells"
+      },
+      {
+        "id": "F2",
+        "finding": "Distinct hepatic macrophage populations (Kupffer cells vs. lipid-associated macrophages) occupy non-overlapping spatial niches within the liver lobule, with Kupffer cells residing in periportal and mid-zonal sinusoids"
+      },
+      {
+        "id": "F3",
+        "finding": "Non-parenchymal liver cells including endothelial cells, stellate cells, and immune cells display spatial zonation patterns along the portal-central axis analogous to hepatocyte zonation"
+      },
+      {
+        "id": "F4",
+        "finding": "The spatial microenvironment of Kupffer cells is evolutionarily conserved between mouse and human liver, with conserved ligand-receptor interactions from neighboring cells driving their tissue-specific identity"
+      },
+      {
+        "id": "F5",
+        "finding": "In obese livers, lipid-associated macrophages (LAMs) form crown-like structures around steatotic hepatocytes, representing a spatially distinct niche from homeostatic Kupffer cells"
+      },
+      {
+        "id": "F6",
+        "finding": "Periportal and pericentral hepatic stellate cells and liver sinusoidal endothelial cells provide spatially restricted DLL4-Notch, BMP, and Wnt signals that instruct zone-specific Kupffer cell phenotypes"
+      },
+      {
+        "id": "F7",
+        "finding": "CITE-seq-defined surface markers validated by spatial imaging confirm that CLEC4F+ and TIM4+ Kupffer cells are specifically localized within the sinusoidal space while recruited monocyte-derived macrophages occupy distinct periportal or necrotic regions"
+      },
+      {
+        "id": "F8",
+        "finding": "Loss of the Kupffer cell niche signals during obesity leads to replacement of embryonic Kupffer cells by monocyte-derived macrophages that fail to fully acquire the spatial zonation-dependent Kupffer cell transcriptomic identity"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Kupffer cells are spatially restricted to specific hepatic zonation regions and their identity is maintained by zone-specific signals from neighboring cells such as hepatic stellate cells and endothelial cells\"},\n  {\"id\": \"F2\", \"finding\": \"Distinct hepatic macrophage populations (Kupffer cells vs. lipid-associated macrophages) occupy non-overlapping spatial niches within the liver lobule, with Kupffer cells residing in periportal and mid-zonal sinusoids\"},\n  {\"id\": \"F3\", \"finding\": \"Non-parenchymal liver cells including endothelial cells, stellate cells, and immune cells display spatial zonation patterns along the portal-central axis analogous to hepatocyte zonation\"},\n  {\"id\": \"F4\", \"finding\": \"The spatial microenvironment of Kupffer cells is evolutionarily conserved between mouse and human liver, with conserved ligand-receptor interactions from neighboring cells driving their tissue-specific identity\"},\n  {\"id\": \"F5\", \"finding\": \"In obese livers, lipid-associated macrophages (LAMs) form crown-like structures around steatotic hepatocytes, representing a spatially distinct niche from homeostatic Kupffer cells\"},\n  {\"id\": \"F6\", \"finding\": \"Periportal and pericentral hepatic stellate cells and liver sinusoidal endothelial cells provide spatially restricted DLL4-Notch, BMP, and Wnt signals that instruct zone-specific Kupffer cell phenotypes\"},\n  {\"id\": \"F7\", \"finding\": \"CITE-seq-defined surface markers validated by spatial imaging confirm that CLEC4F+ and TIM4+ Kupffer cells are specifically localized within the sinusoidal space while recruited monocyte-derived macrophages occupy distinct periportal or necrotic regions\"},\n  {\"id\": \"F8\", \"finding\": \"Loss of the Kupffer cell niche signals during obesity leads to replacement of embryonic Kupffer cells by monocyte-derived macrophages that fail to fully acquire the spatial zonation-dependent Kupffer cell transcriptomic identity\"}\n]\n```"
+  },
+  {
+    "paper_id": "4",
+    "n_gt": 8,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Spatially variable genes define distinct compartment boundaries across all three germ layers during mouse organogenesis, delineating neural tube, somite, and gut tube domains at mid-gestation stages"
+      },
+      {
+        "id": "F2",
+        "finding": "Continuous spatial gradients of transcription factor expression along the anterior-posterior axis of the developing neural tube reveal positional identity specification at single-cell resolution"
+      },
+      {
+        "id": "F3",
+        "finding": "Distinct cell-type niches in the developing mouse heart show spatially restricted co-localization of cardiomyocyte subtypes with endocardial and epicardial populations that define chamber-specific transcriptional programs"
+      },
+      {
+        "id": "F4",
+        "finding": "Spatially resolved ligand-receptor interaction analysis reveals localized signaling crosstalk between the notochord and adjacent neural tube floor plate cells mediated by SHH-PTCH1 signaling during embryonic patterning"
+      },
+      {
+        "id": "F5",
+        "finding": "Hepatoblasts in the developing liver bud display spatial transcriptomic heterogeneity with a gradient of maturation markers from the periphery to the center, reflecting the progressive nature of hepatic differentiation"
+      },
+      {
+        "id": "F6",
+        "finding": "Somite maturation along the anterior-posterior axis is captured as a continuous spatial transcriptomic trajectory, with newly formed posterior somites transitioning to differentiated sclerotome, dermomyotome, and myotome compartments anteriorly"
+      },
+      {
+        "id": "F7",
+        "finding": "Spatially distinct domains of Hox gene expression are mapped across the whole embryo at cellular resolution, confirming collinear Hox code patterning in the neural tube, paraxial mesoderm, and lateral plate mesoderm simultaneously"
+      },
+      {
+        "id": "F8",
+        "finding": "Brain regionalization at late organogenesis stages reveals sharply bounded spatial domains of transcription factors such as Pax6, Emx2, and Dlx2 that demarcate the developing cortex, ganglionic eminences, and diencephalon"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Spatially variable genes define distinct compartment boundaries across all three germ layers during mouse organogenesis, delineating neural tube, somite, and gut tube domains at mid-gestation stages\"},\n  {\"id\": \"F2\", \"finding\": \"Continuous spatial gradients of transcription factor expression along the anterior-posterior axis of the developing neural tube reveal positional identity specification at single-cell resolution\"},\n  {\"id\": \"F3\", \"finding\": \"Distinct cell-type niches in the developing mouse heart show spatially restricted co-localization of cardiomyocyte subtypes with endocardial and epicardial populations that define chamber-specific transcriptional programs\"},\n  {\"id\": \"F4\", \"finding\": \"Spatially resolved ligand-receptor interaction analysis reveals localized signaling crosstalk between the notochord and adjacent neural tube floor plate cells mediated by SHH-PTCH1 signaling during embryonic patterning\"},\n  {\"id\": \"F5\", \"finding\": \"Hepatoblasts in the developing liver bud display spatial transcriptomic heterogeneity with a gradient of maturation markers from the periphery to the center, reflecting the progressive nature of hepatic differentiation\"},\n  {\"id\": \"F6\", \"finding\": \"Somite maturation along the anterior-posterior axis is captured as a continuous spatial transcriptomic trajectory, with newly formed posterior somites transitioning to differentiated sclerotome, dermomyotome, and myotome compartments anteriorly\"},\n  {\"id\": \"F7\", \"finding\": \"Spatially distinct domains of Hox gene expression are mapped across the whole embryo at cellular resolution, confirming collinear Hox code patterning in the neural tube, paraxial mesoderm, and lateral plate mesoderm simultaneously\"},\n  {\"id\": \"F8\", \"finding\": \"Brain regionalization at late organogenesis stages reveals sharply bounded spatial domains of transcription factors such as Pax6, Emx2, and Dlx2 that demarcate the developing cortex, ganglionic eminences, and diencephalon\"}\n]\n```"
+  },
+  {
+    "paper_id": "5",
+    "n_gt": 8,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Distinct spatial niches in breast tumors are defined by the co-localization of specific stromal, immune, and cancer cell types, revealing recurrent multicellular tissue architectures that differ across clinical subtypes (Luminal, HER2+, TNBC)"
+      },
+      {
+        "id": "F2",
+        "finding": "ECM-producing myofibroblast-like CAFs and inflammatory CAFs occupy spatially distinct compartments within breast tumors, with myofibroblast CAFs enriched at the tumor-stroma interface and inflammatory CAFs positioned more distally in immune-rich regions"
+      },
+      {
+        "id": "F3",
+        "finding": "SPP1+ or TREM2+ tumor-associated macrophages are spatially enriched within the tumor core and co-localize with hypoxic or ECM-remodeling niches, while pro-inflammatory macrophages localize to the tumor periphery or lymphocyte-rich areas"
+      },
+      {
+        "id": "F4",
+        "finding": "T cell exhaustion signatures are spatially confined to specific tumor subregions where they co-localize with myeloid immunosuppressive populations, indicating localized immune suppression microenvironments rather than tumor-wide immunosuppression"
+      },
+      {
+        "id": "F5",
+        "finding": "Basal-like/TNBC tumors display a spatially organized immune-hot niche with dense TIL infiltration directly adjacent to tumor epithelium, whereas luminal tumors show immune exclusion with lymphocytes restricted to perivascular or stromal compartments"
+      },
+      {
+        "id": "F6",
+        "finding": "Spatial mapping reveals that PAM50 intrinsic subtype heterogeneity exists within individual tumors, with spatially segregated regions displaying different molecular subtype signatures such as adjacent LumA and LumB or basal-like and HER2-enriched zones"
+      },
+      {
+        "id": "F7",
+        "finding": "Ligand-receptor interaction analysis mapped onto spatial coordinates identifies spatially restricted signaling axes between cancer cells and their neighboring stromal or immune cells, including CXCL12-CXCR4 and TGFβ-mediated interactions that are subtype-specific"
+      },
+      {
+        "id": "F8",
+        "finding": "Perivascular niches in breast tumors harbor a distinct cellular ecosystem enriched for endothelial cells, pericytes, and immunosuppressive myeloid cells, forming a spatially defined microenvironment associated with immune evasion and poor prognosis markers"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Distinct spatial niches in breast tumors are defined by the co-localization of specific stromal, immune, and cancer cell types, revealing recurrent multicellular tissue architectures that differ across clinical subtypes (Luminal, HER2+, TNBC)\"},\n  {\"id\": \"F2\", \"finding\": \"ECM-producing myofibroblast-like CAFs and inflammatory CAFs occupy spatially distinct compartments within breast tumors, with myofibroblast CAFs enriched at the tumor-stroma interface and inflammatory CAFs positioned more distally in immune-rich regions\"},\n  {\"id\": \"F3\", \"finding\": \"SPP1+ or TREM2+ tumor-associated macrophages are spatially enriched within the tumor core and co-localize with hypoxic or ECM-remodeling niches, while pro-inflammatory macrophages localize to the tumor periphery or lymphocyte-rich areas\"},\n  {\"id\": \"F4\", \"finding\": \"T cell exhaustion signatures are spatially confined to specific tumor subregions where they co-localize with myeloid immunosuppressive populations, indicating localized immune suppression microenvironments rather than tumor-wide immunosuppression\"},\n  {\"id\": \"F5\", \"finding\": \"Basal-like/TNBC tumors display a spatially organized immune-hot niche with dense TIL infiltration directly adjacent to tumor epithelium, whereas luminal tumors show immune exclusion with lymphocytes restricted to perivascular or stromal compartments\"},\n  {\"id\": \"F6\", \"finding\": \"Spatial mapping reveals that PAM50 intrinsic subtype heterogeneity exists within individual tumors, with spatially segregated regions displaying different molecular subtype signatures such as adjacent LumA and LumB or basal-like and HER2-enriched zones\"},\n  {\"id\": \"F7\", \"finding\": \"Ligand-receptor interaction analysis mapped onto spatial coordinates identifies spatially restricted signaling axes between cancer cells and their neighboring stromal or immune cells, including CXCL12-CXCR4 and TGFβ-mediated interactions that are subtype-specific\"},\n  {\"id\": \"F8\", \"finding\": \"Perivascular niches in breast tumors harbor a distinct cellular ecosystem enriched for endothelial cells, pericytes, and immunosuppressive myeloid cells, forming a spatially defined microenvironment associated with immune evasion and poor prognosis markers\"}\n]\n```"
+  },
+  {
+    "paper_id": "6",
+    "n_gt": 9,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Maladaptive repair epithelial cell states spatially co-localize with pro-inflammatory and pro-fibrotic immune and stromal cells, forming distinct injury niches in the kidney cortex"
+      },
+      {
+        "id": "F2",
+        "finding": "Cycling proximal tubule cells and adaptive repair states are spatially enriched in acute kidney injury neighborhoods, whereas degenerative proximal tubule states predominate in chronic kidney disease tissue niches"
+      },
+      {
+        "id": "F3",
+        "finding": "Spatial transcriptomics resolved 28 injury-associated cellular states to specific nephron segments and interstitial zones, including previously undescribed transitioning states localized at the corticomedullary junction"
+      },
+      {
+        "id": "F4",
+        "finding": "Large-scale 3D imaging of approximately 1.2 million tissue neighborhoods revealed that immune cell infiltration patterns are spatially organized around injured tubular segments and correlate with the degree of epithelial dedifferentiation"
+      },
+      {
+        "id": "F5",
+        "finding": "Maladaptive proximal tubule repair states expressing VCAM1, HAVCR1, and pro-fibrotic markers are spatially associated with activated myofibroblasts and predict progressive decline in kidney function"
+      },
+      {
+        "id": "F6",
+        "finding": "Rare novel cell populations, including a distinct intercalated-principal transitional cell type, were spatially mapped to specific collecting duct regions in the medulla and papilla"
+      },
+      {
+        "id": "F7",
+        "finding": "Spatial gene expression signatures distinguish successful adaptive repair neighborhoods—characterized by proliferative and regenerative epithelial markers—from maladaptive niches enriched in TNF/NF-κB and TGF-β signaling pathways"
+      },
+      {
+        "id": "F8",
+        "finding": "Injured thick ascending limb and distal convoluted tubule cells form spatially distinct injury niches separate from proximal tubule injury zones, each with unique immune cell recruitment patterns"
+      },
+      {
+        "id": "F9",
+        "finding": "Spatially resolved ligand-receptor interaction analysis reveals that SPP1 and PDGF signaling are enriched at the interface between degenerative tubular epithelium and surrounding interstitial fibroblasts in fibrotic kidney regions"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Maladaptive repair epithelial cell states spatially co-localize with pro-inflammatory and pro-fibrotic immune and stromal cells, forming distinct injury niches in the kidney cortex\"},\n  {\"id\": \"F2\", \"finding\": \"Cycling proximal tubule cells and adaptive repair states are spatially enriched in acute kidney injury neighborhoods, whereas degenerative proximal tubule states predominate in chronic kidney disease tissue niches\"},\n  {\"id\": \"F3\", \"finding\": \"Spatial transcriptomics resolved 28 injury-associated cellular states to specific nephron segments and interstitial zones, including previously undescribed transitioning states localized at the corticomedullary junction\"},\n  {\"id\": \"F4\", \"finding\": \"Large-scale 3D imaging of approximately 1.2 million tissue neighborhoods revealed that immune cell infiltration patterns are spatially organized around injured tubular segments and correlate with the degree of epithelial dedifferentiation\"},\n  {\"id\": \"F5\", \"finding\": \"Maladaptive proximal tubule repair states expressing VCAM1, HAVCR1, and pro-fibrotic markers are spatially associated with activated myofibroblasts and predict progressive decline in kidney function\"},\n  {\"id\": \"F6\", \"finding\": \"Rare novel cell populations, including a distinct intercalated-principal transitional cell type, were spatially mapped to specific collecting duct regions in the medulla and papilla\"},\n  {\"id\": \"F7\", \"finding\": \"Spatial gene expression signatures distinguish successful adaptive repair neighborhoods—characterized by proliferative and regenerative epithelial markers—from maladaptive niches enriched in TNF/NF-κB and TGF-β signaling pathways\"},\n  {\"id\": \"F8\", \"finding\": \"Injured thick ascending limb and distal convoluted tubule cells form spatially distinct injury niches separate from proximal tubule injury zones, each with unique immune cell recruitment patterns\"},\n  {\"id\": \"F9\", \"finding\": \"Spatially resolved ligand-receptor interaction analysis reveals that SPP1 and PDGF signaling are enriched at the interface between degenerative tubular epithelium and surrounding interstitial fibroblasts in fibrotic kidney regions\"}\n]\n```"
+  },
+  {
+    "paper_id": "7",
+    "n_gt": 7,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "A rare triple-positive (ER+/PR+/HER2+) tumor cell population was identified in breast cancer DCIS tissue through Xenium in situ data that was undetectable by single-cell or Visium spatial transcriptomics alone"
+      },
+      {
+        "id": "F2",
+        "finding": "Rare boundary cells co-expressing both tumor epithelial markers and myoepithelial markers were identified at the myoepithelial border of DCIS, representing a transitional cell state at the interface confining malignant cell spread"
+      },
+      {
+        "id": "F3",
+        "finding": "Three distinct tumor subtypes within the same breast cancer tissue section exhibited different microenvironmental compositions, particularly characterized by distinct myoepithelial cell populations surrounding each subtype"
+      },
+      {
+        "id": "F4",
+        "finding": "Integration of Visium whole-transcriptome spatial data with Xenium subcellular-resolution data revealed differentially expressed genes uniquely associated with the triple-positive tumor region that were not identifiable from either technology independently"
+      },
+      {
+        "id": "F5",
+        "finding": "Invasive carcinoma cells were observed intruding into a DCIS domain, with subcellular transcript mapping revealing the spatial progression and molecular signatures associated with the transition from in situ to invasive disease"
+      },
+      {
+        "id": "F6",
+        "finding": "Cell neighborhood analysis revealed distinct spatial organization of cell types around DCIS ducts, with myoepithelial cells forming structured niches whose composition varied depending on the molecular subtype of the adjacent tumor cells"
+      },
+      {
+        "id": "F7",
+        "finding": "Boundary cells identified spatially in Sample #2 at the myoepithelial-tumor interface were subsequently confirmed in single-cell whole-transcriptome data from Sample #1, revealing a unique gene expression program with biomarkers implicated in progression toward invasive carcinoma"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"A rare triple-positive (ER+/PR+/HER2+) tumor cell population was identified in breast cancer DCIS tissue through Xenium in situ data that was undetectable by single-cell or Visium spatial transcriptomics alone\"},\n  {\"id\": \"F2\", \"finding\": \"Rare boundary cells co-expressing both tumor epithelial markers and myoepithelial markers were identified at the myoepithelial border of DCIS, representing a transitional cell state at the interface confining malignant cell spread\"},\n  {\"id\": \"F3\", \"finding\": \"Three distinct tumor subtypes within the same breast cancer tissue section exhibited different microenvironmental compositions, particularly characterized by distinct myoepithelial cell populations surrounding each subtype\"},\n  {\"id\": \"F4\", \"finding\": \"Integration of Visium whole-transcriptome spatial data with Xenium subcellular-resolution data revealed differentially expressed genes uniquely associated with the triple-positive tumor region that were not identifiable from either technology independently\"},\n  {\"id\": \"F5\", \"finding\": \"Invasive carcinoma cells were observed intruding into a DCIS domain, with subcellular transcript mapping revealing the spatial progression and molecular signatures associated with the transition from in situ to invasive disease\"},\n  {\"id\": \"F6\", \"finding\": \"Cell neighborhood analysis revealed distinct spatial organization of cell types around DCIS ducts, with myoepithelial cells forming structured niches whose composition varied depending on the molecular subtype of the adjacent tumor cells\"},\n  {\"id\": \"F7\", \"finding\": \"Boundary cells identified spatially in Sample #2 at the myoepithelial-tumor interface were subsequently confirmed in single-cell whole-transcriptome data from Sample #1, revealing a unique gene expression program with biomarkers implicated in progression toward invasive carcinoma\"}\n]\n```"
+  },
+  {
+    "paper_id": "8",
+    "n_gt": 8,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Three-dimensional virtual embryo reconstructions from Slide-seq data recapitulate known anatomical organization of E8.5 and E9.0 mouse embryos, enabling quantitative measurement of gene expression gradients along the anteroposterior, dorsoventral, and mediolateral axes"
+      },
+      {
+        "id": "F2",
+        "finding": "Previously unannotated genes exhibit distinct regionalized expression patterns along the dorsoventral axis of the developing neural tube, expanding the known set of spatially patterned genes beyond canonical morphogens like Shh and BMPs"
+      },
+      {
+        "id": "F3",
+        "finding": "Ectopic neural tubes in Tbx6 mutant embryos display a conflicting transcriptional identity, co-expressing dorsal and ventral neural tube markers that are normally mutually exclusive along the DV axis"
+      },
+      {
+        "id": "F4",
+        "finding": "Spatially resolved gene expression along the anteroposterior axis of the neural tube reveals graded transitions in regional identity markers corresponding to forebrain, midbrain, hindbrain, and spinal cord compartments at E8.5–E9.0"
+      },
+      {
+        "id": "F5",
+        "finding": "Paraxial mesoderm-fated cells in Tbx6 mutants adopt neural fate and form ectopic neural tubes in positions normally occupied by somitic mesoderm, confirming the spatial mislocalization of neural tissue at transcriptomic resolution"
+      },
+      {
+        "id": "F6",
+        "finding": "Heart looping and brain compartmentalization are reflected in spatially distinct transcriptional domains that can be quantitatively delineated in the 3D reconstructed embryos between E8.5 and E9.0"
+      },
+      {
+        "id": "F7",
+        "finding": "Spatially variable genes define sharp transcriptional boundaries between adjacent embryonic tissue compartments such as neural tube, surface ectoderm, notochord, and somites at E9.0"
+      },
+      {
+        "id": "F8",
+        "finding": "Comparison of spatial gene expression maps across E8.5, E9.0, and E9.5 timepoints reveals dynamic temporal refinement of dorsoventral patterning domains in the neural tube, with initially broad expression domains becoming progressively restricted"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Three-dimensional virtual embryo reconstructions from Slide-seq data recapitulate known anatomical organization of E8.5 and E9.0 mouse embryos, enabling quantitative measurement of gene expression gradients along the anteroposterior, dorsoventral, and mediolateral axes\"},\n  {\"id\": \"F2\", \"finding\": \"Previously unannotated genes exhibit distinct regionalized expression patterns along the dorsoventral axis of the developing neural tube, expanding the known set of spatially patterned genes beyond canonical morphogens like Shh and BMPs\"},\n  {\"id\": \"F3\", \"finding\": \"Ectopic neural tubes in Tbx6 mutant embryos display a conflicting transcriptional identity, co-expressing dorsal and ventral neural tube markers that are normally mutually exclusive along the DV axis\"},\n  {\"id\": \"F4\", \"finding\": \"Spatially resolved gene expression along the anteroposterior axis of the neural tube reveals graded transitions in regional identity markers corresponding to forebrain, midbrain, hindbrain, and spinal cord compartments at E8.5–E9.0\"},\n  {\"id\": \"F5\", \"finding\": \"Paraxial mesoderm-fated cells in Tbx6 mutants adopt neural fate and form ectopic neural tubes in positions normally occupied by somitic mesoderm, confirming the spatial mislocalization of neural tissue at transcriptomic resolution\"},\n  {\"id\": \"F6\", \"finding\": \"Heart looping and brain compartmentalization are reflected in spatially distinct transcriptional domains that can be quantitatively delineated in the 3D reconstructed embryos between E8.5 and E9.0\"},\n  {\"id\": \"F7\", \"finding\": \"Spatially variable genes define sharp transcriptional boundaries between adjacent embryonic tissue compartments such as neural tube, surface ectoderm, notochord, and somites at E9.0\"},\n  {\"id\": \"F8\", \"finding\": \"Comparison of spatial gene expression maps across E8.5, E9.0, and E9.5 timepoints reveals dynamic temporal refinement of dorsoventral patterning domains in the neural tube, with initially broad expression domains becoming progressively restricted\"}\n]\n```"
+  },
+  {
+    "paper_id": "9",
+    "n_gt": 9,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Melanoma brain metastases exhibit spatially distinct immune-cold niches with reduced T cell infiltration compared to extracranial melanoma metastases"
+      },
+      {
+        "id": "F2",
+        "finding": "Immunosuppressive macrophages and microglia are spatially enriched at the tumor-brain interface in melanoma brain metastases, forming a barrier-like niche"
+      },
+      {
+        "id": "F3",
+        "finding": "Melanoma cells in brain metastases adopt a neuronal-like or oxidative phosphorylation transcriptional program that is spatially organized within the tumor core"
+      },
+      {
+        "id": "F4",
+        "finding": "Reactive astrocytes co-localize with tumor cells at the brain metastasis border and express immunosuppressive ligands such as CHI3L1 and lipocalin-2"
+      },
+      {
+        "id": "F5",
+        "finding": "CD8+ T cells in melanoma brain metastases are spatially restricted to perivascular regions and largely excluded from tumor parenchyma"
+      },
+      {
+        "id": "F6",
+        "finding": "Spatial mapping reveals that MBM tumor cells expressing an MHC-I low/immune evasion program cluster together in spatially coherent domains distinct from immune-infiltrated regions"
+      },
+      {
+        "id": "F7",
+        "finding": "Ligand-receptor interactions between tumor cells and brain-resident myeloid cells, including CSF1-CSF1R and NECTIN2-TIGIT, are spatially concentrated at the tumor-stroma interface in brain metastases"
+      },
+      {
+        "id": "F8",
+        "finding": "Spatial deconvolution reveals that the brain metastasis microenvironment is dominated by tumor-associated macrophages and lacks the dendritic cell-rich niches observed in extracranial metastases"
+      },
+      {
+        "id": "F9",
+        "finding": "Spatially resolved analysis identifies a gradient of mesenchymal-like melanoma cell states from the tumor core to the invasive margin, with the invasive front enriched for epithelial-to-mesenchymal transition signatures"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Melanoma brain metastases exhibit spatially distinct immune-cold niches with reduced T cell infiltration compared to extracranial melanoma metastases\"},\n  {\"id\": \"F2\", \"finding\": \"Immunosuppressive macrophages and microglia are spatially enriched at the tumor-brain interface in melanoma brain metastases, forming a barrier-like niche\"},\n  {\"id\": \"F3\", \"finding\": \"Melanoma cells in brain metastases adopt a neuronal-like or oxidative phosphorylation transcriptional program that is spatially organized within the tumor core\"},\n  {\"id\": \"F4\", \"finding\": \"Reactive astrocytes co-localize with tumor cells at the brain metastasis border and express immunosuppressive ligands such as CHI3L1 and lipocalin-2\"},\n  {\"id\": \"F5\", \"finding\": \"CD8+ T cells in melanoma brain metastases are spatially restricted to perivascular regions and largely excluded from tumor parenchyma\"},\n  {\"id\": \"F6\", \"finding\": \"Spatial mapping reveals that MBM tumor cells expressing an MHC-I low/immune evasion program cluster together in spatially coherent domains distinct from immune-infiltrated regions\"},\n  {\"id\": \"F7\", \"finding\": \"Ligand-receptor interactions between tumor cells and brain-resident myeloid cells, including CSF1-CSF1R and NECTIN2-TIGIT, are spatially concentrated at the tumor-stroma interface in brain metastases\"},\n  {\"id\": \"F8\", \"finding\": \"Spatial deconvolution reveals that the brain metastasis microenvironment is dominated by tumor-associated macrophages and lacks the dendritic cell-rich niches observed in extracranial metastases\"},\n  {\"id\": \"F9\", \"finding\": \"Spatially resolved analysis identifies a gradient of mesenchymal-like melanoma cell states from the tumor core to the invasive margin, with the invasive front enriched for epithelial-to-mesenchymal transition signatures\"}\n]\n```"
+  },
+  {
+    "paper_id": "10",
+    "n_gt": 9,
+    "findings": [
+      {
+        "id": "F1",
+        "finding": "Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations, suggesting genomic instability precedes morphological transformation"
+      },
+      {
+        "id": "F2",
+        "finding": "Spatially resolved copy number variation profiles reveal distinct tumor clonal subpopulations that map to anatomically defined regions within individual prostate tumors"
+      },
+      {
+        "id": "F3",
+        "finding": "Clonal copy number alterations in benign-appearing tissue are spatially contiguous with adjacent malignant regions, implying a field effect of genomic instability extending beyond tumor margins"
+      },
+      {
+        "id": "F4",
+        "finding": "Organ-wide spatial mapping of the prostate reveals that genetically aberrant clones in benign tissue can be found at considerable distances from the primary tumor focus, challenging the rationale for focal therapy"
+      },
+      {
+        "id": "F5",
+        "finding": "Copy number alteration-defined clonal boundaries do not align with histopathological boundaries, indicating that morphology alone underestimates the true extent of genomic aberrations in tissue"
+      },
+      {
+        "id": "F6",
+        "finding": "Recurrent cancer-associated copy number losses and gains (such as losses at 8p and gains at 8q) are detectable in spatially resolved transcriptomic data from benign prostate tissue adjacent to tumors"
+      },
+      {
+        "id": "F7",
+        "finding": "Multiple spatially distinct clones with independent copy number alteration profiles coexist within the same tumor, demonstrating intra-tumoral spatial heterogeneity at the genomic level"
+      },
+      {
+        "id": "F8",
+        "finding": "Spatial copy number variation analysis across multiple organ types (beyond prostate) confirms that transcriptomics-inferred CNVs can reliably distinguish malignant from benign tissue in situ"
+      },
+      {
+        "id": "F9",
+        "finding": "Benign tissue clones sharing partial copy number profiles with adjacent tumors suggest a stepwise clonal evolution model in which early genomic events accumulate before histological malignancy becomes apparent"
+      }
+    ],
+    "raw": "```json\n[\n  {\"id\": \"F1\", \"finding\": \"Histologically benign prostate epithelium harbors spatially localized clonal copy number alterations, suggesting genomic instability precedes morphological transformation\"},\n  {\"id\": \"F2\", \"finding\": \"Spatially resolved copy number variation profiles reveal distinct tumor clonal subpopulations that map to anatomically defined regions within individual prostate tumors\"},\n  {\"id\": \"F3\", \"finding\": \"Clonal copy number alterations in benign-appearing tissue are spatially contiguous with adjacent malignant regions, implying a field effect of genomic instability extending beyond tumor margins\"},\n  {\"id\": \"F4\", \"finding\": \"Organ-wide spatial mapping of the prostate reveals that genetically aberrant clones in benign tissue can be found at considerable distances from the primary tumor focus, challenging the rationale for focal therapy\"},\n  {\"id\": \"F5\", \"finding\": \"Copy number alteration-defined clonal boundaries do not align with histopathological boundaries, indicating that morphology alone underestimates the true extent of genomic aberrations in tissue\"},\n  {\"id\": \"F6\", \"finding\": \"Recurrent cancer-associated copy number losses and gains (such as losses at 8p and gains at 8q) are detectable in spatially resolved transcriptomic data from benign prostate tissue adjacent to tumors\"},\n  {\"id\": \"F7\", \"finding\": \"Multiple spatially distinct clones with independent copy number alteration profiles coexist within the same tumor, demonstrating intra-tumoral spatial heterogeneity at the genomic level\"},\n  {\"id\": \"F8\", \"finding\": \"Spatial copy number variation analysis across multiple organ types (beyond prostate) confirms that transcriptomics-inferred CNVs can reliably distinguish malignant from benign tissue in situ\"},\n  {\"id\": \"F9\", \"finding\": \"Benign tissue clones sharing partial copy number profiles with adjacent tumors suggest a stepwise clonal evolution model in which early genomic events accumulate before histological malignancy becomes apparent\"}\n]\n```"
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Spatially Constrained Clustering (SCC) of tissue sections",
+    "description": "Spatially constrained clustering was performed on binned Stereo-seq expression data (bin 14 for adult mouse olfactory bulb, bin 50 for mouse brain and mouse embryo sections). The method integrates spatial information by building a spatial k-nearest neighbor graph (Gk1_spatial, k1=8, representing 8 nearest spatial neighbors) using Squidpy, then taking the union with a transcriptomic k-nearest neighbor graph (Gk2_expression, k2=30). The combined graph (Gcombined = Gk1_spatial ∪ Gk2_expression) was used as input for Leiden clustering. Clusters were annotated using marker genes identified by SCANPY's rank_genes_groups function and anatomic references (eHistology Kaufman Annotations and Allen Brain Atlas). This approach addresses the biological question of identifying spatially coherent tissue domains corresponding to anatomical regions across multiple developmental stages and tissue types.",
+    "category": "S1"
+  },
+  {
+    "title": "Spatial RNA velocity analysis of inhibitory neurons",
+    "description": "RNA velocity analysis was performed using dynamo on inhibitory neurons extracted from the E16.5 telencephalon. Unspliced and spliced RNA counts were extracted using SAW. Inhibitory neurons were identified based on Tangram scores for forebrain GABAergic neuroblasts or neurons. After normalization, feature gene selection, and PCA, kinetic parameters and gene-wise RNA velocity vectors were estimated and projected to physical space using the 'Fokker-Planck' kernel implemented in dynamo. Streamlines of inhibitory neurons were visualized in physical/spatial coordinates. A continuous vector field was reconstructed in PCA space, and Hodge decomposition on simplicial complexes was used to infer vector field-based pseudotime (vf pseudotime). Gene expression dynamics along vf pseudotime were also illustrated. This analysis addresses the spatial migratory trajectories of inhibitory neurons during brain development.",
+    "category": "S7"
+  },
+  {
+    "title": "Identification of spatially autocorrelated gene modules using Hotspot",
+    "description": "Spatially autocorrelated gene and regulon modules were identified using Hotspot. The expression matrix for the top 5,000 variable genes and all regulon activity matrices for each embryo section were used as input. Data were normalized by total UMI per bin, and a k-nearest neighbor graph of genes was created using create_knn_graph (n_neighbors=30 for genes, n_neighbors=10 for regulons). Genes or regulons with significant spatial autocorrelation (FDR < 0.05) were retained, and modules were identified using create_modules with parameters min_gene_threshold=20 and fdr_threshold=0.05 (min_gene_threshold=5 and fdr_threshold=0.05 for regulons). This analysis identifies co-expressed gene programs that are spatially organized across embryonic tissue sections, revealing organ- and region-specific gene expression modules.",
+    "category": "S6"
+  },
+  {
+    "title": "Spatially resolved gene regulatory network activity mapping",
+    "description": "Regulon activity was computed using the SCENIC pipeline on binned (bin 50) or segmented cell expression data. The expression matrix was processed through GENIE3 to reconstruct co-expressed gene networks per transcription factor, followed by RcisTarget filtering and AUCell scoring to determine active regulons per bin or cell. The resulting regulon activity scores were then mapped back to their physical spatial coordinates on the tissue section, enabling visualization of transcription factor regulatory programs in spatial context. This analysis addresses the spatial organization of gene regulatory networks during mouse embryonic development, including neurogenesis and gliogenesis.",
+    "category": "S10"
+  },
+  {
+    "title": "Spatial mapping of scRNA-seq cell types using Tangram",
+    "description": "Tangram was used to project annotated scRNA-seq data onto Stereo-seq spatial data to validate cell type distribution patterns. Marker genes for single-cell clusters were identified using Seurat's FindAllMarkers function, and the top 20 differentially expressed genes by fold change were selected as training genes. Tangram then projected single-cell profiles from annotated mouse embryonic brain data (Linnarsson Lab) or mouse developing cortex (GSE153164) onto the Stereo-seq spatial grid. Normalized cell type probabilities were visualized in spatial coordinates. This analysis addresses the spatial distribution of specific cell types across developing brain regions and whole embryo sections.",
+    "category": "S3"
+  },
+  {
+    "title": "Spatial gene enrichment analysis of human developmental disorder genes",
+    "description": "Genes associated with monogenic developmental disorders were retrieved from DDG2P (v2.29), and after filtering low-expressed genes (CPM < 1 in all anatomic regions), 1,919 genes were retained. Expression levels of indicated organs at selected developmental time points were aggregated, Z-score normalized, and visualized as scatterplots with physical spatial information from the Stereo-seq data. This analysis maps the spatial expression patterns of disease-associated genes across embryonic anatomical regions to identify which organs and developmental stages are most relevant to specific human developmental disorders.",
+    "category": "S10"
+  },
+  {
+    "title": "Spatial diffusion analysis of transcripts relative to cell centroids",
+    "description": "Lateral diffusion of transcripts was assessed spatially by measuring the distance between individual transcripts and the centroid of their corresponding segmented cells. Three transcript sets were analyzed: nuclear-localized lncRNAs (Malat1 and Neat1), mitochondrial RNAs, and Vip transcripts specific to Vip+ interneurons. For the first two sets, 100 cells were sampled and mean transcript-to-centroid distances were calculated across 50 repetitions. For Vip transcripts, diffusion distances in Stereo-seq were compared to published smFISH data from the Linnarsson Lab. Cell centroids were determined using rearrr. This spatial analysis validates the capture fidelity and lateral diffusion characteristics of the Stereo-seq platform.",
+    "category": "S6"
+  },
+  {
+    "title": "Spatial registration of nucleic acid staining image to Stereo-seq DNB coordinates",
+    "description": "To enable single-cell segmentation, the nucleic acid staining image was registered to the Stereo-seq chip coordinate system. A spatial density matrix was generated by summing total UMI at each DNB spot, then converted to a grayscale image where each pixel corresponds to one DNB. This DNB-derived image was manually registered with the nucleic acid staining image. After alignment, the Scikit-image package (v0.18.1) was used to perform watershed-based cell segmentation on the staining image, with Gaussian-weighted local threshold binarization (block size=41, offset=0.003) and Euclidean distance transformation (distance 13 or 15). UMIs from all DNBs within each segmented cell boundary were aggregated to generate a cell-by-gene matrix. This analysis enables spatially resolved single-cell gene expression profiling.",
+    "category": "S11"
+  },
+  {
+    "title": "Spatial visualization of Tangram-inferred cell type distributions for radial glia",
+    "description": "Tangram was used to infer and spatially map the distributions of different types of radial glia cells onto an E9.5 embryo section (E1S1). Annotated single-cell mouse developing brain data from La Manno et al. (2021) was used as the reference. The top 20 DEGs per cluster were used as training genes, and normalized cell type probabilities for radial glia subtypes were projected and visualized in the physical spatial coordinates of the Stereo-seq section. This analysis addresses the spatial organization of radial glia subtypes in the early developing mouse embryo.",
+    "category": "S3"
+  }
+]

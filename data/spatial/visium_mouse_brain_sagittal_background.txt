@@ -1,0 +1,6 @@
+Dataset: Adult Mouse Brain Sagittal Section spatial transcriptomics (10x Visium)
+Tissue: Mouse brain, sagittal section
+Platform: 10x Visium
+Known structures: Cerebellum, brainstem, cortex, olfactory bulb, hippocampus
+Expected biology: Region-specific transcriptional programs,
+  cerebellar Purkinje/granule layer distinction

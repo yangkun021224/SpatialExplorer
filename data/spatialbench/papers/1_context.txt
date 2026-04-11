@@ -1,0 +1,96 @@
+Introduction
+The spatial organization of the brain is fundamentally related to its function. This structure-
+function relationship is especially apparent in the context of the laminar organization of the 
+human cerebral cortex where cells residing within different cortical layers show distinct 
+gene expression patterns and exhibit differing patterns of morphology, physiology, and 
+connectivity 1–4. To the extent that structure entrains function, understanding normal brain 
+development as well as disorders of the central nervous system will require identifying the 
+cell types that make up the brain, and ultimately linking functional correlates of individual 
+cell classes with structural architecture.
+Maynard et al.
+Page 2
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Major advances in single-cell (scRNA-seq) and single-nuclei (snRNA-seq) sequencing 
+technologies have dramatically increased identification of molecularly-defined cell types in 
+the human brain and implicated unique cell classes in risk for specific brain disorders 5–11. 
+While scRNA-seq approaches are common in rodent brain tissue, the relatively large size 
+and fragility of human neurons, coupled with the fact that most available postmortem human 
+brain tissue is frozen, has resulted in nearly all available data in the human brain being 
+generated on isolated nuclei with snRNA-seq approaches 12. While nuclear profiles are 
+generally representative of whole cell profiles 13, isolated nuclei lack the cytoplasmic 
+compartment as well as axons and proximal dendrites, which limits our understanding of 
+gene expression in the cytosol and neuropil 12. This is problematic for studies of brain 
+disorders as converging evidence suggests that impairments in the formation or maintenance 
+of synapses in critical cortical microcircuits are involved in many neuropsychiatric and 
+neurodevelopmental disorders, including schizophrenia disorder (SCZD) and autism 
+spectrum disorder (ASD) 6,14,15. Indeed, studies in the postmortem brains of individuals 
+with these disorders have implicated not only specific cell types 6,12,16, but also revealed 
+differences in neuronal and synaptic structure that are spatially localized to specific cortical 
+layers 6,14. Furthermore, genes associated with increased risk for SCZD that were identified 
+by genome-wide association studies (GWAS) are preferentially enriched for synaptic 
+neuropil transcripts 12, suggesting that the extra-nuclear information missed by snRNA-seq 
+approaches may be especially relevant for understanding genetic risk for brain disorders. 
+While molecular profiles derived from sc/sn-RNAseq data can be used to predict anatomical 
+location based on canonical marker genes described in the literature or from curated 
+datasets, precisely assigning gene expression to the spatial coordinates of individual cell 
+populations within intact brain cytoarchitecture of postmortem human brain tissue would 
+significantly advance our understanding of studies of human brain development and disease.
+Because it is considered a gold standard for quantifying gene expression with high spatial 
+resolution, we recently established and optimized methods for using multiplex single-
+molecule fluorescent in situ hybridization (smFISH) in postmortem human brain tissue 17. 
+However, multiplexing with these technologies is limited, and even for methodologies that 
+can accommodate hundreds to thousands of transcripts simultaneously, molecular crowding 
+within cells leads to fluorescence overlap, which introduces significant microscopy-related 
+issues and computational challenges 18,19. The relatively large size of the human brain and 
+lipofuscin-derived autofluorescence pose additional challenges for microscopy-based spatial 
+transcriptomic methods in postmortem human tissue. While methods such as laser capture 
+microdissection (LCM)-seq do allow for transcriptome-wide profiling from cytosol in a 
+spatially-defined area 20–22, the tissue is removed from the surrounding spatial context and 
+processed separately, hindering the ability to analyze gradients of gene expression and 
+examine spatial relationships within intact sections.
+Emerging technologies for genome-wide spatial transcriptomics offer significant potential 
+for providing detailed molecular maps that overcome limitations associated with sn/scRNA-
+seq and microscopy-based spatial transcriptomic methods. Importantly, these technologies 
+use an on-slide cDNA synthesis approach that captures gene expression in the architecture of 
+intact tissue, meaning that information from cytosol and neuronal processes is retained 23,24. 
+To further our understanding of gene expression within the context of the spatial 
+Maynard et al.
+Page 3
+Nat Neurosci. Author manuscript; available in PMC 2021 August 08.
+Author Manuscript
+Author Manuscript
+Author Manuscript
+Author Manuscript
+organization of the human cortex, we used the recently-released, 10x Genomics Visium 
+platform, a novel barcoding-based transcriptome-wide spatial transcriptomics technology, to 
+generate spatial maps of gene expression in the six-layered dorsolateral prefrontal cortex 
+(DLPFC) of the adult human brain. The Visium platform expands the spatial resolution 5-
+fold beyond the first-generation ‘Spatial Transcriptomics’ approach 23 upon which it is 
+based. While the original approach was successfully used to generate gene expression 
+atlases and identify perturbations in transcriptional pathways for several normal and 
+pathological human tissues, including the developing heart 25, invasive ductal cancer 23, 
+pancreatic ductal adenocarcinoma 26, prostate cancer 27, postmortem spinal cord 28 and 
+cerebellum 29 of patients with amyotrophic lateral sclerosis (ALS), it lacked the necessary 
+spatial resolution to resolve both individual cells and laminar structures in the human cortex.
+Since some differences in pathology and gene expression associated with neuropsychiatric 
+disorders are localized to specific cortical layers 6,14, the ability to localize spatial gene 
+expression in the human brain at cellular resolution will be critical to gain further insight 
+into disease mechanisms. Towards this end, we sought to define the laminar topography of 
+gene expression in the human DLPFC, a brain area that has been implicated in a number of 
+neuropsychiatric disorders. We overlaid data from recent large-scale snRNA-seq studies in 
+the human brain with our spatial data to first confirm our layer-enriched expression 
+signatures, and to then increase precision in manual annotation of gene expression-driven 
+clusters to cortical laminae. To exemplify the potential of this type of data for clinical 
+translation, we integrated our dataset with various neuropsychiatric disorder gene sets to 
+demonstrate preferential layer-enriched expression of ASD risk genes and layer-enriched 
+association of risk for several neuropsychiatric disorders. Finally, we compared the 
+manually-annotated laminar clusters to entirely data-driven spatial clusters in the same 
+human cortical tissue, using an approach that can also be applied to other human tissues and 
+brain regions that do not have as clear morphological patterning as the cerebral cortex. We 
+provide these data and analysis tools as a significant scientific resource for the neuroscience 
+community to augment current molecular profiling and spatial transcriptomics efforts in the 
+human brain.

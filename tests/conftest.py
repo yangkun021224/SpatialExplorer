@@ -1,0 +1,74 @@
+"""
+Shared test fixtures for SpatialExplorer.
+
+- .env.local loading from project root
+- sys.path configuration for src/ and vendored/ imports
+- Matplotlib headless backend for CI/testing
+- Session-scoped visium dataset cache
+"""
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")  # headless backend — no GUI windows during tests
+
+import pytest
+
+# Project root = parent of tests/
+_project_root = Path(__file__).resolve().parent.parent
+
+# Add src/ and vendored/ to Python path
+_src_dir = str(_project_root / "src")
+_vendored_dir = str(_project_root / "vendored")
+for _p in [_src_dir, _vendored_dir]:
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# Load .env.local
+from dotenv import load_dotenv
+
+env_file = _project_root / ".env.local"
+if env_file.exists():
+    load_dotenv(env_file, override=True)
+else:
+    import warnings
+    warnings.warn(
+        f".env.local not found at {env_file}. "
+        "API-dependent tests will be skipped."
+    )
+
+
+@pytest.fixture(scope="session")
+def _visium_cache():
+    """Session-scoped: download visium dataset once and cache."""
+    import squidpy as sq
+    try:
+        return sq.datasets.visium_hne_adata()
+    except Exception:
+        import scanpy as sc
+        import warnings
+        warnings.warn("squidpy visium_hne_adata download failed, using scanpy visium_sge fallback")
+        adata = sc.datasets.visium_sge(sample_id="V1_Human_Lymph_Node")
+        adata.var_names_make_unique()
+        sc.pp.filter_genes(adata, min_cells=10)
+        sc.pp.normalize_total(adata, target_sum=1e4)
+        sc.pp.log1p(adata)
+        sc.pp.highly_variable_genes(adata, n_top_genes=2000)
+        sc.pp.pca(adata, n_comps=15)
+        sc.pp.neighbors(adata)
+        sc.tl.leiden(adata, key_added="cluster", resolution=0.5)
+        return adata
+
+
+@pytest.fixture
+def visium_adata(_visium_cache):
+    """Function-scoped: each test gets an independent adata copy."""
+    return _visium_cache.copy()
+
+
+@pytest.fixture(autouse=True)
+def _close_plots():
+    """Close all matplotlib figures after each test."""
+    yield
+    import matplotlib.pyplot as plt
+    plt.close("all")

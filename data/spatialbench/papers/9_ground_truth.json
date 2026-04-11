@@ -1,0 +1,12 @@
+[
+  {
+    "title": "Spatial deconvolution of cell type composition using Visium spatial transcriptomics",
+    "description": "Spatial transcriptomics data (10x Visium) was used to deconvolve cell type compositions across tissue sections of melanoma brain metastases and extracranial metastases. The spatial gene expression profiles from Visium spots were used in conjunction with the single-cell/single-nucleus RNA-seq reference atlas to estimate the abundance of different cell types at each spatial location, enabling mapping of cell type distributions across the tumor microenvironment in a spatially resolved manner.",
+    "category": "S3"
+  },
+  {
+    "title": "Spatial proximity analysis of immune and tumor cells via multiplexed immunofluorescence",
+    "description": "Multiplexed immunofluorescence (mIF) staining was performed on 19 metastatic brain lesions and 23 liver lesions from patients with metastatic melanoma using antibodies targeting CD8, CD68, CD138, HMB45, NCAM1, and SOX10. After spectral unmixing with InForm v2.5.1 software, cell segmentation and phenotyping were performed, and spatial coordinates of individual cells were used to quantify the proximity and neighborhood relationships between immune cell populations (CD8+ T cells, macrophages, plasma cells) and tumor cells (HMB45+/SOX10+ melanoma cells). This spatial analysis addressed whether specific immune cell types preferentially localize near or away from tumor cells in brain versus extracranial metastatic sites, providing insight into the spatial organization of the tumor immune microenvironment across different metastatic locations.",
+    "category": "S5"
+  }
+]
