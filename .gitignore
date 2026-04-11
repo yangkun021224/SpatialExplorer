@@ -37,3 +37,6 @@ results/full_execution/
 .conda/
 .venv/
 venv/
+
+# Agent execution logs
+logs/
