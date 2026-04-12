@@ -34,6 +34,95 @@ def strip_code_markers(text):
     return text.strip()
 
 
+def _fix_json_placeholders(text: str) -> str:
+    """Replace Python f-string / template placeholders that break JSON parsing.
+
+    Handles patterns like:
+      {available_genes}  {len(available_cc)}  {adata.X.max():.4f}  {max_val:.2f}
+    Replaces them with "__placeholder__" (quoted) when they appear as bare values
+    in JSON (i.e., not inside a quoted string).
+    """
+    # Build a new string, tracking whether we're inside a JSON string
+    result = []
+    i = 0
+    in_string = False
+    escape_next = False
+
+    while i < len(text):
+        c = text[i]
+
+        if escape_next:
+            result.append(c)
+            escape_next = False
+            i += 1
+            continue
+
+        if c == '\\' and in_string:
+            result.append(c)
+            escape_next = True
+            i += 1
+            continue
+
+        if c == '"':
+            in_string = not in_string
+            result.append(c)
+            i += 1
+            continue
+
+        if c == '{' and not in_string:
+            # Check if this is a JSON object brace or a template placeholder
+            # Find the matching close brace (handling nesting)
+            depth = 1
+            j = i + 1
+            while j < len(text) and depth > 0:
+                if text[j] == '{':
+                    depth += 1
+                elif text[j] == '}':
+                    depth -= 1
+                j += 1
+
+            inner = text[i + 1:j - 1] if depth == 0 else text[i + 1:]
+            inner_stripped = inner.strip()
+
+            # Heuristic: JSON objects have "key": value pairs
+            is_json = (
+                inner_stripped == ""  # empty {}
+                or re.match(r'^\s*"[^"]*"\s*:', inner_stripped)  # starts with "key":
+                or '": ' in inner_stripped  # contains "key": value
+                or inner_stripped.startswith('[')  # unlikely but possible
+            )
+
+            if is_json:
+                result.append(c)
+                i += 1
+            else:
+                # This is a template placeholder — replace entire {…} with quoted string
+                if depth == 0:
+                    result.append('"__placeholder__"')
+                    i = j
+                else:
+                    # Unmatched brace — just pass through
+                    result.append(c)
+                    i += 1
+        else:
+            result.append(c)
+            i += 1
+
+    return ''.join(result)
+
+
+def _looks_like_json_brace(match: str, full_text: str, pos: int) -> bool:
+    """Heuristic: is this { ... } a JSON object/nested structure or a template placeholder?"""
+    inner = match[1:-1].strip()
+    if re.match(r'^"[^"]*"\s*:', inner):
+        return True
+    if inner == "":
+        return True
+    if '": ' in inner or '":\n' in inner:
+        return True
+    return False
+
+
 class _LiteLLMClientShim:
     """Drop-in replacement for openai.OpenAI when no API key is provided.
 
@@ -52,30 +141,100 @@ class _LiteLLMClientShim:
         want_json = False
         if kwargs.pop("response_format", None):
             want_json = True
+
+        # Inject explicit JSON instruction when caller expects JSON output
+        if want_json and messages:
+            for i in range(len(messages) - 1, -1, -1):
+                if messages[i].get("role") == "user":
+                    original = messages[i].get("content", "")
+                    if isinstance(original, str) and "MUST respond with ONLY" not in original[-300:]:
+                        messages[i]["content"] = original + (
+                            "\n\nIMPORTANT: You MUST respond with ONLY a valid JSON object. "
+                            "No markdown, no explanation, no code blocks. Just the raw JSON. "
+                            "Any code snippets inside JSON string values MUST have their "
+                            "curly braces escaped as unicode: use \\u007b and \\u007d instead of { and }."
+                        )
+                    break
+
         resp = litellm.completion(model=model, messages=messages, **kwargs)
-        # If caller expected JSON, extract JSON from response
+
         if want_json and resp.choices and resp.choices[0].message.content:
             text = resp.choices[0].message.content
-            # Strip ```json ... ``` wrappers
-            cleaned = re.sub(r"```(?:json)?\s*\n?", "", text).strip()
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3].strip()
-            # If still not valid JSON, try to find first { ... } block
-            if cleaned and cleaned[0] != "{":
-                start = cleaned.find("{")
-                if start >= 0:
-                    depth, end = 0, start
-                    for i in range(start, len(cleaned)):
-                        if cleaned[i] == "{":
-                            depth += 1
-                        elif cleaned[i] == "}":
-                            depth -= 1
-                            if depth == 0:
-                                end = i + 1
-                                break
-                    cleaned = cleaned[start:end]
+            cleaned = self._extract_json(text)
             resp.choices[0].message.content = cleaned
+
         return resp
+
+    @staticmethod
+    def _extract_json(text: str) -> str:
+        """Robustly extract a JSON object from LLM response text."""
+        # Step 1: Strip markdown code fences
+        cleaned = re.sub(r"```(?:json)?\s*\n?", "", text).strip()
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3].strip()
+
+        # Step 2: If it's already valid JSON, return immediately
+        if cleaned.startswith("{"):
+            try:
+                json.loads(cleaned)
+                return cleaned
+            except json.JSONDecodeError:
+                pass
+
+        # Step 3: String-aware brace-depth extraction of first complete JSON object
+        start = cleaned.find("{")
+        if start >= 0:
+            depth = 0
+            in_string = False
+            escape_next = False
+            for i in range(start, len(cleaned)):
+                c = cleaned[i]
+                if escape_next:
+                    escape_next = False
+                    continue
+                if c == '\\':
+                    escape_next = True
+                    continue
+                if c == '"' and not escape_next:
+                    in_string = not in_string
+                    continue
+                if in_string:
+                    continue
+                if c == '{':
+                    depth += 1
+                elif c == '}':
+                    depth -= 1
+                    if depth == 0:
+                        candidate = cleaned[start:i + 1]
+                        try:
+                            json.loads(candidate)
+                            return candidate
+                        except json.JSONDecodeError:
+                            # Try fixing template placeholders in non-string positions
+                            fixed = _fix_json_placeholders(candidate)
+                            try:
+                                json.loads(fixed)
+                                print("✅ Fixed JSON placeholders via string-aware extraction")
+                                return fixed
+                            except json.JSONDecodeError:
+                                pass
+                        break
+
+        # Step 4: Aggressive placeholder fix on the whole cleaned text
+        fixed = _fix_json_placeholders(cleaned)
+        start2 = fixed.find("{")
+        end2 = fixed.rfind("}")
+        if start2 >= 0 and end2 > start2:
+            candidate = fixed[start2:end2 + 1]
+            try:
+                json.loads(candidate)
+                print("✅ Fixed JSON via aggressive placeholder replacement")
+                return candidate
+            except json.JSONDecodeError:
+                pass
+
+        # Return cleaned text as-is (caller will handle parse failure)
+        return cleaned
 
 
 class IdeaExecutor:
@@ -192,7 +351,7 @@ class IdeaExecutor:
             )
 
         # Retry logic for generating valid analysis plan
-        max_retries = 2
+        max_retries = 4
         for attempt in range(max_retries + 1):
             try:
                 response = self.client.chat.completions.create(
@@ -214,8 +373,8 @@ class IdeaExecutor:
                 try:
                     analysis = json.loads(result)
                 except json.JSONDecodeError as e:
-                    # Try fixing template placeholder leaks like {available_genes}
-                    fixed = re.sub(r'(?<!["\w])\{(\w+)\}(?!["\w])', r'"\1"', result)
+                    # Try fixing template placeholder leaks like {available_genes}, {len(x)}, {val:.2f}
+                    fixed = _fix_json_placeholders(result)
                     try:
                         analysis = json.loads(fixed)
                         print(f"✅ Fixed template placeholder leak, parsed successfully")
@@ -225,6 +384,22 @@ class IdeaExecutor:
                         if attempt == max_retries:
                             raise
                         continue
+
+                # Recover analysis_plan from alternative key names
+                if "analysis_plan" not in analysis:
+                    for alt_key in ["plan", "steps", "analysis_steps", "next_steps", "remaining_steps"]:
+                        if alt_key in analysis:
+                            analysis["analysis_plan"] = analysis[alt_key]
+                            print(f"✅ Recovered analysis_plan from '{alt_key}' key")
+                            break
+
+                    # Last resort: find any list value that could be the plan
+                    if "analysis_plan" not in analysis and isinstance(analysis, dict):
+                        for v in analysis.values():
+                            if isinstance(v, list) and len(v) > 0 and all(isinstance(x, str) for x in v):
+                                analysis["analysis_plan"] = v
+                                print(f"✅ Recovered analysis_plan from first string-list value")
+                                break
 
                 if "analysis_plan" not in analysis:
                     if attempt == max_retries:
@@ -430,6 +605,24 @@ class IdeaExecutor:
                     ],
                 )
                 feedback = response.choices[0].message.content
+            except Exception as e:
+                # Graceful fallback: retry without images if VLM call fails
+                print(f"⚠️ VLM interpret_results failed ({e}), falling back to text-only")
+                try:
+                    response = self.client.chat.completions.create(
+                        model=self.model_name,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": "You are a single-cell bioinformatics expert providing feedback on Python code and analysis plan.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                    )
+                    feedback = response.choices[0].message.content
+                except Exception as e2:
+                    print(f"⚠️ Text-only fallback also failed: {e2}")
+                    feedback = f"Interpretation unavailable (VLM error: {e}, text fallback error: {e2})"
             finally:
                 image_outputs.clear()
                 user_content.clear()
