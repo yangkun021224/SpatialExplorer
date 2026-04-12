@@ -43,6 +43,11 @@ class AnalysisAgentV2:
         use_deepresearch_background=True,
         execution_mode="legacy",
         anthropic_api_key=None,
+        # Tissue-aware parameters (Phase 2)
+        he_image_path=None,
+        tissue_context="",
+        use_tissue_awareness=True,
+        use_multiscale_planning=True,
         **execution_kwargs,
     ):
         """
@@ -178,6 +183,24 @@ class AnalysisAgentV2:
             )
         else:
             self.executor = IdeaExecutor(**shared_executor_kwargs)
+
+        # Tissue-aware components (Phase 2)
+        self.he_image_path = he_image_path
+        self.tissue_context = tissue_context
+        self.use_tissue_awareness = use_tissue_awareness and he_image_path is not None
+        self.use_multiscale_planning = use_multiscale_planning
+        self.morphology_result = None
+
+        if self.use_tissue_awareness:
+            import sys
+            _src_dir = os.path.join(os.path.dirname(__file__), "..", "..", "src")
+            if _src_dir not in sys.path:
+                sys.path.insert(0, _src_dir)
+            from spatial_explorer.tissue_aware import TissueMorphologyAnalyzer
+            from spatial_explorer.tissue_aware.spatial_planner import MultiScaleSpatialPlanner
+
+            self.morphology_analyzer = TissueMorphologyAnalyzer()
+            self.spatial_planner = MultiScaleSpatialPlanner()
 
     def _summarize_adata_full(self, h5ad_path, length_cutoff=25):
         """Summarize all AnnData attributes: .obs, .var, .obsm, .layers, .uns, .obsp, .varp."""
@@ -375,6 +398,76 @@ class AnalysisAgentV2:
         """
         past_analyses = ""
 
+        # Phase 0: Tissue morphology analysis (SpatialExplorer addition)
+        if self.use_tissue_awareness:
+            print("Phase 0: Analyzing tissue morphology from H&E...")
+            self.morphology_result = self.morphology_analyzer.analyze_tissue(
+                he_image_path=self.he_image_path,
+                tissue_context=self.tissue_context,
+            )
+            region_summary = self.morphology_analyzer.get_region_summary(
+                self.morphology_result
+            )
+            hypothesis_seeds = self.morphology_analyzer.get_hypothesis_seeds(
+                self.morphology_result
+            )
+            print(f"  Identified {len(self.morphology_result.get('regions', []))} regions")
+            print(f"  Generated {len(hypothesis_seeds)} hypothesis seeds")
+
+            self.hypothesis_generator.set_morphology_context(
+                region_summary, hypothesis_seeds
+            )
+
+        # Choose execution strategy
+        if self.use_tissue_awareness and self.use_multiscale_planning:
+            self._run_multiscale(past_analyses, seeded_hypotheses)
+        else:
+            self._run_flat(past_analyses, seeded_hypotheses)
+
+        # Clean up resources
+        if hasattr(self.executor, "stop_persistent_kernel"):
+            self.executor.stop_persistent_kernel()
+        import gc
+        gc.collect()
+
+    def _run_multiscale(self, past_analyses, seeded_hypotheses=None):
+        """Multi-scale spatial analysis flow (Scale 1-4)."""
+        scales = self.spatial_planner.generate_plan(
+            self.morphology_result,
+            self.adata_summary,
+            self.paper_summary,
+        )
+
+        for scale_idx, scale in enumerate(scales):
+            print(f"\nScale {scale_idx+1}/{len(scales)}: {scale.name}")
+            print(f"   Goal: {scale.goal}")
+
+            if scale_idx > 0:
+                self.spatial_planner.update_scale_context(scale, past_analyses)
+
+            try:
+                analysis = self.hypothesis_generator.generate_idea(
+                    past_analyses,
+                    analysis_idx=scale_idx,
+                    seeded_hypothesis=None,
+                    spatial_context=scale.prompt_context,
+                )
+                print(f"   Generated hypothesis for {scale.name}")
+
+                past_analyses = self.executor.execute_idea(
+                    analysis, past_analyses, scale_idx
+                )
+                print(f"   Completed {scale.name}")
+
+            except Exception as e:
+                print(f"   Error in {scale.name}: {e}")
+                past_analyses += (
+                    f"Scale {scale_idx+1} ({scale.name}): Failed - {e}\n\n"
+                )
+                continue
+
+    def _run_flat(self, past_analyses, seeded_hypotheses=None):
+        """Original flat analysis flow (CellVoyager compatible)."""
         for analysis_idx in range(self.num_analyses):
             seeded_hypothesis, seeded = None, False
 
@@ -387,16 +480,15 @@ class AnalysisAgentV2:
                 analysis = self.hypothesis_generator.generate_idea(
                     past_analyses, analysis_idx, seeded_hypothesis
                 )
-                print(f"🚀 Generated Initial Analysis Plan for Analysis {analysis_idx+1}")
+                print(f"Generated Initial Analysis Plan for Analysis {analysis_idx+1}")
 
                 # Phase 2: Idea Execution
                 past_analyses = self.executor.execute_idea(
                     analysis, past_analyses, analysis_idx, seeded=seeded
                 )
-                print(f"✅ Completed Analysis {analysis_idx+1}")
+                print(f"Completed Analysis {analysis_idx+1}")
 
-                # In interactive mode, pause between analyses so the user can review
-                # the completed notebook and optionally provide feedback before continuing.
+                # In interactive mode, pause between analyses
                 if analysis_idx + 1 < self.num_analyses and hasattr(self.executor, "inter_analysis_pause"):
                     nb_path = os.path.join(
                         self.output_dir, f"{self.analysis_name}_analysis_{analysis_idx + 1}.ipynb"
@@ -405,12 +497,12 @@ class AnalysisAgentV2:
                     while True:
                         feedback = self.executor.inter_analysis_pause(nb_path, analysis_idx)
                         if feedback in ("__STOP__", "__FINISH__"):
-                            print(f"⏹ User stopped after Analysis {analysis_idx + 1}.")
+                            print(f"User stopped after Analysis {analysis_idx + 1}.")
                             _user_stopped = True
                             break
                         if feedback.startswith("__CONTINUE_CURRENT__"):
                             user_note = feedback[len("__CONTINUE_CURRENT__"):].lstrip(":").strip()
-                            print(f"📝 Extending Analysis {analysis_idx + 1} further...")
+                            print(f"Extending Analysis {analysis_idx + 1} further...")
                             self.executor.resume_from_notebook(
                                 nb_path, analysis_idx,
                                 user_feedback=user_note or None,
@@ -425,23 +517,17 @@ class AnalysisAgentV2:
 
             except ValueError as e:
                 if "OpenAI API refused" in str(e) or "OpenAI API returned None" in str(e):
-                    print(f"🚫 API refusal/error for Analysis {analysis_idx+1}. Skipping to next analysis.")
+                    print(f"API refusal/error for Analysis {analysis_idx+1}. Skipping to next analysis.")
                     print(f"   Error: {str(e)}")
                     past_analyses += f"Analysis {analysis_idx+1}: Skipped due to API refusal/error.\n\n"
                     continue
                 else:
                     raise
             except Exception as e:
-                print(f"🚫 Unexpected error in Analysis {analysis_idx+1}: {type(e).__name__}: {e}")
+                print(f"Unexpected error in Analysis {analysis_idx+1}: {type(e).__name__}: {e}")
                 print(f"   Skipping to next analysis.")
                 past_analyses += f"Analysis {analysis_idx+1}: Skipped due to error: {e}\n\n"
                 continue
-
-        # Clean up resources (IdeaExecutor owns the kernel; ClaudeJupyterExecutor manages Jupyter)
-        if hasattr(self.executor, "stop_persistent_kernel"):
-            self.executor.stop_persistent_kernel()
-        import gc
-        gc.collect()
 
     def run_resume(self, notebook_path: str, analysis_idx: int = 0):
         """

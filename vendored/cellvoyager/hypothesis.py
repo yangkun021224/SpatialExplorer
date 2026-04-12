@@ -89,6 +89,16 @@ class HypothesisGenerator:
         self.deepresearch_background = deepresearch_background
         self.log_prompts = log_prompts
 
+        # Tissue-aware context (set via set_morphology_context)
+        self._morphology_context = ""
+        self._hypothesis_seeds = []
+
+    def set_morphology_context(self, region_summary: str,
+                               hypothesis_seeds: list) -> None:
+        """Inject morphology context (called by agent.py after Phase 0)."""
+        self._morphology_context = region_summary
+        self._hypothesis_seeds = hypothesis_seeds
+
     def _complete_structured(self, messages: list) -> dict:
         """Call LiteLLM via instructor and return a validated AnalysisPlan dict."""
         result = _instructor_client.chat.completions.create(
@@ -115,7 +125,24 @@ class HypothesisGenerator:
 
         return jupyter_summary
 
-    def generate_initial_analysis(self, attempted_analyses):
+    def _build_extra_context(self, spatial_context=None):
+        """Build extra prompt context from morphology and spatial scale info.
+
+        Returns empty string when no tissue-aware context is set,
+        preserving original behavior.
+        """
+        parts = []
+        if self._morphology_context:
+            parts.append(f"\n\n## H&E Morphology Analysis\n{self._morphology_context}\n")
+        if self._hypothesis_seeds:
+            parts.append("\n## Morphology-based Hypothesis Seeds\n")
+            for i, seed in enumerate(self._hypothesis_seeds, 1):
+                parts.append(f"  {i}. {seed}")
+        if spatial_context:
+            parts.append(f"\n\n## Current Spatial Analysis Scale\n{spatial_context}\n")
+        return "\n".join(parts) if parts else ""
+
+    def generate_initial_analysis(self, attempted_analyses, spatial_context=None):
         prompt = open(os.path.join(self.prompt_dir, "first_draft.txt")).read()
         prompt = prompt.format(
             CODING_GUIDELINES=self.coding_guidelines,
@@ -125,6 +152,11 @@ class HypothesisGenerator:
             deepresearch_background=self.deepresearch_background,
             max_iterations=self.max_iterations,
         )
+
+        # Inject tissue-aware context when available
+        extra = self._build_extra_context(spatial_context)
+        if extra:
+            prompt += extra
 
         if self.log_prompts:
             self.logger.log_prompt("user", prompt, "Initial Analysis")
@@ -222,7 +254,8 @@ class HypothesisGenerator:
 
         return current_analysis
 
-    def generate_idea(self, past_analyses, analysis_idx=None, seeded_hypothesis=None):
+    def generate_idea(self, past_analyses, analysis_idx=None, seeded_hypothesis=None,
+                      spatial_context=None):
         """
         Phase 1: Idea Generation
 
@@ -230,18 +263,19 @@ class HypothesisGenerator:
             past_analyses: String of past analysis summaries
             analysis_idx: Analysis index for logging (optional)
             seeded_hypothesis: Simple hypothesis string to guide AI generation (optional)
+            spatial_context: Multi-scale spatial context from SpatialPlanner (optional)
 
         Returns:
             dict: Analysis containing hypothesis, analysis_plan, first_step_code, etc.
         """
         if seeded_hypothesis is not None:
-            print(f"🌱 Using seeded hypothesis: {seeded_hypothesis}")
+            print(f"Using seeded hypothesis: {seeded_hypothesis}")
             return self.generate_analysis_from_hypothesis(seeded_hypothesis, past_analyses, analysis_idx)
 
-        print("🧠 Generating new analysis idea...")
+        print("Generating new analysis idea...")
 
         # Create the initial analysis plan
-        analysis = self.generate_initial_analysis(past_analyses)
+        analysis = self.generate_initial_analysis(past_analyses, spatial_context=spatial_context)
 
         if analysis_idx is not None:
             step_name = f"{analysis_idx+1}_1"
