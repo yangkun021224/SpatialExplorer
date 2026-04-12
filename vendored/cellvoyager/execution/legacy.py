@@ -8,6 +8,7 @@ import json
 import base64
 import datetime
 import nbformat as nbf
+import litellm
 from nbformat.v4 import new_code_cell, new_output
 from jupyter_client import KernelManager
 from cellvoyager.utils import get_documentation
@@ -31,6 +32,50 @@ def strip_code_markers(text):
     # This handles the case where LLM outputs: python\nimport scanpy...
     text = re.sub(r"^\s*python\s*\n", "", text, count=1)
     return text.strip()
+
+
+class _LiteLLMClientShim:
+    """Drop-in replacement for openai.OpenAI when no API key is provided.
+
+    Wraps litellm.completion to match the self.client.chat.completions.create()
+    interface used throughout IdeaExecutor.
+    """
+
+    def __init__(self):
+        self.chat = self
+
+    @property
+    def completions(self):
+        return self
+
+    def create(self, model, messages, **kwargs):
+        want_json = False
+        if kwargs.pop("response_format", None):
+            want_json = True
+        resp = litellm.completion(model=model, messages=messages, **kwargs)
+        # If caller expected JSON, extract JSON from response
+        if want_json and resp.choices and resp.choices[0].message.content:
+            text = resp.choices[0].message.content
+            # Strip ```json ... ``` wrappers
+            cleaned = re.sub(r"```(?:json)?\s*\n?", "", text).strip()
+            if cleaned.endswith("```"):
+                cleaned = cleaned[:-3].strip()
+            # If still not valid JSON, try to find first { ... } block
+            if cleaned and cleaned[0] != "{":
+                start = cleaned.find("{")
+                if start >= 0:
+                    depth, end = 0, start
+                    for i in range(start, len(cleaned)):
+                        if cleaned[i] == "{":
+                            depth += 1
+                        elif cleaned[i] == "}":
+                            depth -= 1
+                            if depth == 0:
+                                end = i + 1
+                                break
+                    cleaned = cleaned[start:end]
+            resp.choices[0].message.content = cleaned
+        return resp
 
 
 class IdeaExecutor:
@@ -76,6 +121,10 @@ class IdeaExecutor:
         self.use_self_critique = use_self_critique
         self.use_VLM = use_VLM
         self.use_documentation = use_documentation
+
+        # Fallback: if no OpenAI client, use litellm wrapper with same interface
+        if self.client is None:
+            self.client = _LiteLLMClientShim()
 
         # Code memory for context
         self.code_memory = []
@@ -156,8 +205,8 @@ class IdeaExecutor:
                 )
                 result = response.choices[0].message.content
 
-                if result is None:
-                    print(f"⚠️ API returned None response in generate_next_step (attempt {attempt + 1})")
+                if result is None or result.strip() == "":
+                    print(f"⚠️ API returned empty response in generate_next_step (attempt {attempt + 1})")
                     if attempt == max_retries:
                         raise ValueError("OpenAI API returned None response for next step after all retries")
                     continue
@@ -165,10 +214,17 @@ class IdeaExecutor:
                 try:
                     analysis = json.loads(result)
                 except json.JSONDecodeError as e:
-                    print(f"⚠️ JSON decode error in generate_next_step (attempt {attempt + 1}): {e}")
-                    if attempt == max_retries:
-                        raise
-                    continue
+                    # Try fixing template placeholder leaks like {available_genes}
+                    fixed = re.sub(r'(?<!["\w])\{(\w+)\}(?!["\w])', r'"\1"', result)
+                    try:
+                        analysis = json.loads(fixed)
+                        print(f"✅ Fixed template placeholder leak, parsed successfully")
+                    except json.JSONDecodeError:
+                        print(f"⚠️ JSON decode error in generate_next_step (attempt {attempt + 1}): {e}")
+                        print(f"   Response preview: {repr(result[:200])}")
+                        if attempt == max_retries:
+                            raise
+                        continue
 
                 if "analysis_plan" not in analysis:
                     if attempt == max_retries:
@@ -364,7 +420,7 @@ class IdeaExecutor:
                         continue
 
                 response = self.client.chat.completions.create(
-                    model="gpt-4o",
+                    model=self.model_name,
                     messages=[
                         {
                             "role": "system",
@@ -521,6 +577,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
+import squidpy as sq
 import warnings
 
 # Set up visualization defaults for better plots
@@ -537,7 +594,15 @@ sns.set_context('notebook', font_scale=1.2)
 
 # Load data
 print("Loading data...")
-adata = sc.read_h5ad("{self.h5ad_path}")
+_data_path = r"{self.h5ad_path}"
+if _data_path.endswith('.h5ad'):
+    adata = sc.read_h5ad(_data_path)
+else:
+    # 10x Visium .h5 matrix — use read_visium with parent directory
+    from pathlib import Path as _Path
+    _data_dir = _Path(_data_path).parent
+    adata = sc.read_visium(str(_data_dir), count_file=_Path(_data_path).name)
+adata.var_names_make_unique()
 print(f"Data loaded: {{adata.shape[0]}} cells and {{adata.shape[1]}} genes")
 """
         notebook.cells.append(nbf.v4.new_code_cell(setup_code))

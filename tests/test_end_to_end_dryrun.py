@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -39,15 +38,6 @@ def test_spatial_validator():
     from spatial_explorer.tissue_aware import SpatialValidator
 
     data_dir = PROJECT_ROOT / "data/datasets/dlpfc_151673"
-    spatial_dir = data_dir / "spatial"
-
-    # Handle .txt → .csv
-    csv_path = spatial_dir / "tissue_positions_list.csv"
-    txt_path = spatial_dir / "tissue_positions_list.txt"
-    created_csv = False
-    if not csv_path.exists() and txt_path.exists():
-        shutil.copy2(txt_path, csv_path)
-        created_csv = True
 
     try:
         print("  Loading DLPFC data...")
@@ -98,8 +88,7 @@ def test_spatial_validator():
         return True
 
     finally:
-        if created_csv and csv_path.exists():
-            csv_path.unlink()
+        pass
 
 
 def test_dryrun_pipeline():

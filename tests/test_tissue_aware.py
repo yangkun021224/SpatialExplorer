@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -81,18 +80,8 @@ def test_region_mapper():
     import scanpy as sc
     from spatial_explorer.tissue_aware import RegionMapper
 
-    # Load DLPFC data — handle .txt positions file
+    # Load DLPFC data
     data_dir = PROJECT_ROOT / "data/datasets/dlpfc_151673"
-    spatial_dir = data_dir / "spatial"
-
-    # scanpy.read_visium expects tissue_positions_list.csv
-    csv_path = spatial_dir / "tissue_positions_list.csv"
-    txt_path = spatial_dir / "tissue_positions_list.txt"
-    created_csv = False
-    if not csv_path.exists() and txt_path.exists():
-        shutil.copy2(txt_path, csv_path)
-        created_csv = True
-        print(f"  Copied {txt_path.name} -> {csv_path.name}")
 
     try:
         print("Loading DLPFC Visium data...")
@@ -139,10 +128,7 @@ def test_region_mapper():
         return True
 
     finally:
-        # Clean up the copied csv if we created it
-        if created_csv and csv_path.exists():
-            csv_path.unlink()
-            print(f"  Cleaned up temporary {csv_path.name}")
+        pass
 
 
 def main():

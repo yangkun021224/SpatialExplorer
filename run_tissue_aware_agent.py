@@ -11,7 +11,6 @@ Available datasets: dlpfc, breast_cancer, mouse_brain_anterior
 """
 import argparse
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -51,7 +50,7 @@ def main():
     parser = argparse.ArgumentParser(description="Run Tissue-Aware Spatial Agent")
     parser.add_argument("--dataset", choices=list(DATASETS.keys()), default="dlpfc")
     parser.add_argument("--model", default="claude-sonnet-4-6")
-    parser.add_argument("--max-iterations", type=int, default=4)
+    parser.add_argument("--max-iterations", type=int, default=3)
     parser.add_argument("--no-tissue-awareness", action="store_true")
     parser.add_argument("--flat-planning", action="store_true")
     parser.add_argument("--output-dir", default=None)
@@ -73,15 +72,6 @@ def main():
         paper_path = str(paper_path)
     else:
         paper_path = str(PROJECT_ROOT / paper_path)
-
-    # DLPFC .txt → .csv compat
-    if args.dataset == "dlpfc":
-        spatial_dir = PROJECT_ROOT / "data/datasets/dlpfc_151673/spatial"
-        csv_path = spatial_dir / "tissue_positions_list.csv"
-        txt_path = spatial_dir / "tissue_positions_list.txt"
-        if not csv_path.exists() and txt_path.exists():
-            shutil.copy2(txt_path, csv_path)
-            print(f"Copied {txt_path.name} -> {csv_path.name}")
 
     output_dir = args.output_dir or str(
         PROJECT_ROOT / "outputs" / f"{args.dataset}_tissue_aware"
