@@ -136,6 +136,7 @@ def analyze_experiment(exp_dir: str) -> dict:
 def main():
     experiments = {
         "A_full": str(PROJECT_ROOT / "outputs" / "experiment_A_full"),
+        "A2_fixed": str(PROJECT_ROOT / "outputs" / "experiment_A2_dlpfc_fixed"),
         "B_no_he": str(PROJECT_ROOT / "outputs" / "experiment_B_no_he"),
         "C_baseline": str(PROJECT_ROOT / "outputs" / "experiment_C_baseline"),
         "D_breast_full": str(PROJECT_ROOT / "outputs" / "experiment_D_breast_full"),

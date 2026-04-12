@@ -1,18 +1,11 @@
 {
-  "A_full": {
-    "n_genes_extracted": 54,
-    "n_genes_in_dataset": 29,
-    "n_validated": 29,
-    "n_spatially_variable": 22,
-    "pct_spatially_variable": 75.86206896551724,
+  "A2_fixed": {
+    "n_genes_extracted": 58,
+    "n_genes_in_dataset": 37,
+    "n_validated": 30,
+    "n_spatially_variable": 19,
+    "pct_spatially_variable": 63.33333333333333,
     "validations": [
-      {
-        "gene": "ACTA2",
-        "morans_I": 0.07081165543225712,
-        "pvalue": 2.510214258677479e-13,
-        "is_spatially_variable": true,
-        "interpretation": "ACTA2 shows weak but significant spatial pattern (I=0.071, p=2.51e-13)"
-      },
       {
         "gene": "AIF1",
         "morans_I": 0.008341221598434792,
@@ -21,18 +14,11 @@
         "interpretation": "AIF1 does NOT show significant spatial variability (I=0.008, p=1.91e-01)"
       },
       {
-        "gene": "ALDH1L1",
-        "morans_I": -0.003615663970399049,
-        "pvalue": 0.3671029936032163,
-        "is_spatially_variable": false,
-        "interpretation": "ALDH1L1 does NOT show significant spatial variability (I=-0.004, p=3.67e-01)"
-      },
-      {
-        "gene": "ANGPT1",
-        "morans_I": -0.007073563547785774,
-        "pvalue": 0.2447907889088049,
-        "is_spatially_variable": false,
-        "interpretation": "ANGPT1 does NOT show significant spatial variability (I=-0.007, p=2.45e-01)"
+        "gene": "APOLD1",
+        "morans_I": 0.02435081182922532,
+        "pvalue": 0.006160840325824202,
+        "is_spatially_variable": true,
+        "interpretation": "APOLD1 shows weak but significant spatial pattern (I=0.024, p=6.16e-03)"
       },
       {
         "gene": "BCL11B",
@@ -42,11 +28,32 @@
         "interpretation": "BCL11B shows weak but significant spatial pattern (I=-0.021, p=1.63e-02)"
       },
       {
-        "gene": "CAMK2A",
-        "morans_I": 0.16215296056656428,
+        "gene": "C1QB",
+        "morans_I": 0.023500848218193083,
+        "pvalue": 0.007837190551523654,
+        "is_spatially_variable": true,
+        "interpretation": "C1QB shows weak but significant spatial pattern (I=0.024, p=7.84e-03)"
+      },
+      {
+        "gene": "C1QC",
+        "morans_I": 0.013174016041652074,
+        "pvalue": 0.08583487785078092,
+        "is_spatially_variable": false,
+        "interpretation": "C1QC does NOT show significant spatial variability (I=0.013, p=8.58e-02)"
+      },
+      {
+        "gene": "CBLN2",
+        "morans_I": 0.0804082557460069,
+        "pvalue": 1.1102230246251565e-16,
+        "is_spatially_variable": true,
+        "interpretation": "CBLN2 shows weak but significant spatial pattern (I=0.080, p=1.11e-16)"
+      },
+      {
+        "gene": "CCK",
+        "morans_I": 0.38104263194489435,
         "pvalue": 0.0,
         "is_spatially_variable": true,
-        "interpretation": "CAMK2A shows weak but significant spatial pattern (I=0.162, p=0.00e+00)"
+        "interpretation": "CCK shows strong positive spatial autocorrelation (I=0.381, p=0.00e+00)"
       },
       {
         "gene": "CLDN5",
@@ -56,11 +63,39 @@
         "interpretation": "CLDN5 does NOT show significant spatial variability (I=0.006, p=2.48e-01)"
       },
       {
+        "gene": "CSF1R",
+        "morans_I": 0.007364173212601463,
+        "pvalue": 0.2187613057816965,
+        "is_spatially_variable": false,
+        "interpretation": "CSF1R does NOT show significant spatial variability (I=0.007, p=2.19e-01)"
+      },
+      {
+        "gene": "CUX1",
+        "morans_I": -0.009347661569013333,
+        "pvalue": 0.17823845450252918,
+        "is_spatially_variable": false,
+        "interpretation": "CUX1 does NOT show significant spatial variability (I=-0.009, p=1.78e-01)"
+      },
+      {
         "gene": "CUX2",
         "morans_I": 0.11845231426721842,
         "pvalue": 0.0,
         "is_spatially_variable": true,
         "interpretation": "CUX2 shows weak but significant spatial pattern (I=0.118, p=0.00e+00)"
+      },
+      {
+        "gene": "CX3CR1",
+        "morans_I": -0.003130574710627191,
+        "pvalue": 0.3858183584965676,
+        "is_spatially_variable": false,
+        "interpretation": "CX3CR1 does NOT show significant spatial variability (I=-0.003, p=3.86e-01)"
+      },
+      {
+        "gene": "CXCL14",
+        "morans_I": 0.14320661285676822,
+        "pvalue": 0.0,
+        "is_spatially_variable": true,
+        "interpretation": "CXCL14 shows weak but significant spatial pattern (I=0.143, p=0.00e+00)"
       },
       {
         "gene": "FEZF2",
@@ -70,53 +105,32 @@
         "interpretation": "FEZF2 shows weak but significant spatial pattern (I=0.050, p=1.68e-07)"
       },
       {
-        "gene": "FLT1",
-        "morans_I": 0.021768132429356872,
-        "pvalue": 0.01253545227753805,
+        "gene": "FN1",
+        "morans_I": 0.05836600985978811,
+        "pvalue": 1.2621209632968089e-09,
         "is_spatially_variable": true,
-        "interpretation": "FLT1 shows weak but significant spatial pattern (I=0.022, p=1.25e-02)"
+        "interpretation": "FN1 shows weak but significant spatial pattern (I=0.058, p=1.26e-09)"
       },
       {
-        "gene": "GAD1",
-        "morans_I": 0.08988049120895814,
-        "pvalue": 0.0,
-        "is_spatially_variable": true,
-        "interpretation": "GAD1 shows weak but significant spatial pattern (I=0.090, p=0.00e+00)"
-      },
-      {
-        "gene": "GFAP",
-        "morans_I": 0.6223631122781884,
-        "pvalue": 0.0,
-        "is_spatially_variable": true,
-        "interpretation": "GFAP shows strong positive spatial autocorrelation (I=0.622, p=0.00e+00)"
-      },
-      {
-        "gene": "GRIA1",
-        "morans_I": 0.028997154717867256,
-        "pvalue": 0.001464850085164504,
-        "is_spatially_variable": true,
-        "interpretation": "GRIA1 shows weak but significant spatial pattern (I=0.029, p=1.46e-03)"
-      },
-      {
-        "gene": "GRIN2A",
-        "morans_I": 0.09451249436359246,
-        "pvalue": 0.0,
-        "is_spatially_variable": true,
-        "interpretation": "GRIN2A shows weak but significant spatial pattern (I=0.095, p=0.00e+00)"
-      },
-      {
-        "gene": "KDR",
-        "morans_I": -0.01030712192564136,
-        "pvalue": 0.1539561644161912,
+        "gene": "FOXP2",
+        "morans_I": 0.0013515008076118178,
+        "pvalue": 0.4343561242623116,
         "is_spatially_variable": false,
-        "interpretation": "KDR does NOT show significant spatial variability (I=-0.010, p=1.54e-01)"
+        "interpretation": "FOXP2 does NOT show significant spatial variability (I=0.001, p=4.34e-01)"
       },
       {
-        "gene": "MAG",
-        "morans_I": 0.5455695650569176,
-        "pvalue": 0.0,
+        "gene": "LAMA3",
+        "morans_I": 0.009209477088223486,
+        "pvalue": 0.16754096915633487,
+        "is_spatially_variable": false,
+        "interpretation": "LAMA3 does NOT show significant spatial variability (I=0.009, p=1.68e-01)"
+      },
+      {
+        "gene": "LAMP5",
+        "morans_I": 0.062373355117211114,
+        "pvalue": 9.628020603003051e-11,
         "is_spatially_variable": true,
-        "interpretation": "MAG shows strong positive spatial autocorrelation (I=0.546, p=0.00e+00)"
+        "interpretation": "LAMP5 shows weak but significant spatial pattern (I=0.062, p=9.63e-11)"
       },
       {
         "gene": "MBP",
@@ -126,6 +140,13 @@
         "interpretation": "MBP shows strong positive spatial autocorrelation (I=0.803, p=0.00e+00)"
       },
       {
+        "gene": "MOBP",
+        "morans_I": 0.6451511533536034,
+        "pvalue": 0.0,
+        "is_spatially_variable": true,
+        "interpretation": "MOBP shows strong positive spatial autocorrelation (I=0.645, p=0.00e+00)"
+      },
+      {
         "gene": "MOG",
         "morans_I": 0.4771551690133227,
         "pvalue": 0.0,
@@ -133,11 +154,25 @@
         "interpretation": "MOG shows strong positive spatial autocorrelation (I=0.477, p=0.00e+00)"
       },
       {
-        "gene": "OLIG2",
-        "morans_I": 0.13685006963649127,
+        "gene": "NR4A2",
+        "morans_I": 0.07007940104132798,
+        "pvalue": 4.32764934998886e-13,
+        "is_spatially_variable": true,
+        "interpretation": "NR4A2 shows weak but significant spatial pattern (I=0.070, p=4.33e-13)"
+      },
+      {
+        "gene": "OPALIN",
+        "morans_I": 0.3385170539508661,
         "pvalue": 0.0,
         "is_spatially_variable": true,
-        "interpretation": "OLIG2 shows weak but significant spatial pattern (I=0.137, p=0.00e+00)"
+        "interpretation": "OPALIN shows strong positive spatial autocorrelation (I=0.339, p=0.00e+00)"
+      },
+      {
+        "gene": "P2RY12",
+        "morans_I": -0.001585398761844769,
+        "pvalue": 0.4470203719207505,
+        "is_spatially_variable": false,
+        "interpretation": "P2RY12 does NOT show significant spatial variability (I=-0.002, p=4.47e-01)"
       },
       {
         "gene": "PDGFRB",
@@ -168,46 +203,18 @@
         "interpretation": "PVALB shows weak but significant spatial pattern (I=0.099, p=0.00e+00)"
       },
       {
+        "gene": "RELN",
+        "morans_I": 0.09978288039606477,
+        "pvalue": 0.0,
+        "is_spatially_variable": true,
+        "interpretation": "RELN shows weak but significant spatial pattern (I=0.100, p=0.00e+00)"
+      },
+      {
         "gene": "RORB",
         "morans_I": 0.11744614118925592,
         "pvalue": 0.0,
         "is_spatially_variable": true,
         "interpretation": "RORB shows weak but significant spatial pattern (I=0.117, p=0.00e+00)"
-      },
-      {
-        "gene": "SLC17A7",
-        "morans_I": 0.20846128603004574,
-        "pvalue": 0.0,
-        "is_spatially_variable": true,
-        "interpretation": "SLC17A7 shows weak but significant spatial pattern (I=0.208, p=0.00e+00)"
-      },
-      {
-        "gene": "SST",
-        "morans_I": 0.09437720767839788,
-        "pvalue": 0.0,
-        "is_spatially_variable": true,
-        "interpretation": "SST shows weak but significant spatial pattern (I=0.094, p=0.00e+00)"
-      },
-      {
-        "gene": "TBR1",
-        "morans_I": 0.07161187559573841,
-        "pvalue": 1.3744561044859438e-13,
-        "is_spatially_variable": true,
-        "interpretation": "TBR1 shows weak but significant spatial pattern (I=0.072, p=1.37e-13)"
-      },
-      {
-        "gene": "VEGFA",
-        "morans_I": -0.016600316624192975,
-        "pvalue": 0.048536552009497025,
-        "is_spatially_variable": true,
-        "interpretation": "VEGFA shows weak but significant spatial pattern (I=-0.017, p=4.85e-02)"
-      },
-      {
-        "gene": "VIP",
-        "morans_I": 0.0677881809768918,
-        "pvalue": 2.298605750183924e-12,
-        "is_spatially_variable": true,
-        "interpretation": "VIP shows weak but significant spatial pattern (I=0.068, p=2.30e-12)"
       }
     ]
   },

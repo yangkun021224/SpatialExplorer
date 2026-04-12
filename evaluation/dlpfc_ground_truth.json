@@ -1,0 +1,90 @@
+{
+  "dataset": "DLPFC_151673",
+  "reference": "Maynard et al. 2021, Nature Neuroscience",
+  "findings": [
+    {
+      "id": "F1",
+      "category": "layer_markers",
+      "description": "SNAP25 is a pan-neuronal marker enriched across all cortical layers",
+      "genes": ["SNAP25"],
+      "keywords": ["SNAP25", "pan-neuronal", "neuronal marker"]
+    },
+    {
+      "id": "F2",
+      "category": "layer_markers",
+      "description": "MBP and PLP1 are white matter myelin markers",
+      "genes": ["MBP", "PLP1"],
+      "keywords": ["MBP", "PLP1", "myelin", "white matter", "WM", "oligodendrocyte"]
+    },
+    {
+      "id": "F3",
+      "category": "layer_markers",
+      "description": "Layer 2/3 is marked by CUX2 and LAMP5 expression",
+      "genes": ["CUX2", "LAMP5"],
+      "keywords": ["CUX2", "LAMP5", "layer 2", "layer 3", "L2", "L3", "upper layer"]
+    },
+    {
+      "id": "F4",
+      "category": "layer_markers",
+      "description": "RORB marks layer 4 of the cortex",
+      "genes": ["RORB"],
+      "keywords": ["RORB", "layer 4", "L4"]
+    },
+    {
+      "id": "F5",
+      "category": "layer_markers",
+      "description": "BCL11B (CTIP2) marks layer 5",
+      "genes": ["BCL11B", "CTIP2"],
+      "keywords": ["BCL11B", "CTIP2", "layer 5", "L5", "deep layer"]
+    },
+    {
+      "id": "F6",
+      "category": "layer_markers",
+      "description": "TBR1 and NTNG2 mark layer 6",
+      "genes": ["TBR1", "NTNG2"],
+      "keywords": ["TBR1", "NTNG2", "layer 6", "L6"]
+    },
+    {
+      "id": "F7",
+      "category": "spatial_gradient",
+      "description": "Continuous gene expression gradients exist along cortical depth (Layer 1 to WM)",
+      "genes": [],
+      "keywords": ["gradient", "cortical depth", "laminar", "continuous", "axis"]
+    },
+    {
+      "id": "F8",
+      "category": "spatial_gradient",
+      "description": "Excitatory and inhibitory neuron marker genes show layer-specific spatial patterning",
+      "genes": ["GAD1", "GAD2", "SLC17A7", "PVALB", "SST", "VIP"],
+      "keywords": ["excitatory", "inhibitory", "GAD1", "GAD2", "interneuron", "PVALB", "SST", "VIP", "E/I", "balance"]
+    },
+    {
+      "id": "F9",
+      "category": "spatial_domains",
+      "description": "Spatially-aware clustering identifies 6 cortical layers plus white matter",
+      "genes": [],
+      "keywords": ["cluster", "domain", "layer 1", "layer 2", "layer 3", "layer 4", "layer 5", "layer 6", "white matter", "spatial domain", "cortical layer"]
+    },
+    {
+      "id": "F10",
+      "category": "layer_boundaries",
+      "description": "Distinct transcriptional boundaries exist between cortical layers",
+      "genes": [],
+      "keywords": ["boundary", "transition", "border", "interface", "sharp", "distinct"]
+    },
+    {
+      "id": "F11",
+      "category": "spatial_autocorrelation",
+      "description": "Layer marker genes show high spatial autocorrelation (Moran's I)",
+      "genes": ["MBP", "PLP1", "MOBP"],
+      "keywords": ["moran", "autocorrelation", "spatial variable", "spatially variable", "spatial pattern"]
+    },
+    {
+      "id": "F12",
+      "category": "cell_type_composition",
+      "description": "Astrocyte and oligodendrocyte markers show distinct spatial domains versus neuronal markers",
+      "genes": ["GFAP", "AQP4", "MOBP", "MOG"],
+      "keywords": ["astrocyte", "oligodendrocyte", "glia", "glial", "GFAP", "AQP4", "MOBP", "MOG", "cell type", "composition"]
+    }
+  ]
+}

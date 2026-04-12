@@ -143,6 +143,7 @@ def main():
     # --- DLPFC experiments (A/B/C) ---
     dlpfc_exps = {
         "A_full": str(PROJECT_ROOT / "outputs" / "experiment_A_full"),
+        "A2_fixed": str(PROJECT_ROOT / "outputs" / "experiment_A2_dlpfc_fixed"),
         "B_no_he": str(PROJECT_ROOT / "outputs" / "experiment_B_no_he"),
         "C_baseline": str(PROJECT_ROOT / "outputs" / "experiment_C_baseline"),
     }
