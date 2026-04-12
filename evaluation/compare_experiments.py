@@ -138,6 +138,9 @@ def main():
         "A_full": str(PROJECT_ROOT / "outputs" / "experiment_A_full"),
         "B_no_he": str(PROJECT_ROOT / "outputs" / "experiment_B_no_he"),
         "C_baseline": str(PROJECT_ROOT / "outputs" / "experiment_C_baseline"),
+        "D_breast_full": str(PROJECT_ROOT / "outputs" / "experiment_D_breast_full"),
+        "E_breast_no_he": str(PROJECT_ROOT / "outputs" / "experiment_E_breast_no_he"),
+        "F_breast_baseline": str(PROJECT_ROOT / "outputs" / "experiment_F_breast_baseline"),
     }
 
     results = {}

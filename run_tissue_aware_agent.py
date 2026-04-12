@@ -35,7 +35,7 @@ DATASETS = {
         "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
         "he_image": "data/datasets/breast_cancer/spatial/tissue_hires_image.png",
         "tissue_context": "Human invasive ductal carcinoma (IDC) breast cancer tissue, ER+/PR-/HER2 2+",
-        "paper_summary": None,
+        "paper_summary": "data/spatial/breast_cancer/breast_cancer_background.txt",
     },
     "mouse_brain_anterior": {
         "h5ad_path": "data/datasets/mouse_brain_anterior/V1_Mouse_Brain_Sagittal_Anterior_filtered_feature_bc_matrix.h5",
@@ -102,7 +102,7 @@ def main():
         use_self_critique=True,
         use_VLM=True,
         use_documentation=True,
-        max_fix_attempts=3,
+        max_fix_attempts=5,
         use_deepresearch_background=False,
         execution_mode="legacy",
         he_image_path=str(PROJECT_ROOT / ds["he_image"]),
