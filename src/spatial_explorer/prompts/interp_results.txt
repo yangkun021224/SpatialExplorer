@@ -35,3 +35,10 @@ Research Paper:
 Past Analyses Attempted:
 {past_analyses}
 
+## Spatial Context for Interpretation
+
+When interpreting spatial transcriptomics results:
+- Relate expression patterns to tissue morphology (if H&E analysis is available)
+- Note whether high-expression regions correspond to known anatomical structures
+- Identify spatial gradients that cross domain boundaries
+- Suggest spatial validation: "This finding should be verified by Moran's I spatial autocorrelation test"

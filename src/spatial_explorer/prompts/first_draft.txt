@@ -26,3 +26,14 @@ Here is a summary of the research paper:
 
 Here is a summary of relevant biological information for finding a novel idea:
 {deepresearch_background}
+
+## Spatial Analysis Guidelines
+
+When analyzing spatial transcriptomics data:
+1. Always use spatial coordinates — call sq.gr.spatial_neighbors(adata) before any spatial analysis
+2. Prefer spatial-aware methods: Moran's I (sq.gr.spatial_autocorr), neighborhood enrichment (sq.gr.nhood_enrichment), co-occurrence (sq.gr.co_occurrence)
+3. Generate spatial visualizations using sc.pl.spatial(adata, color='gene_name') to show expression on tissue coordinates
+4. When a morphological context is provided, verify that your findings align with the tissue structure
+5. Focus on SPATIAL-SPECIFIC hypotheses — patterns that can only be detected with spatial information, not standard scRNA-seq analysis
+
+Note: If H&E morphology context or spatial scale context is available, it will be appended below by the system.
