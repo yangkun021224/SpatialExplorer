@@ -1,0 +1,116 @@
+{
+  "tissue_type": "Human dorsolateral prefrontal cortex (DLPFC)",
+  "regions": [
+    {
+      "name": "Molecular Layer (Layer I)",
+      "description": "Thin superficial band at the pial surface (visible at upper margin of tissue). Characterized by sparse cellularity, loose neuropil, pale eosinophilic staining, few scattered neurons (Cajal-Retzius cells). Appears as a lightly stained narrow strip.",
+      "estimated_area_fraction": 0.04
+    },
+    {
+      "name": "Superficial Cortical Layers (Layers II-III)",
+      "description": "Upper cortical region showing moderate-to-high cell density with small-to-medium pyramidal neurons and granule cells. Slightly darker hematoxylin staining due to dense neuronal packing. Layer II shows dense small neurons; Layer III contains progressively larger pyramidal neurons arranged in columns.",
+      "estimated_area_fraction": 0.25
+    },
+    {
+      "name": "Internal Granular Layer (Layer IV)",
+      "description": "A distinct band of densely packed small granule cells (stellate neurons) visible as a relatively darker, compact zone in the mid-cortical depth. Characteristic feature of DLPFC distinguishing it from motor cortex. High nuclear-to-cytoplasm ratio, intensely basophilic.",
+      "estimated_area_fraction": 0.12
+    },
+    {
+      "name": "Deep Cortical Layers (Layers V-VI)",
+      "description": "Lower cortical region containing large pyramidal neurons (Betz-like cells in Layer V) with prominent nucleoli and abundant cytoplasm, interspersed with smaller neurons. Layer VI shows fusiform neurons transitioning to white matter. Staining intensity slightly lower than superficial layers; cells more dispersed.",
+      "estimated_area_fraction": 0.35
+    },
+    {
+      "name": "Subcortical White Matter",
+      "description": "Deeper pale-staining region at the lower portion of the section. Low cellularity with scattered oligodendrocytes (small dark nuclei), astrocytes, and myelinated axon tracts. Appears uniformly lighter/pinkish with sparse cells. The gradient transition from gray matter is visible.",
+      "estimated_area_fraction": 0.2
+    },
+    {
+      "name": "Vascular and Perivascular Regions",
+      "description": "Scattered blood vessels of varying caliber throughout the tissue. Includes small capillaries (single endothelial cell lining), arterioles, and venules with identifiable lumina. Perivascular spaces visible around larger vessels. Two prominent circular clear spaces (vessel cross-sections) visible in the lower-central area.",
+      "estimated_area_fraction": 0.04
+    }
+  ],
+  "spatial_relationships": "The cortical layers are arranged in a characteristic laminar pattern from the pial surface (top) to the white matter (bottom), reflecting the canonical six-layer neocortical architecture of DLPFC. Layer I is at the outermost surface, followed by progressive deepening through Layers II-VI into the subcortical white matter. Transitions between layers are gradual rather than sharp, except at the Layer I/II boundary and the gray-white matter interface. The tissue section captures the full cortical thickness, with the laminar organization running approximately top-to-bottom in the image. Vascular structures are distributed throughout all layers but are more prominent in Layers III and V. The lateral edges of the tissue show some artifactual tearing and folding, particularly at the upper-left, which may obscure the superficial layers in those regions.",
+  "notable_features": [
+    "Tissue folding and tearing artifact at the upper-left margin, potentially obscuring the pial surface and Layer I in that region",
+    "Two prominent circular vessel cross-sections (lumina) visible in the lower-central cortical region, consistent with arteriole/venule profiles",
+    "Dark pigmented deposits visible at the upper-right edge of the tissue, possibly melanin-containing cells or processing artifact",
+    "Gradient transition from gray matter to white matter visible at the lower portion of the section",
+    "A linear artifact (fold/knife mark) traversing the mid-cortical region diagonally, potentially a processing artifact from sectioning",
+    "Overall uniform hematoxylin staining quality suggesting well-preserved tissue, though slight gradient from darker (top) to lighter (bottom) reflects the gray-to-white matter transition",
+    "Cortical column-like vertical organization visible within the pyramidal cell layers upon closer inspection"
+  ],
+  "hypothesis_seeds": [
+    {
+      "hypothesis": "Layer-specific neuronal marker expression follows the canonical DLPFC laminar pattern, with deep layer markers enriched in Layers V-VI and superficial markers in Layers II-III",
+      "genes": [
+        "RORB",
+        "TLE4",
+        "FOXP2",
+        "CUX1",
+        "CUX2",
+        "BCL11B",
+        "NR4A2"
+      ],
+      "spatial_prediction": "RORB and CUX1/CUX2 should show high Moran's I with spatial autocorrelation peaking in the superficial layers (Layers II-IV); TLE4, FOXP2, and BCL11B should show peak expression in the deep layers (Layers V-VI). Squidpy Moran's I analysis should reveal significant spatial autocorrelation (I > 0.3) for each marker, with co-occurrence scores showing mutual exclusivity between superficial and deep layer gene sets."
+    },
+    {
+      "hypothesis": "Oligodendrocyte lineage cells and myelination-related genes are spatially enriched in the white matter region and show a gradient increasing from gray matter to white matter",
+      "genes": [
+        "MBP",
+        "MOG",
+        "MOBP",
+        "PLP1",
+        "OLIG1",
+        "OLIG2",
+        "MAG"
+      ],
+      "spatial_prediction": "MBP, MOG, and MOBP should show highest expression in the subcortical white matter region with a spatial gradient detectable by Moran's I. Squidpy spatial statistics should show significant spatial autocorrelation for MBP (I > 0.4) with a co-occurrence pattern anti-correlated with neuronal markers (SNAP25, SYP). The gray-white matter boundary should be detectable as a sharp expression transition using neighborhood enrichment analysis."
+    },
+    {
+      "hypothesis": "Excitatory-inhibitory neuron balance varies across cortical layers, with inhibitory interneurons (SST, PV) concentrated in Layers IV-V and VIP interneurons in superficial layers",
+      "genes": [
+        "SST",
+        "PVALB",
+        "VIP",
+        "LAMP5",
+        "ADARB2",
+        "GAD1",
+        "GAD2",
+        "SLC17A7"
+      ],
+      "spatial_prediction": "SST and PVALB should show spatial co-occurrence with Layer V morphological features, while VIP and LAMP5 should co-occur with superficial layer markers. Squidpy ligand-receptor analysis should detect significant GABA-mediated signaling (GAD1/GABRA1) between interneuron subtypes and pyramidal neurons within the same cortical layer. Moran's I for SST vs VIP should show spatially distinct autocorrelation peaks at different tissue depths."
+    },
+    {
+      "hypothesis": "Perivascular regions show enrichment for blood-brain barrier maintenance genes and neuroinflammatory signaling, with microglia spatially clustering around vessel-associated niches",
+      "genes": [
+        "CLDN5",
+        "PECAM1",
+        "SLC2A1",
+        "AQP4",
+        "PDGFRB",
+        "CX3CR1",
+        "P2RY12",
+        "TMEM119"
+      ],
+      "spatial_prediction": "CLDN5 and PECAM1 should show punctate high-expression spots co-localizing with the visible vessel cross-sections. AQP4 (astrocytic endfeet) should show a ring-like spatial pattern surrounding vessel markers detectable by co-occurrence analysis in squidpy. CX3CR1 and P2RY12 (microglia) should show spatial co-occurrence scores > 1.5 with perivascular spots compared to background tissue, testable with squidpy's co-occurrence function at short interaction radii (50-100 µm)."
+    },
+    {
+      "hypothesis": "Synaptic density and neuropil complexity are highest in Layers III and V (major projection layers), reflected in elevated presynaptic and postsynaptic gene expression, with implications for long-range cortico-cortical connectivity",
+      "genes": [
+        "SYP",
+        "SYT1",
+        "SNAP25",
+        "DLG4",
+        "SHANK3",
+        "HOMER1",
+        "NRXN1",
+        "NLGN1"
+      ],
+      "spatial_prediction": "SYP, SYT1, and SNAP25 should show highest spatial expression in Layers III and V with Moran's I > 0.3, correlating with the morphologically denser neuropil regions. Ligand-receptor analysis in squidpy using NRXN1-NLGN1 pairs should show highest interaction scores within Layer III spots. The spatial expression gradient of HOMER1 should mirror the laminar neuronal density pattern, testable by correlating spot-level expression with estimated cell density from H&E morphology."
+    }
+  ],
+  "raw_response": "```json\n{\n  \"tissue_type\": \"Human dorsolateral prefrontal cortex (DLPFC)\",\n  \"regions\": [\n    {\n      \"name\": \"Molecular Layer (Layer I)\",\n      \"description\": \"Thin superficial band at the pial surface (visible at upper margin of tissue). Characterized by sparse cellularity, loose neuropil, pale eosinophilic staining, few scattered neurons (Cajal-Retzius cells). Appears as a lightly stained narrow strip.\",\n      \"estimated_area_fraction\": 0.04\n    },\n    {\n      \"name\": \"Superficial Cortical Layers (Layers II-III)\",\n      \"description\": \"Upper cortical region showing moderate-to-high cell density with small-to-medium pyramidal neurons and granule cells. Slightly darker hematoxylin staining due to dense neuronal packing. Layer II shows dense small neurons; Layer III contains progressively larger pyramidal neurons arranged in columns.\",\n      \"estimated_area_fraction\": 0.25\n    },\n    {\n      \"name\": \"Internal Granular Layer (Layer IV)\",\n      \"description\": \"A distinct band of densely packed small granule cells (stellate neurons) visible as a relatively darker, compact zone in the mid-cortical depth. Characteristic feature of DLPFC distinguishing it from motor cortex. High nuclear-to-cytoplasm ratio, intensely basophilic.\",\n      \"estimated_area_fraction\": 0.12\n    },\n    {\n      \"name\": \"Deep Cortical Layers (Layers V-VI)\",\n      \"description\": \"Lower cortical region containing large pyramidal neurons (Betz-like cells in Layer V) with prominent nucleoli and abundant cytoplasm, interspersed with smaller neurons. Layer VI shows fusiform neurons transitioning to white matter. Staining intensity slightly lower than superficial layers; cells more dispersed.\",\n      \"estimated_area_fraction\": 0.35\n    },\n    {\n      \"name\": \"Subcortical White Matter\",\n      \"description\": \"Deeper pale-staining region at the lower portion of the section. Low cellularity with scattered oligodendrocytes (small dark nuclei), astrocytes, and myelinated axon tracts. Appears uniformly lighter/pinkish with sparse cells. The gradient transition from gray matter is visible.\",\n      \"estimated_area_fraction\": 0.20\n    },\n    {\n      \"name\": \"Vascular and Perivascular Regions\",\n      \"description\": \"Scattered blood vessels of varying caliber throughout the tissue. Includes small capillaries (single endothelial cell lining), arterioles, and venules with identifiable lumina. Perivascular spaces visible around larger vessels. Two prominent circular clear spaces (vessel cross-sections) visible in the lower-central area.\",\n      \"estimated_area_fraction\": 0.04\n    }\n  ],\n  \"spatial_relationships\": \"The cortical layers are arranged in a characteristic laminar pattern from the pial surface (top) to the white matter (bottom), reflecting the canonical six-layer neocortical architecture of DLPFC. Layer I is at the outermost surface, followed by progressive deepening through Layers II-VI into the subcortical white matter. Transitions between layers are gradual rather than sharp, except at the Layer I/II boundary and the gray-white matter interface. The tissue section captures the full cortical thickness, with the laminar organization running approximately top-to-bottom in the image. Vascular structures are distributed throughout all layers but are more prominent in Layers III and V. The lateral edges of the tissue show some artifactual tearing and folding, particularly at the upper-left, which may obscure the superficial layers in those regions.\",\n  \"notable_features\": [\n    \"Tissue folding and tearing artifact at the upper-left margin, potentially obscuring the pial surface and Layer I in that region\",\n    \"Two prominent circular vessel cross-sections (lumina) visible in the lower-central cortical region, consistent with arteriole/venule profiles\",\n    \"Dark pigmented deposits visible at the upper-right edge of the tissue, possibly melanin-containing cells or processing artifact\",\n    \"Gradient transition from gray matter to white matter visible at the lower portion of the section\",\n    \"A linear artifact (fold/knife mark) traversing the mid-cortical region diagonally, potentially a processing artifact from sectioning\",\n    \"Overall uniform hematoxylin staining quality suggesting well-preserved tissue, though slight gradient from darker (top) to lighter (bottom) reflects the gray-to-white matter transition\",\n    \"Cortical column-like vertical organization visible within the pyramidal cell layers upon closer inspection\"\n  ],\n  \"hypothesis_seeds\": [\n    {\n      \"hypothesis\": \"Layer-specific neuronal marker expression follows the canonical DLPFC laminar pattern, with deep layer markers enriched in Layers V-VI and superficial markers in Layers II-III\",\n      \"genes\": [\"RORB\", \"TLE4\", \"FOXP2\", \"CUX1\", \"CUX2\", \"BCL11B\", \"NR4A2\"],\n      \"spatial_prediction\": \"RORB and CUX1/CUX2 should show high Moran's I with spatial autocorrelation peaking in the superficial layers (Layers II-IV); TLE4, FOXP2, and BCL11B should show peak expression in the deep layers (Layers V-VI). Squidpy Moran's I analysis should reveal significant spatial autocorrelation (I > 0.3) for each marker, with co-occurrence scores showing mutual exclusivity between superficial and deep layer gene sets.\"\n    },\n    {\n      \"hypothesis\": \"Oligodendrocyte lineage cells and myelination-related genes are spatially enriched in the white matter region and show a gradient increasing from gray matter to white matter\",\n      \"genes\": [\"MBP\", \"MOG\", \"MOBP\", \"PLP1\", \"OLIG1\", \"OLIG2\", \"MAG\"],\n      \"spatial_prediction\": \"MBP, MOG, and MOBP should show highest expression in the subcortical white matter region with a spatial gradient detectable by Moran's I. Squidpy spatial statistics should show significant spatial autocorrelation for MBP (I > 0.4) with a co-occurrence pattern anti-correlated with neuronal markers (SNAP25, SYP). The gray-white matter boundary should be detectable as a sharp expression transition using neighborhood enrichment analysis.\"\n    },\n    {\n      \"hypothesis\": \"Excitatory-inhibitory neuron balance varies across cortical layers, with inhibitory interneurons (SST, PV) concentrated in Layers IV-V and VIP interneurons in superficial layers\",\n      \"genes\": [\"SST\", \"PVALB\", \"VIP\", \"LAMP5\", \"ADARB2\", \"GAD1\", \"GAD2\", \"SLC17A7\"],\n      \"spatial_prediction\": \"SST and PVALB should show spatial co-occurrence with Layer V morphological features, while VIP and LAMP5 should co-occur with superficial layer markers. Squidpy ligand-receptor analysis should detect significant GABA-mediated signaling (GAD1/GABRA1) between interneuron subtypes and pyramidal neurons within the same cortical layer. Moran's I for SST vs VIP should show spatially distinct autocorrelation peaks at different tissue depths.\"\n    },\n    {\n      \"hypothesis\": \"Perivascular regions show enrichment for blood-brain barrier maintenance genes and neuroinflammatory signaling, with microglia spatially clustering around vessel-associated niches\",\n      \"genes\": [\"CLDN5\", \"PECAM1\", \"SLC2A1\", \"AQP4\", \"PDGFRB\", \"CX3CR1\", \"P2RY12\", \"TMEM119\"],\n      \"spatial_prediction\": \"CLDN5 and PECAM1 should show punctate high-expression spots co-localizing with the visible vessel cross-sections. AQP4 (astrocytic endfeet) should show a ring-like spatial pattern surrounding vessel markers detectable by co-occurrence analysis in squidpy. CX3CR1 and P2RY12 (microglia) should show spatial co-occurrence scores > 1.5 with perivascular spots compared to background tissue, testable with squidpy's co-occurrence function at short interaction radii (50-100 µm).\"\n    },\n    {\n      \"hypothesis\": \"Synaptic density and neuropil complexity are highest in Layers III and V (major projection layers), reflected in elevated presynaptic and postsynaptic gene expression, with implications for long-range cortico-cortical connectivity\",\n      \"genes\": [\"SYP\", \"SYT1\", \"SNAP25\", \"DLG4\", \"SHANK3\", \"HOMER1\", \"NRXN1\", \"NLGN1\"],\n      \"spatial_prediction\": \"SYP, SYT1, and SNAP25 should show highest spatial expression in Layers III and V with Moran's I > 0.3, correlating with the morphologically denser neuropil regions. Ligand-receptor analysis in squidpy using NRXN1-NLGN1 pairs should show highest interaction scores within Layer III spots. The spatial expression gradient of HOMER1 should mirror the laminar neuronal density pattern, testable by correlating spot-level expression with estimated cell density from H&E morphology.\"\n    }\n  ]\n}\n```"
+}

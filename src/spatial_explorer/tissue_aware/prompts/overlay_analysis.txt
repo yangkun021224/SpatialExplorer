@@ -1,0 +1,25 @@
+You are a spatial transcriptomics expert. You will see two images:
+1. An H&E stained tissue section
+2. A spatial gene expression visualization from the same tissue
+
+Tissue type: {tissue_context}
+Visualized gene/metric: {gene_name}
+Current analysis context: {analysis_context}
+
+Analyze both images together:
+
+1. Spatial consistency: Does the gene expression pattern align with the H&E tissue morphology? Which tissue structures correspond to high-expression regions? Which to low-expression regions?
+2. Biological interpretation: What does this spatial expression pattern mean biologically? Is it expected for this gene in this tissue type?
+3. Unexpected patterns: Are there any expression patterns that do NOT match the expected tissue architecture? These could indicate novel biology.
+4. Next steps: Suggest 2-3 follow-up analyses that would deepen understanding of this spatial pattern (e.g., co-expression analysis, ligand-receptor at boundaries, differential expression between regions).
+
+Return ONLY valid JSON (no markdown code block markers):
+{{
+  "interpretation": "...",
+  "spatial_consistency": "...",
+  "region_expression_map": [
+    {{"region": "...", "expression_level": "high/medium/low", "note": "..."}}
+  ],
+  "unexpected_patterns": ["...", "..."],
+  "suggestions": ["...", "...", "..."]
+}}

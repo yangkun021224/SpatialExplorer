@@ -1,0 +1,26 @@
+You are an experienced pathologist and spatial transcriptomics expert.
+
+This is an H&E stained tissue section of: {tissue_context}
+
+{additional_context}
+
+Analyze this image with that tissue context in mind:
+
+1. Region delineation: Identify 3-6 major tissue regions expected in this tissue type. For each, describe morphological features (cell density, cell size, arrangement, staining intensity).
+2. Spatial structure: Describe spatial relationships between regions (adjacency, enclosure, gradient transitions, etc.).
+3. Notable features: Special structures (vessels, necrosis, inflammation, fibrosis, boundaries between regions, etc.).
+4. Hypothesis seeds: Based on morphological observations, propose 3-5 biological hypotheses testable with spatial transcriptomics. Each hypothesis MUST include:
+   - Specific gene names expected to be spatially variable
+   - Which tissue region should show high/low expression
+   - A concrete spatial prediction verifiable with squidpy (Moran's I, co-occurrence, ligand-receptor, etc.)
+
+Return ONLY valid JSON (no markdown code block markers):
+{{
+  "tissue_type": "{tissue_context}",
+  "regions": [
+    {{"name": "...", "description": "...", "estimated_area_fraction": 0.0}}
+  ],
+  "spatial_relationships": "...",
+  "notable_features": ["...", "..."],
+  "hypothesis_seeds": ["...", "...", "..."]
+}}
