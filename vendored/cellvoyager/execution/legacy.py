@@ -16,8 +16,21 @@ AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy
 
 
 def strip_code_markers(text):
-    """Remove ```python, ``` and ``` from code blocks."""
-    return re.sub(r"```python|```", "", text)
+    """Remove ```python, ```, and bare 'python' language tags from code blocks.
+
+    Handles three cases:
+    1. ```python ... ``` (standard markdown code fences)
+    2. ``` ... ``` (plain code fences)
+    3. Bare 'python\n' at the start (LLM leaks markdown language tag into JSON value)
+    """
+    if not text:
+        return ""
+    # Remove standard code fences
+    text = re.sub(r"```python|```", "", text)
+    # Remove bare 'python' language tag at the start of code
+    # This handles the case where LLM outputs: python\nimport scanpy...
+    text = re.sub(r"^\s*python\s*\n", "", text, count=1)
+    return text.strip()
 
 
 class IdeaExecutor:
@@ -189,6 +202,10 @@ class IdeaExecutor:
 
         if seeded:
             analysis["hypothesis"] = hypothesis
+
+        # Clean code before returning — strip leaked language tags
+        if "first_step_code" in analysis:
+            analysis["first_step_code"] = strip_code_markers(analysis["first_step_code"])
 
         return analysis
 

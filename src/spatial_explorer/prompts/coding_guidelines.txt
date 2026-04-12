@@ -53,6 +53,19 @@ Guidelines for constructing the analyses:
 
     16. When working with spatial data, always check if obsm['spatial'] exists before using SpatialToolkit.
         Use sq.gr.spatial_neighbors(adata) to build the spatial graph if not already computed.
+    17. IMPORTANT SQUIDPY COMPATIBILITY NOTES:
+        - Do NOT pass show=True/False to sq.pl.spatial_scatter() — it causes errors with newer squidpy versions.
+          Instead, call plt.show() separately after the plot call.
+          Prefer: fig, ax = plt.subplots(); sq.pl.spatial_scatter(adata, ..., ax=ax); plt.show()
+        - Do NOT use coord_type='visium' in squidpy plotting functions.
+          Use coord_type='generic' instead, or omit the parameter entirely (squidpy will auto-detect).
+        - Always call sq.gr.spatial_neighbors(adata) before any spatial analysis function.
+    18. IMPORTANT DATA HANDLING NOTES:
+        - adata.X may be a sparse matrix. When using gene expression values for non-scanpy plotting:
+          WRONG:  plt.scatter(x, y, c=adata[:, 'GENE'].X)
+          RIGHT:  plt.scatter(x, y, c=adata[:, 'GENE'].X.toarray().flatten())
+          Or use: sc.pl.spatial(adata, color='GENE') which handles this automatically.
+        - Always use .toarray().flatten() when extracting single gene expression from adata.X for matplotlib.
 
 Here is a summary of core single-cell analyses commonly done with the python libraries available to you:
 {analyses_overview}
