@@ -1,0 +1,52 @@
+{
+  "tissue_type": "Lymph node with metastatic carcinoma (likely metastatic squamous cell carcinoma or adenocarcinoma), H&E stained section. The architecture shows effaced nodal parenchyma with tumor deposits, residual lymphoid tissue, and fibrotic stroma.",
+  "regions": [
+    {
+      "name": "Dense tumor cell nests (carcinoma islands)",
+      "description": "Large, irregularly shaped cohesive nests and sheets of deeply basophilic epithelial cells with high nuclear-to-cytoplasmic ratio, hyperchromatic nuclei, and focal central keratinization or necrosis. High cell density, arranged in solid lobules separated by fibrous septa. Strongly basophilic staining. Mitotic figures likely present at higher magnification.",
+      "estimated_area_fraction": 0.45
+    },
+    {
+      "name": "Desmoplastic fibrous stroma",
+      "description": "Pale eosinophilic to lavender fibrous bands coursing between tumor nests. Low cellularity with spindle-shaped fibroblasts/myofibroblasts embedded in collagenous matrix. Loose to dense fibrosis with variable thickness. Acts as scaffolding separating tumor lobules.",
+      "estimated_area_fraction": 0.2
+    },
+    {
+      "name": "Residual lymphoid tissue",
+      "description": "Pale blue-purple regions with loosely arranged small lymphocytes, likely representing remnant cortical or paracortical lymphoid parenchyma. Lower cell density compared to tumor nests, uniform small round cells. Partially effaced architecture.",
+      "estimated_area_fraction": 0.15
+    },
+    {
+      "name": "Necrotic/cystic spaces",
+      "description": "Acellular pale to white areas with ghost cell outlines and amorphous debris, representing central tumor necrosis or cystic degeneration. Present as irregular voids within and between tumor nests. The large central white space and smaller lacunae are consistent with comedonecrosis or cystic change (the latter could suggest HPV-associated oropharyngeal SCC).",
+      "estimated_area_fraction": 0.1
+    },
+    {
+      "name": "Vascular structures / sinusoids",
+      "description": "Round to ovoid thin-walled vascular channels containing erythrocytes or pale proteinaceous fluid. One prominent structure in the right mid-field shows an orange-brown content (possibly old hemorrhage or dilated lymphovascular channel with extravasated red cells). Consistent with dilated lymph node sinuses or intratumoral vasculature.",
+      "estimated_area_fraction": 0.07
+    },
+    {
+      "name": "Capsule and perinodal soft tissue",
+      "description": "Peripheral fibrous capsule with possible extracapsular extension at the ragged edges of the section. Dense collagenous tissue at margins with admixed inflammatory cells. Evidence of capsular disruption in some areas suggesting extranodal extension.",
+      "estimated_area_fraction": 0.03
+    }
+  ],
+  "spatial_relationships": "Tumor nests are centrally dominant and occupy the majority of the nodal parenchyma, arranged as interconnected lobules separated by desmoplastic stroma. Necrotic/cystic spaces are centrally located within the larger tumor lobules, suggesting inside-out comedonecrosis pattern. Residual lymphoid tissue is pushed peripherally and found in intercalated pockets between tumor deposits, indicating progressive replacement. The vascular/sinusoidal structures are concentrated in the mid and right portions of the section, possibly representing a preserved hilar region. The fibrous capsule circumscribes the overall section with focal areas of apparent extracapsular spread at the irregular superior and inferior margins. A gradient transition exists from dense tumor centrally to more fibrous and lymphoid zones peripherally.",
+  "notable_features": [
+    "Cystic degeneration / comedonecrosis within tumor nests - raises suspicion for HPV-associated oropharyngeal squamous cell carcinoma metastasis",
+    "Desmoplastic stromal reaction surrounding tumor islands suggesting active tumor-stroma crosstalk",
+    "Suspected extracapsular nodal extension at tissue margins (poor prognostic indicator)",
+    "Dilated vascular/sinusoidal channel with hemorrhagic content in right mid-field - possible lymphovascular invasion or intranodal hemorrhage",
+    "Residual lymphoid aggregates intercalated between tumor deposits suggesting immune cell infiltration and potential tumor-immune interface zones",
+    "Near-complete effacement of normal nodal architecture indicating advanced metastatic burden",
+    "Thin needle artifact visible in lower right quadrant (technical artifact, not biological)"
+  ],
+  "hypothesis_seeds": [
+    "H1 - Tumor-immune exclusion: Residual lymphoid regions at the tumor periphery may represent excluded immune niches; spatial transcriptomics could test whether immunosuppressive ligands (PD-L1, TIGIT, CD47) are upregulated at the tumor-lymphoid interface, explaining failure of immune infiltration into tumor core.",
+    "H2 - Cancer-associated fibroblast (CAF) heterogeneity: The desmoplastic stroma separating tumor nests likely contains functionally distinct CAF subpopulations (myoCAFs vs. iCAFs); spatial transcriptomics could map ACTA2, FAP, IL6, CXCL12 expression gradients relative to tumor nest distance to identify pro-tumorigenic vs. inflammatory CAF niches.",
+    "H3 - Hypoxia-driven necrosis gradient: Central necrotic zones within tumor lobules likely arise from hypoxia; spatial transcriptomics could confirm HIF1A, VEGFA, LDHA, and SLC2A1 upregulation in peri-necrotic tumor cells compared to viable peripheral tumor cells, establishing a hypoxia gradient.",
+    "H4 - HPV-associated immune microenvironment: If this is HPV+ oropharyngeal SCC (suggested by cystic morphology), tumor nests may show differential expression of viral oncogene-responsive genes (E6/E7 targets: RB1 loss, CDKN2A alterations) and higher CD8+ T cell infiltration signatures compared to HPV- SCC; spatial transcriptomics could spatially resolve immune hot vs. cold spots.",
+    "H5 - Extracapsular extension transcriptional program: Tumor cells at the capsular margin showing extranodal extension may upregulate EMT-associated genes (VIM, CDH2, ZEB1, TWIST1, MMP2/9) compared to central tumor nests, testable by comparing transcriptomes of peripheral margin spots vs. central tumor spots in spatial data."
+  ]
+}

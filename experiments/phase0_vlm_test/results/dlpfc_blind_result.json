@@ -1,0 +1,51 @@
+{
+  "tissue_type": "Lymphoid tissue, most consistent with lymph node or spleen; the uniform hypercellular purple parenchyma with subtle regional variation in staining intensity is characteristic of a lymphoid organ. Spleen is favored given the large section size, relatively homogeneous architecture at low power, and absence of clearly defined capsular sinuses typical of lymph node cortex/medulla.",
+  "regions": [
+    {
+      "name": "Peripheral capsular/subcapsular zone",
+      "description": "Thin eosinophilic fibrous rim at tissue edges with slightly increased cellularity immediately beneath. Cells are small, densely packed, with hyperchromatic nuclei. Staining is slightly darker than central parenchyma. Represents capsule and marginal zone lymphocytes.",
+      "estimated_area_fraction": 0.08
+    },
+    {
+      "name": "White pulp / lymphoid follicle-rich zone (upper-central region)",
+      "description": "Upper half of the section shows slightly deeper basophilic (darker purple) staining with subtle nodular foci suggesting lymphoid follicles or periarteriolar lymphoid sheaths (PALS). Cell density is high, cells are small with scant cytoplasm and round hyperchromatic nuclei arranged in loose aggregates.",
+      "estimated_area_fraction": 0.3
+    },
+    {
+      "name": "Red pulp / sinusoidal zone (lower-central region)",
+      "description": "Lower half transitions to a lighter, more eosinophilic-pink hue with lower nuclear density. This is consistent with red pulp sinusoids containing erythrocytes and scattered macrophages (cordal cells). The open, less cellular architecture with pale pink background matrix is characteristic.",
+      "estimated_area_fraction": 0.4
+    },
+    {
+      "name": "Marginal zone transition band",
+      "description": "An intermediate zone between the darker upper white pulp and lighter lower red pulp showing a gradient in cell density and staining intensity. No sharp boundary; cells transition from tightly packed small lymphocytes to more dispersed cells with slightly larger nuclei and more visible cytoplasm, consistent with marginal zone B cells.",
+      "estimated_area_fraction": 0.14
+    },
+    {
+      "name": "Focal dark pigmented deposit (upper right)",
+      "description": "Small discrete focus of dark brown-black pigment at the superior margin of the tissue. Morphologically consistent with hemosiderin or melanin deposition, possibly within macrophages. Sharply demarcated, occupying a very small area.",
+      "estimated_area_fraction": 0.01
+    },
+    {
+      "name": "Artifactual/edge zones and tissue folds",
+      "description": "Superior edge shows tissue folding and tearing artifact with pale acellular areas (likely processing artifact or tissue detachment). Small circular clear spaces in the mid-tissue likely represent small vascular lumina (arterioles) or processing artifact holes.",
+      "estimated_area_fraction": 0.07
+    }
+  ],
+  "spatial_relationships": "The tissue shows a dorsoventral gradient from a denser, more basophilic upper zone (white pulp-enriched) to a lighter, more eosinophilic lower zone (red pulp-enriched), suggesting either a true anatomical gradient within the organ or differential sectioning plane. The capsular zone encircles the entire parenchyma as a thin peripheral rim. The marginal zone forms a transitional band between white and red pulp compartments without sharp demarcation, consistent with the known biology of the splenic marginal zone as an immunological interface. The focal pigment deposit is eccentrically located at the superior tissue margin, spatially isolated from the main parenchymal zones. Small vascular profiles (arterioles) are scattered throughout the mid-parenchyma, more apparent in the central region, consistent with central arterioles of white pulp units.",
+  "notable_features": [
+    "Dorsal-to-ventral staining intensity gradient suggesting white pulp to red pulp zonation across the section plane",
+    "Focal hemosiderin or melanin pigment deposit at superior margin, possibly indicating prior hemorrhage, iron overload, or metastatic melanoma involvement",
+    "Small circular clear vascular lumina (likely arterioles) visible in mid-parenchyma, consistent with central arterioles of splenic white pulp",
+    "Tissue folding and processing artifacts at superior edge limiting evaluation of that margin",
+    "Absence of obvious necrosis, granulomas, or large atypical cells at this magnification, though higher power assessment would be required",
+    "Visible Visium spatial transcriptomics capture array fiducial dot pattern surrounding the tissue, confirming this is a 10x Genomics Visium spatial transcriptomics experiment slide"
+  ],
+  "hypothesis_seeds": [
+    "The white pulp to red pulp gradient observed spatially corresponds to a transcriptional gradient from B cell activation and germinal center gene programs (BCL6, AID/AICDA, CD20/MS4A1) in the upper zone to erythrophagocytosis and innate immune programs (MARCO, CD163, HMOX1) in the lower red pulp zone — testable by mapping B cell vs. macrophage marker expression across the spatial axis.",
+    "The marginal zone transition band expresses a unique gene signature intermediate between follicular B cells and red pulp macrophages, potentially enriched for marginal zone B cell markers (IGHM, CR2/CD21, FCRL4) and innate-like B cell programs, which spatial transcriptomics can resolve at single-spot resolution across the gradient.",
+    "The focal pigmented deposit (putative hemosiderin) co-localizes with spots showing upregulation of iron metabolism genes (FTH1, FTL, SLC40A1/ferroportin, HMOX1) and macrophage activation markers, suggesting a localized iron recycling niche or pathological iron accumulation that can be spatially mapped.",
+    "Central arteriole-associated spots will show enrichment for periarteriolar lymphoid sheath (PALS) T cell signatures (CD3E, CD4, CCR7, TCF7) forming a spatially constrained T cell niche around vascular profiles, testable by correlating vascular proximity with T cell transcriptional programs.",
+    "If this tissue is from a disease context (e.g., lymphoma, infection, or autoimmune condition), the boundary between white and red pulp may show spatially restricted upregulation of interferon-stimulated genes (ISG15, MX1, IFIT1) or inflammatory cytokines (TNF, IL6, CXCL10), indicating an active immune response zone that would be invisible by morphology alone but detectable by spatial transcriptomics."
+  ]
+}

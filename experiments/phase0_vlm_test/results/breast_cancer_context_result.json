@@ -1,0 +1,52 @@
+{
+  "tissue_type": "Human breast cancer",
+  "regions": [
+    {
+      "name": "Invasive carcinoma nests",
+      "description": "Dense, hyperchromatic cell clusters arranged in solid nests and sheets with high nuclear-to-cytoplasmic ratio, dark basophilic staining, irregular nuclear contours, and minimal intervening stroma. High cell density with scant cytoplasm suggesting high-grade invasive ductal carcinoma morphology.",
+      "estimated_area_fraction": 0.45
+    },
+    {
+      "name": "Desmoplastic stroma",
+      "description": "Pale, fibrous connective tissue bands of varying thickness interspersed between tumor nests. Composed of spindle-shaped stromal cells (cancer-associated fibroblasts) and collagen fibers with light eosinophilic/lavender staining. Low cellularity relative to tumor regions, forming lobulated compartments around carcinoma islands.",
+      "estimated_area_fraction": 0.25
+    },
+    {
+      "name": "Lymphovascular structures and spaces",
+      "description": "Multiple open spaces of varying sizes throughout the tissue, some containing cellular material consistent with lymphovascular invasion. Larger spaces appear to represent dilated lymphatics or vascular channels. One prominent structure in the mid-right contains orangeophilic material consistent with erythrocytes within a vascular lumen.",
+      "estimated_area_fraction": 0.1
+    },
+    {
+      "name": "Lymphoid aggregates / tumor-infiltrating lymphocytes (TILs)",
+      "description": "Small, dense blue-purple aggregates of lymphocytes seen at the periphery and within stromal regions, particularly at tumor-stroma interfaces. Compact arrangement of small dark nuclei consistent with lymphoid tissue or peri-tumoral immune infiltration.",
+      "estimated_area_fraction": 0.08
+    },
+    {
+      "name": "Necrotic / acellular zones",
+      "description": "Several pale, hypocellular to acellular white spaces within and adjacent to tumor nests, likely representing central comedonecrosis, tumor necrosis, or tissue processing artifacts. These zones show loss of nuclear staining and ghost cell outlines in some areas.",
+      "estimated_area_fraction": 0.07
+    },
+    {
+      "name": "Ductal in situ component (DCIS-like region)",
+      "description": "Upper portion of the tissue shows rounded structures with more organized epithelial arrangements and partially preserved architecture, possibly representing residual in situ disease or cribriform pattern. Distinct from the more chaotic invasive regions below.",
+      "estimated_area_fraction": 0.05
+    }
+  ],
+  "spatial_relationships": "The invasive carcinoma nests form the dominant mass occupying central and upper regions, organized into large lobulated islands separated by desmoplastic stromal bands. The stroma acts as a scaffold enclosing and separating tumor nests, creating a lobular spatial architecture. Lymphovascular spaces are preferentially located at the periphery of tumor nests and within stromal corridors, suggesting lymphovascular invasion pathways. TIL aggregates concentrate at the tumor-stroma interface rather than within tumor nests, forming a peri-tumoral immune border. Necrotic zones are found centrally within larger tumor nests, consistent with outgrowth beyond diffusion limits. The DCIS-like region in the upper aspect transitions into invasive morphology in the lower portions, potentially representing a spatial gradient of tumor progression. The lower portion of the section shows more expansive stromal and myxoid-appearing regions with infiltrating tumor tongues extending into surrounding tissue.",
+  "notable_features": [
+    "Prominent lymphovascular invasion evidenced by tumor cells within endothelium-lined spaces, particularly the large vascular structure in mid-right containing proteinaceous material",
+    "Central comedonecrosis within large tumor nests indicating high-grade biology and hypoxic core regions",
+    "Extensive desmoplastic reaction forming thick fibrous bands separating tumor lobules, characteristic of invasive ductal carcinoma NOS",
+    "Peri-tumoral lymphocytic infiltration at tumor-stroma boundaries suggesting active immune surveillance",
+    "Spatial gradient from more organized/in situ-like morphology superiorly to frankly invasive infiltrative pattern inferiorly",
+    "Heterogeneous staining intensity within carcinoma regions suggesting intratumoral phenotypic heterogeneity",
+    "A needle artifact (thin linear structure) visible in the lower right quadrant, not biologically significant"
+  ],
+  "hypothesis_seeds": [
+    "The desmoplastic stroma adjacent to invasive nests is expected to be enriched for cancer-associated fibroblast (CAF) subtypes expressing TGF-β signaling, POSTN, FAP, and myofibroblast markers (ACTA2), while regions of loose stroma may harbor inflammatory CAF subpopulations — testable by spatial transcriptomics mapping of CAF gene signatures across stromal zones",
+    "TIL-rich peri-tumoral zones at the tumor-stroma interface should show elevated expression of immune checkpoint molecules (PD-L1/CD274, TIGIT, LAG3) and cytotoxic T-cell markers (CD8A, GZMB, PRF1), while intratumoral regions with low TIL density may show immune exclusion signatures driven by CXCL5, CSF1, and immunosuppressive ECM remodeling genes",
+    "Necrotic core regions and surrounding viable tumor cells in large nests are hypothesized to show a hypoxia transcriptional signature (HIF1A, VEGFA, LDHA, CA9, GLUT1) with spatial gradient from necrotic center outward, representing a hypoxia-proliferation axis testable with ST",
+    "Tumor cells adjacent to lymphovascular spaces are predicted to overexpress epithelial-to-mesenchymal transition (EMT) and invasion-related genes (VIM, CDH2, SNAI1, MMP2, MMP9, CXCR4) compared to tumor cells in the central nests, suggesting spatial regulation of the metastatic transcriptional program",
+    "The upper DCIS-like region is hypothesized to maintain higher expression of luminal differentiation markers (ESR1, GATA3, KRT8, KRT18, CDH1) relative to the lower invasive fronts which may exhibit basal-like or claudin-low gene expression patterns, providing a spatial model of transcriptional dedifferentiation during invasion"
+  ]
+}
