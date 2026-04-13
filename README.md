@@ -1,97 +1,93 @@
 # Tissue-Aware Spatial Agent
 
-An autonomous analysis agent for spatial transcriptomics that integrates
-H&E tissue morphology understanding with multi-scale spatial analysis.
+An autonomous analysis agent for spatial transcriptomics that integrates H&E tissue morphology understanding with multi-scale spatial analysis.
 
-Built on [CellVoyager](https://github.com/zou-group/CellVoyager) (vendored),
-extending it with VLM-guided hypothesis generation, hierarchical spatial planning,
-and Moran's I validation.
+## Key Innovation
 
-## Key Results (DLPFC)
+Unlike existing LLM agents (e.g., CellVoyager) that only process gene expression matrices, this agent first analyzes H&E histology images using a Vision Language Model to understand tissue architecture, then uses morphological observations to guide spatially-aware hypothesis generation and analysis.
+
+## Key Results
+
+### DLPFC (Human Brain Cortex)
+
+| Metric | Full Agent | No H&E (Ablation) | Baseline (≈CellVoyager) |
+|--------|:---------:|:-----------------:|:----------------------:|
+| Spatial validation rate | **63-76%** | 67% | 43% |
+| Genes selected | 54-58 | 108 | 118 |
+| Ground-truth recovery | 92% (11/12) | 92% | 100% |
+| Scale completion | 100% | - | - |
+
+### Breast Cancer (IDC)
 
 | Metric | Full Agent | No H&E | Baseline |
 |--------|:---------:|:------:|:--------:|
-| Spatial validation rate | **76%** | 67% | 43% |
-| Genes discovered | 54 | 108 | 118 |
-| Images generated | 16 | 11 | 16 |
-
-The tissue-aware agent discovers fewer but more spatially relevant genes — precision over recall.
+| Spatial validation rate | 90% | 93% | 97% |
+| Genes selected | 69 | 111 | 99 |
+| Scale completion | 100% | 100% | 100% |
 
 ## Quick Start
 
 ```bash
 cd F:\Resource\SpatialExplorer_Standalone
-
-# Configure API
-cp .env.local.example .env.local
-# Edit .env.local with your Anthropic API key
-
-# Run full tissue-aware agent
 $env:PYTHONPATH = "src;vendored"
-python run_tissue_aware_agent.py --dataset dlpfc --model claude-sonnet-4-6
+python -u run_tissue_aware_agent.py --dataset dlpfc --model claude-sonnet-4-6 --max-iterations 3 --output-dir outputs/my_experiment
+```
 
-# Ablation: no H&E morphology
-python run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness
+### Available Datasets
+- `dlpfc` — Human dorsolateral prefrontal cortex (Maynard et al. 2021)
+- `breast_cancer` — Human invasive ductal carcinoma (10x Genomics)
+- `mouse_brain_anterior` — Mouse brain sagittal section (10x Genomics)
 
-# Ablation: baseline (no H&E + flat planning)
-python run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --flat-planning
+### Ablation Experiments
+```bash
+# No H&E (disable tissue morphology guidance)
+python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --output-dir outputs/no_he
+
+# Baseline (≈CellVoyager, flat planning + no H&E)
+python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --flat-planning --output-dir outputs/baseline
 ```
 
 ## Architecture
 
 ```
-VLM (H&E image) ──→ TissueMorphologyAnalyzer ──→ regions + hypothesis seeds
-                                                        │
-Paper context ──→ MultiScaleSpatialPlanner ──→ 4 scales (domain → characterization
-                                                        │    → communication → integration)
-                                                        ▼
-                  HypothesisGenerator ──→ hypothesis + code
-                                                        │
-                  IdeaExecutor (Jupyter) ──→ execute → interpret → next step
-                                                        │
-                  SpatialValidator ──→ Moran's I verification
+Phase 0: VLM analyzes H&E → tissue regions + hypothesis seeds
+    ↓
+Phase 1: Multi-scale planner generates 4-layer analysis plan
+    ↓
+Phase 2: For each scale:
+    LLM generates hypothesis → writes code → Jupyter executes → VLM interprets → next step
+    ↓
+Phase 3: Spatial validation (Moran's I + region consistency check)
+```
+
+## Evaluation
+
+```bash
+# Quantitative comparison across experiments
+python evaluation/compare_experiments.py
+
+# Moran's I spatial validation
+python evaluation/validate_findings.py
+
+# Closed-loop evaluation vs Maynard 2021
+python evaluation/closed_loop_eval.py
 ```
 
 ## Project Structure
 
 ```
-SpatialExplorer_Standalone/
-├── src/spatial_explorer/
-│   ├── tissue_aware/               # Core innovation
-│   │   ├── morphology_analyzer.py  # VLM H&E analysis
-│   │   ├── region_mapper.py        # Spatial clustering + region mapping
-│   │   ├── spatial_planner.py      # Multi-scale planning (4 scales)
-│   │   └── spatial_validator.py    # Moran's I validation
-│   ├── prompts/                    # Rewritten spatial-aware prompts
-│   └── benchmark/                  # SpatialBench evaluation
-├── vendored/cellvoyager/           # Patched CellVoyager
-│   ├── agent.py                    # AnalysisAgentV2 + tissue-aware extensions
-│   ├── hypothesis.py               # + morphology context injection
-│   └── execution/legacy.py         # + _LiteLLMClientShim, JSON robustness
-├── evaluation/                     # Experiment comparison scripts
-├── run_tissue_aware_agent.py       # CLI entry point
-├── data/datasets/                  # 4 Visium datasets (gitignored)
-└── experiments/                    # Results JSON + summary
+src/spatial_explorer/tissue_aware/    Core tissue-aware module
+vendored/cellvoyager/                 Modified CellVoyager agent
+evaluation/                           Evaluation framework
+run_tissue_aware_agent.py             CLI entry point
+data/datasets/                        Visium datasets
+outputs/                              Experiment results
+experiments/                          Analysis results & reports
 ```
 
-## Datasets
+## Citation
 
-| Dataset | Tissue | Spots | Genes |
-|---------|--------|------:|------:|
-| dlpfc_151673 | Human DLPFC (cortical layers + WM) | 3,639 | 33,538 |
-| breast_cancer | Human IDC breast cancer | 3,798 | 19,690 |
-| mouse_brain_anterior | Mouse brain sagittal (anterior) | 2,903 | 16,924 |
-| mouse_brain_posterior | Mouse brain sagittal (posterior) | 2,688 | 16,957 |
-
-## API Configuration
-
-Create `.env.local`:
-```
-ANTHROPIC_API_KEY=your_key_here
-ANTHROPIC_BASE_URL=https://api.anthropic.com
-ANTHROPIC_MODEL=claude-sonnet-4-6
-```
-
-## License
-
-Research use only. Built on CellVoyager (Apache 2.0).
+If you use this work, please cite:
+- This project (paper in preparation)
+- CellVoyager: Alber et al., Nature Methods 2026
+- spatialLIBD: Maynard et al., Nature Neuroscience 2021

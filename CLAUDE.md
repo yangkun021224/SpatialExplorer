@@ -54,3 +54,25 @@ python -m spatial_explorer.benchmark.run_finding_judge --bench data/spatialbench
 - Setup cell in legacy.py injects src/ and vendored/ into the Jupyter kernel's sys.path at runtime
 - `instructor + litellm` occasionally fails JSON parsing; Patch 2 in legacy.py catches this gracefully
 - B-class SpatialToolkit methods (spatial_domain_identify, stlearn_spatial_trajectory, impute_method_run) raise NotImplementedError
+
+## Phase 9 完成后的状态 (2026-04-13)
+
+### 实验完成度
+- 7 组实验全部完成（A, A2, B, C, D, E, F）
+- 24 个 Jupyter notebook 生成
+- 闭环评测完成（12 个 Ground Truth, 92-100% 发现率）
+- 跨数据集验证完成（DLPFC + Breast Cancer）
+
+### 关键数字
+- DLPFC 空间验证率：Full 76% vs Baseline 43%（+33%）
+- JSON 修复后 Scale 完成率：50% → 100%
+- 基因选择：Full Agent ~58 vs Baseline ~118（精准度优势）
+
+### 运行规则
+- 实验（>2min）→ PowerShell 终端运行，不在 Claude Code 中运行
+- 分析脚本（<2min）→ 可在 Claude Code 中运行
+- 可并行开多个 PowerShell 窗口跑不同实验
+
+### 下一步
+- 论文写作（数据已充分）
+- 可选：Mouse Brain 第三数据集验证
