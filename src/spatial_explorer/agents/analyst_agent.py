@@ -296,6 +296,21 @@ class AnalystAgent:
             f"seaborn, pandas, scipy, squidpy\n"
             f"- All standard imports (sc, np, pd, plt, sns, sq) already done\n"
             f"- Do NOT reload adata — it is already in memory\n"
+            f"\n"
+            f"## ANNDATA API CONSTRAINTS (avoid common errors)\n"
+            f"- DO NOT use adata[:, 'gene'].X[:, 0] or adata[:, idx].X[:, None] — "
+            f"these patterns break in newer anndata. "
+            f"Use adata.X[:, gene_idx] or sc.get.obs_df(adata, ['gene']).\n"
+            f"- DO NOT use adata.obs[col][mask] for assignment — "
+            f"use adata.obs.loc[mask, col] instead.\n"
+            f"- For sparse matrices, always check with "
+            f"scipy.sparse.issparse(adata.X) before calling .toarray().\n"
+            f"- Use adata.layers['counts'] or adata.raw.X for raw counts, "
+            f"NOT adata.X if normalization was already done.\n"
+            f"- When extracting gene expression for matplotlib: "
+            f"use np.asarray(adata[:, 'GENE'].X.todense()).flatten() "
+            f"or sc.get.obs_df(adata, ['GENE']).\n"
+            f"- plt.close('all') after saving each figure to avoid memory leaks.\n"
         )
 
         if skill_guidance:

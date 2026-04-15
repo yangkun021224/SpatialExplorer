@@ -404,7 +404,7 @@ def main():
         analysis_name=args.dataset,
         output_dir=output_dir,
         max_iterations=args.max_iterations,
-        max_fix_attempts=3 if args.fast_mode else 5,
+        max_fix_attempts=4 if args.fast_mode else 5,
     )
     print("  PlannerAgent, AnalystAgent, InterpreterAgent, KnowledgeValidator, Orchestrator ready")
 

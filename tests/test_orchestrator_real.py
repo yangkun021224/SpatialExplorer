@@ -289,7 +289,7 @@ def main():
     orchestrator = build_agents(
         h5ad_path, adata_summary, output_dir,
         max_iterations=args.max_iterations,
-        max_fix_attempts=3 if args.fast_mode else 5,
+        max_fix_attempts=4 if args.fast_mode else 5,
     )
 
     # ── Run Orchestrator ────────────────────────────────────────
