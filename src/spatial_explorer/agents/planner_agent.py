@@ -1,0 +1,468 @@
+"""PlannerAgent: generates multi-scale analysis plans with skill and tool selection.
+
+Combines SpatialExplorer's MultiScaleSpatialPlanner with SpatialAgent's skill
+selection and BiOmics's predefined_plans concept.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class AnalysisStep:
+    """A single step in the analysis plan."""
+    scale_name: str
+    scale_goal: str
+    skill_name: str
+    skill_category: str
+    selected_tools: list[str] = field(default_factory=list)
+    prompt_context: str = ""
+    depends_on: str = ""
+    predefined: bool = False
+
+
+# Predefined plans for common analysis types (BiOmics pattern)
+PREDEFINED_PLANS = {
+    "full_spatial_analysis": [
+        {
+            "skill_category": "spatial_domain_detection",
+            "scale_name": "scale_1_spatial_domains",
+            "scale_goal": "Discover spatial domains and validate against morphology",
+        },
+        {
+            "skill_category": "cell_type_annotation",
+            "scale_name": "scale_1b_cell_types",
+            "scale_goal": "Annotate cell types within spatial domains",
+        },
+        {
+            "skill_category": "differential_expression",
+            "scale_name": "scale_2_domain_characterization",
+            "scale_goal": "Characterize gene signatures per spatial domain",
+        },
+        {
+            "skill_category": "cell_communication",
+            "scale_name": "scale_3_inter_domain_communication",
+            "scale_goal": "Analyze spatial communication between domains",
+        },
+        {
+            "skill_category": "spatial_variable_genes",
+            "scale_name": "scale_4a_spatial_genes",
+            "scale_goal": "Identify spatially variable genes across tissue",
+        },
+        {
+            "skill_category": "pathway_enrichment",
+            "scale_name": "scale_4b_pathway_integration",
+            "scale_goal": "Pathway enrichment and biological integration",
+        },
+        {
+            "skill_category": "report_generation",
+            "scale_name": "scale_5_report",
+            "scale_goal": "Generate comprehensive analysis report",
+        },
+    ],
+    "tumor_microenvironment": [
+        {
+            "skill_category": "spatial_domain_detection",
+            "scale_name": "scale_1_tumor_regions",
+            "scale_goal": "Identify tumor, stroma, and immune regions",
+        },
+        {
+            "skill_category": "deconvolution",
+            "scale_name": "scale_2_deconvolution",
+            "scale_goal": "Deconvolve cell type proportions within spots",
+        },
+        {
+            "skill_category": "cnv_inference",
+            "scale_name": "scale_3_cnv",
+            "scale_goal": "Infer CNV to identify tumor subclones",
+        },
+        {
+            "skill_category": "cell_communication",
+            "scale_name": "scale_4_communication",
+            "scale_goal": "Analyze tumor-immune cell communication",
+        },
+        {
+            "skill_category": "tissue_microenvironment",
+            "scale_name": "scale_5_tme",
+            "scale_goal": "Characterize tissue microenvironment subtypes",
+        },
+    ],
+    "trajectory_analysis": [
+        {
+            "skill_category": "spatial_domain_detection",
+            "scale_name": "scale_1_domains",
+            "scale_goal": "Identify spatial domains as trajectory anchors",
+        },
+        {
+            "skill_category": "trajectory_inference",
+            "scale_name": "scale_2_trajectory",
+            "scale_goal": "Infer developmental trajectories and pseudotime",
+        },
+        {
+            "skill_category": "gene_regulatory_network",
+            "scale_name": "scale_3_grn",
+            "scale_goal": "Identify regulatory networks along trajectories",
+        },
+        {
+            "skill_category": "spatial_gradient",
+            "scale_name": "scale_4_gradients",
+            "scale_goal": "Map expression gradients across spatial trajectory",
+        },
+    ],
+}
+
+
+class PlannerAgent:
+    """Generates analysis plans by combining spatial planner, skills, and tool selection.
+
+    Usage::
+
+        planner = PlannerAgent(skill_manager, tool_selector)
+        steps = planner.plan(morphology_result, adata_summary, paper_context)
+    """
+
+    def __init__(self, skill_manager, tool_selector, spatial_planner=None):
+        self.skill_manager = skill_manager
+        self.tool_selector = tool_selector
+        self.spatial_planner = spatial_planner
+
+    def plan(
+        self,
+        morphology_result: dict | None = None,
+        adata_summary: str = "",
+        paper_context: str = "",
+        plan_type: str = "full_spatial_analysis",
+    ) -> list[AnalysisStep]:
+        """Generate an analysis plan.
+
+        If a predefined plan exists for plan_type, uses it as the skeleton.
+        Otherwise, uses the MultiScaleSpatialPlanner to generate scales dynamically,
+        then maps each scale to the best matching skill.
+        """
+        if plan_type in PREDEFINED_PLANS:
+            return self._from_predefined(
+                plan_type, morphology_result, adata_summary, paper_context
+            )
+
+        if self.spatial_planner and morphology_result:
+            return self._from_spatial_planner(
+                morphology_result, adata_summary, paper_context
+            )
+
+        # Fallback: use the default full analysis plan
+        return self._from_predefined(
+            "full_spatial_analysis", morphology_result, adata_summary, paper_context
+        )
+
+    def _from_predefined(
+        self,
+        plan_type: str,
+        morphology_result: dict | None,
+        adata_summary: str,
+        paper_context: str,
+    ) -> list[AnalysisStep]:
+        """Build AnalysisSteps from a predefined plan template."""
+        template = PREDEFINED_PLANS[plan_type]
+        steps = []
+
+        for i, step_def in enumerate(template):
+            skill = self.skill_manager.get_skill_by_category(step_def["skill_category"])
+            if skill is None:
+                skill_name = step_def["skill_category"]
+                tools = []
+                guidance = ""
+            else:
+                skill_name = skill.name
+                tools = self.skill_manager.extract_tools_from_skill(skill)
+                guidance = self.skill_manager.format_skill_guidance(skill)
+
+            # Enrich tool list with tool selector
+            selected = self.tool_selector.select_tools(
+                step_def["scale_goal"],
+                mode="rule",
+                top_k=8,
+                category_filter=None,
+            )
+            tool_ids = list(dict.fromkeys(
+                tools + [t["id"] for t in selected]
+            ))[:12]
+
+            # Build prompt context
+            context_parts = [guidance] if guidance else []
+            if morphology_result and i == 0:
+                regions = morphology_result.get("regions", [])
+                if regions:
+                    context_parts.append(
+                        "### Tissue Regions (from H&E)\n"
+                        + "\n".join(
+                            f"- {r.get('name', '?')}: {r.get('description', '')}"
+                            for r in regions
+                        )
+                    )
+            if adata_summary and i == 0:
+                context_parts.append(f"### Data Summary\n{adata_summary[:500]}")
+
+            depends = template[i - 1]["scale_name"] if i > 0 else ""
+
+            steps.append(AnalysisStep(
+                scale_name=step_def["scale_name"],
+                scale_goal=step_def["scale_goal"],
+                skill_name=skill_name,
+                skill_category=step_def["skill_category"],
+                selected_tools=tool_ids,
+                prompt_context="\n\n".join(context_parts),
+                depends_on=depends,
+                predefined=True,
+            ))
+
+        return steps
+
+    def _from_spatial_planner(
+        self,
+        morphology_result: dict,
+        adata_summary: str,
+        paper_context: str,
+    ) -> list[AnalysisStep]:
+        """Build AnalysisSteps from the MultiScaleSpatialPlanner output."""
+        scales = self.spatial_planner.generate_plan(
+            morphology_result, adata_summary, paper_context
+        )
+
+        steps = []
+        for scale in scales:
+            # Map each scale to the best skill
+            skill = self.skill_manager.select_skill(scale.goal)
+            if skill:
+                tools = self.skill_manager.extract_tools_from_skill(skill)
+                guidance = self.skill_manager.format_skill_guidance(skill)
+            else:
+                tools = []
+                guidance = ""
+
+            context = scale.prompt_context
+            if guidance:
+                context = guidance + "\n\n" + context
+
+            steps.append(AnalysisStep(
+                scale_name=scale.name,
+                scale_goal=scale.goal,
+                skill_name=skill.name if skill else scale.name,
+                skill_category=skill.category if skill else "",
+                selected_tools=tools + [m.split(".")[-1] for m in scale.methods],
+                prompt_context=context,
+                depends_on=scale.depends_on,
+                predefined=False,
+            ))
+
+        return steps
+
+    def get_available_plan_types(self) -> list[str]:
+        """Return names of available predefined plan types."""
+        return list(PREDEFINED_PLANS.keys())
+
+    # ── LLM-powered plan generation (Phase 12: debate loop) ────────
+
+    def generate_plan_llm(
+        self,
+        user_goal: str,
+        data_summary: str,
+        tissue_type: str = "",
+    ) -> list[dict]:
+        """Generate an analysis plan using LLM reasoning.
+
+        Args:
+            user_goal: Natural language description of what the user wants.
+            data_summary: Text summary of the dataset (shape, obs, etc.).
+            tissue_type: Tissue type for context.
+
+        Returns:
+            List of step dicts: {step_number, name, goal, skill_category,
+            tools, rationale}
+        """
+        from spatial_explorer.agents.llm_utils import llm_call_json
+
+        # Gather available skills and tools for context
+        skills_desc = self._format_available_skills()
+        tools_desc = self._format_available_tools()
+
+        messages = [
+            {"role": "system", "content": (
+                "You are an expert spatial transcriptomics analysis planner. "
+                "All output MUST be in English. "
+                "Given a user's analysis goal and dataset characteristics, "
+                "generate a concrete, step-by-step analysis plan.\n\n"
+                "Each step should specify:\n"
+                "- Which analysis skill/method to use\n"
+                "- Which bioinformatics tools to use\n"
+                "- Why this step is needed (rationale)\n"
+                "- What this step depends on\n\n"
+                "CRITICAL — Spatial domain detection output requirement:\n"
+                "For any spatial domain detection step, the analysis code MUST "
+                "produce a NEW column in adata.obs (e.g., 'spagcn_domains', "
+                "'stagate_clusters', 'banksy_labels', 'leiden_spatial'). "
+                "Do NOT reuse the existing 'cluster' or 'leiden' columns — "
+                "these are pre-existing annotations, not agent output. "
+                "The new column will be evaluated against ground truth using "
+                "ARI/NMI metrics, so it MUST come from a real spatial clustering "
+                "algorithm (SpaGCN, STAGATE, BANKSY, BayesSpace, or Leiden on "
+                "spatial neighbor graph).\n\n"
+                "Return a JSON object with key \"steps\" containing a list. "
+                "Each step: {\"step_number\": int, \"name\": str, "
+                "\"goal\": str, \"skill_category\": str, "
+                "\"tools\": [str], \"rationale\": str}"
+            )},
+            {"role": "user", "content": (
+                f"## User Goal\n{user_goal}\n\n"
+                f"## Dataset\n{data_summary}\n\n"
+                f"## Tissue Type\n{tissue_type or 'not specified'}\n\n"
+                f"## Available Skills\n{skills_desc}\n\n"
+                f"## Available Tools (top categories)\n{tools_desc}\n\n"
+                "Generate a concise plan of 3-4 steps maximum, each focused and actionable. "
+                "Do NOT include a separate 'report generation' step — "
+                "the executed notebook IS the report. "
+                "Avoid heavy methods (cell2location, GPU-only tools, methods "
+                "requiring external scRNA-seq reference) unless absolutely necessary. "
+                "Be specific about tool choices and ordering. "
+                "Return ONLY the JSON object."
+            )},
+        ]
+
+        try:
+            result = llm_call_json(messages, max_tokens=2000)
+            steps = result.get("steps", result if isinstance(result, list) else [])
+            if not steps:
+                return self._fallback_plan(user_goal)
+            return steps
+        except Exception as e:
+            print(f"  [PlannerAgent] LLM plan generation failed: {e}")
+            return self._fallback_plan(user_goal)
+
+    def revise_plan_llm(
+        self,
+        plan: list[dict],
+        review_feedback: dict,
+        user_goal: str,
+        data_summary: str,
+    ) -> list[dict]:
+        """Revise a plan based on Analyst review feedback.
+
+        Args:
+            plan: Current plan steps.
+            review_feedback: Review dict with suggestions and scores.
+            user_goal: Original user goal.
+            data_summary: Dataset summary.
+
+        Returns:
+            Revised list of step dicts.
+        """
+        from spatial_explorer.agents.llm_utils import llm_call_json
+        import json
+
+        plan_text = json.dumps(plan, indent=2, ensure_ascii=False)
+        feedback_text = (
+            f"Verdict: {review_feedback.get('verdict', '?')}\n"
+            f"Overall score: {review_feedback.get('overall_score', '?')}/10\n"
+            f"Reasoning: {review_feedback.get('reasoning', '')}\n"
+            f"Suggestions:\n"
+        )
+        for s in review_feedback.get("suggestions", []):
+            feedback_text += f"- {s}\n"
+
+        messages = [
+            {"role": "system", "content": (
+                "You are an expert spatial transcriptomics analysis planner. "
+                "All output MUST be in English. "
+                "Your previous plan was reviewed and needs revision. "
+                "Address all the reviewer's concerns while maintaining "
+                "a coherent analysis strategy.\n\n"
+                "Return a JSON object with key \"steps\" containing the revised plan. "
+                "Each step: {\"step_number\": int, \"name\": str, "
+                "\"goal\": str, \"skill_category\": str, "
+                "\"tools\": [str], \"rationale\": str}"
+            )},
+            {"role": "user", "content": (
+                f"## User Goal\n{user_goal}\n\n"
+                f"## Dataset\n{data_summary}\n\n"
+                f"## Current Plan\n{plan_text}\n\n"
+                f"## Reviewer Feedback\n{feedback_text}\n\n"
+                "Revise the plan to address the reviewer's concerns. "
+                "Return ONLY the JSON object."
+            )},
+        ]
+
+        try:
+            result = llm_call_json(messages, max_tokens=2000)
+            steps = result.get("steps", result if isinstance(result, list) else [])
+            return steps if steps else plan
+        except Exception as e:
+            print(f"  [PlannerAgent] LLM plan revision failed: {e}")
+            return plan
+
+    def plan_to_analysis_steps(self, plan: list[dict]) -> list[AnalysisStep]:
+        """Convert LLM-generated plan dicts into AnalysisStep objects."""
+        steps = []
+        for i, step_dict in enumerate(plan):
+            skill_cat = step_dict.get("skill_category", "")
+            skill = self.skill_manager.get_skill_by_category(skill_cat)
+            guidance = self.skill_manager.format_skill_guidance(skill) if skill else ""
+
+            tools = step_dict.get("tools", [])
+            if skill:
+                tools = list(dict.fromkeys(
+                    self.skill_manager.extract_tools_from_skill(skill) + tools
+                ))
+
+            depends = plan[i - 1].get("name", "") if i > 0 else ""
+
+            steps.append(AnalysisStep(
+                scale_name=step_dict.get("name", f"step_{i+1}"),
+                scale_goal=step_dict.get("goal", ""),
+                skill_name=skill.name if skill else step_dict.get("name", ""),
+                skill_category=skill_cat,
+                selected_tools=tools,
+                prompt_context=guidance + "\n\n" + step_dict.get("rationale", ""),
+                depends_on=depends,
+                predefined=False,
+            ))
+        return steps
+
+    def _format_available_skills(self) -> str:
+        """Format available skills as compact text for LLM context."""
+        lines = []
+        for skill in self.skill_manager.list_skills():
+            tools_str = ", ".join(skill.tools[:5])
+            lines.append(f"- {skill.category}: {skill.name} (tools: {tools_str})")
+        return "\n".join(lines) if lines else "(no skills loaded)"
+
+    def _format_available_tools(self) -> str:
+        """Format tool categories as compact text for LLM context."""
+        categories = self.tool_selector.list_categories()
+        lines = []
+        for cat in categories[:15]:
+            tools = self.tool_selector.get_tools_by_category(cat)
+            names = ", ".join(t["id"] for t in tools[:4])
+            lines.append(f"- {cat}: {names}")
+        return "\n".join(lines) if lines else "(no tools loaded)"
+
+    def _fallback_plan(self, user_goal: str) -> list[dict]:
+        """Generate a fallback plan from predefined templates."""
+        goal_lower = user_goal.lower()
+        if "tumor" in goal_lower or "cancer" in goal_lower:
+            plan_type = "tumor_microenvironment"
+        elif "trajectory" in goal_lower or "velocity" in goal_lower:
+            plan_type = "trajectory_analysis"
+        else:
+            plan_type = "full_spatial_analysis"
+
+        template = PREDEFINED_PLANS[plan_type]
+        return [
+            {
+                "step_number": i + 1,
+                "name": s["scale_name"],
+                "goal": s["scale_goal"],
+                "skill_category": s["skill_category"],
+                "tools": [],
+                "rationale": f"Standard step in {plan_type}",
+            }
+            for i, s in enumerate(template)
+        ]

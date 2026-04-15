@@ -4,7 +4,7 @@ Test 1: TissueMorphologyAnalyzer — VLM H&E analysis (requires API)
 Test 2: RegionMapper — spatial clustering + region assignment (local only)
 
 Usage:
-    cd F:/Resource/SpatialExplorer_Standalone
+    cd <project_root>
     PYTHONUTF8=1 PYTHONPATH="src;vendored" python tests/test_tissue_aware.py
 """
 from __future__ import annotations

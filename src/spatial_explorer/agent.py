@@ -173,6 +173,42 @@ class SpatialAnalysisAgent(AnalysisAgentV2):
         # 2. response_format={"type":"json_object"} 在 Claude proxy 上返回 None
         self._patch_client()
 
+        # Integrated agent system (Phase 11)
+        self._init_integrated_agents()
+
+    def _init_integrated_agents(self):
+        """Initialize the integrated SkillManager + ToolSelector + multi-agent system."""
+        try:
+            from spatial_explorer.skills import SkillManager
+            from spatial_explorer.tool_registry.tool_selector import ToolSelector
+            from spatial_explorer.agents import (
+                PlannerAgent, AnalystAgent, InterpreterAgent,
+                KnowledgeValidator, Orchestrator,
+            )
+
+            self.skill_manager = SkillManager()
+            self.tool_selector = ToolSelector()
+
+            spatial_planner = getattr(self, "spatial_planner", None)
+            self.planner_agent = PlannerAgent(
+                self.skill_manager, self.tool_selector, spatial_planner
+            )
+            self.analyst_agent = AnalystAgent(
+                self.hypothesis_generator, self.executor, self.tool_selector
+            )
+            self.interpreter_agent = InterpreterAgent()
+            self.knowledge_validator = KnowledgeValidator()
+            self.orchestrator = Orchestrator(
+                planner=self.planner_agent,
+                analyst=self.analyst_agent,
+                interpreter=self.interpreter_agent,
+                validator=self.knowledge_validator,
+            )
+        except Exception as e:
+            # Non-fatal: agent works without integrated system
+            print(f"Note: Integrated agent system not loaded: {e}")
+            self.orchestrator = None
+
     def _patch_client(self):
         """Replace self.client and executor.client with litellm-backed wrapper."""
         litellm_client = LiteLLMOpenAIClient()

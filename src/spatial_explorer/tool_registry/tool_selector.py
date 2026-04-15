@@ -1,0 +1,208 @@
+"""3-mode tool selector for SpatialExplorer.
+
+Adapted from SpatialAgent's ToolRegistry + EmbedToolRetriever + LLMToolSelector
+pattern, simplified to work with our existing tools.json format.
+
+Three selection modes:
+  - "all": return all tools (for full context injection)
+  - "rule": keyword/category matching against trigger_conditions + anti_conditions
+  - "llm": use litellm to rank top-k tools given task description
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+_TOOLS_JSON_PATH = os.path.join(os.path.dirname(__file__), "tools.json")
+
+# Tools that are always available (core spatial analysis stack)
+ALWAYS_LOADED_TOOLS = {"scanpy", "squidpy", "anndata", "matplotlib", "numpy", "pandas"}
+
+
+class ToolSelector:
+    """Select relevant tools from the registry for a given analysis task.
+
+    Usage::
+
+        ts = ToolSelector()
+        tools = ts.select_tools("spatial domain detection with BayesSpace", mode="rule", top_k=10)
+        always = ts.get_always_loaded_tools()
+    """
+
+    def __init__(self, tools_json_path: str | None = None):
+        self._tools_path = tools_json_path or _TOOLS_JSON_PATH
+        self._tools: list[dict] = []
+        self._by_id: dict[str, dict] = {}
+        self._by_category: dict[str, list[dict]] = {}
+        self._load_tools()
+
+    def _load_tools(self) -> None:
+        """Load tools from tools.json."""
+        if not os.path.exists(self._tools_path):
+            return
+        with open(self._tools_path, encoding="utf-8") as f:
+            data = json.load(f)
+        self._tools = data.get("tools", [])
+        for tool in self._tools:
+            tid = tool.get("id", "")
+            self._by_id[tid] = tool
+            cat = tool.get("category", "uncategorized")
+            self._by_category.setdefault(cat, []).append(tool)
+
+    def select_tools(
+        self,
+        task: str,
+        mode: str = "rule",
+        top_k: int = 10,
+        category_filter: str | None = None,
+    ) -> list[dict]:
+        """Select tools relevant to a task description.
+
+        Args:
+            task: Natural language task description.
+            mode: Selection mode — "all", "rule", or "llm".
+            top_k: Maximum number of tools to return (for rule and llm modes).
+            category_filter: Optional category to restrict to.
+
+        Returns:
+            List of tool dicts from tools.json, sorted by relevance.
+        """
+        if mode == "all":
+            tools = self._tools
+            if category_filter:
+                tools = [t for t in tools if t.get("category") == category_filter]
+            return tools
+
+        if mode == "rule":
+            return self._rule_select(task, top_k, category_filter)
+
+        if mode == "llm":
+            return self._llm_select(task, top_k, category_filter)
+
+        raise ValueError(f"Unknown mode: {mode!r}. Use 'all', 'rule', or 'llm'.")
+
+    def _rule_select(
+        self, task: str, top_k: int, category_filter: str | None
+    ) -> list[dict]:
+        """Keyword-based tool selection using trigger_conditions and anti_conditions."""
+        task_lower = task.lower()
+        scored = []
+
+        for tool in self._tools:
+            if category_filter and tool.get("category") != category_filter:
+                continue
+
+            score = 0
+
+            # Check anti_conditions (exclusion)
+            anti = tool.get("anti_conditions", [])
+            if any(ac.lower() in task_lower for ac in anti):
+                continue
+
+            # Check trigger_conditions (inclusion)
+            triggers = tool.get("trigger_conditions", [])
+            for trigger in triggers:
+                if trigger.lower() in task_lower:
+                    score += 2
+
+            # Name match
+            name = tool.get("name", "").lower()
+            tid = tool.get("id", "").lower()
+            if name in task_lower or tid in task_lower:
+                score += 5
+
+            # Category relevance
+            cat = tool.get("category", "").lower().replace("_", " ")
+            cat_words = set(cat.split())
+            task_words = set(re.findall(r"\w+", task_lower))
+            overlap = cat_words & task_words
+            score += len(overlap) * 1
+
+            # Priority boost (tools.json uses string values: high/medium/low)
+            priority_map = {"high": 3, "medium": 2, "low": 1}
+            priority_str = str(tool.get("priority", "medium")).lower()
+            score += priority_map.get(priority_str, 1)
+
+            if score > 0:
+                scored.append((score, tool))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [t for _, t in scored[:top_k]]
+
+    def _llm_select(
+        self, task: str, top_k: int, category_filter: str | None
+    ) -> list[dict]:
+        """LLM-based tool selection (fallback for complex queries)."""
+        try:
+            import litellm
+        except ImportError:
+            return self._rule_select(task, top_k, category_filter)
+
+        candidates = self._tools
+        if category_filter:
+            candidates = [t for t in candidates if t.get("category") == category_filter]
+
+        # Build compact tool list for LLM
+        tool_lines = []
+        for t in candidates:
+            tool_lines.append(
+                f"- {t['id']}: {t['name']} ({t.get('category', '?')}) — "
+                f"triggers: {', '.join(t.get('trigger_conditions', [])[:3])}"
+            )
+
+        prompt = (
+            f"Given this spatial transcriptomics analysis task:\n"
+            f"\"{task}\"\n\n"
+            f"Select the {top_k} most relevant tools from this list:\n"
+            + "\n".join(tool_lines) + "\n\n"
+            f"Reply with ONLY the tool IDs, one per line (e.g., squidpy)."
+        )
+
+        try:
+            model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+            resp = litellm.completion(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=200,
+                temperature=0,
+            )
+            text = resp.choices[0].message.content.strip()
+            chosen_ids = [line.strip().lower() for line in text.split("\n") if line.strip()]
+
+            result = []
+            for cid in chosen_ids:
+                # Fuzzy match against tool IDs
+                for t in candidates:
+                    if t["id"].lower() == cid or t["id"].lower() in cid:
+                        if t not in result:
+                            result.append(t)
+                            break
+            return result[:top_k]
+        except Exception:
+            return self._rule_select(task, top_k, category_filter)
+
+    def get_always_loaded_tools(self) -> list[dict]:
+        """Return tools that should always be available."""
+        return [t for t in self._tools if t.get("id") in ALWAYS_LOADED_TOOLS]
+
+    def get_tool_by_id(self, tool_id: str) -> dict | None:
+        """Look up a specific tool by ID."""
+        return self._by_id.get(tool_id)
+
+    def get_tools_by_category(self, category: str) -> list[dict]:
+        """Return all tools in a category."""
+        return self._by_category.get(category, [])
+
+    def get_code_template(self, tool_id: str) -> str:
+        """Return the code template for a tool."""
+        tool = self._by_id.get(tool_id, {})
+        return tool.get("code_template", "")
+
+    def list_categories(self) -> list[str]:
+        """Return all available tool categories."""
+        return sorted(self._by_category.keys())
+
+    @property
+    def total_tools(self) -> int:
+        return len(self._tools)

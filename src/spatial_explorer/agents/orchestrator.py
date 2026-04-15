@@ -1,0 +1,595 @@
+"""Orchestrator: coordinates all agents through the analysis pipeline.
+
+Implements the Planner↔Analyst debate loop and end-to-end execution pipeline.
+
+Flow:
+  1. Planner↔Analyst debate (max 3 rounds) → approved plan
+  2. For each step: AnalystAgent → InterpreterAgent → KnowledgeValidator
+  3. Final report generation
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from dataclasses import dataclass, field
+
+
+@dataclass
+class DebateRound:
+    """Record of one debate round between Planner and Analyst."""
+    round_number: int
+    plan: list[dict]
+    review: dict
+    verdict: str  # "approved" or "rejected"
+
+
+@dataclass
+class StepResult:
+    """Result of executing a single analysis step."""
+    scale_name: str
+    skill_name: str
+    status: str  # "completed", "failed", "skipped"
+    findings: str = ""
+    interpretation: str = ""
+    validation: dict = field(default_factory=dict)
+    elapsed_seconds: float = 0.0
+    error: str = ""
+    consistency_issues: list = field(default_factory=list)
+
+
+@dataclass
+class AnalysisReport:
+    """Complete analysis report from the orchestrator."""
+    plan_type: str
+    total_steps: int
+    completed_steps: int
+    failed_steps: int
+    step_results: list[StepResult] = field(default_factory=list)
+    debate_history: list[DebateRound] = field(default_factory=list)
+    final_plan: list[dict] = field(default_factory=list)
+    total_elapsed_seconds: float = 0.0
+    notebook_path: str = ""
+
+    @property
+    def success_rate(self) -> float:
+        return self.completed_steps / max(self.total_steps, 1)
+
+    def summary(self) -> str:
+        """Generate text summary of the analysis."""
+        lines = [
+            f"Analysis Report: {self.plan_type}",
+            f"Debate: {len(self.debate_history)} rounds",
+            f"Steps: {self.completed_steps}/{self.total_steps} completed "
+            f"({self.success_rate:.0%})",
+            f"Elapsed: {self.total_elapsed_seconds:.1f}s",
+            "",
+        ]
+        for sr in self.step_results:
+            tag = "OK" if sr.status == "completed" else sr.status.upper()
+            lines.append(f"[{tag}] {sr.scale_name} ({sr.skill_name})")
+            if sr.findings:
+                lines.append(f"  Findings: {sr.findings[:200]}")
+            if sr.error:
+                lines.append(f"  Error: {sr.error[:200]}")
+        return "\n".join(lines)
+
+    def to_dict(self) -> dict:
+        """Convert to JSON-serializable dict."""
+        return {
+            "plan_type": self.plan_type,
+            "total_steps": self.total_steps,
+            "completed_steps": self.completed_steps,
+            "failed_steps": self.failed_steps,
+            "total_elapsed_seconds": self.total_elapsed_seconds,
+            "notebook_path": self.notebook_path,
+            "debate_history": [
+                {
+                    "round": dr.round_number,
+                    "plan": dr.plan,
+                    "review": dr.review,
+                    "verdict": dr.verdict,
+                }
+                for dr in self.debate_history
+            ],
+            "final_plan": self.final_plan,
+            "step_results": [
+                {
+                    "scale_name": sr.scale_name,
+                    "skill_name": sr.skill_name,
+                    "status": sr.status,
+                    "findings": sr.findings[:500],
+                    "interpretation": sr.interpretation[:500],
+                    "validation": sr.validation,
+                    "elapsed_seconds": sr.elapsed_seconds,
+                    "error": sr.error,
+                    "consistency_issues": sr.consistency_issues,
+                }
+                for sr in self.step_results
+            ],
+        }
+
+
+class Orchestrator:
+    """Coordinates PlannerAgent, AnalystAgent, InterpreterAgent, and KnowledgeValidator.
+
+    Supports two modes:
+    1. Template-based: ``run(plan_type="full_spatial_analysis")``
+    2. LLM debate: ``run(user_goal="...")`` → Planner↔Analyst debate → execute
+
+    Usage::
+
+        orch = Orchestrator(planner, analyst, interpreter, validator)
+        report = orch.run(user_goal="Analyze spatial domains", adata_summary=summary)
+        print(report.summary())
+    """
+
+    def __init__(
+        self,
+        planner,
+        analyst,
+        interpreter,
+        validator,
+    ):
+        self.planner = planner
+        self.analyst = analyst
+        self.interpreter = interpreter
+        self.validator = validator
+
+    # ── Planner↔Analyst debate loop ──────────────────────────────
+
+    def debate_plan(
+        self,
+        user_goal: str,
+        data_summary: str,
+        tissue_type: str = "",
+        max_rounds: int = 3,
+    ) -> tuple[list[dict], list[DebateRound]]:
+        """Run Planner↔Analyst debate to produce an approved plan.
+
+        Round 1: Planner generates → Analyst reviews.
+        If rejected: Planner revises with feedback → Analyst reviews again.
+        Repeats until approved or max_rounds reached.
+
+        Args:
+            user_goal: Natural language analysis goal.
+            data_summary: Text summary of dataset characteristics.
+            tissue_type: Tissue type for context.
+            max_rounds: Maximum debate rounds (default 3).
+
+        Returns:
+            (final_plan, debate_history) tuple.
+        """
+        debate_history: list[DebateRound] = []
+        plan: list[dict] = []
+
+        for round_num in range(1, max_rounds + 1):
+            print(f"\n{'─'*50}")
+            print(f"  Debate Round {round_num}/{max_rounds}")
+            print(f"{'─'*50}")
+
+            # Generate or revise plan
+            if round_num == 1:
+                print("  [Planner] Generating initial plan...")
+                plan = self.planner.generate_plan_llm(
+                    user_goal, data_summary, tissue_type
+                )
+            else:
+                print("  [Planner] Revising plan based on feedback...")
+                plan = self.planner.revise_plan_llm(
+                    plan, review, user_goal, data_summary
+                )
+
+            print(f"  [Planner] Plan has {len(plan)} steps:")
+            for s in plan:
+                print(f"    {s.get('step_number', '?')}. {s.get('name', '?')} — {s.get('goal', '')[:60]}")
+
+            # Analyst reviews
+            print("  [Analyst] Reviewing plan...")
+            review = self.analyst.review_plan(plan, user_goal, data_summary)
+            verdict = review.get("verdict", "approved")
+
+            print(f"  [Analyst] Score: {review.get('overall_score', '?')}/10 → {verdict.upper()}")
+            print(f"  [Analyst] Reasoning: {review.get('reasoning', '')[:100]}")
+            if review.get("suggestions"):
+                for sug in review["suggestions"][:3]:
+                    print(f"    - {sug[:80]}")
+
+            debate_history.append(DebateRound(
+                round_number=round_num,
+                plan=plan,
+                review=review,
+                verdict=verdict,
+            ))
+
+            if verdict == "approved":
+                print(f"\n  Plan APPROVED after {round_num} round(s)")
+                break
+        else:
+            print(f"\n  Max rounds reached — using last plan (verdict: {verdict})")
+
+        return plan, debate_history
+
+    # ── Main pipeline ────────────────────────────────────────────
+
+    def run(
+        self,
+        morphology_result: dict | None = None,
+        adata_summary: str = "",
+        paper_context: str = "",
+        plan_type: str = "full_spatial_analysis",
+        tissue_type: str = "",
+        user_goal: str = "",
+        max_steps: int = 0,
+        direct_mode: bool = False,
+    ) -> AnalysisReport:
+        """Run the full analysis pipeline.
+
+        If *user_goal* is provided, runs LLM debate to generate the plan.
+        Otherwise, uses predefined template plans.
+
+        Args:
+            morphology_result: H&E morphology analysis result (from VLM).
+            adata_summary: Text summary of the AnnData object.
+            paper_context: Paper/background context.
+            plan_type: Which predefined plan to use (ignored when user_goal set).
+            tissue_type: Tissue type for knowledge validation.
+            user_goal: Natural language goal — triggers LLM debate when set.
+            max_steps: Truncate plan to this many steps (0 = no limit).
+            direct_mode: If True, bypass HypothesisGenerator and generate
+                code directly from step.goal via AnalystAgent.execute_step_direct().
+
+        Returns:
+            AnalysisReport with all step results.
+        """
+        t0 = time.time()
+
+        report = AnalysisReport(
+            plan_type=plan_type,
+            total_steps=0,
+            completed_steps=0,
+            failed_steps=0,
+        )
+
+        # Step 1: Generate plan — debate or template
+        if user_goal:
+            plan_dicts, debate_history = self.debate_plan(
+                user_goal, adata_summary, tissue_type
+            )
+            report.debate_history = debate_history
+            report.final_plan = plan_dicts
+            report.plan_type = "llm_debate"
+            steps = self.planner.plan_to_analysis_steps(plan_dicts)
+        else:
+            steps = self.planner.plan(
+                morphology_result=morphology_result,
+                adata_summary=adata_summary,
+                paper_context=paper_context,
+                plan_type=plan_type,
+            )
+            report.final_plan = [
+                {"name": s.scale_name, "goal": s.scale_goal,
+                 "skill_category": s.skill_category}
+                for s in steps
+            ]
+
+        # Enforce max_steps limit
+        if max_steps and len(steps) > max_steps:
+            print(f"  Truncating plan from {len(steps)} to {max_steps} steps")
+            steps = steps[:max_steps]
+
+        report.total_steps = len(steps)
+        past_analyses = ""
+
+        # ── Notebook: initialise ────────────────────────────────
+        nb = None
+        try:
+            from spatial_explorer.agents.notebook_builder import NotebookBuilder
+            nb = NotebookBuilder(
+                title=f"SpatialExplorer Analysis: {user_goal or plan_type}"
+            )
+            nb.add_markdown(
+                f"# SpatialExplorer Analysis\n\n"
+                f"**Goal:** {user_goal or plan_type}\n\n"
+                f"**Plan type:** {report.plan_type}"
+            )
+            nb.add_setup_cell()
+
+            # Debate record
+            if report.debate_history:
+                nb.add_markdown("## Plan Debate Record")
+                for dr in report.debate_history:
+                    plan_text = "\n".join(
+                        f"{s.get('step_number', '?')}. **{s.get('name', '?')}** "
+                        f"— {s.get('goal', '')}"
+                        for s in dr.plan
+                    )
+                    score = dr.review.get("overall_score", "?")
+                    reasoning = dr.review.get("reasoning", "")
+                    suggestions = dr.review.get("suggestions", [])
+                    sug_text = "\n".join(f"- {s}" for s in suggestions) if suggestions else ""
+                    nb.add_markdown(
+                        f"### Round {dr.round_number}: {dr.verdict.upper()}\n\n"
+                        f"**Proposed plan:**\n\n{plan_text}\n\n"
+                        f"**Score:** {score}/10\n\n"
+                        f"**Reasoning:** {reasoning}\n\n"
+                        f"{sug_text}"
+                    )
+
+            # Approved plan
+            nb.add_markdown("## Approved Analysis Plan")
+            for s in report.final_plan:
+                name = s.get("name", s.get("scale_name", "?"))
+                goal = s.get("goal", s.get("scale_goal", ""))
+                nb.add_markdown(f"### {name}\n\n{goal}")
+        except Exception:
+            nb = None  # notebook init failed — continue without it
+
+        # Step 2: Execute each step
+        if direct_mode:
+            print(f"\n  *** DIRECT MODE: code generated strictly from plan goals ***")
+
+        for idx, step in enumerate(steps):
+            print(f"\n{'='*60}")
+            print(f"Step {idx+1}/{len(steps)}: {step.scale_name}")
+            print(f"  Skill: {step.skill_name}")
+            print(f"  Tools: {', '.join(step.selected_tools[:5])}")
+            print(f"  Mode: {'DIRECT' if direct_mode else 'CellVoyager'}")
+            print(f"{'='*60}")
+
+            step_t0 = time.time()
+            sr = StepResult(
+                scale_name=step.scale_name,
+                skill_name=step.skill_name,
+                status="failed",
+            )
+
+            try:
+                # Execute analysis
+                past_analyses_before = past_analyses
+                if direct_mode:
+                    # Direct mode: bypass HypothesisGenerator, generate code
+                    # strictly from step.goal
+                    step_findings = self.analyst.execute_step_direct(
+                        step, past_analyses, analysis_idx=idx
+                    )
+                    sr.findings = step_findings
+                    past_analyses = past_analyses + f"\n{step_findings}"
+                else:
+                    # CellVoyager mode: free exploration via HypothesisGenerator
+                    past_analyses = self.analyst.execute_step(
+                        step, past_analyses, analysis_idx=idx
+                    )
+                    # findings = only the new output added by this step
+                    sr.findings = past_analyses[len(past_analyses_before):]
+                sr.status = "completed"
+                report.completed_steps += 1
+
+                # Interpret results — grounded in this step's actual output
+                try:
+                    sr.interpretation = self.interpreter.interpret_results(
+                        sr.findings[-2000:] if sr.findings else past_analyses[-500:],
+                        analysis_context=f"{step.skill_name}: {step.scale_goal}",
+                    )
+                except Exception as e:
+                    sr.interpretation = f"Interpretation skipped: {e}"
+
+                # Validate findings — pass actual code output, not just the goal
+                try:
+                    sr.validation = self.validator.validate_findings(
+                        [step.scale_goal],
+                        tissue_context=tissue_type,
+                        code_output=sr.findings,
+                    )
+                except Exception as e:
+                    sr.validation = {"error": str(e)}
+
+                # Consistency check — verify plan promises were delivered
+                try:
+                    sr.consistency_issues = self._check_plan_execution_consistency(
+                        step, sr.findings
+                    )
+                    if sr.consistency_issues:
+                        for issue in sr.consistency_issues:
+                            print(f"  [WARN] {issue}")
+                except Exception:
+                    pass
+
+                print(f"  -> Completed in {time.time()-step_t0:.1f}s")
+
+                # ── Notebook: per-step cells ────────────────────
+                if nb is not None:
+                    try:
+                        nb.add_markdown(
+                            f"## Step {idx+1}: {step.scale_name}\n\n"
+                            f"**Skill:** {step.skill_name}\n\n"
+                            f"**Goal:** {step.scale_goal}"
+                        )
+                        # Generated code from AnalystAgent
+                        code_text = ""
+                        if (hasattr(self.analyst, "_last_analysis")
+                                and self.analyst._last_analysis):
+                            code_text = self.analyst._last_analysis.get(
+                                "first_step_code", ""
+                            )
+                        if code_text:
+                            nb.add_code(code_text)
+
+                        # Extract figures from sub-notebook
+                        try:
+                            executor = self.analyst.executor
+                            sub_nb = os.path.join(
+                                executor.output_dir,
+                                f"{executor.analysis_name}_analysis_{idx+1}.ipynb",
+                            )
+                            n_imgs = nb.embed_images_from_notebook(
+                                sub_nb,
+                                caption_prefix=f"Step {idx+1}: {step.scale_name}",
+                            )
+                            if n_imgs:
+                                print(f"  Embedded {n_imgs} figures from sub-notebook")
+                        except Exception:
+                            pass
+
+                        # Interpretation
+                        if sr.interpretation:
+                            nb.add_markdown(
+                                f"### Interpretation\n\n{sr.interpretation}"
+                            )
+                        # Validation
+                        if sr.validation:
+                            assessment = sr.validation.get("assessment", "")
+                            if assessment:
+                                nb.add_markdown(
+                                    f"### Validation\n\n{assessment}"
+                                )
+                        # Consistency warnings
+                        if sr.consistency_issues:
+                            issues_md = "\n".join(f"- {i}" for i in sr.consistency_issues)
+                            nb.add_markdown(
+                                f"### Consistency Warnings\n\n{issues_md}"
+                            )
+                    except Exception:
+                        pass
+
+            except Exception as e:
+                sr.error = str(e)
+                sr.status = "failed"
+                report.failed_steps += 1
+                past_analyses += f"\nStep {idx+1} ({step.scale_name}): FAILED — {e}\n"
+                print(f"  -> Failed: {e}")
+
+            sr.elapsed_seconds = round(time.time() - step_t0, 1)
+            report.step_results.append(sr)
+
+        report.total_elapsed_seconds = round(time.time() - t0, 1)
+
+        # ── Notebook: summary + save ────────────────────────────
+        if nb is not None:
+            try:
+                nb.add_markdown(f"## Summary\n\n```\n{report.summary()}\n```")
+                notebook_dir = os.path.join(os.getcwd(), "outputs")
+                os.makedirs(notebook_dir, exist_ok=True)
+                ts = time.strftime("%Y%m%d_%H%M%S")
+                nb_path = os.path.join(notebook_dir, f"analysis_{ts}.ipynb")
+                saved = nb.save(nb_path)
+                if saved:
+                    report.notebook_path = saved
+                    print(f"  Notebook saved: {saved}")
+            except Exception:
+                pass
+
+        print(f"\n{'='*60}")
+        print(report.summary())
+        return report
+
+    def _check_plan_execution_consistency(
+        self, step, findings: str
+    ) -> list:
+        """Check if execution actually delivered what the plan specified.
+
+        Scans the step's actual code output for evidence that the plan's
+        promises were fulfilled.  Returns a list of warning strings — empty
+        list means no issues detected.
+        """
+        issues = []
+        goal_lower = step.scale_goal.lower()
+        findings_lower = findings.lower()
+
+        # If output is empty the step definitely didn't run properly
+        if not findings.strip():
+            issues.append(
+                f"No output captured for step '{step.scale_name}' — "
+                "kernel may have failed silently"
+            )
+            return issues
+
+        # New obs column promised (spatial domain detection, clustering)
+        col_keywords = ("new column", "adata.obs", "key_added", "leiden_spatial",
+                        "spagcn", "banksy", "stagate", "bayesspace", "graphst",
+                        "spatial domain", "spatial cluster")
+        if any(k in goal_lower for k in col_keywords):
+            col_evidence = any(k in findings_lower for k in (
+                "adata.obs", "key_added", "leiden", "domain", "cluster",
+                "spagcn", "banksy", "stagate", "bayesspace"
+            ))
+            if not col_evidence:
+                issues.append(
+                    "Goal requires a new adata.obs column but no column "
+                    "assignment found in execution output"
+                )
+
+        # Visualization / figure promised
+        vis_keywords = ("visualiz", "plot", "spatial map", "figure", "heatmap", "umap")
+        if any(k in goal_lower for k in vis_keywords):
+            vis_evidence = any(k in findings_lower for k in (
+                "figure", "plot", "saved", ".png", ".pdf", "image", "axes"
+            ))
+            if not vis_evidence:
+                issues.append(
+                    "Goal requires a figure/visualization but no figure "
+                    "evidence found in execution output"
+                )
+
+        # Marker genes / differential expression promised
+        de_keywords = ("marker gene", "differential expression", "rank_genes", "deg")
+        if any(k in goal_lower for k in de_keywords):
+            de_evidence = any(k in findings_lower for k in (
+                "rank_genes", "marker", "differential", "wilcoxon", "logfc"
+            ))
+            if not de_evidence:
+                issues.append(
+                    "Goal requires marker gene / DE analysis but no evidence "
+                    "found in execution output"
+                )
+
+        return issues
+
+    def run_single_step(
+        self,
+        step_category: str,
+        past_analyses: str = "",
+        analysis_idx: int = 0,
+    ) -> StepResult:
+        """Run a single analysis step by skill category.
+
+        Useful for ad-hoc analysis outside the full pipeline.
+        """
+        from spatial_explorer.agents.planner_agent import AnalysisStep
+
+        skill = self.planner.skill_manager.get_skill_by_category(step_category)
+        if skill is None:
+            return StepResult(
+                scale_name=step_category,
+                skill_name=step_category,
+                status="failed",
+                error=f"Unknown skill category: {step_category}",
+            )
+
+        step = AnalysisStep(
+            scale_name=step_category,
+            scale_goal=skill.overview,
+            skill_name=skill.name,
+            skill_category=skill.category,
+            selected_tools=skill.tools,
+            prompt_context=self.planner.skill_manager.format_skill_guidance(skill),
+        )
+
+        t0 = time.time()
+        try:
+            result = self.analyst.execute_step(step, past_analyses, analysis_idx)
+            return StepResult(
+                scale_name=step_category,
+                skill_name=skill.name,
+                status="completed",
+                findings=result,
+                elapsed_seconds=round(time.time() - t0, 1),
+            )
+        except Exception as e:
+            return StepResult(
+                scale_name=step_category,
+                skill_name=skill.name,
+                status="failed",
+                error=str(e),
+                elapsed_seconds=round(time.time() - t0, 1),
+            )

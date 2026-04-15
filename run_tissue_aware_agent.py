@@ -2,7 +2,7 @@
 run_tissue_aware_agent.py — Tissue-Aware Spatial Agent entry point
 
 Usage:
-    cd F:/Resource/SpatialExplorer_Standalone
+    cd <project_root>
     PYTHONUTF8=1 PYTHONPATH="src;vendored" python run_tissue_aware_agent.py \
         --dataset dlpfc \
         --model claude-sonnet-4-6

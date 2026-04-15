@@ -2,7 +2,7 @@
 
 > **用途**：新 Claude Code 对话打开此项目时，读取此文档即可完全接手所有工作
 > **最后更新**：2026-04-13（Phase 10 完成后）
-> **项目路径**：`F:\Resource\SpatialExplorer_Standalone\`
+> **项目路径**：（当前项目根目录）
 
 ---
 
@@ -54,7 +54,7 @@ c7c9576  test: standalone verification passed — 4 images, 0 errors, fully inde
 ## 3. 目录结构
 
 ```
-F:\Resource\SpatialExplorer_Standalone\
+<project_root>/
 │
 ├── src/spatial_explorer/                     核心源码
 │   ├── __init__.py
@@ -390,7 +390,7 @@ CellVoyager 原始代码用 `openai.OpenAI()` 客户端。`_LiteLLMClientShim` �
 ### PowerShell 运行模板
 
 ```powershell
-cd F:\Resource\SpatialExplorer_Standalone
+cd <project_root>
 $env:PYTHONUTF8 = "1"
 $env:PYTHONUNBUFFERED = "1"
 $env:PYTHONPATH = "src;vendored"
@@ -408,7 +408,7 @@ python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --flat
 ### Claude Code 分析命令
 
 ```bash
-cd "F:/Resource/SpatialExplorer_Standalone"
+cd <project_root>
 PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/compare_experiments.py
 PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/validate_findings.py
 PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/closed_loop_eval.py

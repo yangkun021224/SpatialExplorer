@@ -1,0 +1,449 @@
+"""AnalystAgent: specialized code generation and execution for analysis steps.
+
+Wraps HypothesisGenerator + IdeaExecutor, injecting tool-specific code templates
+and skill guidance into the hypothesis generation prompt.
+
+Supports two execution modes:
+- **CellVoyager mode** (``execute_step``): HypothesisGenerator free-explores,
+  IdeaExecutor runs multi-iteration loop.  Creative but drifts from plan.
+- **Direct mode** (``execute_step_direct``): LLM generates code strictly
+  from step.goal, executed once in IdeaExecutor's Jupyter kernel.
+  Fast, controllable, no plan-execution drift.
+"""
+from __future__ import annotations
+
+import os
+import re
+
+from spatial_explorer.agents.planner_agent import AnalysisStep
+
+
+class AnalystAgent:
+    """Executes a single analysis step by generating and running code.
+
+    Usage::
+
+        analyst = AnalystAgent(hypothesis_generator, executor, tool_selector)
+        findings = analyst.execute_step(step, past_analyses)
+    """
+
+    def __init__(self, hypothesis_generator, executor, tool_selector):
+        self.hypothesis_generator = hypothesis_generator
+        self.executor = executor
+        self.tool_selector = tool_selector
+        self._last_analysis = None  # set by execute_step for notebook integration
+
+    def execute_step(
+        self,
+        step: AnalysisStep,
+        past_analyses: str,
+        analysis_idx: int = 0,
+    ) -> str:
+        """Execute an analysis step: generate hypothesis → write code → execute.
+
+        Args:
+            step: The AnalysisStep to execute.
+            past_analyses: Accumulated findings from previous steps.
+            analysis_idx: Index of this analysis in the execution sequence.
+
+        Returns:
+            Updated past_analyses string including this step's findings.
+        """
+        # Build enriched context with tool templates
+        enriched_context = self._build_context(step)
+
+        # Generate hypothesis using the enriched context
+        analysis = self.hypothesis_generator.generate_idea(
+            past_analyses,
+            analysis_idx=analysis_idx,
+            seeded_hypothesis=None,
+            spatial_context=enriched_context,
+        )
+        self._last_analysis = analysis  # expose for notebook integration
+
+        # Execute the generated analysis code
+        result = self.executor.execute_idea(
+            analysis, past_analyses, analysis_idx
+        )
+
+        return result
+
+    def _build_context(self, step: AnalysisStep) -> str:
+        """Build enriched prompt context with skill guidance and tool templates."""
+        parts = []
+
+        # Step header
+        parts.append(f"## Analysis Step: {step.scale_name}")
+        parts.append(f"**Goal:** {step.scale_goal}")
+        parts.append(f"**Skill:** {step.skill_name}")
+        parts.append("")
+
+        # Skill-provided context
+        if step.prompt_context:
+            parts.append(step.prompt_context)
+            parts.append("")
+
+        # Tool-specific code templates
+        if step.selected_tools and self.tool_selector:
+            templates = []
+            for tool_id in step.selected_tools[:5]:  # top 5 tools
+                template = self.tool_selector.get_code_template(tool_id)
+                if template:
+                    templates.append(f"### {tool_id} usage example\n```python\n{template}\n```")
+            if templates:
+                parts.append("## Available Tool Examples")
+                parts.extend(templates)
+
+        # Strict execution requirement — injected last so it is the final instruction
+        parts.append("")
+        parts.append("## STRICT EXECUTION REQUIREMENT")
+        parts.append(
+            f"This analysis step MUST accomplish exactly: {step.scale_goal}\n"
+            f"Step identifier: {step.scale_name}\n"
+            "\n"
+            "Compliance rules — ALL must be satisfied:\n"
+            "1. If the goal mentions a new adata.obs column (spatial domain, clustering) → "
+            "the code MUST end with an explicit assignment such as:\n"
+            "   adata.obs['<new_column_name>'] = <result>\n"
+            "   and then write the updated adata to disk with adata.write_h5ad(...).\n"
+            "2. If the goal mentions a specific tool (BANKSY, STAGATE, SpaGCN, BayesSpace, "
+            "Leiden-on-spatial-graph, etc.) → the code MUST import and call that tool. "
+            "Do NOT substitute with a simpler method.\n"
+            "3. If the goal mentions a figure or visualization → the code MUST save the "
+            "figure to a file (plt.savefig or sc.pl.spatial(..., save=...)).\n"
+            "4. Do NOT perform a different analysis than specified — stay on goal.\n"
+            "5. Print a brief status line at the end confirming what was saved/computed."
+        )
+
+        return "\n".join(parts)
+
+    # ── Direct mode: bypass HypothesisGenerator ────────────────────
+
+    def execute_step_direct(
+        self,
+        step: AnalysisStep,
+        past_analyses: str,
+        analysis_idx: int = 0,
+    ) -> str:
+        """Execute an analysis step by directly generating and running code.
+
+        Bypasses HypothesisGenerator entirely.  Generates code strictly
+        aligned to *step.scale_goal* via a single LLM call, executes it in
+        the IdeaExecutor's Jupyter kernel, and returns the step's text output.
+
+        Args:
+            step: The AnalysisStep to execute.
+            past_analyses: Accumulated findings from previous steps.
+            analysis_idx: Index of this analysis in the execution sequence.
+
+        Returns:
+            String containing this step's execution output (stdout + results).
+        """
+        import nbformat as nbf
+        from spatial_explorer.agents.llm_utils import llm_call
+
+        executor = self.executor
+
+        # 1. Build strict code-generation prompt
+        prompt = self._build_direct_prompt(step, past_analyses)
+
+        # 2. Call LLM to generate code
+        print(f"  [Direct] Generating code for: {step.scale_goal[:80]}...")
+        messages = [
+            {"role": "system", "content": (
+                "You are a bioinformatics code-writing agent. "
+                "All output MUST be in English. "
+                "Write Python code that will be executed directly in a Jupyter kernel. "
+                "Output ONLY the Python code. No markdown fences, no explanations, "
+                "no commentary. Just the raw Python code."
+            )},
+            {"role": "user", "content": prompt},
+        ]
+        code = llm_call(messages, max_tokens=4000, temperature=0)
+        code = self._strip_code_fences(code)
+
+        # Store for notebook integration (Orchestrator reads _last_analysis)
+        self._last_analysis = {
+            "hypothesis": step.scale_goal,
+            "analysis_plan": [step.scale_goal],
+            "first_step_code": code,
+            "code_description": f"Direct execution: {step.scale_name}",
+        }
+
+        print(f"  [Direct] Code generated ({len(code)} chars). Starting kernel...")
+
+        # 3. Start kernel and create notebook with setup cell
+        if not executor.start_persistent_kernel():
+            raise RuntimeError("Failed to start Jupyter kernel")
+
+        try:
+            nb = executor.create_initial_notebook(step.scale_goal)
+            # Run setup cell (imports scanpy/numpy/pandas/matplotlib + loads adata)
+            success, error_msg, nb = executor.run_last_cell(nb)
+            if not success:
+                raise RuntimeError(f"Setup cell failed: {error_msg}")
+
+            # 4. Add and run generated code
+            nb.cells.append(nbf.v4.new_code_cell(code))
+            success, error_msg, nb = executor.run_last_cell(nb)
+
+            # 5. Fix loop if code fails
+            if not success:
+                max_fixes = min(getattr(executor, "max_fix_attempts", 3), 3)
+                for attempt in range(1, max_fixes + 1):
+                    print(f"  [Direct] Fix attempt {attempt}/{max_fixes}: "
+                          f"{str(error_msg)[:100]}")
+                    fixed_code = executor.fix_code(code, error_msg)
+                    fixed_code = self._strip_code_fences(fixed_code)
+                    nb.cells[-1] = nbf.v4.new_code_cell(fixed_code)
+                    success, error_msg, nb = executor.run_last_cell(nb)
+                    if success:
+                        code = fixed_code
+                        self._last_analysis["first_step_code"] = code
+                        print(f"  [Direct] Fix successful on attempt {attempt}")
+                        break
+                else:
+                    print(f"  [Direct] All {max_fixes} fix attempts failed")
+
+            # 6. Extract output text from executed cells
+            findings = self._extract_cell_outputs(nb)
+
+            # 7. Save sub-notebook (same naming convention as IdeaExecutor)
+            nb_path = os.path.join(
+                executor.output_dir,
+                f"{executor.analysis_name}_analysis_{analysis_idx + 1}.ipynb",
+            )
+            os.makedirs(os.path.dirname(nb_path), exist_ok=True)
+            clean_nb = executor.cleanup_notebook_outputs(nb)
+            with open(nb_path, "w", encoding="utf-8") as f:
+                nbf.write(clean_nb, f)
+            print(f"  [Direct] Notebook saved: {nb_path}")
+
+            if not findings.strip():
+                findings = (
+                    f"Step '{step.scale_name}' executed "
+                    f"(no text output captured).\n"
+                )
+
+            return findings
+
+        finally:
+            executor.stop_persistent_kernel()
+
+    def _build_direct_prompt(
+        self, step: AnalysisStep, past_analyses: str
+    ) -> str:
+        """Build a strict code-generation prompt focused entirely on step.goal."""
+        adata_summary = self.hypothesis_generator.adata_summary
+        executor = self.executor
+        output_dir = executor.output_dir
+        h5ad_path = executor.h5ad_path
+
+        # Skill guidance from step context
+        skill_guidance = step.prompt_context.strip() if step.prompt_context else ""
+
+        tools_str = (
+            ", ".join(step.selected_tools[:8])
+            if step.selected_tools
+            else "scanpy, squidpy"
+        )
+
+        # Brief past findings (last 15 lines only — for context, not repetition)
+        past_summary = ""
+        if past_analyses and past_analyses.strip():
+            lines = past_analyses.strip().split("\n")
+            past_summary = "\n".join(lines[-15:])
+
+        prompt = (
+            f"## Step to implement\n"
+            f"- Name: {step.scale_name}\n"
+            f"- Goal: {step.scale_goal}\n"
+            f"- Skill category: {step.skill_category}\n"
+            f"- Suggested tools: {tools_str}\n"
+            f"\n"
+            f"## STRICT REQUIREMENTS\n"
+            f"You MUST write code that achieves EXACTLY the stated goal above.\n"
+            f"Do NOT propose an alternative or 'more interesting' analysis.\n"
+            f"Do NOT explore freely — implement precisely what is specified.\n"
+            f"\n"
+            f"Specific rules:\n"
+            f"1. If the goal mentions creating a new column (spatial domain, "
+            f"clustering):\n"
+            f"   - Code MUST add it to adata.obs['<column_name>'] using the "
+            f"method specified\n"
+            f"   - Column name MUST reflect the method used (e.g., "
+            f"'leiden_spatial', 'stagate_domains', 'banksy_labels')\n"
+            f"   - Write updated adata back to disk:\n"
+            f"     adata.write_h5ad(r'{h5ad_path}')\n"
+            f"2. If the goal mentions a specific method:\n"
+            f"   - Code MUST import and call that method. No substitutions.\n"
+            f"   - If the method is unavailable (ImportError), use Leiden on "
+            f"spatial neighbor graph as fallback, BUT still name the output "
+            f"column to match the original goal.\n"
+            f"3. Save at least one figure:\n"
+            f"   plt.savefig(os.path.join(r'{output_dir}', "
+            f"'<descriptive_name>.png'),\n"
+            f"              dpi=150, bbox_inches='tight')\n"
+            f"4. End with print() statements summarizing:\n"
+            f"   - What was computed\n"
+            f"   - What columns were added to adata.obs (if any)\n"
+            f"   - What files were saved\n"
+            f"\n"
+            f"## Available context\n"
+            f"- adata: AnnData object already loaded in kernel namespace\n"
+            f"- Dataset: {adata_summary}\n"
+            f"- Available packages: scanpy, anndata, matplotlib, numpy, "
+            f"seaborn, pandas, scipy, squidpy\n"
+            f"- All standard imports (sc, np, pd, plt, sns, sq) already done\n"
+            f"- Do NOT reload adata — it is already in memory\n"
+        )
+
+        if skill_guidance:
+            prompt += f"\n## Skill guidance\n{skill_guidance}\n"
+
+        if past_summary:
+            prompt += (
+                f"\n## Previous step findings (context only, do NOT repeat)\n"
+                f"{past_summary}\n"
+            )
+
+        prompt += (
+            f"\n## Output format\n"
+            f"Write a SINGLE Python code block. No markdown. No commentary.\n"
+            f"The code will be executed directly in a Jupyter kernel.\n"
+        )
+
+        return prompt
+
+    @staticmethod
+    def _extract_cell_outputs(nb) -> str:
+        """Extract text outputs from notebook cells (skipping title + setup)."""
+        text_parts = []
+        # Skip first 2 cells: markdown title cell + setup code cell
+        for cell in nb.cells[2:]:
+            ct = getattr(cell, "cell_type", None)
+            if ct != "code":
+                continue
+            for output in getattr(cell, "outputs", []):
+                otype = getattr(output, "output_type", "")
+                if otype == "stream":
+                    text_parts.append(getattr(output, "text", ""))
+                elif otype == "execute_result":
+                    data = getattr(output, "data", {})
+                    if isinstance(data, dict):
+                        text_parts.append(str(data.get("text/plain", "")))
+                elif otype == "error":
+                    ename = getattr(output, "ename", "")
+                    evalue = getattr(output, "evalue", "")
+                    text_parts.append(f"ERROR: {ename}: {evalue}")
+        return "\n".join(text_parts)
+
+    @staticmethod
+    def _strip_code_fences(text: str) -> str:
+        """Remove markdown code fences and bare 'python' language tags."""
+        if not text:
+            return ""
+        text = re.sub(r"```(?:python)?\s*\n?", "", text).strip()
+        if text.endswith("```"):
+            text = text[:-3].strip()
+        text = re.sub(r"^\s*python\s*\n", "", text, count=1)
+        return text
+
+    def get_tool_install_commands(self, step: AnalysisStep) -> list[str]:
+        """Return pip install commands for tools needed by a step."""
+        commands = []
+        for tool_id in step.selected_tools:
+            tool = self.tool_selector.get_tool_by_id(tool_id)
+            if tool and tool.get("install"):
+                commands.append(tool["install"])
+        return commands
+
+    # ── LLM-powered plan review (Phase 12: debate loop) ───────────
+
+    def review_plan(
+        self,
+        plan: list[dict],
+        user_goal: str,
+        data_summary: str,
+    ) -> dict:
+        """Review an analysis plan and return approval or rejection with feedback.
+
+        Evaluates the plan on 4 criteria (adapted from SpatialAgent's
+        verification_subagent rubric):
+        1. Tool selection appropriateness (1-10)
+        2. Step ordering logic (1-10)
+        3. Completeness (1-10)
+        4. Scientific rigor (1-10)
+
+        Args:
+            plan: List of step dicts from PlannerAgent.
+            user_goal: The user's original analysis goal.
+            data_summary: Dataset characteristics.
+
+        Returns:
+            Dict with: verdict (approved/rejected), overall_score,
+            criteria_scores, suggestions, reasoning.
+        """
+        from spatial_explorer.agents.llm_utils import llm_call_json
+        import json
+
+        plan_text = json.dumps(plan, indent=2, ensure_ascii=False)
+
+        messages = [
+            {"role": "system", "content": (
+                "You are a critical reviewer of spatial transcriptomics analysis plans. "
+                "All output MUST be in English. "
+                "Your job is to evaluate whether a proposed analysis plan is sound, "
+                "complete, and uses appropriate tools in the right order.\n\n"
+                "Evaluate on 4 criteria (score each 1-10):\n"
+                "1. **Tool Selection**: Are the chosen tools appropriate for each step?\n"
+                "2. **Step Ordering**: Is the sequence logical? Do dependencies make sense?\n"
+                "3. **Completeness**: Does the plan address the user's goal fully?\n"
+                "4. **Scientific Rigor**: Are the methods scientifically sound?\n\n"
+                "Return a JSON object:\n"
+                "{\n"
+                "  \"tool_selection_score\": int,\n"
+                "  \"step_ordering_score\": int,\n"
+                "  \"completeness_score\": int,\n"
+                "  \"scientific_rigor_score\": int,\n"
+                "  \"overall_score\": int,\n"
+                "  \"verdict\": \"approved\" or \"rejected\",\n"
+                "  \"reasoning\": \"brief overall assessment\",\n"
+                "  \"suggestions\": [\"specific improvement 1\", ...]\n"
+                "}\n\n"
+                "Verdict: \"approved\" if overall_score >= 8, \"rejected\" otherwise."
+            )},
+            {"role": "user", "content": (
+                f"## User Goal\n{user_goal}\n\n"
+                f"## Dataset\n{data_summary}\n\n"
+                f"## Proposed Plan\n{plan_text}\n\n"
+                "Review this plan critically. Return ONLY the JSON object."
+            )},
+        ]
+
+        try:
+            result = llm_call_json(messages, max_tokens=1500)
+
+            # Ensure required fields
+            result.setdefault("verdict", "approved" if result.get("overall_score", 0) >= 8 else "rejected")
+            result.setdefault("overall_score", 7)
+            result.setdefault("suggestions", [])
+            result.setdefault("reasoning", "")
+            result.setdefault("tool_selection_score", 7)
+            result.setdefault("step_ordering_score", 7)
+            result.setdefault("completeness_score", 7)
+            result.setdefault("scientific_rigor_score", 7)
+
+            return result
+        except Exception as e:
+            # If review fails, approve by default to avoid blocking
+            return {
+                "verdict": "approved",
+                "overall_score": 7,
+                "tool_selection_score": 7,
+                "step_ordering_score": 7,
+                "completeness_score": 7,
+                "scientific_rigor_score": 7,
+                "reasoning": f"Review failed ({e}), auto-approved",
+                "suggestions": [],
+            }

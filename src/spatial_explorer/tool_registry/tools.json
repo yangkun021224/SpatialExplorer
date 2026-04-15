@@ -1,0 +1,3286 @@
+{
+  "version": "2.1.0",
+  "description": "SpatialExplorer Tool Registry — 104 Verified Tools (82 pip + 22 API)",
+  "last_updated": "2026-04-15",
+  "tools": [
+    {
+      "id": "anndata",
+      "name": "AnnData",
+      "category": "core_framework",
+      "phase": "all",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install anndata",
+        "layer": 1
+      },
+      "import_statement": "import anndata as ad",
+      "trigger_conditions": [
+        "Need to create, merge, subset, or manipulate the central data object used by all spatial tools",
+        "Need to convert between data formats (AnnData <-> pandas DataFrame, sparse matrix, etc.)",
+        "Need to concatenate multiple datasets (ad.concat) for batch analysis",
+        "Need to read/write .h5ad files — the standard spatial transcriptomics data format"
+      ],
+      "anti_conditions": [
+        "Never skip anndata — it is the universal data container for the entire ecosystem",
+        "For multi-modal data (RNA + protein + spatial) -> use MuData (muon) which wraps multiple AnnData objects",
+        "For next-gen spatial data with multiple coordinate systems -> use spatialdata which extends anndata"
+      ],
+      "code_template": "import anndata as ad\nimport numpy as np\nimport pandas as pd\nadata = ad.AnnData(\n    X=np.random.rand(100, 500),\n    obs=pd.DataFrame({'cell_type': ['A']*50 + ['B']*50}),\n    var=pd.DataFrame(index=[f'Gene_{i}' for i in range(500)])\n)\nadata.write('output.h5ad')",
+      "input_format": "Count matrix (numpy/scipy sparse) + obs DataFrame + var DataFrame, or .h5ad file",
+      "output_format": "AnnData object: .X (expression), .obs (cells), .var (genes), .obsm (embeddings), .obsp (graphs), .uns (misc)",
+      "alternatives": [
+        "spatialdata"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Virshup et al., Nature Biotechnology 2024"
+    },
+    {
+      "id": "api_allen",
+      "name": "Allen Brain Atlas API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need mouse or human brain gene expression atlas data",
+        "Validating spatial brain findings against Allen Brain Atlas"
+      ],
+      "anti_conditions": [
+        "Need general tissue expression -> use GTEx or HPA",
+        "Need spatial transcriptomics data -> use actual ST datasets"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://api.brain-map.org/api/v2/data/query.json',\n    params={'criteria': 'model::Gene,rma::criteria,[acronym$eq\\'MBP\\']'})\ndata = resp.json()",
+      "input_format": "Gene acronym or structure ID. No API key needed.",
+      "output_format": "JSON with gene expression energy, structure annotations, ISH data links",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Lein et al., Nature 2007"
+    },
+    {
+      "id": "api_azimuth",
+      "name": "Azimuth API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need automated reference-based cell type annotation",
+        "Want to map cells to Human Cell Atlas reference"
+      ],
+      "anti_conditions": [
+        "No R installation available -> use CellTypist (Python)",
+        "Need de novo clustering, not reference mapping -> use scanpy"
+      ],
+      "code_template": "# Azimuth requires R + Seurat\n# library(Azimuth)\n# result <- RunAzimuth(query, reference='pbmcref')\n# Or use web app: https://azimuth.hubmapconsortium.org/",
+      "input_format": "Seurat object or h5ad (converted). Requires R + Seurat.",
+      "output_format": "Cell type labels, prediction scores, UMAP projection onto reference",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Hao et al., Cell 2021"
+    },
+    {
+      "id": "api_biogrid",
+      "name": "BioGRID API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need curated protein/genetic interaction data",
+        "Want interaction evidence types and publication counts"
+      ],
+      "anti_conditions": [
+        "No API key available -> use STRING or omnipath instead",
+        "Need ligand-receptor pairs -> use omnipath"
+      ],
+      "code_template": "import requests\n# Requires free API key from https://webservice.thebiogrid.org/\nresp = requests.get('https://webservice.thebiogrid.org/interactions/',\n    params={'geneList': 'TP53', 'accessKey': 'YOUR_KEY', 'format': 'json'})\ndata = resp.json()",
+      "input_format": "Gene name + BioGRID API key (free registration). Required.",
+      "output_format": "JSON with interaction pairs, evidence type, publication, organism",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Oughtred et al., Nucleic Acids Research 2021"
+    },
+    {
+      "id": "api_cellmarker",
+      "name": "CellMarker 2.0 API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need curated cell type marker genes from literature",
+        "Validating cell type markers found in spatial analysis"
+      ],
+      "anti_conditions": [
+        "Need automated annotation -> use Azimuth",
+        "Need statistical marker testing -> use scanpy rank_genes_groups"
+      ],
+      "code_template": "import requests\n# CellMarker 2.0 web interface\n# http://bio-bigdata.hrbmu.edu.cn/CellMarker/\n# Download marker files for programmatic use",
+      "input_format": "Tissue type and species via web interface or downloaded files.",
+      "output_format": "Cell type markers with tissue context, species, evidence source",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Hu et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_clinvar",
+      "name": "ClinVar API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need clinical significance of genetic variants",
+        "Checking if spatially expressed gene has known pathogenic variants"
+      ],
+      "anti_conditions": [
+        "Need GWAS associations, not clinical variants -> use GWAS Catalog",
+        "Need protein function, not variants -> use UniProt"
+      ],
+      "code_template": "from Bio import Entrez\nEntrez.email = 'agent@lab.org'\nh = Entrez.esearch(db='clinvar', term='BRCA1[gene]', retmax=5)\nresult = Entrez.read(h)",
+      "input_format": "Gene symbol or variant ID via NCBI Entrez. Set Entrez.email first.",
+      "output_format": "ClinVar records with clinical significance, review status, conditions",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Landrum et al., Nucleic Acids Research 2020"
+    },
+    {
+      "id": "api_david",
+      "name": "DAVID API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need functional annotation clustering from DAVID",
+        "Want DAVID-specific enrichment categories"
+      ],
+      "anti_conditions": [
+        "DAVID server is often slow/unavailable -> use gseapy or g:Profiler as backup"
+      ],
+      "code_template": "import requests\n# DAVID requires registration for API access\n# See https://david.ncifcrf.gov/webservice/register.htm",
+      "input_format": "Gene list + DAVID registered email. API registration required.",
+      "output_format": "Functional annotation clusters with enrichment scores",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Sherman et al., Nucleic Acids Research 2022"
+    },
+    {
+      "id": "api_drugbank",
+      "name": "DrugBank API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need drug-target interaction data for pharmacogenomics analysis",
+        "Looking up approved drugs targeting spatially expressed genes"
+      ],
+      "anti_conditions": [
+        "No paid API key -> use PubChem for free chemical data",
+        "Need protein interactions, not drug data -> use STRING"
+      ],
+      "code_template": "import requests\n# DrugBank API requires paid subscription\n# See https://go.drugbank.com/releases/latest#api",
+      "input_format": "Drug name or DrugBank ID. Paid API key required.",
+      "output_format": "JSON with drug properties, targets, interactions, pathways",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Wishart et al., Nucleic Acids Research 2018"
+    },
+    {
+      "id": "api_enrichr",
+      "name": "Enrichr API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need gene set enrichment analysis via Enrichr REST API",
+        "Want to query Enrichr gene set libraries programmatically"
+      ],
+      "anti_conditions": [
+        "Have gseapy installed -> use gseapy.enrichr() instead"
+      ],
+      "code_template": "import requests\nENRICHR = 'https://maayanlab.cloud/Enrichr'\nresp = requests.post(f'{ENRICHR}/addList', files={'list': (None, '\\n'.join(genes))})\nuser_list_id = resp.json()['userListId']\nenr = requests.get(f'{ENRICHR}/enrich?userListId={user_list_id}&backgroundType=KEGG_2021_Human').json()",
+      "input_format": "Gene list (newline-separated symbols). No API key needed.",
+      "output_format": "JSON with enriched terms, p-values, odds ratios, combined scores",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Kuleshov et al., Nucleic Acids Research 2016"
+    },
+    {
+      "id": "api_enrichr_kg",
+      "name": "Enrichr-KG API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need knowledge graph queries linking genes, diseases, drugs, and pathways",
+        "Want to explore gene-disease-drug connections"
+      ],
+      "anti_conditions": [
+        "Need simple enrichment -> use standard Enrichr API",
+        "Need protein interactions -> use STRING"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://maayanlab.cloud/enrichr-kg/api/stats')\nstats = resp.json()\nprint(stats)",
+      "input_format": "Gene symbols or entity queries. No API key needed.",
+      "output_format": "JSON with knowledge graph connections between biological entities",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Evangelista et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_europepmc",
+      "name": "Europe PMC API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need full-text literature search (not just abstracts)",
+        "Want open-access articles with text-mining annotations"
+      ],
+      "anti_conditions": [
+        "Need PubMed-specific metadata -> use biopython Entrez",
+        "Need semantic/citation search -> use Semantic Scholar"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://www.ebi.ac.uk/europepmc/webservices/rest/search',\n    params={'query': 'spatial transcriptomics brain', 'format': 'json', 'pageSize': 5})\ndata = resp.json()",
+      "input_format": "Search query (supports boolean operators). No API key.",
+      "output_format": "JSON with articles including title, abstract, full-text links, annotations",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Ferguson et al., Nucleic Acids Research 2021"
+    },
+    {
+      "id": "api_gprofiler",
+      "name": "g:Profiler API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need multi-organism functional profiling",
+        "Want combined GO/KEGG/Reactome/CORUM enrichment in one call"
+      ],
+      "anti_conditions": [
+        "Need per-cell pathway scores -> use decoupler",
+        "Need GSEA with ranked gene list -> use gseapy"
+      ],
+      "code_template": "import requests\nresp = requests.post('https://biit.cs.ut.ee/gprofiler/api/gost/profile/',\n    json={'organism': 'hsapiens', 'query': genes})\nresults = resp.json()['result']",
+      "input_format": "Gene list (symbols or Ensembl IDs). No API key needed.",
+      "output_format": "JSON with enriched terms from GO, KEGG, Reactome, CORUM, HP, WP",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Raudvere et al., Nucleic Acids Research 2019"
+    },
+    {
+      "id": "api_gtex",
+      "name": "GTEx API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need tissue-specific gene expression data from GTEx",
+        "Validating spatial findings against bulk tissue expression"
+      ],
+      "anti_conditions": [
+        "Need protein-level expression -> use HPA",
+        "Need single-cell resolution -> use Tabula Sapiens"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://gtexportal.org/api/v2/expression/medianGeneExpression',\n    params={'gencodeId': 'ENSG00000141510.18', 'datasetId': 'gtex_v8'})\ndata = resp.json()",
+      "input_format": "Gencode ID or gene symbol + dataset version. No API key.",
+      "output_format": "JSON with median TPM expression per tissue",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "GTEx Consortium, Science 2020"
+    },
+    {
+      "id": "api_gwas",
+      "name": "GWAS Catalog API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need genome-wide association study results for a gene/variant",
+        "Checking if spatially variable gene has known GWAS hits"
+      ],
+      "anti_conditions": [
+        "Need clinical variant interpretation -> use ClinVar",
+        "Need functional annotation -> use mygene"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://www.ebi.ac.uk/gwas/rest/api/singleNucleotidePolymorphisms/rs7329174')\ndata = resp.json()",
+      "input_format": "rsID, gene name, or trait keyword. No API key needed.",
+      "output_format": "JSON with SNP details, associated traits, p-values, effect sizes",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Sollis et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_hpa",
+      "name": "Human Protein Atlas API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need protein expression data across human tissues",
+        "Want to validate spatial gene findings against HPA tissue expression"
+      ],
+      "anti_conditions": [
+        "Need mouse or non-human data -> HPA is human-only",
+        "Need transcript-level data -> use GTEx"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://www.proteinatlas.org/api/search_download.php',\n    params={'search': 'EGFR', 'format': 'json', 'columns': 'g,t,up'})\ndata = resp.json()",
+      "input_format": "Gene symbol search query. No API key needed.",
+      "output_format": "JSON with protein expression levels across tissues, subcellular locations",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Uhlen et al., Science 2015"
+    },
+    {
+      "id": "api_kegg",
+      "name": "KEGG API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need KEGG pathway entries or gene-pathway mappings",
+        "Want to look up specific KEGG pathway IDs"
+      ],
+      "anti_conditions": [
+        "Need enrichment p-values -> use gseapy with KEGG library",
+        "Need pathway activity -> use decoupler with PROGENy"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://rest.kegg.jp/get/hsa:7157')\nprint(resp.text[:500])",
+      "input_format": "KEGG gene ID, pathway ID, or organism code. No API key.",
+      "output_format": "Flat-file text with gene/pathway information",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Kanehisa et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_panglaodb",
+      "name": "PanglaoDB API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need cell type marker gene lists from PanglaoDB",
+        "Annotating clusters with known cell type markers"
+      ],
+      "anti_conditions": [
+        "Need automated cell type annotation -> use Azimuth or CellTypist",
+        "Need marker gene DE testing -> use scanpy rank_genes_groups"
+      ],
+      "code_template": "import requests\nimport pandas as pd\nurl = 'https://panglaodb.se/markers/PanglaoDB_markers_27_Mar_2020.tsv.gz'\nmarkers = pd.read_csv(url, sep='\\t')\nbrain_markers = markers[markers['organ'] == 'Brain']",
+      "input_format": "Direct TSV download (no API key). Filter by organ/cell type.",
+      "output_format": "TSV with gene symbols, cell types, organs, sensitivity/specificity",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Franzen et al., Database 2019"
+    },
+    {
+      "id": "api_pubchem",
+      "name": "PubChem API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need chemical compound information for drug-gene interaction analysis",
+        "Looking up small molecule properties"
+      ],
+      "anti_conditions": [
+        "Need drug-target interactions -> use DrugBank",
+        "Need gene annotation -> use mygene"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/aspirin/property/MolecularWeight/JSON')\ndata = resp.json()",
+      "input_format": "Compound name, CID, or SMILES. No API key needed.",
+      "output_format": "JSON with molecular properties, structure, bioactivity data",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Kim et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_reactome",
+      "name": "Reactome API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need pathway over-representation analysis via Reactome",
+        "Want curated pathway topology data"
+      ],
+      "anti_conditions": [
+        "Need simple gene set enrichment -> use gseapy",
+        "Need TF/pathway activity per cell -> use decoupler"
+      ],
+      "code_template": "import requests\nresp = requests.post('https://reactome.org/AnalysisService/identifiers/',\n    headers={'Content-Type': 'text/plain'},\n    data='\\n'.join(genes))\nresult = resp.json()",
+      "input_format": "Gene symbols or UniProt IDs (newline-separated). No API key.",
+      "output_format": "JSON with pathways, p-values, FDR, entities found/total",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Gillespie et al., Nucleic Acids Research 2022"
+    },
+    {
+      "id": "api_string",
+      "name": "STRING API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need protein-protein interaction network data",
+        "Want interaction confidence scores between proteins"
+      ],
+      "anti_conditions": [
+        "Need ligand-receptor interactions -> use omnipath",
+        "Need gene regulatory network -> use pyscenic"
+      ],
+      "code_template": "import requests\nproteins = ['TP53', 'MDM2', 'CDKN2A']\nresp = requests.get('https://string-db.org/api/json/network',\n    params={'identifiers': '%0d'.join(proteins), 'species': 9606})\ninteractions = resp.json()",
+      "input_format": "Protein names or identifiers + species NCBI taxid. No API key.",
+      "output_format": "JSON with protein pairs, combined_score, individual channel scores",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Szklarczyk et al., Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_tabula",
+      "name": "Tabula Sapiens API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need reference single-cell data from multiple human organs",
+        "Looking up gene expression across 24 human tissues at single-cell resolution"
+      ],
+      "anti_conditions": [
+        "Need mouse reference -> use Tabula Muris",
+        "Need spatial data specifically -> use actual ST datasets"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://api.cellxgene.cziscience.com/curation/v1/collections')\ncollections = resp.json()\ntabula = [c for c in collections if 'Tabula' in c.get('name', '')]",
+      "input_format": "CellxGene API query. No API key needed.",
+      "output_format": "JSON with dataset metadata; download h5ad for full expression data",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Tabula Sapiens Consortium, Science 2022"
+    },
+    {
+      "id": "api_uniprot",
+      "name": "UniProt API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need protein sequence, function, or structure annotations",
+        "Looking up protein domains or post-translational modifications"
+      ],
+      "anti_conditions": [
+        "Need gene-level annotation -> use mygene",
+        "Need protein interactions -> use STRING or omnipath"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://rest.uniprot.org/uniprotkb/search',\n    params={'query': 'gene:TP53 AND organism_id:9606', 'format': 'json', 'size': 1})\ndata = resp.json()",
+      "input_format": "UniProt accession, gene name, or search query. No API key.",
+      "output_format": "JSON with protein function, sequence, domains, GO terms, disease associations",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "UniProt Consortium, Nucleic Acids Research 2023"
+    },
+    {
+      "id": "api_wikipathways",
+      "name": "WikiPathways API",
+      "category": "rest_api",
+      "phase": "1,2,3",
+      "tier": "B",
+      "install": {
+        "method": "api",
+        "command": "REST API (no install)",
+        "layer": 5
+      },
+      "import_statement": "import requests",
+      "trigger_conditions": [
+        "Need community-curated pathway data",
+        "Want open-access pathway diagrams and gene lists"
+      ],
+      "anti_conditions": [
+        "Need statistical enrichment -> use gseapy with WikiPathways library"
+      ],
+      "code_template": "import requests\nresp = requests.get('https://webservice.wikipathways.org/findPathwaysByText',\n    params={'query': 'apoptosis', 'format': 'json'})\npathways = resp.json()",
+      "input_format": "Search query or pathway ID. No API key needed.",
+      "output_format": "JSON with pathway names, IDs, species, revision dates",
+      "alternatives": [],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Martens et al., Nucleic Acids Research 2021"
+    },
+    {
+      "id": "banksy",
+      "name": "BANKSY",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install banksy",
+        "layer": 2
+      },
+      "import_statement": "import banksy",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import banksy\nbanksy.run_banksy_lazy(\n    adata, resolution=0.5,\n    lambda_param=0.2\n)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "stagate",
+        "graphst"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Singhal et al., Nature Genetics 2024"
+    },
+    {
+      "id": "bayestme",
+      "name": "BayesTME",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install bayestme",
+        "layer": 4
+      },
+      "import_statement": "import bayestme",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import bayestme\nmodel = bayestme.BayesTME(adata)\nmodel.fit(n_components=10)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "cell2location",
+        "tangram"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Elyanow et al., Nature Communications 2024"
+    },
+    {
+      "id": "bbknn",
+      "name": "BBKNN",
+      "category": "batch_correction",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install bbknn",
+        "layer": 2
+      },
+      "import_statement": "import bbknn",
+      "trigger_conditions": [
+        "Need to integrate multiple spatial samples or remove batch effects",
+        "Combining datasets from different experiments or technologies"
+      ],
+      "anti_conditions": [
+        "Only analyzing a single sample with no batch effects",
+        "Need spatial domain alignment, not batch correction -> use PASTE/STalign"
+      ],
+      "code_template": "import bbknn\nimport scanpy as sc\nsc.pp.pca(adata)\nbbknn.bbknn(adata, batch_key='batch')\nsc.tl.umap(adata)\nsc.pl.umap(adata, color='batch')",
+      "input_format": "AnnData with .obs['batch'] and PCA in .obsm['X_pca']",
+      "output_format": "Corrected embedding in adata.obsm or corrected expression matrix",
+      "alternatives": [
+        "scanorama",
+        "harmonypy",
+        "staligner"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Polanski et al., Bioinformatics 2020"
+    },
+    {
+      "id": "bento",
+      "name": "bento-tools",
+      "category": "wsi_analysis",
+      "phase": "0",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install bento-tools",
+        "layer": 3
+      },
+      "import_statement": "import bento",
+      "trigger_conditions": [
+        "Need to analyze whole slide images or sub-cellular resolution data",
+        "Working with transcript-level spatial data or pathology images"
+      ],
+      "anti_conditions": [
+        "Only have spot-level Visium data without WSI",
+        "Need basic cell segmentation only -> use cellpose directly"
+      ],
+      "code_template": "import bento\nbdata = bento.io.read_h5ad('spatial.h5ad')\nbento.tl.analyze_points(bdata)",
+      "input_format": "Whole slide image or sub-cellular resolution spatial data",
+      "output_format": "Tile features, segmentation masks, or spatial annotations",
+      "alternatives": [
+        "troutpy",
+        "comseg"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Choi et al., Cell Systems 2023"
+    },
+    {
+      "id": "biopython",
+      "name": "Biopython (Entrez)",
+      "category": "literature_search",
+      "phase": "1,3",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install biopython",
+        "layer": 1
+      },
+      "import_statement": "from Bio import Entrez",
+      "trigger_conditions": [
+        "Need to validate a spatial finding by searching PubMed for prior evidence",
+        "Need to check if a gene-tissue association is known or novel (zero PubMed hits = potential novel discovery or false positive)",
+        "Need to retrieve abstracts or article metadata for literature-based hypothesis support",
+        "Need to search for published spatial transcriptomics studies on a specific tissue or gene"
+      ],
+      "anti_conditions": [
+        "Need semantic search by meaning (not keyword matching) -> use Semantic Scholar API",
+        "Need full-text search (not just titles/abstracts) -> use Europe PMC",
+        "Need citation network or reference graph analysis -> use Semantic Scholar API"
+      ],
+      "code_template": "from Bio import Entrez\n\nEntrez.email = 'agent@lab.org'\n\n# Search PubMed for spatial transcriptomics evidence\nquery = 'MBP white matter spatial transcriptomics'\nh = Entrez.esearch(db='pubmed', term=query, retmax=10)\nresult = Entrez.read(h)\nprint(f'Found {result[\"Count\"]} articles')\n\n# Fetch abstracts for top results\nif result['IdList']:\n    h2 = Entrez.efetch(db='pubmed', id=result['IdList'][:3], rettype='abstract', retmode='text')\n    print(h2.read()[:500])",
+      "input_format": "Search query string (PubMed syntax supported). Must set Entrez.email before queries.",
+      "output_format": "Article IDs, titles, abstracts, publication metadata in XML or text format",
+      "alternatives": [
+        "semanticscholar",
+        "europepmc"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Cock et al., Bioinformatics 2009"
+    },
+    {
+      "id": "ccst",
+      "name": "CCST",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/ccst/",
+        "layer": 4
+      },
+      "import_statement": "from CCST import CCST",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "from CCST import CCST\nccst = CCST(adata)\nccst.train(epochs=200)\nadata.obs['domain'] = ccst.predict()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "stagate",
+        "graphst",
+        "novae"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Li et al., Nature Computational Science 2022"
+    },
+    {
+      "id": "cell2location",
+      "name": "Cell2location",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install cell2location",
+        "layer": 1
+      },
+      "import_statement": "import cell2location as c2l",
+      "trigger_conditions": [
+        "User needs to know each Visium spot's cell type composition with absolute cell counts (not just proportions)",
+        "User has a paired scRNA-seq reference dataset with cell_type annotations",
+        "Data is spot-level platform (Visium, Slide-seq) and requires precise Bayesian deconvolution",
+        "Mapping tumor microenvironment cell types — cell2location excels at distinguishing rare populations"
+      ],
+      "anti_conditions": [
+        "No scRNA-seq reference data available -> use STdeconvolve (reference-free, R) or BayesTME (reference-free, tumor-focused)",
+        "Need fast results without GPU -> use Tangram which runs on CPU in minutes",
+        "Need continuous cell states rather than discrete cell types -> use DestVI",
+        "Only need rough cell type mapping -> use Tangram for speed"
+      ],
+      "code_template": "import cell2location as c2l\nimport scanpy as sc\n\n# Stage 1: Reference model\nc2l.models.RegressionModel.setup_anndata(adata_ref, labels_key='cell_type', batch_key='sample')\nref_model = c2l.models.RegressionModel(adata_ref)\nref_model.train(max_epochs=250, use_gpu=True)\ninf_aver = ref_model.export_posterior(adata_ref, sample_kwargs={'num_samples': 1000})\ninf_aver = inf_aver.obsm['means_per_cluster_mu_fg'].T\n\n# Stage 2: Spatial model\nc2l.models.Cell2location.setup_anndata(adata_vis, batch_key='sample')\nmod = c2l.models.Cell2location(adata_vis, cell_state_df=inf_aver, N_cells_per_location=30)\nmod.train(max_epochs=30000, batch_size=None, train_size=1, use_gpu=True)\nadata_vis = mod.export_posterior(adata_vis)\n\n# Results: absolute cell counts per spot\nprint(adata_vis.obsm['q05_cell_abundance_w_sf'].columns.tolist())",
+      "input_format": "(1) scRNA-seq AnnData with .obs['cell_type'], (2) Spatial AnnData with .obsm['spatial']. GPU recommended (30-60min training).",
+      "output_format": "adata.obsm['q05_cell_abundance_w_sf'] — DataFrame (n_spots x n_cell_types) with posterior 5th-percentile cell abundance estimates",
+      "alternatives": [
+        "tangram",
+        "destvi",
+        "stereoscope",
+        "cytospace",
+        "starfysh",
+        "stdeconvolve",
+        "bayestme"
+      ],
+      "priority": "high",
+      "gpu_required": true,
+      "publication": "Kleshchevnikov et al., Nature Biotechnology 2022"
+    },
+    {
+      "id": "cellbender",
+      "name": "CellBender",
+      "category": "quality_control",
+      "phase": "0",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install cellbender",
+        "layer": 2
+      },
+      "import_statement": "import cellbender",
+      "trigger_conditions": [
+        "Need to remove doublets or ambient RNA contamination from spatial data",
+        "Preprocessing raw count data before analysis"
+      ],
+      "anti_conditions": [
+        "Data is already QC'd and preprocessed",
+        "Working with Visium data where ambient RNA is less of an issue"
+      ],
+      "code_template": "import cellbender\n# CellBender remove-background CLI:\n# cellbender remove-background --input raw.h5 --output clean.h5",
+      "input_format": "Raw count AnnData before normalization",
+      "output_format": "Filtered AnnData with QC annotations in .obs",
+      "alternatives": [
+        "scrublet"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Fleming et al., Nature Methods 2023"
+    },
+    {
+      "id": "cellcharter",
+      "name": "CellCharter",
+      "category": "deep_learning",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install cellcharter",
+        "layer": 3
+      },
+      "import_statement": "import cellcharter as cc",
+      "trigger_conditions": [
+        "Need GPU-accelerated deep learning for spatial analysis",
+        "Standard statistical methods are insufficient for the task"
+      ],
+      "anti_conditions": [
+        "No GPU available -> use CPU-friendly alternatives",
+        "Simple statistical analysis is sufficient"
+      ],
+      "code_template": "import cellcharter as cc\ncc.gr.remove_long_links(adata)\ncc.tl.Cluster(n_clusters=range(3, 10)).fit(adata)\ncc.tl.ClusterAutoK(adata)",
+      "input_format": "AnnData with spatial coordinates and expression data",
+      "output_format": "Learned embeddings or predictions in adata.obsm/.obs",
+      "alternatives": [
+        "novae",
+        "banksy",
+        "spagcn"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Varrone et al., Nature Genetics 2024"
+    },
+    {
+      "id": "cellnest",
+      "name": "CellNEST",
+      "category": "deep_learning",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/cellnest/",
+        "layer": 4
+      },
+      "import_statement": "import CellNEST",
+      "trigger_conditions": [
+        "Need GPU-accelerated deep learning for spatial analysis",
+        "Standard statistical methods are insufficient for the task"
+      ],
+      "anti_conditions": [
+        "No GPU available -> use CPU-friendly alternatives",
+        "Simple statistical analysis is sufficient"
+      ],
+      "code_template": "import CellNEST\nCellNEST.run(adata, cell_type_key='cell_type')",
+      "input_format": "AnnData with spatial coordinates and expression data",
+      "output_format": "Learned embeddings or predictions in adata.obsm/.obs",
+      "alternatives": [
+        "graphst",
+        "stagate"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Fatema et al., bioRxiv 2024"
+    },
+    {
+      "id": "cellphonedb",
+      "name": "CellPhoneDB",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install cellphonedb",
+        "layer": 2
+      },
+      "import_statement": "import cellphonedb",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import cellphonedb\nfrom cellphonedb.src.core.methods import cpdb_analysis_method\nresult = cpdb_analysis_method.call(\n    cpdb_file_path='cellphonedb.zip',\n    meta_file_path='meta.txt',\n    counts_file_path='counts.h5ad'\n)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "spatialdm"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Efremova et al., Nature Protocols 2020"
+    },
+    {
+      "id": "cellpose",
+      "name": "Cellpose",
+      "category": "cell_segmentation",
+      "phase": "0",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install cellpose",
+        "layer": 1
+      },
+      "import_statement": "from cellpose.models import CellposeModel",
+      "trigger_conditions": [
+        "Need to segment nuclei or whole cells from H&E, DAPI, or fluorescence microscopy images",
+        "Need to count cells per Visium spot to estimate spot cellularity or validate deconvolution results",
+        "Need per-cell morphometrics (area, shape, solidity) for downstream spatial analysis",
+        "Working with unusual tissue types — Cellpose 3 (cpsam model) handles diverse tissues without retraining"
+      ],
+      "anti_conditions": [
+        "Only have transcript coordinates without images -> use ComSeg for transcript-based segmentation",
+        "Need ultra-fast whole-slide segmentation of >1M cells -> use InstanSeg (10x faster)",
+        "Need text-guided region segmentation (not cell-level) -> use LazySlide seg.zero_shot with CONCH+SAM2"
+      ],
+      "code_template": "from cellpose.models import CellposeModel\nimport numpy as np\nfrom tifffile import imread\n\nimg = imread('tissue_image.tif')\nmodel = CellposeModel(pretrained_model='cpsam', gpu=True)\nmasks, flows, styles = model.eval(\n    img,\n    diameter=30,\n    channels=[0, 0],\n    flow_threshold=0.4,\n    cellprob_threshold=0.0\n)\nn_cells = masks.max()\nprint(f'Detected {n_cells} cells')",
+      "input_format": "2D microscopy image (H&E, DAPI, fluorescence) as numpy array. Supports multi-channel.",
+      "output_format": "Integer label mask (0=background, 1-N=cell IDs), optical flow fields, style vectors",
+      "alternatives": [
+        "instanseg",
+        "stardist",
+        "deepcell",
+        "comseg"
+      ],
+      "priority": "high",
+      "gpu_required": true,
+      "publication": "Stringer et al., Nature Methods 2021; Pachitariu & Stringer, Nature Methods 2024 (v3)"
+    },
+    {
+      "id": "cellrank",
+      "name": "CellRank",
+      "category": "trajectory_analysis",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install cellrank",
+        "layer": 1
+      },
+      "import_statement": "import cellrank as cr",
+      "trigger_conditions": [
+        "Need to compute cell fate probabilities — which terminal states each cell is likely to reach",
+        "Need to identify driver genes that determine cell fate decisions in spatial context",
+        "Have RNA velocity estimates (from scVelo) and want to build a Markov chain model of cell transitions",
+        "Studying differentiation, disease progression, or spatial gradients with directionality"
+      ],
+      "anti_conditions": [
+        "Only need RNA velocity vectors without fate analysis -> use scVelo alone",
+        "Need spatial trajectory without velocity data -> use spaTrack",
+        "Need a quick topological overview of cell relationships -> use PAGA (scanpy) first",
+        "No spliced/unspliced count data available -> CellRank can still use pseudotime or cytotrace kernels"
+      ],
+      "code_template": "import cellrank as cr\nimport scvelo as scv\n\n# Prerequisite: compute RNA velocity\nscv.pp.filter_and_normalize(adata, min_shared_counts=20, n_top_genes=2000)\nscv.pp.moments(adata, n_pcs=30, n_neighbors=30)\nscv.tl.velocity(adata)\n\n# CellRank: build transition matrix from velocity\nvk = cr.kernels.VelocityKernel(adata).compute_transition_matrix()\nck = cr.kernels.ConnectivityKernel(adata).compute_transition_matrix()\nk = 0.8 * vk + 0.2 * ck\n\n# Estimate terminal states and fate probabilities\nestimator = cr.estimators.GPCCA(k)\nestimator.fit(cluster_key='leiden', n_states=5)\nestimator.predict_terminal_states()\nestimator.compute_fate_probabilities()",
+      "input_format": "AnnData with RNA velocity (scVelo), or pseudotime, or any kernel that defines cell-cell transition probabilities",
+      "output_format": "adata.obs['terminal_states'], adata.obsm['lineages_fwd'] (fate probability matrix), driver genes per lineage",
+      "alternatives": [
+        "scvelo",
+        "spatrack",
+        "paga"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Lange et al., Nature Methods 2022"
+    },
+    {
+      "id": "commot",
+      "name": "COMMOT",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install commot",
+        "layer": 2
+      },
+      "import_statement": "import commot",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import commot\ncommot.tl.spatial_communication(\n    adata, database='CellChat',\n    df_ligrec=None, dis_thr=500\n)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "spatialdm",
+        "monkeybread"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Cang et al., Nature Methods 2023"
+    },
+    {
+      "id": "comseg",
+      "name": "ComSeg",
+      "category": "wsi_analysis",
+      "phase": "0",
+      "tier": "C",
+      "install": {
+        "method": "pip",
+        "command": "pip install comseg",
+        "layer": 3
+      },
+      "import_statement": "import comseg",
+      "trigger_conditions": [
+        "Need to analyze whole slide images or sub-cellular resolution data",
+        "Working with transcript-level spatial data or pathology images"
+      ],
+      "anti_conditions": [
+        "Only have spot-level Visium data without WSI",
+        "Need basic cell segmentation only -> use cellpose directly"
+      ],
+      "code_template": "import comseg\ncomseg.tl.segment_transcripts(adata)",
+      "input_format": "Whole slide image or sub-cellular resolution spatial data",
+      "output_format": "Tile features, segmentation masks, or spatial annotations",
+      "alternatives": [
+        "cellpose",
+        "bento"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Music et al., bioRxiv 2023"
+    },
+    {
+      "id": "const",
+      "name": "conST",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/const/",
+        "layer": 4
+      },
+      "import_statement": "from src import model as const_model",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "from src import model as const_model\n# conST contrastive learning for spatial domains\nmodel = const_model.conST(adata)\nmodel.train()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "stagate",
+        "graphst",
+        "novae"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Zong et al., Nature Communications 2022"
+    },
+    {
+      "id": "cytospace",
+      "name": "CytoSPACE",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install cytospace",
+        "layer": 4
+      },
+      "import_statement": "import cytospace",
+      "trigger_conditions": [
+        "Need to estimate cell type composition at each spatial location",
+        "Have paired scRNA-seq reference and spatial data for cell type mapping"
+      ],
+      "anti_conditions": [
+        "No scRNA-seq reference available -> consider reference-free methods",
+        "Need spatial domains, not cell type proportions -> use spatial domain tools"
+      ],
+      "code_template": "import cytospace\ncytospace.run_cytospace(\n    scRNA_path='sc.h5ad',\n    spatial_path='sp.h5ad'\n)",
+      "input_format": "Spatial AnnData + scRNA-seq AnnData with cell type annotations",
+      "output_format": "adata.obsm with cell type abundance estimates per spot",
+      "alternatives": [
+        "cell2location",
+        "tangram",
+        "starfysh"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Vahid et al., Nature Biotechnology 2023"
+    },
+    {
+      "id": "decoupler",
+      "name": "decoupler",
+      "category": "regulatory_analysis",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install decoupler",
+        "layer": 1
+      },
+      "import_statement": "import decoupler as dc",
+      "trigger_conditions": [
+        "Need to estimate transcription factor (TF) activity per cell or per spatial spot from gene expression",
+        "Need pathway activity scores (e.g., Hallmark pathways, PROGENy) per cell/spot",
+        "Need to go beyond individual gene expression to infer upstream regulatory activity",
+        "Want to identify which TFs or pathways are differentially active between spatial domains"
+      ],
+      "anti_conditions": [
+        "Need full regulon discovery from scratch -> use pySCENIC (heavier, discovers TF-target relationships de novo)",
+        "Need in silico TF perturbation simulation -> use CellOracle",
+        "Need ligand-receptor interactions -> use LIANA+ (decoupler handles intracellular regulation, not intercellular communication)"
+      ],
+      "code_template": "import decoupler as dc\nimport omnipath as op\n\n# Get TF-target prior knowledge from OmniPath/DoRothEA\nnet = dc.get_dorothea(organism='human', levels=['A', 'B', 'C'])\n\n# Estimate TF activities per cell\ndc.run_ulm(adata, net=net, source='source', target='target', weight='weight', verbose=True)\ntf_acts = dc.get_acts(adata, obsm_key='ulm_estimate')\n\n# Get pathway activity scores (PROGENy)\nmodel = dc.get_progeny(organism='human', top=300)\ndc.run_mlm(adata, net=model, source='source', target='target', weight='weight', verbose=True)\nprint(adata.obsm['mlm_estimate'].columns.tolist())",
+      "input_format": "AnnData with normalized expression + prior knowledge network (DoRothEA for TFs, PROGENy for pathways, or custom network)",
+      "output_format": "adata.obsm['ulm_estimate'] (TF activities per cell/spot), adata.obsm['mlm_estimate'] (pathway scores per cell/spot)",
+      "alternatives": [
+        "pyscenic",
+        "celloracle"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Badia-i-Mompel et al., Bioinformatics 2022"
+    },
+    {
+      "id": "deeplinc",
+      "name": "DeepLinc",
+      "category": "gene_network",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/deeplinc/",
+        "layer": 4
+      },
+      "import_statement": "import deeplinc",
+      "trigger_conditions": [
+        "Need to infer gene regulatory networks or transcription factor regulons",
+        "Studying gene-gene regulatory relationships in spatial context"
+      ],
+      "anti_conditions": [
+        "Need pathway activity scores, not full network -> use decoupler",
+        "Need ligand-receptor interactions, not gene regulation -> use liana"
+      ],
+      "code_template": "import deeplinc\ndeeplinc.run(adata)",
+      "input_format": "AnnData with normalized expression, optionally with TF database",
+      "output_format": "Gene regulatory network as DataFrame or graph object",
+      "alternatives": [
+        "pyscenic",
+        "dictys"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Li et al., Briefings in Bioinformatics 2022"
+    },
+    {
+      "id": "deepst",
+      "name": "DeepST",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/deepst/",
+        "layer": 4
+      },
+      "import_statement": "import deepstkit",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import deepstkit\nmodel = deepstkit.DeepST(adata)\nmodel.train()\nadata.obs['domain'] = model.predict()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "graphst",
+        "stagate",
+        "novae"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Xu et al., Nucleic Acids Research 2022"
+    },
+    {
+      "id": "deeptalk",
+      "name": "DeepTalk",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install deeptalk",
+        "layer": 4
+      },
+      "import_statement": "import DeepTalk_ST",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import DeepTalk_ST\nDeepTalk_ST.run(\n    adata_sp, adata_sc,\n    cell_type_key='cell_type'\n)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "cellphonedb"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Chen et al., Nature Communications 2024"
+    },
+    {
+      "id": "dictys",
+      "name": "Dictys",
+      "category": "gene_network",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install dictys",
+        "layer": 2
+      },
+      "import_statement": "import dictys",
+      "trigger_conditions": [
+        "Need to infer gene regulatory networks or transcription factor regulons",
+        "Studying gene-gene regulatory relationships in spatial context"
+      ],
+      "anti_conditions": [
+        "Need pathway activity scores, not full network -> use decoupler",
+        "Need ligand-receptor interactions, not gene regulation -> use liana"
+      ],
+      "code_template": "import dictys\n# Dictys dynamic GRN inference\ndictys.tl.network(adata)",
+      "input_format": "AnnData with normalized expression, optionally with TF database",
+      "output_format": "Gene regulatory network as DataFrame or graph object",
+      "alternatives": [
+        "pyscenic",
+        "decoupler"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Wang et al., Nature Methods 2023"
+    },
+    {
+      "id": "eggplant",
+      "name": "Eggplant",
+      "category": "spatial_alignment",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install eggplant",
+        "layer": 2
+      },
+      "import_statement": "import eggplant",
+      "trigger_conditions": [
+        "Need to align multiple spatial transcriptomics tissue slices",
+        "Reconstructing 3D tissue architecture from serial sections"
+      ],
+      "anti_conditions": [
+        "Only have a single tissue section",
+        "Need batch correction, not spatial alignment -> use bbknn/scanorama"
+      ],
+      "code_template": "import eggplant\neggplant.spatial_alignment(adata_list)",
+      "input_format": "List of AnnData objects (one per tissue slice) with .obsm['spatial']",
+      "output_format": "Aligned spatial coordinates or mapping matrices",
+      "alternatives": [
+        "paste_bio",
+        "stalign",
+        "gpsa"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Almqvist et al., Bioinformatics 2023"
+    },
+    {
+      "id": "ficture",
+      "name": "FICTURE",
+      "category": "deep_learning",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install ficture",
+        "layer": 3
+      },
+      "import_statement": "import ficture",
+      "trigger_conditions": [
+        "Need GPU-accelerated deep learning for spatial analysis",
+        "Standard statistical methods are insufficient for the task"
+      ],
+      "anti_conditions": [
+        "No GPU available -> use CPU-friendly alternatives",
+        "Simple statistical analysis is sufficient"
+      ],
+      "code_template": "import ficture\n# FICTURE pixel-level spatial factor analysis\n# ficture run --input data.tsv --output factors/",
+      "input_format": "AnnData with spatial coordinates and expression data",
+      "output_format": "Learned embeddings or predictions in adata.obsm/.obs",
+      "alternatives": [
+        "graphst",
+        "novae"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Cheng et al., Nature 2024"
+    },
+    {
+      "id": "gpsa",
+      "name": "GPSA",
+      "category": "spatial_alignment",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install gpsa",
+        "layer": 2
+      },
+      "import_statement": "import gpsa",
+      "trigger_conditions": [
+        "Need to align multiple spatial transcriptomics tissue slices",
+        "Reconstructing 3D tissue architecture from serial sections"
+      ],
+      "anti_conditions": [
+        "Only have a single tissue section",
+        "Need batch correction, not spatial alignment -> use bbknn/scanorama"
+      ],
+      "code_template": "import gpsa\nmodel = gpsa.GPSA()\nmodel.fit([adata1, adata2])\naligned = model.transform()",
+      "input_format": "List of AnnData objects (one per tissue slice) with .obsm['spatial']",
+      "output_format": "Aligned spatial coordinates or mapping matrices",
+      "alternatives": [
+        "paste_bio",
+        "stalign",
+        "eggplant"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Jones et al., Nature Methods 2023"
+    },
+    {
+      "id": "graphst",
+      "name": "GraphST",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install GraphST",
+        "layer": 2
+      },
+      "import_statement": "import GraphST",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import GraphST\nmodel = GraphST.GraphST(adata, device='cuda')\nadata = model.train()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "stagate",
+        "banksy"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Long et al., Nature Communications 2023"
+    },
+    {
+      "id": "gseapy",
+      "name": "GSEApy",
+      "category": "enrichment_analysis",
+      "phase": "2,3",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install gseapy",
+        "layer": 1
+      },
+      "import_statement": "import gseapy as gp",
+      "trigger_conditions": [
+        "Have a list of genes from a spatial domain or cluster and need to identify enriched pathways or GO terms",
+        "Need to run Enrichr-style over-representation analysis against curated gene set libraries",
+        "Need GSEA pre-ranked analysis using fold-change or spatial autocorrelation as ranking metric",
+        "Want to access MSigDB gene set collections (Hallmark, C2, C5, C8) for pathway scoring"
+      ],
+      "anti_conditions": [
+        "Need per-cell pathway activity scores (not just gene list enrichment) -> use decoupler which computes per-cell activity",
+        "Need gene-level functional annotation (what does this gene do?) -> use mygene",
+        "Gene list is very short (<5 genes) -> enrichment statistics are unreliable, use mygene for individual gene lookup instead"
+      ],
+      "code_template": "import gseapy as gp\n\n# Over-representation analysis (Enrichr)\nenr = gp.enrichr(\n    gene_list=['MBP', 'PLP1', 'MOG', 'MOBP', 'MAG', 'CNP'],\n    gene_sets=['KEGG_2021_Human', 'GO_Biological_Process_2021', 'MSigDB_Hallmark_2020'],\n    organism='human',\n    outdir=None\n)\nsig = enr.results[enr.results['Adjusted P-value'] < 0.05]\nprint(sig[['Term', 'Adjusted P-value', 'Genes']].head(10))\n\n# Access MSigDB collections\nhallmark = gp.get_library('MSigDB_Hallmark_2020')\nprint(f'Hallmark has {len(hallmark)} gene sets')",
+      "input_format": "List of gene symbols, or DataFrame with gene names and ranking metric (for prerank GSEA)",
+      "output_format": "DataFrame with Term, Overlap, P-value, Adjusted P-value, Odds Ratio, Combined Score, Genes columns",
+      "alternatives": [
+        "gprofiler",
+        "reactome_api"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Fang et al., Bioinformatics 2023"
+    },
+    {
+      "id": "harmonypy",
+      "name": "harmonypy",
+      "category": "batch_correction",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install harmonypy",
+        "layer": 2
+      },
+      "import_statement": "import harmonypy as hm",
+      "trigger_conditions": [
+        "Need to integrate multiple spatial samples or remove batch effects",
+        "Combining datasets from different experiments or technologies"
+      ],
+      "anti_conditions": [
+        "Only analyzing a single sample with no batch effects",
+        "Need spatial domain alignment, not batch correction -> use PASTE/STalign"
+      ],
+      "code_template": "import harmonypy as hm\nimport scanpy as sc\nsc.pp.pca(adata)\nho = hm.run_harmony(adata.obsm['X_pca'], adata.obs, 'batch')\nadata.obsm['X_harmony'] = ho.Z_corr.T",
+      "input_format": "AnnData with .obs['batch'] and PCA in .obsm['X_pca']",
+      "output_format": "Corrected embedding in adata.obsm or corrected expression matrix",
+      "alternatives": [
+        "bbknn",
+        "scanorama",
+        "staligner"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Korsunsky et al., Nature Methods 2019"
+    },
+    {
+      "id": "hotspotsc",
+      "name": "HotSpot",
+      "category": "svg_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install hotspotsc",
+        "layer": 2
+      },
+      "import_statement": "import hotspot",
+      "trigger_conditions": [
+        "Need to detect spatially variable genes with statistical significance",
+        "Want to find genes with non-random spatial expression patterns"
+      ],
+      "anti_conditions": [
+        "Only need quick Moran's I scan -> use squidpy",
+        "Need spatial domains, not individual gene patterns -> use domain detection tools"
+      ],
+      "code_template": "import hotspot\nhs = hotspot.Hotspot(adata, model_name='danb', latent_obsm_key='X_pca')\nhs.create_knn_graph(weighted_graph=False, n_neighbors=30)\nresults = hs.compute_autocorrelations(jobs=4)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "DataFrame with gene names, spatial statistics, and p-values",
+      "alternatives": [
+        "spatialde",
+        "somde",
+        "squidpy"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "DeTomaso & Yosef, Cell Systems 2021"
+    },
+    {
+      "id": "instanseg",
+      "name": "InstanSeg",
+      "category": "cell_segmentation",
+      "phase": "0",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install instanseg",
+        "layer": 4
+      },
+      "import_statement": "import instanseg",
+      "trigger_conditions": [
+        "Need to segment individual cells or nuclei from microscopy images",
+        "Need per-cell morphology features from tissue images"
+      ],
+      "anti_conditions": [
+        "No image data available, only expression matrices",
+        "Need transcript-based segmentation without images -> use comseg"
+      ],
+      "code_template": "import instanseg\nmodel = instanseg.InstanSeg()\nmasks = model.predict(image)",
+      "input_format": "Microscopy image (numpy array or path to TIFF/PNG)",
+      "output_format": "Integer label mask (cell segmentation) or per-cell features",
+      "alternatives": [
+        "cellpose",
+        "stardist"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Goldsborough et al., Nature Methods 2025"
+    },
+    {
+      "id": "instant",
+      "name": "InSTAnT",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install instant",
+        "layer": 4
+      },
+      "import_statement": "import InSTAnT",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import InSTAnT\nInSTAnT.run(adata, n_neighbors=10)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "spatialdm"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Chen et al., Nature Methods 2024"
+    },
+    {
+      "id": "lazyslide",
+      "name": "LazySlide",
+      "category": "wsi_analysis",
+      "phase": "0",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install lazyslide",
+        "layer": 1
+      },
+      "import_statement": "import lazyslide as zs",
+      "trigger_conditions": [
+        "Need to analyze whole slide images (WSI) with pathology foundation models (UNI2, Virchow2, CONCH, TITAN)",
+        "Need text-guided spatial queries on H&E images ('Where is the tumor?', 'Show immune infiltrate regions')",
+        "Need morphology-based spatial domain detection from H&E without gene expression data",
+        "Need cell segmentation at whole-slide scale using InstanSeg backend",
+        "Need slide-level diagnosis captioning or zero-shot classification"
+      ],
+      "anti_conditions": [
+        "Only have Visium hires_image.png (not a full WSI) -> LazySlide works but features will be lower quality; consider direct VLM analysis instead",
+        "Need cell-level segmentation only -> use Cellpose directly if not working with WSI format",
+        "Need transcript-based analysis without images -> LazySlide is image-only"
+      ],
+      "code_template": "import lazyslide as zs\n\nwsi = zs.WSI('path/to/slide.svs')\nzs.pp.find_tissues(wsi)\nzs.pp.tile_tissues(wsi, tile_px=256, mpp=0.5)\n\n# Extract features with any foundation model\nzs.tl.feature_extraction(wsi, model='uni2', token='hf_YOUR_TOKEN')\nadata = wsi['uni2_tiles']  # AnnData (n_tiles, 1024)\n\n# Text-guided query with CONCH\nzs.tl.feature_extraction(wsi, model='conch', token='hf_TOKEN')\nembeds = zs.tl.text_embedding(['tumor', 'stroma', 'immune'], model='conch')\nzs.tl.text_image_similarity(wsi, embeds, model='conch', softmax=True)\nzs.pl.tiles(wsi, feature_key='conch_tiles_text_similarity', color='tumor')",
+      "input_format": "Whole slide image (.svs, .tiff, .ndpi, .mrxs) or Visium hires_image.png. GPU recommended for feature extraction.",
+      "output_format": "AnnData per model (n_tiles x n_features), text similarity scores, segmentation masks, spatial domain labels",
+      "alternatives": [
+        "cellpose",
+        "instanseg"
+      ],
+      "priority": "high",
+      "gpu_required": true,
+      "publication": "Built on UNI2 (Chen et al. 2024), CONCH (Lu et al. 2024), Virchow2 (Vorontsov et al. 2024)"
+    },
+    {
+      "id": "liana",
+      "name": "LIANA+",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install liana",
+        "layer": 1
+      },
+      "import_statement": "import liana as li",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types or spatial domains — LIANA+ is the default CCC tool",
+        "Want consensus rankings from multiple CCC methods (CellPhoneDB, NATMI, Connectome, etc.) in a single run",
+        "Need to rank cell-cell communication interactions by specificity and magnitude",
+        "Analyzing tumor-immune interactions, niche signaling, or paracrine communication between spatial domains"
+      ],
+      "anti_conditions": [
+        "Need spatially-aware CCC that accounts for physical cell distances -> use COMMOT",
+        "Need directional signaling flow across tissue -> use FlowSig",
+        "Need gene regulatory network downstream of ligand-receptor -> use CellOracle or NicheNet",
+        "Data has no cell type annotations -> cluster first with scanpy or novae, then use LIANA+"
+      ],
+      "code_template": "import liana as li\n\n# Run consensus CCC analysis\nli.mt.rank_aggregate(\n    adata,\n    groupby='cell_type',\n    use_raw=False,\n    resource_name='consensus',\n    verbose=True\n)\n\n# Access results\nccc = adata.uns['liana_res']\ntop_interactions = ccc[ccc['specificity_rank'] < 0.01]\nprint(f'Found {len(top_interactions)} significant interactions')\n\n# Visualize\nli.pl.dotplot(adata, colour='magnitude_rank', size='specificity_rank',\n              source_labels=['Tumor', 'Fibroblast'], target_labels=['T_cell', 'Macrophage'])",
+      "input_format": "AnnData with .obs['cell_type'] (or any groupby column) and normalized expression in .X",
+      "output_format": "adata.uns['liana_res'] DataFrame with columns: source, target, ligand_complex, receptor_complex, specificity_rank, magnitude_rank",
+      "alternatives": [
+        "commot",
+        "cellphonedb",
+        "spatialdm",
+        "flowsig"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Dimitrov et al., Nature Communications 2022"
+    },
+    {
+      "id": "mender",
+      "name": "MENDER",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install mender",
+        "layer": 4
+      },
+      "import_statement": "import MENDER",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import MENDER\nmender = MENDER.MENDER(adata, scale=6)\nmender.run()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "banksy",
+        "spagcn"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Liao et al., Nature Communications 2024"
+    },
+    {
+      "id": "monkeybread",
+      "name": "MonkeyBread",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install monkeybread",
+        "layer": 2
+      },
+      "import_statement": "import monkeybread as mb",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import monkeybread as mb\nmb.calc.cell_interaction(adata, groupby='cell_type', groups=['Tumor', 'T_cell'])",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "cellphonedb"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Scherer et al., bioRxiv 2023"
+    },
+    {
+      "id": "muon",
+      "name": "muon",
+      "category": "multi_omics",
+      "phase": "all",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install muon",
+        "layer": 2
+      },
+      "import_statement": "import muon",
+      "trigger_conditions": [
+        "Working with multi-modal data (RNA + protein, ATAC + RNA)",
+        "Need to jointly analyze multiple -omics layers"
+      ],
+      "anti_conditions": [
+        "Only working with single-modality RNA data -> use anndata/scanpy",
+        "Need spatial-specific multi-modal -> use spatialdata"
+      ],
+      "code_template": "import muon\nmdata = muon.MuData({'rna': adata_rna, 'protein': adata_prot})\nmuon.pp.intersect_obs(mdata)",
+      "input_format": "Multiple AnnData objects (one per modality)",
+      "output_format": "MuData object with integrated multi-modal data",
+      "alternatives": [
+        "anndata",
+        "spatialdata"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Bredikhin et al., Genome Biology 2022"
+    },
+    {
+      "id": "mygene",
+      "name": "MyGene.info",
+      "category": "knowledge_database",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install mygene",
+        "layer": 1
+      },
+      "import_statement": "import mygene",
+      "trigger_conditions": [
+        "Agent discovers spatially variable genes and needs to understand their biological function, pathways, and GO terms",
+        "Need to convert gene IDs between different systems (Ensembl, Entrez, symbols, UniProt)",
+        "Need to annotate a gene list with names, summaries, pathway memberships for hypothesis generation",
+        "Need quick lookup of a specific gene's function to validate whether it makes sense in a spatial context"
+      ],
+      "anti_conditions": [
+        "Need enrichment p-values for a gene list -> use gseapy (mygene annotates individual genes, not sets)",
+        "Need protein-protein or ligand-receptor interactions -> use omnipath",
+        "Need detailed pathway diagrams or regulatory networks -> use Reactome API or omnipath"
+      ],
+      "code_template": "import mygene\n\nmg = mygene.MyGeneInfo()\n\n# Annotate a list of spatially variable genes\nsvg_genes = ['MBP', 'PLP1', 'MOG', 'MOBP', 'MAG']\nresults = mg.querymany(svg_genes, scopes='symbol',\n    fields='name,summary,pathway.kegg,go.BP',\n    species='human', as_dataframe=True)\nprint(results[['name', 'summary']].head())\n\n# Convert Ensembl IDs to symbols\nensembl_ids = ['ENSG00000197971', 'ENSG00000123560']\nconverted = mg.querymany(ensembl_ids, scopes='ensembl.gene',\n    fields='symbol,name', species='human', as_dataframe=True)",
+      "input_format": "Gene symbols, Ensembl IDs, Entrez IDs, or UniProt accessions. No API key needed. Rate limit ~3 req/s.",
+      "output_format": "DataFrame with gene name, summary, pathways (KEGG), GO terms (BP/MF/CC), genomic coordinates, homologs",
+      "alternatives": [
+        "gprofiler",
+        "enrichr"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Xin et al., Genome Biology 2016"
+    },
+    {
+      "id": "napari",
+      "name": "napari",
+      "category": "visualization",
+      "phase": "all",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install napari[all]",
+        "layer": 3
+      },
+      "import_statement": "import napari",
+      "trigger_conditions": [
+        "Need advanced visualization of spatial data beyond basic scanpy plots",
+        "Need interactive exploration of spatial data"
+      ],
+      "anti_conditions": [
+        "Basic scanpy/squidpy plotting is sufficient",
+        "Non-spatial visualization tasks"
+      ],
+      "code_template": "import napari\nviewer = napari.Viewer()\nviewer.add_image(image)\nviewer.add_labels(masks)",
+      "input_format": "AnnData or SpatialData with spatial coordinates",
+      "output_format": "Matplotlib/napari figure or interactive viewer",
+      "alternatives": [
+        "spatialdata_plot",
+        "sopa"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "napari contributors, Nature Methods 2019"
+    },
+    {
+      "id": "nichepca",
+      "name": "NichePCA",
+      "category": "visualization",
+      "phase": "all",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install nichepca",
+        "layer": 3
+      },
+      "import_statement": "import nichepca",
+      "trigger_conditions": [
+        "Need advanced visualization of spatial data beyond basic scanpy plots",
+        "Need interactive exploration of spatial data"
+      ],
+      "anti_conditions": [
+        "Basic scanpy/squidpy plotting is sufficient",
+        "Non-spatial visualization tasks"
+      ],
+      "code_template": "import nichepca\nnichepca.tl.niche_pca(adata, use_rep='spatial')",
+      "input_format": "AnnData or SpatialData with spatial coordinates",
+      "output_format": "Matplotlib/napari figure or interactive viewer",
+      "alternatives": [
+        "squidpy",
+        "cellcharter"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Moehlin et al., Bioinformatics 2024"
+    },
+    {
+      "id": "novae",
+      "name": "Novae",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install novae",
+        "layer": 1
+      },
+      "import_statement": "import novae",
+      "trigger_conditions": [
+        "Need zero-shot spatial domain detection without any training — Novae is pre-trained on 30M cells across 18 tissues",
+        "Working with a new dataset and want a quick first-pass domain segmentation before deeper analysis",
+        "Need cross-technology domain detection (works on Visium, Xenium, CosMx, MERFISH, Slide-seq)",
+        "Need batch-corrected domains across multiple samples in a single run"
+      ],
+      "anti_conditions": [
+        "Have H&E histology and want domains informed by tissue morphology -> use SpaGCN",
+        "Need fine-grained cell typing (not just domains) -> use BANKSY or Cell2location",
+        "Want to train a custom model on your specific tissue type -> use STAGATE or GraphST",
+        "Need supervised domain detection with known labels -> use STAligner"
+      ],
+      "code_template": "import novae\nimport scanpy as sc\n\nadata = sc.read_h5ad('spatial_data.h5ad')\n\n# Load pre-trained model\nmodel = novae.Novae.from_pretrained('MICS-Lab/novae-human-0')\n\n# Compute representations and assign domains\nmodel.compute_representations(adata, zero_shot=True)\nmodel.assign_domains(adata)\n\n# Results\nprint(f'Found {adata.obs[\"novae_domains\"].nunique()} domains')\nsc.pl.spatial(adata, color='novae_domains', spot_size=1.5)\n\n# Find domain marker genes\nsc.tl.rank_genes_groups(adata, groupby='novae_domains', method='wilcoxon')\nsc.pl.rank_genes_groups_dotplot(adata, n_genes=5)",
+      "input_format": "AnnData with .obsm['spatial'] and gene expression in .X. Gene names should be standard HUGO symbols.",
+      "output_format": "adata.obs['novae_domains'] — categorical domain labels; adata.obsm['novae'] — learned spatial representations",
+      "alternatives": [
+        "spagcn",
+        "banksy",
+        "stagate",
+        "graphst"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Music et al., Nature 2025"
+    },
+    {
+      "id": "novosparc",
+      "name": "novoSpaRc",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install novosparc",
+        "layer": 2
+      },
+      "import_statement": "import novosparc",
+      "trigger_conditions": [
+        "Need to estimate cell type composition at each spatial location",
+        "Have paired scRNA-seq reference and spatial data for cell type mapping"
+      ],
+      "anti_conditions": [
+        "No scRNA-seq reference available -> consider reference-free methods",
+        "Need spatial domains, not cell type proportions -> use spatial domain tools"
+      ],
+      "code_template": "import novosparc\ntissue = novosparc.cm.Tissue(dataset=adata, locations=atlas)\ntissue.setup_reconstruction(atlas_matrix=atlas.X)\ntissue.reconstruct(alpha_linear=0.5)",
+      "input_format": "Spatial AnnData + scRNA-seq AnnData with cell type annotations",
+      "output_format": "adata.obsm with cell type abundance estimates per spot",
+      "alternatives": [
+        "tangram",
+        "cell2location"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Nitzan et al., Nature 2019"
+    },
+    {
+      "id": "omnipath",
+      "name": "OmniPath",
+      "category": "knowledge_database",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install omnipath",
+        "layer": 1
+      },
+      "import_statement": "import omnipath as op",
+      "trigger_conditions": [
+        "Need a comprehensive ligand-receptor interaction database to feed into LIANA+ or COMMOT for CCC analysis",
+        "Need TF-to-target gene relationships (DoRothEA) as prior knowledge for decoupler TF activity estimation",
+        "Need to check if spatially co-expressed genes are in the same signaling pathway or have known interactions",
+        "Building a regulatory network and need curated interaction data from 100+ databases"
+      ],
+      "anti_conditions": [
+        "Need gene functional annotation (name, summary, GO terms) -> use mygene instead",
+        "Need gene set enrichment statistics -> use gseapy",
+        "Need literature evidence for a specific gene -> use biopython PubMed search"
+      ],
+      "code_template": "import omnipath as op\n\n# Get ligand-receptor interactions for CCC\nlr = op.interactions.OmniPath.get(genesymbols=True, datasets=['ligrecextra', 'cellchatdb'])\nprint(f'{len(lr)} ligand-receptor pairs')\nlr_filtered = lr[['source_genesymbol', 'target_genesymbol', 'is_directed', 'consensus_direction']]\n\n# Get TF-target network for decoupler\ntf_net = op.interactions.Dorothea.get(genesymbols=True, levels=['A', 'B', 'C'])\nprint(f'{len(tf_net)} TF-target relationships')\n\n# Check if specific genes interact\ngenes_of_interest = ['VEGFA', 'KDR', 'FLT1']\ninteractions = lr[lr['source_genesymbol'].isin(genes_of_interest) | lr['target_genesymbol'].isin(genes_of_interest)]",
+      "input_format": "Gene symbols or Ensembl IDs as queries. No authentication needed — free public API.",
+      "output_format": "DataFrame with source, target, interaction type, directionality, database sources, references",
+      "alternatives": [
+        "mygene",
+        "string_db"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Turei et al., Molecular Systems Biology 2016, updated 2021"
+    },
+    {
+      "id": "paste_bio",
+      "name": "PASTE",
+      "category": "spatial_alignment",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install paste-bio",
+        "layer": 2
+      },
+      "import_statement": "import paste",
+      "trigger_conditions": [
+        "Need to align multiple spatial transcriptomics tissue slices",
+        "Reconstructing 3D tissue architecture from serial sections"
+      ],
+      "anti_conditions": [
+        "Only have a single tissue section",
+        "Need batch correction, not spatial alignment -> use bbknn/scanorama"
+      ],
+      "code_template": "import paste\npi12 = paste.pairwise_align(slice1, slice2, alpha=0.1)\nslice_merged = paste.stack_slices_pairwise([slice1, slice2], [pi12])",
+      "input_format": "List of AnnData objects (one per tissue slice) with .obsm['spatial']",
+      "output_format": "Aligned spatial coordinates or mapping matrices",
+      "alternatives": [
+        "stalign",
+        "gpsa",
+        "eggplant"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Zeira et al., Nature Methods 2022"
+    },
+    {
+      "id": "prost",
+      "name": "PROST",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install prost",
+        "layer": 4
+      },
+      "import_statement": "import PROST",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import PROST\nPROST.setup_seed(seed=2024)\nadata = PROST.prepare(adata, platform='visium')\nPROST.run(adata)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Zeng et al., Nature Communications 2024"
+    },
+    {
+      "id": "pyscenic",
+      "name": "pySCENIC",
+      "category": "gene_network",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install pyscenic",
+        "layer": 2
+      },
+      "import_statement": "import pyscenic",
+      "trigger_conditions": [
+        "Need to infer gene regulatory networks or transcription factor regulons",
+        "Studying gene-gene regulatory relationships in spatial context"
+      ],
+      "anti_conditions": [
+        "Need pathway activity scores, not full network -> use decoupler",
+        "Need ligand-receptor interactions, not gene regulation -> use liana"
+      ],
+      "code_template": "import pyscenic\nfrom pyscenic.aucell import aucell\n# Run GRN inference, ctx, and AUCell scoring\n# See pySCENIC CLI workflow for full pipeline",
+      "input_format": "AnnData with normalized expression, optionally with TF database",
+      "output_format": "Gene regulatory network as DataFrame or graph object",
+      "alternatives": [
+        "decoupler",
+        "dictys"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Van de Sande et al., Nature Protocols 2020"
+    },
+    {
+      "id": "scan_it",
+      "name": "SCAN-IT",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install scan_it",
+        "layer": 4
+      },
+      "import_statement": "import scanit",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import scanit\nscanit.tl.spatial_domains(adata, n_clusters=7)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "banksy"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Zhao et al., Cell Reports Methods 2023"
+    },
+    {
+      "id": "scanorama",
+      "name": "Scanorama",
+      "category": "batch_correction",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install scanorama",
+        "layer": 2
+      },
+      "import_statement": "import scanorama",
+      "trigger_conditions": [
+        "Need to integrate multiple spatial samples or remove batch effects",
+        "Combining datasets from different experiments or technologies"
+      ],
+      "anti_conditions": [
+        "Only analyzing a single sample with no batch effects",
+        "Need spatial domain alignment, not batch correction -> use PASTE/STalign"
+      ],
+      "code_template": "import scanorama\nbatches = [a1.X.toarray(), a2.X.toarray()]\ngenes = [a1.var_names.tolist(), a2.var_names.tolist()]\ncorrected, genes_out = scanorama.correct(batches, genes)",
+      "input_format": "AnnData with .obs['batch'] and PCA in .obsm['X_pca']",
+      "output_format": "Corrected embedding in adata.obsm or corrected expression matrix",
+      "alternatives": [
+        "bbknn",
+        "harmonypy",
+        "staligner"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Hie et al., Nature Biotechnology 2019"
+    },
+    {
+      "id": "scanpy",
+      "name": "Scanpy",
+      "category": "core_framework",
+      "phase": "all",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install scanpy==1.10.*",
+        "layer": 1
+      },
+      "import_statement": "import scanpy as sc",
+      "trigger_conditions": [
+        "Any single-cell or spatial transcriptomics analysis — scanpy is always imported as the foundational framework",
+        "Need to load, preprocess, normalize, or filter an AnnData object (sc.pp.*)",
+        "Need dimensionality reduction (PCA, UMAP), clustering (Leiden), or DEG analysis (sc.tl.*)",
+        "Need spatial visualization of gene expression on tissue coordinates (sc.pl.spatial)"
+      ],
+      "anti_conditions": [
+        "Never skip scanpy — it is infrastructure, not optional",
+        "For spatial-specific statistics (Moran's I, co-occurrence) -> use squidpy on top of scanpy",
+        "For spatial domain detection -> use novae or spagcn, which take scanpy AnnData as input"
+      ],
+      "code_template": "import scanpy as sc\nadata = sc.read_h5ad('data.h5ad')\nsc.pp.normalize_total(adata, target_sum=1e4)\nsc.pp.log1p(adata)\nsc.pp.highly_variable_genes(adata, n_top_genes=2000)\nsc.pp.pca(adata)\nsc.pp.neighbors(adata)\nsc.tl.umap(adata)\nsc.tl.leiden(adata, resolution=0.5)",
+      "input_format": "AnnData (.h5ad), or 10x Visium output directory (sc.read_visium), or raw count matrix",
+      "output_format": "AnnData object with .obs (cell metadata), .var (gene metadata), .obsm (embeddings), .uns (unstructured)",
+      "alternatives": [],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Wolf et al., Genome Biology 2018"
+    },
+    {
+      "id": "scfates",
+      "name": "scFates",
+      "category": "trajectory_analysis",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install scFates",
+        "layer": 2
+      },
+      "import_statement": "import scFates",
+      "trigger_conditions": [
+        "Need to infer developmental trajectories or differentiation paths in spatial data",
+        "Studying dynamic processes like cell fate decisions or disease progression"
+      ],
+      "anti_conditions": [
+        "Only need static clustering, not temporal dynamics",
+        "Need spatial domains, not trajectories -> use novae/spagcn"
+      ],
+      "code_template": "import scFates\nscFates.tl.curve(adata, Nodes=10, use_rep='X_pca')\nscFates.tl.test_association(adata)",
+      "input_format": "AnnData with PCA/neighbors computed, optionally with velocity layers",
+      "output_format": "Pseudotime, lineage probabilities, or velocity vectors in adata",
+      "alternatives": [
+        "cellrank",
+        "scvelo",
+        "spatrack"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Faure et al., Bioinformatics 2023"
+    },
+    {
+      "id": "scrublet",
+      "name": "Scrublet",
+      "category": "quality_control",
+      "phase": "0",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install scrublet",
+        "layer": 2
+      },
+      "import_statement": "import scrublet",
+      "trigger_conditions": [
+        "Need to remove doublets or ambient RNA contamination from spatial data",
+        "Preprocessing raw count data before analysis"
+      ],
+      "anti_conditions": [
+        "Data is already QC'd and preprocessed",
+        "Working with Visium data where ambient RNA is less of an issue"
+      ],
+      "code_template": "import scrublet\nscrub = scrublet.Scrublet(adata.X)\ndoublet_scores, predicted = scrub.scrub_doublets()\nadata.obs['doublet_score'] = doublet_scores",
+      "input_format": "Raw count AnnData before normalization",
+      "output_format": "Filtered AnnData with QC annotations in .obs",
+      "alternatives": [
+        "cellbender"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Wolock et al., Cell Systems 2019"
+    },
+    {
+      "id": "scvelo",
+      "name": "scVelo",
+      "category": "trajectory_analysis",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install scvelo",
+        "layer": 1
+      },
+      "import_statement": "import scvelo as scv",
+      "trigger_conditions": [
+        "Have spliced and unspliced count data and need to estimate RNA velocity (direction of gene expression change)",
+        "Need to infer the direction of differentiation or disease progression in spatial tissue",
+        "Want to visualize velocity streamlines on UMAP or spatial coordinates",
+        "Preparing input for CellRank fate probability analysis"
+      ],
+      "anti_conditions": [
+        "No spliced/unspliced counts available (e.g., Visium does not provide these by default) -> use CytoTRACE or pseudotime instead",
+        "Need spatial trajectory without velocity -> use spaTrack or diffusion pseudotime",
+        "Only need fate probabilities, not velocity vectors -> use CellRank with a different kernel"
+      ],
+      "code_template": "import scvelo as scv\n\n# Load data with spliced/unspliced layers\nadata = scv.read('data_with_velocity.h5ad')\n\n# Preprocess\nscv.pp.filter_and_normalize(adata, min_shared_counts=20, n_top_genes=2000)\nscv.pp.moments(adata, n_pcs=30, n_neighbors=30)\n\n# Compute velocity\nscv.tl.velocity(adata, mode='stochastic')\nscv.tl.velocity_graph(adata)\n\n# Visualize\nscv.pl.velocity_embedding_stream(adata, basis='umap', color='cell_type')",
+      "input_format": "AnnData with .layers['spliced'] and .layers['unspliced'] count matrices",
+      "output_format": "adata.layers['velocity'] (velocity vectors per gene), adata.uns['velocity_graph'] (cell-cell velocity transition matrix)",
+      "alternatives": [
+        "cellrank",
+        "spatrack"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Bergen et al., Nature Biotechnology 2020"
+    },
+    {
+      "id": "scvi_tools",
+      "name": "scvi-tools",
+      "category": "deep_learning",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install scvi-tools",
+        "layer": 2
+      },
+      "import_statement": "import scvi",
+      "trigger_conditions": [
+        "Need GPU-accelerated deep learning for spatial analysis",
+        "Standard statistical methods are insufficient for the task"
+      ],
+      "anti_conditions": [
+        "No GPU available -> use CPU-friendly alternatives",
+        "Simple statistical analysis is sufficient"
+      ],
+      "code_template": "import scvi\nscvi.model.SCVI.setup_anndata(adata, batch_key='batch')\nmodel = scvi.model.SCVI(adata)\nmodel.train(max_epochs=100)\nadata.obsm['X_scVI'] = model.get_latent_representation()",
+      "input_format": "AnnData with spatial coordinates and expression data",
+      "output_format": "Learned embeddings or predictions in adata.obsm/.obs",
+      "alternatives": [
+        "cell2location",
+        "tangram"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Gayoso et al., Nature Biotechnology 2022"
+    },
+    {
+      "id": "sedr",
+      "name": "SEDR",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install sedr",
+        "layer": 4
+      },
+      "import_statement": "import SEDR",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import SEDR\ngraph_dict = SEDR.graph_construction(adata, 12)\nmodel = SEDR.SEDR(adata.X, graph_dict, n_z=15)\nmodel.train()",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "stagate",
+        "graphst",
+        "novae"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Fu et al., Nature Communications 2022"
+    },
+    {
+      "id": "semanticscholar",
+      "name": "Semantic Scholar API",
+      "category": "literature_search",
+      "phase": "1,3",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install semanticscholar",
+        "layer": 1
+      },
+      "import_statement": "from semanticscholar import SemanticScholar",
+      "trigger_conditions": [
+        "Need semantic (meaning-based) literature search — finds relevant papers even when exact keywords differ",
+        "Need citation counts, reference graphs, or influence metrics for found papers",
+        "Need to find the most influential papers on a specific spatial biology topic",
+        "Need bulk paper search with filtering by year, venue, or citation count"
+      ],
+      "anti_conditions": [
+        "Need exact keyword matching on PubMed metadata -> use Biopython Entrez (PubMed has better biomedical coverage)",
+        "Need full-text article content -> use Europe PMC API",
+        "Need to retrieve gene/protein annotations -> use mygene or UniProt, not literature search"
+      ],
+      "code_template": "from semanticscholar import SemanticScholar\n\nsch = SemanticScholar()\n\n# Semantic search for relevant papers\nresults = sch.search_paper('spatial transcriptomics cortical layers DLPFC', limit=5)\nfor paper in results:\n    print(f'{paper.title} ({paper.year}) — cited by {paper.citationCount}')\n\n# Get details for a specific paper\npaper = sch.get_paper('DOI:10.1038/s41593-020-00787-0')  # Maynard 2021\nprint(f'Title: {paper.title}')\nprint(f'Citations: {paper.citationCount}')",
+      "input_format": "Search query string (natural language) or paper ID (DOI, arXiv, S2 ID). No API key needed for basic use.",
+      "output_format": "Paper objects with title, abstract, year, authors, citationCount, references, venue",
+      "alternatives": [
+        "biopython",
+        "europepmc"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Allen Institute for AI, Semantic Scholar API"
+    },
+    {
+      "id": "sepal",
+      "name": "Sepal",
+      "category": "svg_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install sepal",
+        "layer": 2
+      },
+      "import_statement": "import sepal",
+      "trigger_conditions": [
+        "Need to detect spatially variable genes with statistical significance",
+        "Want to find genes with non-random spatial expression patterns"
+      ],
+      "anti_conditions": [
+        "Only need quick Moran's I scan -> use squidpy",
+        "Need spatial domains, not individual gene patterns -> use domain detection tools"
+      ],
+      "code_template": "import sepal\n# Sepal diffusion-based SVG detection\nresult = sepal.run(adata, n_genes=2000)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "DataFrame with gene names, spatial statistics, and p-values",
+      "alternatives": [
+        "spatialde",
+        "somde",
+        "squidpy"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Andersson & Lundeberg, Bioinformatics 2021"
+    },
+    {
+      "id": "somde",
+      "name": "SOMDE",
+      "category": "svg_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install somde",
+        "layer": 2
+      },
+      "import_statement": "import somde",
+      "trigger_conditions": [
+        "Need to detect spatially variable genes with statistical significance",
+        "Want to find genes with non-random spatial expression patterns"
+      ],
+      "anti_conditions": [
+        "Only need quick Moran's I scan -> use squidpy",
+        "Need spatial domains, not individual gene patterns -> use domain detection tools"
+      ],
+      "code_template": "import somde\nfrom somde import SomNode\nresult, som = somde.run(adata.obsm['spatial'], adata.X, adata.var_names)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "DataFrame with gene names, spatial statistics, and p-values",
+      "alternatives": [
+        "spatialde",
+        "hotspotsc",
+        "squidpy"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Hao et al., Bioinformatics 2021"
+    },
+    {
+      "id": "sopa",
+      "name": "sopa",
+      "category": "visualization",
+      "phase": "all",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install sopa",
+        "layer": 3
+      },
+      "import_statement": "import sopa",
+      "trigger_conditions": [
+        "Need advanced visualization of spatial data beyond basic scanpy plots",
+        "Need interactive exploration of spatial data"
+      ],
+      "anti_conditions": [
+        "Basic scanpy/squidpy plotting is sufficient",
+        "Non-spatial visualization tasks"
+      ],
+      "code_template": "import sopa\nsopa.io.read_zarr('spatial.zarr')\nsopa.segmentation.cellpose(sdata, channels=['DAPI'])",
+      "input_format": "AnnData or SpatialData with spatial coordinates",
+      "output_format": "Matplotlib/napari figure or interactive viewer",
+      "alternatives": [
+        "spatialdata_plot",
+        "napari"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Blampey et al., Nature Communications 2024"
+    },
+    {
+      "id": "spaceflow",
+      "name": "SpaceFlow",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "pip",
+        "command": "pip install SpaceFlow",
+        "layer": 2
+      },
+      "import_statement": "import SpaceFlow",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import SpaceFlow\nsf = SpaceFlow.SpaceFlow(adata)\nsf.train(spatial_regularization_strength=0.1, epochs=1000)\nadata.obs['domain'] = sf.segmentation(n_clusters=7)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "stagate"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Ren et al., Nature Communications 2022"
+    },
+    {
+      "id": "spacel",
+      "name": "SPACEL",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "pip",
+        "command": "pip install Spacel",
+        "layer": 2
+      },
+      "import_statement": "import Spacel",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import Spacel\nSpacel.identify_spatial_domain(\n    adata, n_domains=7\n)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "stagate"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Xu et al., Nature Communications 2023"
+    },
+    {
+      "id": "spacia",
+      "name": "Spacia",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/spacia/",
+        "layer": 4
+      },
+      "import_statement": "import Spacia",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import Spacia\nSpacia.run(\n    sender_adata=sender,\n    receiver_adata=receiver\n)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "deeptalk"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Wang et al., Cell Systems 2023"
+    },
+    {
+      "id": "spagcn",
+      "name": "SpaGCN",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install SpaGCN",
+        "layer": 1
+      },
+      "import_statement": "import SpaGCN as spg",
+      "trigger_conditions": [
+        "Have both spatial expression data AND H&E histology image — SpaGCN integrates both for domain detection",
+        "Need histology-informed spatial domain detection (e.g., cortical layers in DLPFC, tumor vs stroma in cancer)",
+        "Working with Visium data where histology features can disambiguate expression-similar but morphology-different regions",
+        "Need domain-specific spatially variable genes after domain detection (built-in SVG per domain function)"
+      ],
+      "anti_conditions": [
+        "No H&E histology image available -> use Novae (zero-shot, expression-only) or BANKSY",
+        "Need zero-shot domain detection without any training -> use Novae",
+        "Need cell-type-level resolution, not domain-level -> use Cell2location or BANKSY",
+        "Dataset has >100k spots -> SpaGCN graph construction may be slow, use Novae or STAGATE"
+      ],
+      "code_template": "import SpaGCN as spg\nimport scanpy as sc\nimport numpy as np\nfrom skimage.io import imread\n\nimg = imread('tissue_hires_image.png')\nx_array = adata.obs['array_row'].values\ny_array = adata.obs['array_col'].values\nx_pixel = adata.obsm['spatial'][:, 0]\ny_pixel = adata.obsm['spatial'][:, 1]\n\n# Build adjacency matrix with histology\nadj = spg.calculate_adj_matrix(x=x_pixel, y=y_pixel, x_pixel=x_pixel, y_pixel=y_pixel,\n                                image=img, beta=49, alpha=1, histology=True)\nl = spg.search_l(0.5, adj, start=0.01, end=1000, tol=0.01, max_run=100)\n\nclf = spg.SpaGCN()\nclf.set_l(l)\nclf.train(adata, adj, init_spa=True, init='louvain', res=0.4, tol=5e-3, lr=0.05, max_epochs=200)\ny_pred, prob = clf.predict()\nadata.obs['spagcn_domain'] = y_pred\nadata.obs['spagcn_domain'] = adata.obs['spagcn_domain'].astype('category')",
+      "input_format": "AnnData with .obsm['spatial'], .obs['array_row'/'array_col'] + H&E image (numpy array or path)",
+      "output_format": "adata.obs['spagcn_domain'] — categorical domain labels per spot; also per-domain marker genes via clf.find_marker_genes_group()",
+      "alternatives": [
+        "novae",
+        "banksy",
+        "stagate",
+        "stlearn"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Hu et al., Nature Methods 2021"
+    },
+    {
+      "id": "spage",
+      "name": "SpaGE",
+      "category": "imputation",
+      "phase": "1",
+      "tier": "C",
+      "install": {
+        "method": "vendored",
+        "command": "vendored/spage/",
+        "layer": 4
+      },
+      "import_statement": "from SpaGE import main as spage_main",
+      "trigger_conditions": [
+        "Need to impute missing gene expression in spatial data",
+        "Spatial data has dropout or low gene coverage to be enhanced"
+      ],
+      "anti_conditions": [
+        "Expression data quality is sufficient for analysis",
+        "Need deconvolution, not imputation -> use cell2location/tangram"
+      ],
+      "code_template": "from SpaGE import main as spage_main\nimputed = spage_main.SpaGE(\n    spatial_data, scrna_data,\n    genes_to_predict\n)",
+      "input_format": "Spatial AnnData + optional scRNA-seq reference",
+      "output_format": "AnnData with imputed expression values",
+      "alternatives": [
+        "stplus",
+        "tangram"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Abdelaal et al., Cell Reports Methods 2020"
+    },
+    {
+      "id": "spatialdata",
+      "name": "SpatialData",
+      "category": "core_framework",
+      "phase": "all",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install spatialdata",
+        "layer": 1
+      },
+      "import_statement": "import spatialdata as sd",
+      "trigger_conditions": [
+        "Working with multi-modal spatial data that includes images, labels, shapes, and expression tables together",
+        "Need to align multiple coordinate systems (e.g., pixel coordinates of H&E with array coordinates of Visium spots)",
+        "Working with next-gen spatial platforms (Xenium, CosMx, MERFISH) that produce complex multi-layer outputs",
+        "Need to read 10x Genomics Space Ranger outputs into a unified data structure"
+      ],
+      "anti_conditions": [
+        "For simple Visium analysis with just expression + coordinates -> standard AnnData (scanpy) is sufficient",
+        "Most existing analysis tools (squidpy, cell2location, etc.) still expect AnnData, not SpatialData -> convert with sdata.tables['table']",
+        "If the dataset is already in .h5ad format -> read with scanpy directly, no need for spatialdata"
+      ],
+      "code_template": "import spatialdata as sd\nfrom spatialdata.io import read_xenium, read_visium\nsdata = read_visium('path/to/spaceranger_output/')\nprint(sdata)\nadata = sdata.tables['table']  # extract AnnData for downstream analysis",
+      "input_format": "Space Ranger output directory, Xenium output, or programmatically constructed from images/labels/shapes/tables",
+      "output_format": "SpatialData object containing .images, .labels, .shapes, .tables (AnnData), .points, with coordinate system alignment",
+      "alternatives": [
+        "anndata"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Marconato et al., Nature Methods 2024"
+    },
+    {
+      "id": "spatialdata_plot",
+      "name": "spatialdata-plot",
+      "category": "visualization",
+      "phase": "all",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install spatialdata-plot",
+        "layer": 3
+      },
+      "import_statement": "import spatialdata_plot",
+      "trigger_conditions": [
+        "Need advanced visualization of spatial data beyond basic scanpy plots",
+        "Need interactive exploration of spatial data"
+      ],
+      "anti_conditions": [
+        "Basic scanpy/squidpy plotting is sufficient",
+        "Non-spatial visualization tasks"
+      ],
+      "code_template": "import spatialdata_plot\nsdata.pl.render_images().pl.render_shapes().pl.show()",
+      "input_format": "AnnData or SpatialData with spatial coordinates",
+      "output_format": "Matplotlib/napari figure or interactive viewer",
+      "alternatives": [
+        "napari",
+        "sopa"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Marconato et al., Nature Methods 2024"
+    },
+    {
+      "id": "spatialde",
+      "name": "SpatialDE",
+      "category": "svg_detection",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install spatialde",
+        "layer": 1
+      },
+      "import_statement": "import SpatialDE as sde",
+      "trigger_conditions": [
+        "Need rigorous statistical detection of spatially variable genes with Gaussian process p-values",
+        "Dataset has <15k spots — SpatialDE is accurate but computationally heavy for large datasets",
+        "Need to classify SVG spatial patterns (periodic, linear, hotspot) using automatic expression histology",
+        "Want principled SVG detection beyond simple Moran's I — SpatialDE models spatial covariance structure"
+      ],
+      "anti_conditions": [
+        "Dataset has >15k spots -> use SOMDE which is optimized for large datasets",
+        "Only need a quick first-pass SVG scan -> use squidpy Moran's I (much faster, less rigorous)",
+        "Need SVG detection with gene module grouping -> use Hotspot",
+        "Need diffusion-based gradient detection -> use Sepal"
+      ],
+      "code_template": "import SpatialDE as sde\nimport pandas as pd\n\n# Prepare inputs\ncounts = pd.DataFrame(adata.X.toarray() if hasattr(adata.X, 'toarray') else adata.X,\n                       index=adata.obs_names, columns=adata.var_names)\ncoords = pd.DataFrame(adata.obsm['spatial'], index=adata.obs_names, columns=['x', 'y'])\n\n# Run SpatialDE\nnorm_expr, sample_info = sde.stabilize(counts)\nnorm_expr = sde.regress_out(sample_info, norm_expr, 'np.log(total_count)')\nresults = sde.run(coords, norm_expr)\n\n# Filter significant SVGs\nsvg = results[results['qval'] < 0.05].sort_values('LLR', ascending=False)\nprint(f'Found {len(svg)} spatially variable genes')",
+      "input_format": "DataFrame of normalized counts (spots x genes) + DataFrame of spatial coordinates (spots x [x,y])",
+      "output_format": "DataFrame with gene, pval, qval, LLR (log-likelihood ratio), spatial pattern type per gene",
+      "alternatives": [
+        "somde",
+        "hotspot",
+        "sepal",
+        "squidpy"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Svensson et al., Nature Methods 2018"
+    },
+    {
+      "id": "spatialdm",
+      "name": "SpatialDM",
+      "category": "cell_communication",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install spatialdm",
+        "layer": 2
+      },
+      "import_statement": "import spatialdm",
+      "trigger_conditions": [
+        "Need to identify ligand-receptor interactions between cell types in tissue",
+        "Studying cell-cell signaling, paracrine communication, or niche interactions"
+      ],
+      "anti_conditions": [
+        "Need intracellular regulation (TF/pathway activity) -> use decoupler",
+        "No cell type annotations yet -> cluster first, then run CCC"
+      ],
+      "code_template": "import spatialdm\nspatialdm.weight_matrix(adata, l=1.2, single_cell=False)\nspatialdm.extract_lr(adata, species='human', database='CellChatDB')\nspatialdm.spatialdm_global(adata, n_perm=1000)",
+      "input_format": "AnnData with .obs['cell_type'] and normalized expression",
+      "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
+      "alternatives": [
+        "liana",
+        "commot",
+        "cellphonedb"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Li et al., Nature Communications 2023"
+    },
+    {
+      "id": "spatrack",
+      "name": "SpaTrack",
+      "category": "trajectory_analysis",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install spaTrack",
+        "layer": 2
+      },
+      "import_statement": "import spaTrack",
+      "trigger_conditions": [
+        "Need to infer developmental trajectories or differentiation paths in spatial data",
+        "Studying dynamic processes like cell fate decisions or disease progression"
+      ],
+      "anti_conditions": [
+        "Only need static clustering, not temporal dynamics",
+        "Need spatial domains, not trajectories -> use novae/spagcn"
+      ],
+      "code_template": "import spaTrack\nspaTrack.tl.spatial_trajectory(\n    adata, basis='spatial',\n    n_neighbors=15\n)",
+      "input_format": "AnnData with PCA/neighbors computed, optionally with velocity layers",
+      "output_format": "Pseudotime, lineage probabilities, or velocity vectors in adata",
+      "alternatives": [
+        "cellrank",
+        "scvelo",
+        "scfates"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Liu et al., Nature Methods 2024"
+    },
+    {
+      "id": "sprod",
+      "name": "Sprod",
+      "category": "imputation",
+      "phase": "1",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install sprod",
+        "layer": 4
+      },
+      "import_statement": "import sprod",
+      "trigger_conditions": [
+        "Need to impute missing gene expression in spatial data",
+        "Spatial data has dropout or low gene coverage to be enhanced"
+      ],
+      "anti_conditions": [
+        "Expression data quality is sufficient for analysis",
+        "Need deconvolution, not imputation -> use cell2location/tangram"
+      ],
+      "code_template": "import sprod\nsprod.denoise(adata, tissue_positions='positions.csv')",
+      "input_format": "Spatial AnnData + optional scRNA-seq reference",
+      "output_format": "AnnData with imputed expression values",
+      "alternatives": [
+        "stplus",
+        "spage"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Jiang et al., Nature Methods 2023"
+    },
+    {
+      "id": "squidpy",
+      "name": "Squidpy",
+      "category": "spatial_statistics",
+      "phase": "2,3",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install squidpy==1.5.*",
+        "layer": 1
+      },
+      "import_statement": "import squidpy as sq",
+      "trigger_conditions": [
+        "Need to compute spatial autocorrelation (Moran's I) to validate whether a gene is spatially variable",
+        "Need to build a spatial neighborhood graph from tissue coordinates (sq.gr.spatial_neighbors)",
+        "Need to compute ligand-receptor interaction scores in spatial context (sq.gr.ligrec)",
+        "Need to analyze spatial co-occurrence of cell types or gene programs (sq.gr.co_occurrence)",
+        "Need a quick first-pass scan for spatially variable genes before running heavier methods like SpatialDE"
+      ],
+      "anti_conditions": [
+        "For rigorous SVG p-values with Gaussian process modeling -> use SpatialDE (slower but more principled)",
+        "For >15k spots SVG detection -> use SOMDE which scales better",
+        "For spatial domain detection -> use novae or spagcn, not squidpy clustering",
+        "For cell-cell communication ranking -> use LIANA+ which aggregates multiple methods; squidpy ligrec is one method only"
+      ],
+      "code_template": "import squidpy as sq\nsq.gr.spatial_neighbors(adata, coord_type='generic')\nsq.gr.spatial_autocorr(adata, mode='moran', genes=['MBP', 'PLP1', 'CUX2'], n_perms=100)\nresults = adata.uns['moranI']\nsvg = results[results['pval_norm'] < 0.05].sort_values('I', ascending=False)\nprint(f'Spatially variable genes: {len(svg)}')",
+      "input_format": "AnnData with .obsm['spatial'] coordinates and .X expression matrix",
+      "output_format": "Results stored in adata.uns['moranI'] (DataFrame with I statistic, p-values per gene), adata.uns['co_occurrence'], adata.uns['ligrec']",
+      "alternatives": [
+        "spatialde",
+        "somde",
+        "hotspot"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Palla et al., Nature Methods 2022"
+    },
+    {
+      "id": "stagate",
+      "name": "STAGATE_pyG",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install STAGATE-pyG",
+        "layer": 2
+      },
+      "import_statement": "import STAGATE_pyG",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import STAGATE_pyG\nSTAGATE_pyG.Cal_Spatial_Net(adata, rad_cutoff=150)\nadata = STAGATE_pyG.train_STAGATE(adata, alpha=0)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "novae",
+        "spagcn",
+        "graphst",
+        "banksy"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Dong & Zhang, Nature Communications 2022"
+    },
+    {
+      "id": "stalign",
+      "name": "STalign",
+      "category": "spatial_alignment",
+      "phase": "1",
+      "tier": "B",
+      "install": {
+        "method": "github",
+        "command": "pip install stalign",
+        "layer": 4
+      },
+      "import_statement": "import STalign",
+      "trigger_conditions": [
+        "Need to align multiple spatial transcriptomics tissue slices",
+        "Reconstructing 3D tissue architecture from serial sections"
+      ],
+      "anti_conditions": [
+        "Only have a single tissue section",
+        "Need batch correction, not spatial alignment -> use bbknn/scanorama"
+      ],
+      "code_template": "import STalign\nxA, yA = STalign.transform(\n    xI, yI, A, L, T\n)",
+      "input_format": "List of AnnData objects (one per tissue slice) with .obsm['spatial']",
+      "output_format": "Aligned spatial coordinates or mapping matrices",
+      "alternatives": [
+        "paste_bio",
+        "gpsa",
+        "eggplant"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Clifton et al., Nature Communications 2023"
+    },
+    {
+      "id": "staligner",
+      "name": "STAligner",
+      "category": "batch_correction",
+      "phase": "1",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install staligner",
+        "layer": 4
+      },
+      "import_statement": "import STAligner",
+      "trigger_conditions": [
+        "Need to integrate multiple spatial samples or remove batch effects",
+        "Combining datasets from different experiments or technologies"
+      ],
+      "anti_conditions": [
+        "Only analyzing a single sample with no batch effects",
+        "Need spatial domain alignment, not batch correction -> use PASTE/STalign"
+      ],
+      "code_template": "import STAligner\nSTAligner.train(adata_list, batch_key='batch')\nadata.obsm['STAligner'] = STAligner.get_latent(adata)",
+      "input_format": "AnnData with .obs['batch'] and PCA in .obsm['X_pca']",
+      "output_format": "Corrected embedding in adata.obsm or corrected expression matrix",
+      "alternatives": [
+        "bbknn",
+        "scanorama",
+        "paste_bio"
+      ],
+      "priority": "low",
+      "gpu_required": true,
+      "publication": "Zhou et al., Nature Computational Science 2023"
+    },
+    {
+      "id": "stardist",
+      "name": "StarDist",
+      "category": "cell_segmentation",
+      "phase": "0",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install stardist",
+        "layer": 2
+      },
+      "import_statement": "from stardist.models import StarDist2D",
+      "trigger_conditions": [
+        "Need to segment individual cells or nuclei from microscopy images",
+        "Need per-cell morphology features from tissue images"
+      ],
+      "anti_conditions": [
+        "No image data available, only expression matrices",
+        "Need transcript-based segmentation without images -> use comseg"
+      ],
+      "code_template": "from stardist.models import StarDist2D\nmodel = StarDist2D.from_pretrained('2D_versatile_fluo')\nlabels, details = model.predict_instances(img, prob_thresh=0.5)",
+      "input_format": "Microscopy image (numpy array or path to TIFF/PNG)",
+      "output_format": "Integer label mask (cell segmentation) or per-cell features",
+      "alternatives": [
+        "cellpose",
+        "instanseg"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Schmidt et al., MICCAI 2018"
+    },
+    {
+      "id": "starfysh",
+      "name": "Starfysh",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install starfysh",
+        "layer": 2
+      },
+      "import_statement": "import starfysh",
+      "trigger_conditions": [
+        "Need to estimate cell type composition at each spatial location",
+        "Have paired scRNA-seq reference and spatial data for cell type mapping"
+      ],
+      "anti_conditions": [
+        "No scRNA-seq reference available -> consider reference-free methods",
+        "Need spatial domains, not cell type proportions -> use spatial domain tools"
+      ],
+      "code_template": "import starfysh\nmodel = starfysh.fit_model(\n    adata_sp, adata_sc,\n    gene_sig, epochs=2000\n)",
+      "input_format": "Spatial AnnData + scRNA-seq AnnData with cell type annotations",
+      "output_format": "adata.obsm with cell type abundance estimates per spot",
+      "alternatives": [
+        "cell2location",
+        "tangram",
+        "cytospace"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "He et al., Nature Biotechnology 2024"
+    },
+    {
+      "id": "stlearn",
+      "name": "stlearn",
+      "category": "spatial_domain_detection",
+      "phase": "2",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install stlearn",
+        "layer": 2
+      },
+      "import_statement": "import stlearn as st",
+      "trigger_conditions": [
+        "Need spatial domain detection or tissue region segmentation",
+        "Working with spatial transcriptomics data and need to identify tissue architecture"
+      ],
+      "anti_conditions": [
+        "Only need gene-level statistics, not domain segmentation",
+        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+      ],
+      "code_template": "import stlearn as st\ndata = st.Read10X('spaceranger_out/')\nst.pp.filter_genes(data, min_cells=3)\nst.pp.normalize_total(data)",
+      "input_format": "AnnData with .obsm['spatial'] and expression in .X",
+      "output_format": "adata.obs['domain'] — categorical domain labels per spot",
+      "alternatives": [
+        "squidpy",
+        "novae",
+        "spagcn"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Pham et al., bioRxiv 2020"
+    },
+    {
+      "id": "stplus",
+      "name": "stPlus",
+      "category": "imputation",
+      "phase": "1",
+      "tier": "C",
+      "install": {
+        "method": "github",
+        "command": "pip install stplus",
+        "layer": 4
+      },
+      "import_statement": "import stPlus",
+      "trigger_conditions": [
+        "Need to impute missing gene expression in spatial data",
+        "Spatial data has dropout or low gene coverage to be enhanced"
+      ],
+      "anti_conditions": [
+        "Expression data quality is sufficient for analysis",
+        "Need deconvolution, not imputation -> use cell2location/tangram"
+      ],
+      "code_template": "import stPlus\nadata_imputed = stPlus.stPlus(\n    spatial_df, scrna_df,\n    genes_to_predict\n)",
+      "input_format": "Spatial AnnData + optional scRNA-seq reference",
+      "output_format": "AnnData with imputed expression values",
+      "alternatives": [
+        "spage",
+        "tangram"
+      ],
+      "priority": "low",
+      "gpu_required": false,
+      "publication": "Shengquan et al., Nature Communications 2021"
+    },
+    {
+      "id": "tangram",
+      "name": "Tangram",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install tangram-sc",
+        "layer": 1
+      },
+      "import_statement": "import tangram as tg",
+      "trigger_conditions": [
+        "Need quick cell-to-spot mapping without GPU — Tangram runs in minutes on CPU",
+        "Need both cell type deconvolution AND full transcriptome imputation at spatial resolution",
+        "Have scRNA-seq reference and want optimal-transport-based mapping to spatial data",
+        "Need a fast first-pass deconvolution before investing in Cell2location's heavy training"
+      ],
+      "anti_conditions": [
+        "Need absolute cell counts (not just proportions) -> use Cell2location",
+        "Need probabilistic uncertainty estimates -> use Cell2location or DestVI",
+        "No scRNA-seq reference available -> use STdeconvolve or BayesTME",
+        "Need sub-cellular resolution mapping -> use CytoSPACE"
+      ],
+      "code_template": "import tangram as tg\nimport scanpy as sc\n\n# Prepare shared gene space\ntg.pp_adatas(adata_sc, adata_sp, genes=marker_genes)\n\n# Map cells to spatial locations via optimal transport\nad_map = tg.map_cells_to_space(\n    adata_sc, adata_sp,\n    mode='cells',\n    density_prior='rna_count_based',\n    num_epochs=500\n)\n\n# Project full transcriptome to spatial resolution\nad_ge = tg.project_genes(ad_map, adata_sp, cluster_label='cell_type')\nprint(f'Imputed {ad_ge.n_vars} genes at {ad_ge.n_obs} spatial locations')",
+      "input_format": "(1) scRNA-seq AnnData with cell type labels, (2) Spatial AnnData with .obsm['spatial'], (3) List of marker genes shared between datasets",
+      "output_format": "Mapping AnnData (cells x spots probability matrix) + imputed gene expression AnnData at spatial resolution",
+      "alternatives": [
+        "cell2location",
+        "destvi",
+        "stereoscope",
+        "cytospace"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Biancalani et al., Nature Methods 2021"
+    },
+    {
+      "id": "troutpy",
+      "name": "troutpy",
+      "category": "wsi_analysis",
+      "phase": "0",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install troutpy",
+        "layer": 3
+      },
+      "import_statement": "import troutpy",
+      "trigger_conditions": [
+        "Need to analyze whole slide images or sub-cellular resolution data",
+        "Working with transcript-level spatial data or pathology images"
+      ],
+      "anti_conditions": [
+        "Only have spot-level Visium data without WSI",
+        "Need basic cell segmentation only -> use cellpose directly"
+      ],
+      "code_template": "import troutpy\ntroutpy.tl.transcript_density(adata)",
+      "input_format": "Whole slide image or sub-cellular resolution spatial data",
+      "output_format": "Tile features, segmentation masks, or spatial annotations",
+      "alternatives": [
+        "bento",
+        "comseg"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Bao et al., bioRxiv 2024"
+    },
+    {
+      "id": "flashdeconv",
+      "name": "FlashDeconv",
+      "category": "deconvolution",
+      "phase": "2",
+      "tier": "A",
+      "install": {
+        "method": "pip",
+        "command": "pip install flashdeconv",
+        "layer": 2
+      },
+      "import_statement": "from flashdeconv import FlashDeconv",
+      "trigger_conditions": [
+        "Need fast spatial deconvolution for large datasets (>10k spots)",
+        "Have atlas-level scRNA-seq reference (>100k cells) and need speed",
+        "Need cell-type proportion estimation per spot with spatial smoothing"
+      ],
+      "anti_conditions": [
+        "Small datasets (<5k spots) — Cell2location is more accurate but slower",
+        "Need probabilistic uncertainty estimates — use Cell2location or BayesTME"
+      ],
+      "code_template": "from flashdeconv import FlashDeconv\nimport numpy as np\n\nfd = FlashDeconv()\nfd.fit(st_counts, ref_profiles, spatial_coords, cell_type_names=ct_names)\nproportions = fd.get_cell_type_proportions()\ndominant = fd.get_dominant_cell_type()",
+      "input_format": "ST count matrix (spots x genes), reference expression profiles (cell_types x genes), spatial coordinates (spots x 2)",
+      "output_format": "Cell-type proportion matrix (spots x cell_types), dominant cell type per spot",
+      "alternatives": [
+        "cell2location",
+        "tangram",
+        "cytospace",
+        "bayestme"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Chen et al., bioRxiv 2025"
+    },
+    {
+      "id": "fastccc",
+      "name": "FastCCC",
+      "category": "cell_communication",
+      "phase": "3",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install fastccc",
+        "layer": 2
+      },
+      "import_statement": "import fastccc",
+      "trigger_conditions": [
+        "Need fast cell-cell communication analysis without permutation testing",
+        "Large datasets (>50k cells) where CellPhoneDB permutations are too slow",
+        "Need Cauchy combination-based statistical test for CCC"
+      ],
+      "anti_conditions": [
+        "Need multi-method consensus CCC ranking — use LIANA+ which aggregates methods",
+        "Need spatial-aware CCC — use COMMOT or SpatialDM instead"
+      ],
+      "code_template": "import fastccc\nfrom fastccc import core\n# Build ligand-receptor reference\n# Run fast CCC analysis using Cauchy combination test",
+      "input_format": "AnnData with cell type annotations and expression matrix",
+      "output_format": "Cell-cell communication scores with statistical significance (no permutation needed)",
+      "alternatives": [
+        "liana",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Hu et al., Nature Communications 2024"
+    },
+    {
+      "id": "infercnvpy",
+      "name": "infercnvpy",
+      "category": "cnv_analysis",
+      "phase": "2,3",
+      "tier": "B",
+      "install": {
+        "method": "pip",
+        "command": "pip install infercnvpy",
+        "layer": 2
+      },
+      "import_statement": "import infercnvpy as cnv",
+      "trigger_conditions": [
+        "Need to infer copy number variations from scRNA-seq/spatial transcriptomics",
+        "Need to identify tumor subclones from gene expression data",
+        "Have normal reference cells to contrast against tumor cells"
+      ],
+      "anti_conditions": [
+        "Have BAM/WGS/WES data — use dedicated CNV callers for better accuracy",
+        "Need allele-specific CNV — use CalicoST or Numbat"
+      ],
+      "code_template": "import infercnvpy as cnv\n\n# Requires chromosome annotation in adata.var\ncnv.tl.infercnv(adata, reference_key='cell_type', reference_cat=['normal'], window_size=100)\ncnv.tl.cnv_score(adata)\ncnv.pl.chromosome_heatmap(adata)",
+      "input_format": "AnnData with .var['chromosome'], .var['start'], .var['end'] genomic positions, and reference cell annotation in .obs",
+      "output_format": "CNV matrix in adata.obsm['X_cnv'], CNV scores in adata.obs, chromosome heatmap visualization",
+      "alternatives": [],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Muller et al., Bioinformatics 2024 (Python port of Tirosh et al., Science 2016)"
+    }
+  ]
+}

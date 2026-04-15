@@ -9,7 +9,7 @@ Does NOT execute code in Jupyter. Only verifies:
 6. SpatialValidator works on DLPFC data (Moran's I)
 
 Usage:
-    cd F:/Resource/SpatialExplorer_Standalone
+    cd <project_root>
     PYTHONUTF8=1 PYTHONPATH="src;vendored" python tests/test_end_to_end_dryrun.py
 """
 from __future__ import annotations

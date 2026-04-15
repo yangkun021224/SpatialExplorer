@@ -60,7 +60,7 @@ code execution, with all LLM calls routed through `_LiteLLMClientShim` → litel
 ### Experiments (>2min, run in PowerShell terminal, NOT in Claude Code)
 
 ```powershell
-cd F:\Resource\SpatialExplorer_Standalone
+cd <project_root>
 $env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
 
 # Full Agent

@@ -5,7 +5,7 @@ Test 2: HypothesisGenerator accepts spatial context (LLM API call)
 Test 3: AnalysisAgentV2 initializes with tissue-aware params (local only)
 
 Usage:
-    cd F:/Resource/SpatialExplorer_Standalone
+    cd <project_root>
     PYTHONUTF8=1 PYTHONPATH="src;vendored" python tests/test_agent_multiscale.py
 """
 from __future__ import annotations

@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""
+run_agent.py -- Orchestrator-based spatial transcriptomics agent.
+
+Runs the full multi-agent pipeline: Planner-Analyst debate, LLM code
+generation, Jupyter kernel execution, interpretation, and validation.
+
+Usage:
+    cd <project_root>
+    PYTHONUTF8=1 PYTHONPATH="src;vendored" python -u run_agent.py \
+        --dataset mouse_brain \
+        --user-goal "Analyze spatial domain structure and cell type composition" \
+        --output-dir outputs/mouse_brain_test
+"""
+import argparse
+import datetime
+import json
+import os
+import sys
+import time
+import warnings
+
+warnings.filterwarnings("ignore")
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+# ── Path setup ──────────────────────────────────────────────────
+for p in [str(PROJECT_ROOT / "src"), str(PROJECT_ROOT / "vendored")]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+# ── Load secrets ────────────────────────────────────────────────
+from dotenv import load_dotenv
+
+load_dotenv(PROJECT_ROOT / ".env.local", override=True)
+if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
+    os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
+os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy"
+
+# ── Dataset definitions ─────────────────────────────────────────
+DATASETS = {
+    "mouse_brain": {
+        "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
+        "tissue_context": "Adult mouse brain sagittal section (Visium)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium spatial transcriptomics of adult mouse brain. "
+            "Contains cortex, hippocampus, thalamus, hypothalamus, and fiber tracts. "
+            "Paired H&E histology available. 15 manually annotated clusters."
+        ),
+        "ground_truth_col": "cluster",
+    },
+    "dlpfc": {
+        "h5ad_path": "data/datasets/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
+        "tissue_context": (
+            "Human dorsolateral prefrontal cortex (DLPFC), "
+            "containing cortical layers 1-6 and white matter"
+        ),
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021 Nature Neuroscience. 10x Visium DLPFC. "
+            "6 cortical layers + white matter. Known layer markers: "
+            "MBP/PLP1 (WM), CUX2/LAMP5 (L2/3), RORB (L4), BCL11B (L5), TBR1 (L6)."
+        ),
+        "ground_truth_col": None,  # layer labels in spatial metadata
+    },
+    "breast_cancer": {
+        "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
+        "tissue_context": "Human invasive ductal carcinoma (IDC), ER+/PR-/HER2 2+",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "10x Visium human breast cancer tissue (IDC). "
+            "Contains tumor, stroma, immune infiltrate, and normal tissue regions."
+        ),
+        "ground_truth_col": None,
+    },
+    "mouse_brain_anterior": {
+        "h5ad_path": "data/datasets/mouse_brain_anterior/V1_Mouse_Brain_Sagittal_Anterior_filtered_feature_bc_matrix.h5",
+        "tissue_context": "Mouse brain sagittal section (anterior), including cortex, striatum, and olfactory bulb",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium mouse brain sagittal anterior section. "
+            "Contains cortex, striatum, olfactory bulb, and hippocampus. "
+            "No cell-type ground truth annotations."
+        ),
+        "ground_truth_col": None,
+    },
+}
+
+
+def _load_data(dataset_name: str):
+    """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
+
+    For mouse_brain, downloads via squidpy, saves as .h5ad, and returns
+    the path. For others, returns the configured h5ad_path.
+    """
+    import scanpy as sc
+
+    ds = DATASETS[dataset_name]
+
+    if dataset_name == "mouse_brain":
+        import squidpy as sq
+
+        cache_path = PROJECT_ROOT / "data" / "datasets" / "mouse_brain_squidpy.h5ad"
+        if cache_path.exists():
+            print(f"  Loading cached: {cache_path}")
+            adata = sc.read_h5ad(str(cache_path))
+        else:
+            print("  Downloading squidpy.datasets.visium_hne_adata()...")
+            adata = sq.datasets.visium_hne_adata()
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            adata.write_h5ad(str(cache_path))
+            print(f"  Cached to: {cache_path}")
+        h5ad_path = str(cache_path)
+    else:
+        h5ad_path = str(PROJECT_ROOT / ds["h5ad_path"])
+        adata = sc.read_visium(
+            str(Path(h5ad_path).parent),
+            count_file=Path(h5ad_path).name,
+        )
+        adata.var_names_make_unique()
+
+    # Build text summary for LLM
+    obs_cols = list(adata.obs.columns)
+    cat_cols = [c for c in obs_cols if hasattr(adata.obs[c], "cat")]
+    summary_parts = [
+        f"Dataset: {dataset_name} ({ds['tissue_context']})",
+        f"Shape: {adata.n_obs} spots x {adata.n_vars} genes",
+        f"obs columns: {obs_cols}",
+    ]
+    for c in cat_cols[:5]:
+        cats = adata.obs[c].cat.categories.tolist()
+        summary_parts.append(f"  {c}: {len(cats)} categories — {cats[:10]}")
+    if "spatial" in adata.obsm:
+        summary_parts.append(f"Spatial coords: obsm['spatial'] {adata.obsm['spatial'].shape}")
+    adata_summary = "\n".join(summary_parts)
+
+    return h5ad_path, adata_summary, adata, ds.get("ground_truth_col")
+
+
+def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
+                  analysis_name: str, output_dir: str, max_iterations: int = 3,
+                  max_fix_attempts: int = 5):
+    """Construct all CellVoyager + SpatialExplorer agent components."""
+    from cellvoyager.hypothesis import HypothesisGenerator
+    from cellvoyager.execution.legacy import IdeaExecutor
+    from cellvoyager.logger import Logger
+
+    from spatial_explorer.skills import SkillManager
+    from spatial_explorer.tool_registry.tool_selector import ToolSelector
+    from spatial_explorer.agents.planner_agent import PlannerAgent
+    from spatial_explorer.agents.analyst_agent import AnalystAgent
+    from spatial_explorer.agents.interpreter_agent import InterpreterAgent
+    from spatial_explorer.agents.knowledge_validator import KnowledgeValidator
+    from spatial_explorer.agents.orchestrator import Orchestrator
+
+    prompt_dir = str(PROJECT_ROOT / "src" / "spatial_explorer" / "prompts")
+    model_name = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+    # Build coding prompts (same as AnalysisAgentV2.__init__)
+    analyses_overview = open(os.path.join(prompt_dir, "DeepResearch_Analyses.txt")).read()
+    coding_guidelines_template = open(
+        os.path.join(prompt_dir, "coding_guidelines.txt")
+    ).read()
+    coding_system_prompt = open(
+        os.path.join(prompt_dir, "coding_system_prompt.txt")
+    ).read().format(max_iterations=max_iterations)
+    coding_guidelines = coding_guidelines_template.format(
+        name=analysis_name,
+        adata_path=h5ad_path,
+        available_packages=AVAILABLE_PACKAGES,
+        analyses_overview=analyses_overview,
+    )
+
+    logger = Logger(analysis_name, log_dir=str(PROJECT_ROOT / "logs"))
+
+    # CellVoyager components (real code generation + Jupyter execution)
+    hypothesis_generator = HypothesisGenerator(
+        model_name=model_name,
+        prompt_dir=prompt_dir,
+        coding_guidelines=coding_guidelines,
+        coding_system_prompt=coding_system_prompt,
+        adata_summary=adata_summary,
+        paper_summary=paper_summary,
+        logger=logger,
+        use_self_critique=True,
+        use_documentation=True,
+        max_iterations=max_iterations,
+        deepresearch_background="",
+        log_prompts=False,
+    )
+
+    executor = IdeaExecutor(
+        hypothesis_generator=hypothesis_generator,
+        client=None,  # uses _LiteLLMClientShim fallback
+        model_name=model_name,
+        prompt_dir=prompt_dir,
+        coding_guidelines=coding_guidelines,
+        coding_system_prompt=coding_system_prompt,
+        adata_summary=adata_summary,
+        paper_summary=paper_summary,
+        logger=logger,
+        h5ad_path=h5ad_path,
+        output_dir=output_dir,
+        analysis_name=analysis_name,
+        max_iterations=max_iterations,
+        max_fix_attempts=max_fix_attempts,
+        use_self_critique=True,
+        use_VLM=True,
+        use_documentation=True,
+    )
+
+    # SpatialExplorer agent layer
+    sm = SkillManager()
+    ts = ToolSelector()
+    planner = PlannerAgent(sm, ts)
+    analyst = AnalystAgent(hypothesis_generator, executor, ts)
+    interpreter = InterpreterAgent()
+    validator = KnowledgeValidator()
+    orchestrator = Orchestrator(planner, analyst, interpreter, validator)
+
+    return orchestrator, interpreter
+
+
+# ── Column classification helpers ────────────────────────────────────────────
+
+# Pre-existing / ground-truth / QC column names — never count as agent output
+_EXCLUDED_COLS: frozenset[str] = frozenset({
+    "cluster", "leiden", "louvain", "spatial_leiden",
+    "in_tissue", "array_row", "array_col", "barcode",
+    "n_counts", "n_genes", "total_counts", "log1p_total_counts",
+    "n_genes_by_counts", "log1p_n_genes_by_counts",
+    "pct_counts_mt", "pct_counts_in_tissue",
+    "sample", "batch", "condition",
+})
+
+# Substrings that flag a column as pre-existing annotation
+_EXCLUDED_PATTERNS = ("gt_", "_gt", "ground_truth", "manual", "annotation",
+                       "louvain", "broad_type", "celltype")
+
+# Substrings that indicate agent-generated spatial domain columns
+_AGENT_PATTERNS = (
+    "spagcn", "stagate", "banksy", "bayesspace", "graphst",
+    "agent", "domain", "niche", "spatial_cluster", "spatial_domain",
+    "region", "leiden_spatial", "mender", "prost", "graphst",
+)
+
+
+def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
+    """Return True only for agent-produced categorical domain columns.
+
+    If *original_cols* is provided (columns that existed before the run),
+    any NEW categorical column with 3-30 categories is candidate.
+    Without *original_cols*, require the column name to match an agent pattern.
+    Exclusion patterns always take priority over agent patterns.
+    """
+    col_lower = col.lower()
+
+    # Hard exclusions — always False
+    if col in _EXCLUDED_COLS:
+        return False
+
+    # Category count guard: 3–30 is the sensible range for spatial domains
+    if not (3 <= n_cats <= 30):
+        return False
+
+    # If we know which columns existed before the run, trust the diff
+    if original_cols is not None:
+        return col not in original_cols
+
+    # Exclusion patterns take priority (e.g. 'ground_truth_domains' → False)
+    if any(p in col_lower for p in _EXCLUDED_PATTERNS):
+        return False
+
+    # Then require a known agent-output pattern
+    return any(p in col_lower for p in _AGENT_PATTERNS)
+
+
+def _find_accuracy(h5ad_path: str, output_dir: str,
+                   ground_truth_col: str | None,
+                   original_cols: set | None = None) -> list[dict]:
+    """Scan for AGENT-CREATED domain columns and compute ARI/NMI.
+
+    ONLY evaluates columns newly created by the agent.  Pre-existing columns
+    ('cluster', 'leiden', QC metrics, etc.) are excluded even if they happen
+    to be categorical.
+
+    Args:
+        h5ad_path:       Original h5ad file path (may have been overwritten by agent).
+        output_dir:      Directory where agent may have written new h5ad files.
+        ground_truth_col: Column name to compare against (e.g. 'cluster').
+        original_cols:   Set of obs column names that existed BEFORE the run.
+                         When provided, any new categorical column is a candidate.
+
+    Returns:
+        List of dicts sorted by ARI descending.  Empty list means no agent
+        domain columns were found — ``accuracy_computed`` should be False.
+    """
+    if not ground_truth_col:
+        return []
+
+    import glob as _glob
+    import scanpy as sc
+    from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+
+    # Candidate h5ad files: original path + anything the agent wrote
+    h5ad_files = [h5ad_path]
+    for f in _glob.glob(os.path.join(output_dir, "**/*.h5ad"), recursive=True):
+        if f not in h5ad_files:
+            h5ad_files.append(f)
+
+    results = []
+    for path in h5ad_files:
+        try:
+            adata = sc.read_h5ad(path)
+            if ground_truth_col not in adata.obs.columns:
+                continue
+            gt = adata.obs[ground_truth_col].astype(str)
+
+            for col in adata.obs.columns:
+                if col == ground_truth_col:
+                    continue
+                if not hasattr(adata.obs[col], "cat"):
+                    continue
+                n_cats = len(adata.obs[col].cat.categories)
+
+                if not _is_agent_column(col, n_cats, original_cols):
+                    continue
+
+                ari = adjusted_rand_score(gt, adata.obs[col].astype(str))
+                nmi = normalized_mutual_info_score(gt, adata.obs[col].astype(str))
+                results.append({
+                    "source": os.path.basename(path),
+                    "column": col,
+                    "n_domains": n_cats,
+                    "ari": round(ari, 4),
+                    "nmi": round(nmi, 4),
+                })
+        except Exception:
+            continue
+
+    results.sort(key=lambda x: x["ari"], reverse=True)
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run Orchestrator-based Spatial Agent")
+    parser.add_argument("--dataset", choices=list(DATASETS.keys()), default="mouse_brain")
+    parser.add_argument(
+        "--user-goal",
+        default="Analyze spatial domain structure, cell type composition, "
+                "and key spatially variable genes in this Visium dataset",
+    )
+    parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--max-debate-rounds", type=int, default=3)
+    parser.add_argument("--max-iterations", type=int, default=3,
+                        help="Max code generation iterations per step")
+    parser.add_argument("--max-steps", type=int, default=4,
+                        help="Max analysis steps in the plan (default 4)")
+    parser.add_argument("--fast-mode", action="store_true",
+                        help="Reduce max_fix_attempts from 5 to 3 for speed")
+    parser.add_argument("--direct-mode", action="store_true",
+                        help="Bypass HypothesisGenerator; generate code directly from plan goals")
+    args = parser.parse_args()
+
+    ds = DATASETS[args.dataset]
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_dir = args.output_dir or str(
+        PROJECT_ROOT / "outputs" / f"{args.dataset}_orchestrator_{ts}"
+    )
+    os.makedirs(output_dir, exist_ok=True)
+
+    print("=" * 70)
+    print("  Orchestrator-Based Spatial Agent")
+    print(f"  Dataset:      {args.dataset}")
+    print(f"  Goal:         {args.user_goal[:80]}")
+    print(f"  Model:        {os.environ.get('ANTHROPIC_MODEL')}")
+    print(f"  Output:       {output_dir}")
+    print(f"  Debate:       max {args.max_debate_rounds} rounds")
+    print(f"  Iterations:   max {args.max_iterations} per step")
+    print(f"  Max steps:    {args.max_steps}")
+    print(f"  Fast mode:    {args.fast_mode}")
+    print(f"  Direct mode:  {args.direct_mode}")
+    print("=" * 70)
+
+    # ── 1. Load data ────────────────────────────────────────────
+    print("\n[1/4] Loading data...")
+    t0 = time.time()
+    h5ad_path, adata_summary, adata, gt_col = _load_data(args.dataset)
+    print(f"  Loaded: {adata.n_obs} spots x {adata.n_vars} genes in {time.time()-t0:.1f}s")
+    print(f"  Summary:\n{adata_summary[:300]}")
+    original_cols: set[str] = set(adata.obs.columns)  # snapshot before the run
+
+    # ── 2. Build agents ─────────────────────────────────────────
+    print("\n[2/4] Initializing agents...")
+    orchestrator, interpreter = _build_agents(
+        h5ad_path=h5ad_path,
+        adata_summary=adata_summary,
+        paper_summary=ds["paper_summary"],
+        analysis_name=args.dataset,
+        output_dir=output_dir,
+        max_iterations=args.max_iterations,
+        max_fix_attempts=3 if args.fast_mode else 5,
+    )
+    print("  PlannerAgent, AnalystAgent, InterpreterAgent, KnowledgeValidator, Orchestrator ready")
+
+    # ── 3. Run Orchestrator ─────────────────────────────────────
+    print("\n[3/4] Running Orchestrator pipeline...")
+    t0 = time.time()
+    report = orchestrator.run(
+        user_goal=args.user_goal,
+        adata_summary=adata_summary,
+        tissue_type=ds["tissue_type"],
+        max_steps=args.max_steps,
+        direct_mode=args.direct_mode,
+    )
+    elapsed = time.time() - t0
+    print(f"\n  Pipeline completed in {elapsed:.1f}s")
+    print(f"  Steps: {report.completed_steps}/{report.total_steps} completed")
+    print(f"  Notebook: {report.notebook_path or '(not saved)'}")
+
+    # ── 4. Post-run accuracy verification ───────────────────────
+    print("\n[4/4] Accuracy verification...")
+
+    accuracy_results = _find_accuracy(h5ad_path, output_dir, gt_col,
+                                       original_cols=original_cols)
+    agent_produced_domains = len(accuracy_results) > 0
+
+    if agent_produced_domains:
+        print(f"  Found {len(accuracy_results)} agent-created domain column(s):")
+        for ar in accuracy_results:
+            flag = " *** LOW" if ar["ari"] < 0.2 else ""
+            print(f"    {ar['column']} ({ar['n_domains']} domains): "
+                  f"ARI={ar['ari']}, NMI={ar['nmi']}{flag}")
+    else:
+        print("  WARNING: Agent did not produce new spatial domain columns.")
+        print("  Excluded pre-existing columns: cluster, leiden, louvain, etc.")
+        print("  ARI/NMI cannot be evaluated.")
+
+    # Write accuracy section to notebook
+    if report.notebook_path:
+        try:
+            import nbformat
+            with open(report.notebook_path, encoding="utf-8") as _f:
+                nb_obj = nbformat.read(_f, as_version=4)
+
+            if agent_produced_domains:
+                rows = ["| Column | Domains | ARI | NMI | Status |",
+                        "|--------|---------|-----|-----|--------|"]
+                for ar in accuracy_results:
+                    status = "LOW" if ar["ari"] < 0.2 else ("OK" if ar["ari"] >= 0.3 else "FAIR")
+                    rows.append(f"| {ar['column']} | {ar['n_domains']} | "
+                                f"{ar['ari']} | {ar['nmi']} | {status} |")
+                md_text = ("## Accuracy Validation\n\n"
+                           "Baseline expectation: ARI > 0.3, NMI > 0.4\n\n"
+                           + "\n".join(rows))
+            else:
+                md_text = (
+                    "## Accuracy Validation\n\n"
+                    "⚠️ **Agent did not produce new spatial domain columns.**\n\n"
+                    "ARI/NMI cannot be evaluated because no agent-created "
+                    "clustering column was found in the saved h5ad files.\n\n"
+                    "Pre-existing columns (`cluster`, `leiden`, etc.) were "
+                    "excluded from evaluation.\n\n"
+                    "**Action required:** Ensure the spatial domain detection step "
+                    "saves results to a NEW `adata.obs` column "
+                    "(e.g., `spagcn_domains`, `banksy_labels`)."
+                )
+            nb_obj.cells.append(nbformat.v4.new_markdown_cell(source=md_text))
+            with open(report.notebook_path, "w", encoding="utf-8") as _f:
+                nbformat.write(nb_obj, _f)
+            print(f"  Accuracy section appended to notebook")
+        except Exception as e:
+            print(f"  Could not append accuracy to notebook: {e}")
+
+    # ── Save results ────────────────────────────────────────────
+    result = {
+        "metadata": {
+            "dataset": args.dataset,
+            "user_goal": args.user_goal,
+            "model": os.environ.get("ANTHROPIC_MODEL"),
+            "output_dir": output_dir,
+            "elapsed_seconds": round(elapsed, 1),
+            "timestamp": datetime.datetime.now().isoformat(),
+        },
+        "report": report.to_dict(),
+        "accuracy": {
+            "agent_produced_domains": agent_produced_domains,
+            "ground_truth_col": gt_col,
+            "results": accuracy_results,
+            "ari": accuracy_results[0]["ari"] if accuracy_results else None,
+            "nmi": accuracy_results[0]["nmi"] if accuracy_results else None,
+        },
+    }
+    result_path = os.path.join(output_dir, "orchestrator_result.json")
+    with open(result_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False, default=str)
+    print(f"\n  Results saved: {result_path}")
+
+    # Print summary
+    print(f"\n{'='*70}")
+    print(report.summary())
+    print(f"{'='*70}")
+
+    return report.success_rate >= 0.5
+
+
+if __name__ == "__main__":
+    success = main()
+    sys.exit(0 if success else 1)
