@@ -42,6 +42,14 @@ os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy"
 
 # ── Dataset definitions ─────────────────────────────────────────
+_BASE_QC_COLS = [
+    "in_tissue", "array_row", "array_col",
+    "n_counts", "n_genes", "total_counts", "log1p_total_counts",
+    "n_genes_by_counts", "log1p_n_genes_by_counts",
+    "pct_counts_mt", "pct_counts_in_tissue",
+    "sample", "batch", "condition", "barcode",
+]
+
 DATASETS = {
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
@@ -53,6 +61,9 @@ DATASETS = {
             "Paired H&E histology available. 15 manually annotated clusters."
         ),
         "ground_truth_col": "cluster",
+        "native_obs_cols": [
+            "cluster",
+        ] + _BASE_QC_COLS,
     },
     "dlpfc": {
         "h5ad_path": "data/datasets/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
@@ -67,6 +78,7 @@ DATASETS = {
             "MBP/PLP1 (WM), CUX2/LAMP5 (L2/3), RORB (L4), BCL11B (L5), TBR1 (L6)."
         ),
         "ground_truth_col": None,  # layer labels in spatial metadata
+        "native_obs_cols": _BASE_QC_COLS,
     },
     "breast_cancer": {
         "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
@@ -77,6 +89,7 @@ DATASETS = {
             "Contains tumor, stroma, immune infiltrate, and normal tissue regions."
         ),
         "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
     },
     "mouse_brain_anterior": {
         "h5ad_path": "data/datasets/mouse_brain_anterior/V1_Mouse_Brain_Sagittal_Anterior_filtered_feature_bc_matrix.h5",
@@ -88,15 +101,21 @@ DATASETS = {
             "No cell-type ground truth annotations."
         ),
         "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
     },
 }
 
 
-def _load_data(dataset_name: str):
+def _load_data(dataset_name: str, clean_obs: bool = True):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
     For mouse_brain, downloads via squidpy, saves as .h5ad, and returns
     the path. For others, returns the configured h5ad_path.
+
+    If *clean_obs* is True (default), drops obs columns that are not in the
+    dataset's ``native_obs_cols`` whitelist — this prevents residual columns
+    from previous runs (e.g. ``leiden``, ``stagate_domains``) from leaking
+    into the LLM's adata summary and influencing downstream steps.
     """
     import scanpy as sc
 
@@ -128,6 +147,19 @@ def _load_data(dataset_name: str):
                 count_file=Path(h5ad_path).name,
             )
         adata.var_names_make_unique()
+
+    # ── Obs column cleaning (prevent residual pollution) ───────
+    if clean_obs:
+        whitelist = set(ds.get("native_obs_cols", _BASE_QC_COLS))
+        gt_col = ds.get("ground_truth_col")
+        if gt_col:
+            whitelist.add(gt_col)
+        to_drop = [c for c in adata.obs.columns if c not in whitelist]
+        if to_drop:
+            print(f"  [_load_data] Dropped {len(to_drop)} obs columns: {to_drop}")
+            adata.obs = adata.obs.drop(columns=to_drop)
+        else:
+            print(f"  [_load_data] No extra obs columns to drop (clean)")
 
     # Build text summary for LLM
     obs_cols = list(adata.obs.columns)
@@ -417,6 +449,10 @@ def main():
                         help="Reduce max_fix_attempts from 5 to 3 for speed")
     parser.add_argument("--direct-mode", action="store_true",
                         help="Bypass HypothesisGenerator; generate code directly from plan goals")
+    parser.add_argument("--clean-obs", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="Drop non-native obs columns before run to prevent "
+                             "residual pollution (default: True, use --no-clean-obs to disable)")
     args = parser.parse_args()
 
     ds = DATASETS[args.dataset]
@@ -439,12 +475,13 @@ def main():
     print(f"  Max steps:    {args.max_steps}")
     print(f"  Fast mode:    {args.fast_mode}")
     print(f"  Direct mode:  {args.direct_mode}")
+    print(f"  Clean obs:    {args.clean_obs}")
     print("=" * 70)
 
     # ── 1. Load data ────────────────────────────────────────────
     print("\n[1/4] Loading data...")
     t0 = time.time()
-    h5ad_path, adata_summary, adata, gt_col = _load_data(args.dataset)
+    h5ad_path, adata_summary, adata, gt_col = _load_data(args.dataset, clean_obs=args.clean_obs)
     print(f"  Loaded: {adata.n_obs} spots x {adata.n_vars} genes in {time.time()-t0:.1f}s")
     print(f"  Summary:\n{adata_summary[:300]}")
     original_cols: set[str] = set(adata.obs.columns)  # snapshot before the run
