@@ -285,6 +285,37 @@ def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
     return any(p in col_lower for p in _AGENT_PATTERNS)
 
 
+def _scan_agent_columns(h5ad_path: str, output_dir: str,
+                        original_cols: set | None = None) -> list[str]:
+    """Scan h5ad files for columns the agent created (not pre-existing).
+
+    Returns column names that look like agent-created domain labels.
+    """
+    import glob as _glob
+    import scanpy as sc
+
+    h5ad_files = [h5ad_path]
+    for f in _glob.glob(os.path.join(output_dir, "**/*.h5ad"), recursive=True):
+        if f not in h5ad_files:
+            h5ad_files.append(f)
+
+    found = []
+    for path in h5ad_files:
+        try:
+            adata = sc.read_h5ad(path)
+            for col in adata.obs.columns:
+                if col in found:
+                    continue
+                if not hasattr(adata.obs[col], "cat"):
+                    continue
+                n_cats = len(adata.obs[col].cat.categories)
+                if _is_agent_column(col, n_cats, original_cols):
+                    found.append(col)
+        except Exception:
+            continue
+    return found
+
+
 def _find_accuracy(h5ad_path: str, output_dir: str,
                    ground_truth_col: str | None,
                    original_cols: set | None = None) -> list[dict]:
@@ -305,12 +336,28 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
         List of dicts sorted by ARI descending.  Empty list means no agent
         domain columns were found — ``accuracy_computed`` should be False.
     """
+    # Always scan for agent-created columns first
+    agent_cols = _scan_agent_columns(h5ad_path, output_dir, original_cols)
+
     if not ground_truth_col:
+        if agent_cols:
+            print(f"  INFO: Agent created {len(agent_cols)} domain column(s): "
+                  f"{agent_cols}")
+            print(f"  No ground truth column configured for this dataset "
+                  f"-- ARI/NMI skipped.")
+        else:
+            print(f"  WARNING: No ground truth configured AND no agent "
+                  f"domain columns found.")
         return []
 
-    import glob as _glob
+    if not agent_cols:
+        print(f"  WARNING: Ground truth column '{ground_truth_col}' configured "
+              f"but agent did not produce any new spatial domain columns.")
+        return []
+
     import scanpy as sc
     from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+    import glob as _glob
 
     # Candidate h5ad files: original path + anything the agent wrote
     h5ad_files = [h5ad_path]
@@ -451,10 +498,6 @@ def main():
             flag = " *** LOW" if ar["ari"] < 0.2 else ""
             print(f"    {ar['column']} ({ar['n_domains']} domains): "
                   f"ARI={ar['ari']}, NMI={ar['nmi']}{flag}")
-    else:
-        print("  WARNING: Agent did not produce new spatial domain columns.")
-        print("  Excluded pre-existing columns: cluster, leiden, louvain, etc.")
-        print("  ARI/NMI cannot be evaluated.")
 
     # Write accuracy section to notebook
     if report.notebook_path:
@@ -474,17 +517,31 @@ def main():
                            "Baseline expectation: ARI > 0.3, NMI > 0.4\n\n"
                            + "\n".join(rows))
             else:
-                md_text = (
-                    "## Accuracy Validation\n\n"
-                    "⚠️ **Agent did not produce new spatial domain columns.**\n\n"
-                    "ARI/NMI cannot be evaluated because no agent-created "
-                    "clustering column was found in the saved h5ad files.\n\n"
-                    "Pre-existing columns (`cluster`, `leiden`, etc.) were "
-                    "excluded from evaluation.\n\n"
-                    "**Action required:** Ensure the spatial domain detection step "
-                    "saves results to a NEW `adata.obs` column "
-                    "(e.g., `spagcn_domains`, `banksy_labels`)."
-                )
+                # Check if agent made columns but no ground truth
+                agent_cols = _scan_agent_columns(
+                    h5ad_path, output_dir, original_cols)
+                if agent_cols and not gt_col:
+                    md_text = (
+                        "## Accuracy Validation\n\n"
+                        f"Agent created domain column(s): "
+                        f"**{', '.join(agent_cols)}**\n\n"
+                        "No ground truth annotation is configured for this "
+                        "dataset, so ARI/NMI scores cannot be computed.\n\n"
+                        "The spatial domain assignments can be inspected in "
+                        "the sub-notebooks and the cached `adata_cache.h5ad`."
+                    )
+                else:
+                    md_text = (
+                        "## Accuracy Validation\n\n"
+                        "No agent-created spatial domain columns were found "
+                        "in the saved h5ad files.\n\n"
+                        "Pre-existing columns (`cluster`, `leiden`, etc.) "
+                        "were excluded from evaluation.\n\n"
+                        "**Action required:** Ensure the spatial domain "
+                        "detection step saves results to a NEW "
+                        "`adata.obs` column "
+                        "(e.g., `stagate_domains`, `banksy_labels`)."
+                    )
             nb_obj.cells.append(nbformat.v4.new_markdown_cell(source=md_text))
             with open(report.notebook_path, "w", encoding="utf-8") as _f:
                 nbformat.write(nb_obj, _f)

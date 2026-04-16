@@ -133,8 +133,9 @@ class KnowledgeValidator:
             )
 
         try:
+            from spatial_explorer.agents.llm_utils import _completion_with_retry
             model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
-            resp = litellm.completion(
+            resp = _completion_with_retry(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=500,

@@ -63,7 +63,8 @@ class InterpreterAgent:
                 "Keep your response concise (3-5 sentences)."
             )
 
-            resp = litellm.completion(
+            from spatial_explorer.agents.llm_utils import _completion_with_retry
+            resp = _completion_with_retry(
                 model=model,
                 messages=[{
                     "role": "user",
@@ -124,7 +125,8 @@ class InterpreterAgent:
                     "output would normally be expected from this type of analysis."
                 )
 
-            resp = litellm.completion(
+            from spatial_explorer.agents.llm_utils import _completion_with_retry
+            resp = _completion_with_retry(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=500,

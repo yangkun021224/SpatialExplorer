@@ -8,10 +8,47 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 
 def _get_model() -> str:
     return os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+
+_RETRYABLE_KEYWORDS = (
+    "524", "timeout", "context canceled", "model_not_found",
+    "no available channel", "rate_limit", "overloaded",
+    "service_unavailable", "connection", "internal_server_error",
+)
+
+
+def _completion_with_retry(max_retries: int = 2, backoff: int = 30,
+                           **kwargs):
+    """Call litellm.completion with retry on transient API errors.
+
+    Retries on 5xx / timeout / proxy errors.  Does NOT retry on 4xx
+    (bad request, auth).
+    """
+    import litellm
+
+    last_err: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            return litellm.completion(**kwargs)
+        except Exception as e:
+            last_err = e
+            err_str = str(e).lower()
+            is_retryable = any(kw in err_str for kw in _RETRYABLE_KEYWORDS)
+            if not is_retryable or attempt == max_retries:
+                raise
+            wait = backoff * (attempt + 1)  # 30s, 60s
+            print(
+                f"  [Retry] Transient API error, waiting {wait}s "
+                f"before retry {attempt + 1}/{max_retries}: "
+                f"{type(e).__name__}"
+            )
+            time.sleep(wait)
+    raise last_err  # type: ignore[misc]
 
 
 def llm_call(
@@ -23,6 +60,7 @@ def llm_call(
     """Call LLM via litellm and return the response text.
 
     Reads ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, ANTHROPIC_MODEL from env.
+    Retries up to 2 times on transient proxy/API errors.
     """
     import litellm
     litellm.drop_params = True
@@ -42,7 +80,7 @@ def llm_call(
     if api_key:
         kwargs["api_key"] = api_key
 
-    resp = litellm.completion(**kwargs)
+    resp = _completion_with_retry(**kwargs)
     return resp.choices[0].message.content.strip()
 
 
