@@ -566,6 +566,9 @@ class AnalystAgent:
 
             # ── Python-side verdict override (Fix 5) ──────────
             # Don't trust LLM self-assessed verdict — recompute from scores.
+            # Suggestions count is NOT used: LLMs routinely emit 3+ nice-to-have
+            # suggestions even at score 9, and gating on count causes 3 rounds
+            # of wasted debate + over-correction.
             llm_verdict = result["verdict"]
             criteria = [
                 result["tool_selection_score"],
@@ -573,14 +576,12 @@ class AnalystAgent:
                 result["completeness_score"],
                 result["scientific_rigor_score"],
             ]
-            n_suggestions = len(result["suggestions"])
             min_score = min(criteria)
             mean_score = sum(criteria) / len(criteria)
 
             approved = (
                 min_score >= 7
                 and mean_score >= 8
-                and n_suggestions <= 2
             )
             final_verdict = "approved" if approved else "rejected"
             result["verdict"] = final_verdict
@@ -590,8 +591,7 @@ class AnalystAgent:
             if final_verdict != llm_verdict:
                 result["reasoning"] += (
                     f" [Python override: llm_verdict={llm_verdict}, "
-                    f"min={min_score}, mean={mean_score:.1f}, "
-                    f"suggestions={n_suggestions} → {final_verdict}]"
+                    f"min={min_score}, mean={mean_score:.1f} → {final_verdict}]"
                 )
 
             return result
