@@ -282,11 +282,12 @@ def main():
 
     # ── Build agents ────────────────────────────────────────────
     ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    output_dir = os.path.join(PROJECT_ROOT, "outputs", f"orchestrator_test_{ts_str}")
-    os.makedirs(output_dir, exist_ok=True)
+    output_dir = os.path.join(PROJECT_ROOT, "outputs", f"mouse_brain_test_{ts_str}")
+    for subdir in ["figures", "sub_notebooks", "data", "csv"]:
+        os.makedirs(os.path.join(output_dir, subdir), exist_ok=True)
 
     # Cache adata as .h5ad so setup cell always uses sc.read_h5ad()
-    cached_h5ad = os.path.join(output_dir, "_agent_adata.h5ad")
+    cached_h5ad = os.path.join(output_dir, "data", "adata_cache.h5ad")
     adata.write_h5ad(cached_h5ad)
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad
@@ -355,18 +356,20 @@ def main():
         for f in files:
             if f.endswith((".png", ".jpg", ".pdf", ".svg")):
                 image_files.append(os.path.join(root, f))
-    for nb_file in [f for f in os.listdir(output_dir) if f.endswith(".ipynb")]:
-        try:
-            with open(os.path.join(output_dir, nb_file), encoding="utf-8") as f:
-                nb_data = json.load(f)
-            for cell in nb_data.get("cells", []):
-                for out in cell.get("outputs", []):
-                    if out.get("output_type") in ("display_data", "execute_result"):
-                        if "image/png" in out.get("data", {}):
-                            image_files.append(f"inline:{nb_file}")
-                            break
-        except Exception:
-            pass
+    # Also scan sub-notebooks for inline images
+    for root, dirs, files in os.walk(output_dir):
+        for nb_file in [f for f in files if f.endswith(".ipynb")]:
+            try:
+                with open(os.path.join(root, nb_file), encoding="utf-8") as f:
+                    nb_data = json.load(f)
+                for cell in nb_data.get("cells", []):
+                    for out in cell.get("outputs", []):
+                        if out.get("output_type") in ("display_data", "execute_result"):
+                            if "image/png" in out.get("data", {}):
+                                image_files.append(f"inline:{nb_file}")
+                                break
+            except Exception:
+                pass
     checks["figure_generated"] = len(image_files) >= 1
     print(f"  [{'PASS' if checks['figure_generated'] else 'FAIL'}] "
           f"Figures: {len(image_files)} found")
@@ -489,8 +492,12 @@ def main():
         },
         "pass_rate": f"{n_pass}/{n_total}",
     }
-    result_path = os.path.join(RESULTS_DIR, "orchestrator_test_result.json")
+    result_path = os.path.join(output_dir, "result.json")
     with open(result_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False, default=str)
+    # Also save to tests/results/ for quick lookup
+    result_path2 = os.path.join(RESULTS_DIR, "orchestrator_test_result.json")
+    with open(result_path2, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False, default=str)
 
     print(f"\n{'='*70}")

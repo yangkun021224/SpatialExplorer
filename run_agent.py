@@ -375,9 +375,11 @@ def main():
     ds = DATASETS[args.dataset]
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     output_dir = args.output_dir or str(
-        PROJECT_ROOT / "outputs" / f"{args.dataset}_orchestrator_{ts}"
+        PROJECT_ROOT / "outputs" / f"{args.dataset}_{ts}"
     )
-    os.makedirs(output_dir, exist_ok=True)
+    # Create standardised subdirectory structure
+    for subdir in ["figures", "sub_notebooks", "data", "csv"]:
+        os.makedirs(os.path.join(output_dir, subdir), exist_ok=True)
 
     print("=" * 70)
     print("  Orchestrator-Based Spatial Agent")
@@ -403,7 +405,7 @@ def main():
     # Cache adata as .h5ad so the Jupyter setup cell always uses sc.read_h5ad().
     # This avoids sc.read_visium() failures when .h5 files are actually h5ad format
     # (e.g. DLPFC 151673 whose .h5 contains AnnData groups, not 10x matrix).
-    cached_h5ad = os.path.join(output_dir, "_agent_adata.h5ad")
+    cached_h5ad = os.path.join(output_dir, "data", "adata_cache.h5ad")
     adata.write_h5ad(cached_h5ad)
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad  # all downstream code uses this path
@@ -509,7 +511,7 @@ def main():
             "nmi": accuracy_results[0]["nmi"] if accuracy_results else None,
         },
     }
-    result_path = os.path.join(output_dir, "orchestrator_result.json")
+    result_path = os.path.join(output_dir, "result.json")
     with open(result_path, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False, default=str)
     print(f"\n  Results saved: {result_path}")

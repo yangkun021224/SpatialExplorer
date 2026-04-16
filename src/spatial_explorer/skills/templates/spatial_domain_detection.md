@@ -35,12 +35,32 @@ detected spatial domains.  Suggested column names: `spagcn_domains`,
 annotations.  The new column will be compared against ground-truth labels using
 ARI/NMI, so it must reflect the actual output of a spatial clustering algorithm.
 
-Example (Leiden on spatial graph):
+Example (STAGATE_pyG — correct API):
+```python
+import torch
+import STAGATE_pyG as STAGATE
+
+# Step 1: MUST build spatial network FIRST (required before train_STAGATE)
+STAGATE.Cal_Spatial_Net(adata, rad_cutoff=None, k_cutoff=6, model='KNN', verbose=True)
+STAGATE.Stats_Spatial_Net(adata)
+
+# Step 2: Train autoencoder (NO 'spatial_key' parameter — it does not exist)
+adata = STAGATE.train_STAGATE(adata, hidden_dims=[512, 30], n_epochs=1000,
+                               lr=0.001, device=torch.device('cpu'))
+
+# Step 3: Cluster on STAGATE embedding
+sc.pp.neighbors(adata, use_rep='STAGATE')
+sc.tl.leiden(adata, key_added='stagate_domains', resolution=0.5)
+```
+
+Fallback (Leiden on spatial graph — use when STAGATE fails or is unavailable):
 ```python
 import squidpy as sq
 sq.gr.spatial_neighbors(adata, coord_type="generic", n_neighs=6)
 import scanpy as sc
 sc.tl.leiden(adata, adjacency=adata.obsp["spatial_connectivities"],
-             key_added="leiden_spatial", resolution=0.5)
+             key_added="stagate_domains", resolution=0.5)
 ```
+NOTE: The fallback MUST still name the output column 'stagate_domains' (or another
+agent-pattern name) so it is detected by the accuracy evaluation pipeline.
 

@@ -418,10 +418,19 @@ class Orchestrator:
                         # Extract figures from sub-notebook
                         try:
                             executor = self.analyst.executor
-                            sub_nb = os.path.join(
-                                executor.output_dir,
-                                f"{executor.analysis_name}_analysis_{idx+1}.ipynb",
+                            sub_nb_dir = os.path.join(
+                                executor.output_dir, "sub_notebooks"
                             )
+                            sub_nb = os.path.join(
+                                sub_nb_dir,
+                                f"step{idx+1}_{self._slugify(step.scale_name)}.ipynb",
+                            )
+                            # Fallback: try legacy flat naming
+                            if not os.path.exists(sub_nb):
+                                sub_nb = os.path.join(
+                                    executor.output_dir,
+                                    f"{executor.analysis_name}_analysis_{idx+1}.ipynb",
+                                )
                             n_imgs = nb.embed_images_from_notebook(
                                 sub_nb,
                                 caption_prefix=f"Step {idx+1}: {step.scale_name}",
@@ -468,10 +477,12 @@ class Orchestrator:
         if nb is not None:
             try:
                 nb.add_markdown(f"## Summary\n\n```\n{report.summary()}\n```")
-                notebook_dir = os.path.join(os.getcwd(), "outputs")
-                os.makedirs(notebook_dir, exist_ok=True)
-                ts = time.strftime("%Y%m%d_%H%M%S")
-                nb_path = os.path.join(notebook_dir, f"analysis_{ts}.ipynb")
+                # Save into the run's output_dir (not cwd)
+                out_dir = getattr(self.analyst.executor, "output_dir", "")
+                if not out_dir:
+                    out_dir = os.path.join(os.getcwd(), "outputs")
+                os.makedirs(out_dir, exist_ok=True)
+                nb_path = os.path.join(out_dir, "main_notebook.ipynb")
                 saved = nb.save(nb_path)
                 if saved:
                     report.notebook_path = saved
@@ -482,6 +493,14 @@ class Orchestrator:
         print(f"\n{'='*60}")
         print(report.summary())
         return report
+
+    @staticmethod
+    def _slugify(name: str) -> str:
+        """Convert a step name to a filesystem-safe snake_case slug."""
+        import re
+        slug = name.lower().strip()
+        slug = re.sub(r"[^a-z0-9]+", "_", slug)
+        return slug.strip("_")[:60]
 
     def _check_plan_execution_consistency(
         self, step, findings: str

@@ -208,12 +208,13 @@ class AnalystAgent:
             # 6. Extract output text from executed cells
             findings = self._extract_cell_outputs(nb)
 
-            # 7. Save sub-notebook (same naming convention as IdeaExecutor)
+            # 7. Save sub-notebook into sub_notebooks/ subdir
+            sub_nb_dir = os.path.join(executor.output_dir, "sub_notebooks")
+            os.makedirs(sub_nb_dir, exist_ok=True)
+            slug = re.sub(r"[^a-z0-9]+", "_", step.scale_name.lower()).strip("_")[:60]
             nb_path = os.path.join(
-                executor.output_dir,
-                f"{executor.analysis_name}_analysis_{analysis_idx + 1}.ipynb",
+                sub_nb_dir, f"step{analysis_idx + 1}_{slug}.ipynb",
             )
-            os.makedirs(os.path.dirname(nb_path), exist_ok=True)
             clean_nb = executor.cleanup_notebook_outputs(nb)
             with open(nb_path, "w", encoding="utf-8") as f:
                 nbf.write(clean_nb, f)
@@ -280,11 +281,16 @@ class AnalystAgent:
             f"   - If the method is unavailable (ImportError), use Leiden on "
             f"spatial neighbor graph as fallback, BUT still name the output "
             f"column to match the original goal.\n"
-            f"3. Save at least one figure:\n"
-            f"   plt.savefig(os.path.join(r'{output_dir}', "
-            f"'<descriptive_name>.png'),\n"
+            f"3. Save figures to the figures/ subdirectory:\n"
+            f"   FIGURE_DIR = os.path.join(r'{output_dir}', 'figures')\n"
+            f"   os.makedirs(FIGURE_DIR, exist_ok=True)\n"
+            f"   plt.savefig(os.path.join(FIGURE_DIR, '<descriptive_name>.png'),\n"
             f"              dpi=150, bbox_inches='tight')\n"
-            f"4. End with print() statements summarizing:\n"
+            f"4. Save any CSV/table outputs to the csv/ subdirectory:\n"
+            f"   CSV_DIR = os.path.join(r'{output_dir}', 'csv')\n"
+            f"   os.makedirs(CSV_DIR, exist_ok=True)\n"
+            f"   df.to_csv(os.path.join(CSV_DIR, '<descriptive_name>.csv'))\n"
+            f"5. End with print() statements summarizing:\n"
             f"   - What was computed\n"
             f"   - What columns were added to adata.obs (if any)\n"
             f"   - What files were saved\n"
@@ -313,6 +319,22 @@ class AnalystAgent:
             f"- For EVERY figure: call plt.savefig(...) THEN plt.show() THEN "
             f"plt.close('all'). The plt.show() is required so the figure appears "
             f"inline in the notebook cell output. Never skip plt.show().\n"
+            f"\n"
+            f"## STAGATE API (if using STAGATE for spatial domain detection)\n"
+            f"- You MUST call Cal_Spatial_Net() BEFORE train_STAGATE().\n"
+            f"- train_STAGATE() does NOT accept a 'spatial_key' parameter.\n"
+            f"- Correct call sequence:\n"
+            f"    import torch, STAGATE_pyG as STAGATE\n"
+            f"    STAGATE.Cal_Spatial_Net(adata, rad_cutoff=None, k_cutoff=6, "
+            f"model='KNN')\n"
+            f"    STAGATE.Stats_Spatial_Net(adata)\n"
+            f"    adata = STAGATE.train_STAGATE(adata, hidden_dims=[512, 30], "
+            f"n_epochs=1000, lr=0.001, device=torch.device('cpu'))\n"
+            f"    sc.pp.neighbors(adata, use_rep='STAGATE')\n"
+            f"    sc.tl.leiden(adata, key_added='stagate_domains', "
+            f"resolution=0.5)\n"
+            f"- If STAGATE fails, fall back to Leiden on spatial graph but "
+            f"STILL name the column 'stagate_domains'.\n"
         )
 
         if skill_guidance:
