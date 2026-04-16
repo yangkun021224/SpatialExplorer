@@ -190,8 +190,10 @@ class Orchestrator:
             review = self.analyst.review_plan(plan, user_goal, data_summary)
             verdict = review.get("verdict", "approved")
 
-            print(f"  [Analyst] Score: {review.get('overall_score', '?')}/10 → {verdict.upper()}")
-            print(f"  [Analyst] Reasoning: {review.get('reasoning', '')[:100]}")
+            llm_verdict = review.get("llm_verdict", verdict)
+            print(f"  [Analyst] Score: {review.get('overall_score', '?')}/10 → {verdict.upper()}"
+                  f"{f' (LLM said {llm_verdict})' if llm_verdict != verdict else ''}")
+            print(f"  [Analyst] Reasoning: {review.get('reasoning', '')[:120]}")
             if review.get("suggestions"):
                 for sug in review["suggestions"][:3]:
                     print(f"    - {sug[:80]}")

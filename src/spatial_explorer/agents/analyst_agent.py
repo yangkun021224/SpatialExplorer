@@ -564,6 +564,36 @@ class AnalystAgent:
             result.setdefault("completeness_score", 7)
             result.setdefault("scientific_rigor_score", 7)
 
+            # ── Python-side verdict override (Fix 5) ──────────
+            # Don't trust LLM self-assessed verdict — recompute from scores.
+            llm_verdict = result["verdict"]
+            criteria = [
+                result["tool_selection_score"],
+                result["step_ordering_score"],
+                result["completeness_score"],
+                result["scientific_rigor_score"],
+            ]
+            n_suggestions = len(result["suggestions"])
+            min_score = min(criteria)
+            mean_score = sum(criteria) / len(criteria)
+
+            approved = (
+                min_score >= 7
+                and mean_score >= 8
+                and n_suggestions <= 2
+            )
+            final_verdict = "approved" if approved else "rejected"
+            result["verdict"] = final_verdict
+            result["llm_verdict"] = llm_verdict
+            result["final_verdict"] = final_verdict
+
+            if final_verdict != llm_verdict:
+                result["reasoning"] += (
+                    f" [Python override: llm_verdict={llm_verdict}, "
+                    f"min={min_score}, mean={mean_score:.1f}, "
+                    f"suggestions={n_suggestions} → {final_verdict}]"
+                )
+
             return result
         except Exception as e:
             # If review fails, approve by default to avoid blocking
