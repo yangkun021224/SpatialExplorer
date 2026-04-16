@@ -124,6 +124,7 @@ class AnalystAgent:
         step: AnalysisStep,
         past_analyses: str,
         analysis_idx: int = 0,
+        domain_context: dict | None = None,
     ) -> str:
         """Execute an analysis step by directly generating and running code.
 
@@ -135,6 +136,8 @@ class AnalystAgent:
             step: The AnalysisStep to execute.
             past_analyses: Accumulated findings from previous steps.
             analysis_idx: Index of this analysis in the execution sequence.
+            domain_context: Dict with ``latest_domain_col`` and
+                ``produced_columns`` from upstream steps.
 
         Returns:
             String containing this step's execution output (stdout + results).
@@ -145,7 +148,7 @@ class AnalystAgent:
         executor = self.executor
 
         # 1. Build strict code-generation prompt
-        prompt = self._build_direct_prompt(step, past_analyses)
+        prompt = self._build_direct_prompt(step, past_analyses, domain_context)
 
         # 2. Call LLM to generate code
         print(f"  [Direct] Generating code for: {step.scale_goal[:80]}...")
@@ -232,7 +235,8 @@ class AnalystAgent:
             executor.stop_persistent_kernel()
 
     def _build_direct_prompt(
-        self, step: AnalysisStep, past_analyses: str
+        self, step: AnalysisStep, past_analyses: str,
+        domain_context: dict | None = None,
     ) -> str:
         """Build a strict code-generation prompt focused entirely on step.goal."""
         adata_summary = self.hypothesis_generator.adata_summary
@@ -405,6 +409,24 @@ class AnalystAgent:
             f"the -log10(p) plot and note in print output that p-values "
             f"underflowed.\n"
         )
+
+        # ── Upstream context: columns produced by earlier steps ──
+        if domain_context and domain_context.get("produced_columns"):
+            cols = domain_context["produced_columns"]
+            latest = domain_context.get("latest_domain_col", cols[-1])
+            prompt += (
+                f"\n## UPSTREAM CONTEXT\n"
+                f"Previous steps produced these adata.obs columns: {cols}\n"
+                f"Latest spatial domain column: '{latest}'\n"
+                f"\n"
+                f"For any step goal mentioning 'spatial domains', 'per domain', "
+                f"'marker genes per domain', 'domain characterization', or "
+                f"'differential expression across domains':\n"
+                f"- You MUST use adata.obs['{latest}'] as the grouping column.\n"
+                f"- Do NOT use any pre-existing column like 'cluster', 'leiden', "
+                f"'stagate_domains', or 'louvain' — those are NOT from this run.\n"
+                f"- Example: sc.tl.rank_genes_groups(adata, groupby='{latest}')\n"
+            )
 
         if skill_guidance:
             prompt += f"\n## Skill guidance\n{skill_guidance}\n"

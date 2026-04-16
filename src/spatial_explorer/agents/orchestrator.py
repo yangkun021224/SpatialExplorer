@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -280,6 +281,7 @@ class Orchestrator:
 
         report.total_steps = len(steps)
         past_analyses = ""
+        domain_context: dict = {"latest_domain_col": None, "produced_columns": []}
 
         # ── Notebook: initialise ────────────────────────────────
         nb = None
@@ -351,7 +353,8 @@ class Orchestrator:
                     # Direct mode: bypass HypothesisGenerator, generate code
                     # strictly from step.goal
                     step_findings = self.analyst.execute_step_direct(
-                        step, past_analyses, analysis_idx=idx
+                        step, past_analyses, analysis_idx=idx,
+                        domain_context=domain_context,
                     )
                     sr.findings = step_findings
                     past_analyses = past_analyses + f"\n{step_findings}"
@@ -394,6 +397,13 @@ class Orchestrator:
                             print(f"  [WARN] {issue}")
                 except Exception:
                     pass
+
+                # ── Update domain_context for downstream steps ──
+                new_cols = self._extract_produced_columns(sr.findings)
+                if new_cols:
+                    domain_context["produced_columns"].extend(new_cols)
+                    domain_context["latest_domain_col"] = new_cols[-1]
+                    print(f"  [Context] Produced columns: {new_cols}")
 
                 print(f"  -> Completed in {time.time()-step_t0:.1f}s")
 
@@ -563,6 +573,48 @@ class Orchestrator:
                 )
 
         return issues
+
+    @staticmethod
+    def _extract_produced_columns(findings: str) -> list[str]:
+        """Extract obs column names produced by a step from its text output.
+
+        Looks for explicit ``PRODUCED_COLUMN:`` tags first (from NAMING
+        HONESTY RULE), then falls back to ``adata.obs['xxx']`` and
+        ``key_added='xxx'`` patterns.  Excludes known pre-existing names.
+        """
+        cols: list[str] = []
+        if not findings:
+            return cols
+
+        _SKIP = {
+            "cluster", "leiden", "louvain", "in_tissue",
+            "array_row", "array_col", "n_counts", "n_genes",
+            "total_counts", "barcode",
+        }
+
+        # Priority 1: explicit PRODUCED_COLUMN tags
+        for m in re.finditer(
+            r"PRODUCED_COLUMN:\s*adata\.obs\[[\"\']([^\"\']+)[\"\']\]", findings
+        ):
+            name = m.group(1)
+            if name not in _SKIP and name not in cols:
+                cols.append(name)
+
+        # Priority 2: adata.obs['xxx'] = assignment patterns
+        for m in re.finditer(
+            r"adata\.obs\[[\"\']([^\"\']+)[\"\']\]\s*=", findings
+        ):
+            name = m.group(1)
+            if name not in _SKIP and name not in cols:
+                cols.append(name)
+
+        # Priority 3: key_added='xxx'
+        for m in re.finditer(r"key_added\s*=\s*[\"\']([^\"\']+)[\"\']", findings):
+            name = m.group(1)
+            if name not in _SKIP and name not in cols:
+                cols.append(name)
+
+        return cols
 
     def run_single_step(
         self,
