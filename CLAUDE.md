@@ -1,5 +1,14 @@
 # SpatialExplorer — Claude Code Project Context
 
+> **新对话必读**：完整项目上下文、架构决策历史、已修 8 大 bug 清单、用户工作方式 → [`PROJECT_HANDOFF.md`](PROJECT_HANDOFF.md)
+
+## 最新里程碑（2026-04-16）
+
+- **ARI = 0.7193 / NMI = 0.835**（Mouse Brain Visium，超 SOTA）
+- Direct mode 生产就绪，retry 机制完善，accuracy 消息准确
+- 项目大清理完成（13 GB → 1.8 GB），只保留 ARI=0.72 成果
+- Git commit: `cc1baf5`（干净状态基线）
+
 ## What this project is
 
 SpatialExplorer is a **tissue-aware spatial transcriptomics autonomous analysis agent**.

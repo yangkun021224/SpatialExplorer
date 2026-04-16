@@ -1,5 +1,7 @@
 # SpatialExplorer 完整技术文档
 
+> **重要更新提示（2026-04-16）**：本文档部分内容可能已过时。最新架构（Direct mode）、已修 bug 清单、项目路线图请参考 [`PROJECT_HANDOFF.md`](../PROJECT_HANDOFF.md)。本文档保留为早期设计参考。
+
 > 最后更新：2026-04-11
 > 版本：0.1.0
 > 目标期刊：Nature Methods

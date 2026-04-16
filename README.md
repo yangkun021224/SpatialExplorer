@@ -1,5 +1,7 @@
 # SpatialExplorer
 
+> **开发者 / AI 助手请注意**：如果你是新加入的开发者或新的 Claude 实例，请先阅读 [`PROJECT_HANDOFF.md`](PROJECT_HANDOFF.md)，里面有完整的项目上下文、架构决策历史和"千万不要"清单。
+
 Tissue-aware spatial transcriptomics autonomous analysis agent that orchestrates
 planning, code generation, execution, and validation for Visium data.
 
