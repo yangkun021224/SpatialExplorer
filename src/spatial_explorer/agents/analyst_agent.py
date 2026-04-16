@@ -303,7 +303,7 @@ class AnalystAgent:
             f"- adata: AnnData object already loaded in kernel namespace\n"
             f"- Dataset: {adata_summary}\n"
             f"- Available packages: scanpy, anndata, matplotlib, numpy, "
-            f"seaborn, pandas, scipy, squidpy\n"
+            f"seaborn, pandas, scipy, squidpy, gseapy\n"
             f"- All standard imports (sc, np, pd, plt, sns, sq) already done\n"
             f"- Do NOT reload adata — it is already in memory\n"
             f"\n"

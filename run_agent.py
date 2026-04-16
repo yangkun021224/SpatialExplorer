@@ -39,7 +39,7 @@ if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
     os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
 os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
-AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy"
+AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy, gseapy"
 
 # ── Dataset definitions ─────────────────────────────────────────
 _BASE_QC_COLS = [
