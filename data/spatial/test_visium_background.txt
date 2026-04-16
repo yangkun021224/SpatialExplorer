@@ -1,7 +1,0 @@
-Dataset: Visium spatial transcriptomics (squidpy demo)
-Platform: 10x Visium
-Tissue: Mouse brain / lymph node (pre-processed demo dataset)
-Spots: ~3000
-This is a demo dataset from squidpy for testing the analysis pipeline.
-Analyze this spatial transcriptomics dataset to discover spatially variable genes
-and any interesting spatial patterns.

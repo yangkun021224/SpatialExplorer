@@ -1,8 +1,0 @@
-Dataset: Human Breast Cancer spatial transcriptomics (10x Visium)
-Tissue: Invasive ductal carcinoma, human breast
-Platform: 10x Visium
-Known structures: Tumor nests, surrounding stroma,
-  immune infiltrate regions, normal duct/lobular tissue
-Expected biology: Tumor heterogeneity, tumor-stroma interface,
-  immune infiltration patterns, EMT at invasion front,
-  spatial distribution of proliferative vs quiescent tumor cells

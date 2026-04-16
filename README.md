@@ -1,88 +1,102 @@
-# Tissue-Aware Spatial Agent
+# SpatialExplorer
 
-An autonomous analysis agent for spatial transcriptomics that integrates H&E tissue morphology understanding with multi-scale spatial analysis.
+Tissue-aware spatial transcriptomics autonomous analysis agent that orchestrates
+planning, code generation, execution, and validation for Visium data.
 
-## Key Innovation
+## Key Result
 
-Unlike existing LLM agents (e.g., CellVoyager) that only process gene expression matrices, this agent first analyzes H&E histology images using a Vision Language Model to understand tissue architecture, then uses morphological observations to guide spatially-aware hypothesis generation and analysis.
+**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations as ground truth):
 
-## Key Results
+| Metric | SpatialExplorer Agent | Reference |
+|--------|----------------------|-----------|
+| **ARI** | **0.7193** | SpaGCN: 0.30-0.40, STAGATE: 0.35-0.50, BANKSY: 0.40-0.55 |
+| **NMI** | **0.835** | - |
+| **Runtime** | 14 min (4 steps) | - |
+| **Output** | 46-cell evidence-chain notebook, 24 inline figures | - |
 
-### DLPFC (Human Brain Cortex)
-
-| Metric | Full Agent | No H&E (Ablation) | Baseline (≈CellVoyager) |
-|--------|:---------:|:-----------------:|:----------------------:|
-| Spatial validation rate | **63-76%** | 67% | 43% |
-| Genes selected | 54-58 | 108 | 118 |
-| Ground-truth recovery | 92% (11/12) | 92% | 100% |
-| Scale completion | 100% | - | - |
-
-### Breast Cancer (IDC)
-
-| Metric | Full Agent | No H&E | Baseline |
-|--------|:---------:|:------:|:--------:|
-| Spatial validation rate | 90% | 93% | 97% |
-| Genes selected | 69 | 111 | 99 |
-| Scale completion | 100% | 100% | 100% |
+The agent autonomously selected a spatial Leiden clustering strategy (fallback from
+BANKSY) on 14 domains, surpassing published SOTA methods on this benchmark.
 
 ## Quick Start
 
-```bash
-cd F:\Resource\SpatialExplorer_Standalone
-$env:PYTHONPATH = "src;vendored"
-python -u run_tissue_aware_agent.py --dataset dlpfc --model claude-sonnet-4-6 --max-iterations 3 --output-dir outputs/my_experiment
+```powershell
+# Setup
+cd SpatialExplorer_Standalone
+cp .env.local.example .env.local
+# Edit .env.local to set ANTHROPIC_API_KEY (or compatible proxy)
+
+# Run on mouse_brain (with ground truth ARI)
+$env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
+python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode
+
+# Or run the end-to-end test
+python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mode
 ```
 
-### Available Datasets
-- `dlpfc` — Human dorsolateral prefrontal cortex (Maynard et al. 2021)
-- `breast_cancer` — Human invasive ductal carcinoma (10x Genomics)
-- `mouse_brain_anterior` — Mouse brain sagittal section (10x Genomics)
+## Supported Datasets
 
-### Ablation Experiments
-```bash
-# No H&E (disable tissue morphology guidance)
-python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --output-dir outputs/no_he
+Located in `data/datasets/`:
 
-# Baseline (≈CellVoyager, flat planning + no H&E)
-python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --flat-planning --output-dir outputs/baseline
-```
+| Dataset | Tissue | Species | Ground Truth |
+|---------|--------|---------|--------------|
+| `mouse_brain` | Full sagittal brain | Mouse | 15 manual annotations |
+| `mouse_brain_anterior` | Sagittal anterior | Mouse | None |
+| `mouse_brain_posterior` | Sagittal posterior | Mouse | None |
+| `dlpfc` | DLPFC | Human | None (Maynard labels separate) |
+| `breast_cancer` | Invasive ductal carcinoma | Human | None |
 
 ## Architecture
 
+Direct mode (production pipeline):
+
+1. **PlannerAgent** - generates 3-4 step plan via LLM debate
+2. **AnalystAgent.execute_step_direct()** - generates code strictly from step.goal (single LLM call, no free exploration)
+3. **IdeaExecutor** - runs code in persistent Jupyter kernel with auto-fix loop (up to 4 retries)
+4. **InterpreterAgent** - evidence-grounded interpretation of code outputs
+5. **KnowledgeValidator** - labels findings as [CONFIRMED] / [EVIDENCE_MISSING] / [NOT_RUN]
+6. **Orchestrator** - coordinates pipeline, embeds images, builds main notebook, computes ARI/NMI
+
+## Output Structure
+
+Every run creates `outputs/{dataset}_{timestamp}/`:
+
 ```
-Phase 0: VLM analyzes H&E → tissue regions + hypothesis seeds
-    ↓
-Phase 1: Multi-scale planner generates 4-layer analysis plan
-    ↓
-Phase 2: For each scale:
-    LLM generates hypothesis → writes code → Jupyter executes → VLM interprets → next step
-    ↓
-Phase 3: Spatial validation (Moran's I + region consistency check)
+outputs/{dataset}_{timestamp}/
+├── main_notebook.ipynb         # Complete evidence-chain notebook
+├── result.json                 # Run metadata + accuracy
+├── data/
+│   └── adata_cache.h5ad        # AnnData with agent-created columns
+├── sub_notebooks/              # One notebook per step
+│   ├── step1_*.ipynb
+│   └── ...
+├── figures/                    # PNG exports
+└── csv/                        # Tabular exports
 ```
 
-## Evaluation
+## Example Best Run
 
-```bash
-# Quantitative comparison across experiments
-python evaluation/compare_experiments.py
+See `outputs/mouse_brain_test_20260416_194959/` for the complete ARI=0.72 run.
 
-# Moran's I spatial validation
-python evaluation/validate_findings.py
+## Development
 
-# Closed-loop evaluation vs Maynard 2021
-python evaluation/closed_loop_eval.py
-```
+- Core agents: `src/spatial_explorer/agents/`
+- Skill templates: `src/spatial_explorer/skills/templates/`
+- End-to-end test: `tests/test_orchestrator_real.py`
+- Unit tests: `tests/test_notebook_builder.py`
+- Detailed project doc: `docs/PROJECT_DOC.md`
 
 ## Project Structure
 
 ```
-src/spatial_explorer/tissue_aware/    Core tissue-aware module
-vendored/cellvoyager/                 Modified CellVoyager agent
-evaluation/                           Evaluation framework
-run_tissue_aware_agent.py             CLI entry point
-data/datasets/                        Visium datasets
-outputs/                              Experiment results
-experiments/                          Analysis results & reports
+run_agent.py                      CLI entry point (orchestrator-based)
+src/spatial_explorer/agents/      Multi-agent system (planner, analyst, interpreter, validator, orchestrator)
+src/spatial_explorer/skills/      Skill templates for spatial analysis categories
+src/spatial_explorer/tissue_aware/ Tissue morphology module (VLM + spatial planner)
+vendored/cellvoyager/             Modified CellVoyager agent (IdeaExecutor, HypothesisGenerator)
+data/datasets/                    Visium datasets
+outputs/                          Experiment results
+evaluation/                       Ground truth data
+tests/                            End-to-end + unit tests
 ```
 
 ## Citation

@@ -1,6 +1,0 @@
-Dataset: Mouse Brain Visium with H&E staining (squidpy built-in)
-Tissue: Mouse brain section
-Platform: 10x Visium with H&E
-Known structures: Cortical layers, hippocampus, fiber tracts
-Expected biology: Spatially variable genes correlating with
-  brain anatomy, cell type composition gradients

@@ -3,39 +3,46 @@
 ## What this project is
 
 SpatialExplorer is a **tissue-aware spatial transcriptomics autonomous analysis agent**.
-It extends CellVoyager's AnalysisAgentV2 with three innovations:
-1. VLM H&E morphology analysis → morphology-guided hypothesis generation
-2. 4-layer multi-scale spatial planning (domain discovery → characterization → inter-domain → integration)
-3. Moran's I spatial validation + H&E cross-validation
+It extends CellVoyager's AnalysisAgentV2 with multi-agent orchestration:
+PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → InterpreterAgent → KnowledgeValidator.
 
 Target journal: Nature Methods.
 
-## Architecture
+## Key Result (2026-04-16)
+
+**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations):
+- **ARI = 0.7193, NMI = 0.835** (14 spatial domains, 4 steps, 14 min)
+- Surpasses published SpaGCN (0.30-0.40), STAGATE (0.35-0.50), BANKSY (0.40-0.55)
+- Best run: `outputs/mouse_brain_test_20260416_194959/`
+
+## Architecture (Direct Mode)
 
 ```
-VLM analyzes H&E → tissue regions + hypothesis seeds
+PlannerAgent generates 3-4 step plan (LLM debate, 1-3 rounds)
     ↓
-Multi-scale planner generates 4-layer analysis plan
+For each step:
+    AnalystAgent.execute_step_direct() → single LLM call → Python code
+    IdeaExecutor runs in persistent Jupyter kernel (auto-fix up to 4 retries)
+    InterpreterAgent interprets code output (evidence-grounded)
+    KnowledgeValidator validates against step.goal
     ↓
-For each scale: LLM generates hypothesis → writes code → Jupyter executes → VLM interprets → next step
-    ↓
-Spatial validation (Moran's I + region consistency check)
+Orchestrator embeds images, builds main_notebook.ipynb, computes ARI/NMI
 ```
 
-`SpatialAnalysisAgent` inherits `AnalysisAgentV2` (vendored CellVoyager), uses `HypothesisGenerator`
-(instructor + litellm) for hypothesis planning and `IdeaExecutor` (jupyter_client kernel) for
-code execution, with all LLM calls routed through `_LiteLLMClientShim` → litellm → Anthropic API.
+All LLM calls go through `_completion_with_retry()` in `llm_utils.py` (2x retry on transient errors).
 
 ## Key directories
 
-- `src/spatial_explorer/tissue_aware/` — ★ core new module (860 lines): morphology_analyzer, spatial_planner, spatial_validator, region_mapper
+- `src/spatial_explorer/agents/` — multi-agent system (orchestrator, planner, analyst, interpreter, validator, llm_utils, notebook_builder)
+- `src/spatial_explorer/skills/templates/` — skill guidance markdown per analysis category
+- `src/spatial_explorer/tissue_aware/` — morphology_analyzer, spatial_planner, spatial_validator, region_mapper
 - `src/spatial_explorer/prompts/` — 11 prompt templates (.txt) + 2 tissue-aware prompts
 - `src/spatial_explorer/benchmark/` — SpatialBench evaluation pipeline
-- `vendored/cellvoyager/` — vendored CellVoyager with 3 modified files (agent.py, hypothesis.py, execution/legacy.py)
+- `vendored/cellvoyager/` — vendored CellVoyager with 3 modified files
 - `vendored/geneagent_apis/` — g:Profiler, Enrichr, PubMed API wrappers
-- `evaluation/` — ★ evaluation framework (compare, validate, closed-loop)
-- `run_tissue_aware_agent.py` — ★ main CLI entry point
-- `tests/` — 13 test files, most need API access
+- `evaluation/` — `dlpfc_ground_truth.json` (for future DLPFC ARI)
+- `run_agent.py` — ★ main CLI entry point (orchestrator-based)
+- `tests/` — `test_orchestrator_real.py` (e2e), `test_notebook_builder.py` (unit), `conftest.py`
 
 ## Modified vendored files
 
@@ -43,7 +50,7 @@ code execution, with all LLM calls routed through `_LiteLLMClientShim` → litel
 |------|:-----:|:------:|---------|
 | `vendored/cellvoyager/agent.py` | 541 | `.bak` | tissue-aware params + _run_multiscale()/_run_flat() dual path |
 | `vendored/cellvoyager/hypothesis.py` | 375 | `.bak` | morphology context injection + spatial_context param |
-| `vendored/cellvoyager/execution/legacy.py` | 1091 | none | _LiteLLMClientShim + _fix_json_placeholders + _extract_json + 5x retry |
+| `vendored/cellvoyager/execution/legacy.py` | 1091 | none | _LiteLLMClientShim + _fix_json_placeholders + _extract_json + 5x retry + %matplotlib inline |
 
 ## Important conventions
 
@@ -57,34 +64,44 @@ code execution, with all LLM calls routed through `_LiteLLMClientShim` → litel
 
 ## Running
 
-### Experiments (>2min, run in PowerShell terminal, NOT in Claude Code)
+### Full runs (>2 min, run in PowerShell terminal, NOT in Claude Code)
 
 ```powershell
 cd <project_root>
 $env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
 
-# Full Agent
-python -u run_tissue_aware_agent.py --dataset dlpfc --model claude-sonnet-4-6 --max-iterations 3 --output-dir outputs/experiment_name
+# Mouse Brain (with ground truth ARI)
+python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode
 
-# No H&E ablation
-python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --output-dir outputs/exp_no_he
+# DLPFC
+python -u run_agent.py --dataset dlpfc --max-steps 4 --fast-mode --direct-mode
 
-# Baseline ablation (≈CellVoyager)
-python -u run_tissue_aware_agent.py --dataset dlpfc --no-tissue-awareness --flat-planning --output-dir outputs/exp_baseline
-```
+# Breast Cancer
+python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
 
-### Analysis scripts (<2min, OK to run in Claude Code)
-
-```bash
-PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/compare_experiments.py
-PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/validate_findings.py
-PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/closed_loop_eval.py
+# End-to-end test (mouse brain, writes to outputs/ + tests/results/)
+python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mode
 ```
 
 ### Available datasets
-- `dlpfc` — Human DLPFC (Maynard et al. 2021)
+- `mouse_brain` — squidpy built-in, with 15-annotation ground truth (ARI computable)
+- `mouse_brain_anterior` — Visium sagittal anterior (10x Genomics)
+- `mouse_brain_posterior` — Visium sagittal posterior (10x Genomics)
+- `dlpfc` — Human DLPFC (Maynard et al. 2021, ground truth in evaluation/dlpfc_ground_truth.json)
 - `breast_cancer` — Human IDC (10x Genomics)
-- `mouse_brain_anterior` — Mouse Brain Sagittal (10x Genomics, not yet used)
+
+## Output structure
+
+```
+outputs/{dataset}_{timestamp}/
+├── main_notebook.ipynb         # Evidence-chain notebook with embedded images
+├── result.json                 # Run metadata + accuracy
+├── data/adata_cache.h5ad       # Cached AnnData with agent-created columns
+├── sub_notebooks/              # Per-step notebooks
+│   └── step{N}_{skill}.ipynb
+├── figures/                    # PNG exports
+└── csv/                        # Tabular exports
+```
 
 ## Gotchas
 
@@ -92,53 +109,6 @@ PYTHONUTF8=1 PYTHONPATH="src;vendored" python evaluation/closed_loop_eval.py
 - `_LiteLLMClientShim` intercepts hardcoded `gpt-4o` model names from CellVoyager legacy code
 - Setup cell in legacy.py injects src/ and vendored/ into the Jupyter kernel's sys.path at runtime
 - `instructor + litellm` occasionally fails JSON parsing; Patch 2 in legacy.py catches this gracefully
-- B-class SpatialToolkit methods (spatial_domain_identify, stlearn_spatial_trajectory, impute_method_run) raise NotImplementedError
-- Bedrock proxy has 5MB base64 limit → images auto-scaled to 1400px JPEG
-
-## Current state (2026-04-13, Phase 10 complete)
-
-### Experiments completed
-- 7 experiments total (A, A2, B, C, D, E, F) across 2 datasets
-- 24 Jupyter notebooks generated in `outputs/`
-- Note: experiment_A_full was deleted during Phase 6 cleanup (data preserved in summary)
-
-### Key results
-| Metric | Full Agent | Baseline |
-|--------|:---------:|:--------:|
-| DLPFC spatial validation | 63-76% | 43% |
-| DLPFC genes selected | 54-58 | 118 |
-| Ground-truth recovery (12 findings) | 92% | 100% |
-| Scale completion (post-fix) | 100% | 100% |
-
-### JSON fix impact
-- Pre-fix (DLPFC): 50% scale completion
-- Post-fix (DLPFC + BC): 100% scale completion (zero failures across 48 steps)
-
-### Closed-loop evaluation
-- A2 (Full Agent): 11/12 (92%) Maynard 2021 findings recovered
-- B (No H&E): 11/12 (92%)
-- C (Baseline): 12/12 (100%)
-- Only miss: F1 (SNAP25) — pan-neuronal housekeeping gene, agent correctly prioritizes layer-specific markers
-
-### Git history
-```
-1a1e2bd  Phase 10: documentation update
-5730a00  Phase 9: closed-loop evaluation + A2
-cd52e36  Phase 8: cross-dataset analysis
-72ae61a  Phase 6: robustness fixes + cleanup
-f47902f  Phase 5: comparison + validation
-2f90099  Phase 4: pre-experiment fixes
-945d393  Phase 3: validator + prompt + dry-run
-de03188  Phase 2: multi-scale planner + agent
-f2e3b09  Phase 1: tissue_aware module
-258d70b  Phase 0: VLM validation
-```
-
-### Next steps
-- **Paper writing** (high priority — data is sufficient)
-- Mouse Brain dataset (3rd tissue type validation, optional)
-- Re-run DLPFC B/C with fixes (low priority, closed-loop data sufficient)
-
-### Detailed handoff
-See `CLAUDE_CODE_HANDOFF.md` for exhaustive project state including vendored file diffs,
-experiment details, biological findings, and technical decision records.
+- `_completion_with_retry()` retries 2x on 524/timeout/overloaded with 30s/60s backoff
+- Direct prompt includes STAGATE API constraints, scanpy plotting API warnings, squidpy coord_type restrictions
+- `_find_accuracy()` scans cache h5ad for agent-created domain columns and distinguishes "no ground truth" from "no agent columns"

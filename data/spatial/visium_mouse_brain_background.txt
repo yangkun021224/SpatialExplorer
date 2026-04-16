@@ -1,8 +1,0 @@
-Dataset: Adult Mouse Brain Coronal Section spatial transcriptomics (10x Visium)
-Tissue: Mouse brain, coronal section
-Platform: 10x Visium
-Known structures: Cerebral cortex (layers I-VI), hippocampus (CA1-CA3, DG),
-  striatum, thalamus, hypothalamus, corpus callosum
-Expected biology: Layer-specific gene expression,
-  hippocampal subfield markers, cortical gradient genes,
-  white matter vs gray matter distinction
