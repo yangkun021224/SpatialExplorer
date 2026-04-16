@@ -285,6 +285,12 @@ def main():
     output_dir = os.path.join(PROJECT_ROOT, "outputs", f"orchestrator_test_{ts_str}")
     os.makedirs(output_dir, exist_ok=True)
 
+    # Cache adata as .h5ad so setup cell always uses sc.read_h5ad()
+    cached_h5ad = os.path.join(output_dir, "_agent_adata.h5ad")
+    adata.write_h5ad(cached_h5ad)
+    print(f"  Cached adata to: {cached_h5ad}")
+    h5ad_path = cached_h5ad
+
     print("\n[2] Building agents...")
     orchestrator = build_agents(
         h5ad_path, adata_summary, output_dir,

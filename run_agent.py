@@ -118,10 +118,15 @@ def _load_data(dataset_name: str):
         h5ad_path = str(cache_path)
     else:
         h5ad_path = str(PROJECT_ROOT / ds["h5ad_path"])
-        adata = sc.read_visium(
-            str(Path(h5ad_path).parent),
-            count_file=Path(h5ad_path).name,
-        )
+        # Try h5ad first (some datasets use .h5 extension for h5ad files),
+        # fall back to 10x Visium format
+        try:
+            adata = sc.read_h5ad(h5ad_path)
+        except Exception:
+            adata = sc.read_visium(
+                str(Path(h5ad_path).parent),
+                count_file=Path(h5ad_path).name,
+            )
         adata.var_names_make_unique()
 
     # Build text summary for LLM
@@ -394,6 +399,14 @@ def main():
     print(f"  Loaded: {adata.n_obs} spots x {adata.n_vars} genes in {time.time()-t0:.1f}s")
     print(f"  Summary:\n{adata_summary[:300]}")
     original_cols: set[str] = set(adata.obs.columns)  # snapshot before the run
+
+    # Cache adata as .h5ad so the Jupyter setup cell always uses sc.read_h5ad().
+    # This avoids sc.read_visium() failures when .h5 files are actually h5ad format
+    # (e.g. DLPFC 151673 whose .h5 contains AnnData groups, not 10x matrix).
+    cached_h5ad = os.path.join(output_dir, "_agent_adata.h5ad")
+    adata.write_h5ad(cached_h5ad)
+    print(f"  Cached adata to: {cached_h5ad}")
+    h5ad_path = cached_h5ad  # all downstream code uses this path
 
     # ── 2. Build agents ─────────────────────────────────────────
     print("\n[2/4] Initializing agents...")

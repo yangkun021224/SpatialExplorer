@@ -773,6 +773,9 @@ from scipy import stats
 import squidpy as sq
 import warnings
 
+# Enable inline figure capture so images appear in notebook cell outputs
+%matplotlib inline
+
 # Set up visualization defaults for better plots
 sc.settings.verbosity = 3
 sc.settings.figsize = (8, 8)

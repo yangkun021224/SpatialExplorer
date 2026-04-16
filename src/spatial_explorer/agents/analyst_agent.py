@@ -310,7 +310,9 @@ class AnalystAgent:
             f"- When extracting gene expression for matplotlib: "
             f"use np.asarray(adata[:, 'GENE'].X.todense()).flatten() "
             f"or sc.get.obs_df(adata, ['GENE']).\n"
-            f"- plt.close('all') after saving each figure to avoid memory leaks.\n"
+            f"- For EVERY figure: call plt.savefig(...) THEN plt.show() THEN "
+            f"plt.close('all'). The plt.show() is required so the figure appears "
+            f"inline in the notebook cell output. Never skip plt.show().\n"
         )
 
         if skill_guidance:
