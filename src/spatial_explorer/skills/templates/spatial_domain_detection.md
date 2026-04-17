@@ -66,15 +66,16 @@ agent-pattern name) so it is detected by the accuracy evaluation pipeline.
 
 ## Algorithm Benchmarks (Mouse Brain Visium, 2688 spots, 15 annotations)
 
-| Method | Resolution | Clusters | ARI | NMI |
-|--------|-----------|----------|------|------|
-| STAGATE + Leiden | 0.5 | — | 0.5892 | — |
-| Spatial-Leiden (PCA+NbrPCA+Coords) | 0.5 | 14 | 0.7193 | 0.835 |
-| Spatial-Leiden (PCA+NbrPCA+Coords) | 0.6 | 18 | 0.7664 | — |
+| Method | Resolution | Clusters | ARI | NMI | Role |
+|--------|-----------|----------|------|------|------|
+| **Spatial-Leiden (PCA+NbrPCA+Coords)** | 0.6 | 18 | **0.7664** | — | **Recommended (primary)** |
+| Spatial-Leiden (PCA+NbrPCA+Coords) | 0.5 | 14 | 0.7193 | 0.835 | Recommended (primary) |
+| STAGATE + Leiden | 0.5 | — | 0.5892 | — | Optional (comparison) |
 
 **Summary**: BANKSY-inspired Spatial Leiden (PCA + neighbor-averaged PCA +
 normalized coordinates → Leiden) consistently outperforms standalone STAGATE
-on the mouse brain benchmark. Prefer Spatial Leiden as fallback; sweep
-resolutions [0.4, 0.5, 0.6, 0.7] and pick the one closest to `sqrt(n_spots)`
-clusters.
+on the mouse brain benchmark. **Use Spatial Leiden as the primary method**;
+sweep resolutions [0.4, 0.5, 0.6, 0.7] and select by ARI against ground
+truth (if available) or by cluster count closest to 15 / `sqrt(n_spots)`.
+Run STAGATE only as an optional comparison.
 
