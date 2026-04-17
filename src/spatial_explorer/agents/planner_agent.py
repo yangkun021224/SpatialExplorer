@@ -284,6 +284,7 @@ class PlannerAgent:
         user_goal: str,
         data_summary: str,
         tissue_type: str = "",
+        scout_report=None,
     ) -> list[dict]:
         """Generate an analysis plan using LLM reasoning.
 
@@ -291,6 +292,9 @@ class PlannerAgent:
             user_goal: Natural language description of what the user wants.
             data_summary: Text summary of the dataset (shape, obs, etc.).
             tissue_type: Tissue type for context.
+            scout_report: Optional DataScoutReport from DataScoutAgent.
+                Currently accepted for pipeline compatibility (Task 3.5-b-1);
+                prompt injection deferred to Task 3.5-b-2.
 
         Returns:
             List of step dicts: {step_number, name, goal, skill_category,
@@ -369,6 +373,7 @@ class PlannerAgent:
         review_feedback: dict,
         user_goal: str,
         data_summary: str,
+        scout_report=None,
     ) -> list[dict]:
         """Revise a plan based on Analyst review feedback.
 
@@ -377,6 +382,9 @@ class PlannerAgent:
             review_feedback: Review dict with suggestions and scores.
             user_goal: Original user goal.
             data_summary: Dataset summary.
+            scout_report: Optional DataScoutReport. Currently accepted for
+                pipeline compatibility (Task 3.5-b-1); prompt injection
+                deferred to Task 3.5-b-2.
 
         Returns:
             Revised list of step dicts.

@@ -613,6 +613,7 @@ def main():
         tissue_type=ds["tissue_type"],
         max_steps=args.max_steps,
         direct_mode=args.direct_mode,
+        scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
     )
     elapsed = time.time() - t0
     print(f"\n  Pipeline completed in {elapsed:.1f}s")

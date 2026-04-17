@@ -149,6 +149,7 @@ class Orchestrator:
         data_summary: str,
         tissue_type: str = "",
         max_rounds: int = 3,
+        scout_report=None,
     ) -> tuple[list[dict], list[DebateRound]]:
         """Run Planner↔Analyst debate to produce an approved plan.
 
@@ -177,12 +178,14 @@ class Orchestrator:
             if round_num == 1:
                 print("  [Planner] Generating initial plan...")
                 plan = self.planner.generate_plan_llm(
-                    user_goal, data_summary, tissue_type
+                    user_goal, data_summary, tissue_type,
+                    scout_report=scout_report,
                 )
             else:
                 print("  [Planner] Revising plan based on feedback...")
                 plan = self.planner.revise_plan_llm(
-                    plan, review, user_goal, data_summary
+                    plan, review, user_goal, data_summary,
+                    scout_report=scout_report,
                 )
 
             print(f"  [Planner] Plan has {len(plan)} steps:")
@@ -229,6 +232,7 @@ class Orchestrator:
         user_goal: str = "",
         max_steps: int = 0,
         direct_mode: bool = False,
+        scout_report=None,
     ) -> AnalysisReport:
         """Run the full analysis pipeline.
 
@@ -261,7 +265,8 @@ class Orchestrator:
         # Step 1: Generate plan — debate or template
         if user_goal:
             plan_dicts, debate_history = self.debate_plan(
-                user_goal, adata_summary, tissue_type
+                user_goal, adata_summary, tissue_type,
+                scout_report=scout_report,
             )
             report.debate_history = debate_history
             report.final_plan = plan_dicts
