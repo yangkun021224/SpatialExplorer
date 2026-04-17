@@ -27,6 +27,7 @@ class DataProfile:
     platform_guess: str
     platform_confidence: str
 
+    # ── Spatial autocorrelation (top 20 genes by Moran's I from 200 HVG pool) ──
     morans_I_top20_mean: float
     morans_I_top20_max: float
     morans_I_top20_min: float

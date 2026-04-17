@@ -85,12 +85,24 @@ def _guess_platform(n_obs: int, bbox_w: float, bbox_h: float) -> tuple[str, str]
     return "unknown", "low"
 
 
-def _compute_morans_I_top20(
+def _compute_spatial_signal_top20(
     adata: "ad.AnnData",
 ) -> tuple[float, float, float, dict[str, float]]:
-    """Compute Moran's I for top 20 HVGs using squidpy.
+    """Compute Moran's I and return the top 20 by spatial signal strength.
 
-    Returns (mean, max, min, top5_dict). Returns zeros if computation fails.
+    Strategy:
+    1. Pick 200 HVG by dispersion (broad candidate pool)
+    2. Compute Moran's I for all 200 genes
+    3. Sort by Moran's I descending, take top 20
+    4. Return (mean, max, min, top5_dict) of those top 20
+
+    This differs from naive "Moran's I on top 20 HVG by dispersion" because
+    dispersion rewards expression variance, not spatial structure. A gene can
+    be highly variable but spatially flat (e.g., ISG15 in DLPFC). Real
+    layer-specific or region-specific markers get ranked by Moran's I itself.
+
+    Returns zeros if computation fails (caller can distinguish via gene dict
+    being empty).
     """
     try:
         import scanpy as sc
@@ -101,13 +113,15 @@ def _compute_morans_I_top20(
 
     try:
         adata_copy = adata.copy()
+
         if "highly_variable" not in adata_copy.var.columns:
             max_x = float(adata_copy.X.max()) if hasattr(adata_copy.X, "max") else 0.0
             if max_x > 50:
                 sc.pp.normalize_total(adata_copy, target_sum=1e4)
                 sc.pp.log1p(adata_copy)
             sc.pp.highly_variable_genes(
-                adata_copy, n_top_genes=2000,
+                adata_copy,
+                n_top_genes=2000,
                 flavor="seurat_v3" if max_x > 50 else "seurat",
             )
 
@@ -118,11 +132,11 @@ def _compute_morans_I_top20(
             disp = adata_copy.var.loc[hvg_genes, "dispersions_norm"].sort_values(
                 ascending=False
             )
-            top20 = disp.head(20).index.tolist()
+            candidate_genes = disp.head(200).index.tolist()
         else:
-            top20 = hvg_genes[:20].tolist()
+            candidate_genes = hvg_genes[:200].tolist()
 
-        if not top20:
+        if not candidate_genes:
             return 0.0, 0.0, 0.0, {}
 
         if "spatial_connectivities" not in adata_copy.obsp:
@@ -131,8 +145,8 @@ def _compute_morans_I_top20(
         sq.gr.spatial_autocorr(
             adata_copy,
             mode="moran",
-            genes=top20,
-            n_perms=50,
+            genes=candidate_genes,
+            n_perms=20,
             n_jobs=1,
         )
 
@@ -140,20 +154,23 @@ def _compute_morans_I_top20(
         if "I" not in moranI_df.columns:
             return 0.0, 0.0, 0.0, {}
 
-        I_values = moranI_df["I"].dropna()
-        if len(I_values) == 0:
+        I_series = moranI_df["I"].dropna().sort_values(ascending=False)
+        top20 = I_series.head(20)
+
+        if len(top20) == 0:
             return 0.0, 0.0, 0.0, {}
 
-        mean_I = float(I_values.mean())
-        max_I = float(I_values.max())
-        min_I = float(I_values.min())
-        top5_sorted = I_values.sort_values(ascending=False).head(5)
-        top5_dict = {str(k): float(v) for k, v in top5_sorted.items()}
+        mean_I = float(top20.mean())
+        max_I = float(top20.max())
+        min_I = float(top20.min())
+        top5_dict = {str(k): float(v) for k, v in top20.head(5).items()}
 
         return mean_I, max_I, min_I, top5_dict
 
-    except Exception as e:  # noqa: BLE001
-        warnings.warn(f"Moran's I computation failed: {type(e).__name__}: {e}")
+    except Exception as e:  # noqa: BLE001 — profiler must not break on bad data
+        warnings.warn(
+            f"Spatial signal computation failed: {type(e).__name__}: {e}"
+        )
         return 0.0, 0.0, 0.0, {}
 
 
@@ -213,7 +230,7 @@ class DataProfiler:
             gt_series = adata.obs[ground_truth_col]
             gt_n_classes = int(gt_series.dropna().nunique())
 
-        moran_mean, moran_max, moran_min, top5 = _compute_morans_I_top20(adata)
+        moran_mean, moran_max, moran_min, top5 = _compute_spatial_signal_top20(adata)
 
         scale = bin_scale(n_obs)
         sparsity = bin_sparsity(zero_ratio)
