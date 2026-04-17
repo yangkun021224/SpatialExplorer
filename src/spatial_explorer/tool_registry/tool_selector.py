@@ -8,6 +8,36 @@ Three selection modes:
   - "rule": keyword/category matching against trigger_conditions + anti_conditions
   - "llm": use litellm to rank top-k tools given task description
 """
+# ────────────────────────────────────────────────────────────────────────
+# FUTURE SCHEMA: data_feature_match
+#
+# Planned extension to each tool card in tools.json. Will enable the upcoming
+# DataScoutAgent (Phase 3) to perform deterministic data-feature → tool matching
+# alongside the existing trigger_conditions/anti_conditions (which are LLM-consumed
+# natural language). NOT YET POPULATED on any tool as of Phase 1 (2026-04-17).
+#
+# Proposed schema (to be added to each tool dict):
+#   "data_feature_match": {
+#     "tissue_topology": ["discrete_patches" | "continuous_gradient" | "layered" | "mixed"],
+#     "min_spots": 500,
+#     "max_spots": 100000,
+#     "requires_HE_image": false,
+#     "requires_reference_scrna": false,
+#     "sparsity_tolerance": "low" | "medium" | "high",
+#     "supports_species": ["human", "mouse", "any"],
+#     "platform_compatibility": ["visium", "stereo_seq", "merfish", "slide_seq", "any"],
+#     "gpu_recommended": false,
+#     "ground_truth_benchmark": {
+#       "DLPFC_ARI": 0.46,
+#       "mouse_brain_ARI": null
+#     }
+#   }
+#
+# Rationale: trigger_conditions/anti_conditions are natural language (LLM-consumed).
+# data_feature_match is structured (Python deterministic matching). Complementary,
+# not redundant. Phase 2 will backfill this field starting with spatial_domain_detection
+# category (16 tools).
+# ────────────────────────────────────────────────────────────────────────
 from __future__ import annotations
 
 import json

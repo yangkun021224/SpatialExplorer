@@ -287,12 +287,17 @@ class AnalystAgent:
             lines = past_analyses.strip().split("\n")
             past_summary = "\n".join(lines[-15:])
 
+        # Build tiered tool knowledge section from 108-tool registry (P0 injection)
+        tool_knowledge = self._build_tool_knowledge_section(step.selected_tools)
+
         prompt = (
             f"## Step to implement\n"
             f"- Name: {step.scale_name}\n"
             f"- Goal: {step.scale_goal}\n"
             f"- Skill category: {step.skill_category}\n"
             f"- Suggested tools: {tools_str}\n"
+            f"\n"
+            f"{tool_knowledge}"
             f"\n"
             f"## STRICT REQUIREMENTS\n"
             f"You MUST write code that achieves EXACTLY the stated goal above.\n"
@@ -577,6 +582,98 @@ class AnalystAgent:
         )
 
         return prompt
+
+    # ── Tool knowledge injection (P0 fix: connect 108-tool registry to direct prompt) ──
+
+    def _format_tool_card_full(self, tool: dict) -> str:
+        """Format a tool's full card for prompt injection (top 1-3 tools)."""
+        tid = tool.get("id", "?")
+        name = tool.get("name", tid)
+        tier = tool.get("tier", "?")
+        parts = [
+            f"#### [{tid}] {name} — tier {tier}",
+            f"- Publication: {tool.get('publication', 'N/A')}",
+            f"- Input: {tool.get('input_format', 'N/A')}",
+            f"- Output: {tool.get('output_format', 'N/A')}",
+            f"- GPU required: {tool.get('gpu_required', False)}",
+        ]
+        triggers = tool.get("trigger_conditions", [])
+        if triggers:
+            parts.append("- When to use:")
+            for t in triggers:
+                parts.append(f"  * {t}")
+        anti = tool.get("anti_conditions", [])
+        if anti:
+            parts.append("- When NOT to use (or switch to alternative):")
+            for a in anti:
+                parts.append(f"  * {a}")
+        code_tpl = (tool.get("code_template") or "").strip()
+        if code_tpl and len(code_tpl) >= 50:
+            parts.append("- Code template:")
+            parts.append("  ```python")
+            for line in code_tpl.split("\n"):
+                parts.append(f"  {line}")
+            parts.append("  ```")
+        return "\n".join(parts)
+
+    def _format_tool_card_brief(self, tool: dict) -> str:
+        """Format a tool's brief summary (top 4-8 tools)."""
+        tid = tool.get("id", "?")
+        name = tool.get("name", tid)
+        triggers = tool.get("trigger_conditions", [])[:2]
+        anti = tool.get("anti_conditions", [])[:1]
+        lines = [f"- **[{tid}] {name}**"]
+        if triggers:
+            lines.append(f"  use when: {' | '.join(triggers)}")
+        if anti:
+            lines.append(f"  avoid when: {anti[0]}")
+        return "\n".join(lines)
+
+    def _build_tool_knowledge_section(self, selected_tools: list) -> str:
+        """Build a tiered tool knowledge section from the 108-tool registry.
+
+        Top 1-3 tools receive full cards (triggers, anti, input/output, code template).
+        Top 4-8 tools receive brief cards (id, name, 2 triggers, 1 anti).
+        Returns empty string if tool_selector unavailable or no tools resolve.
+        """
+        if not self.tool_selector or not selected_tools:
+            return ""
+
+        # Resolve tool IDs to full tool dicts (skip unresolvable IDs)
+        resolved = []
+        for tid in selected_tools[:8]:
+            tool = self.tool_selector.get_tool_by_id(tid)
+            if tool:
+                resolved.append(tool)
+
+        if not resolved:
+            return ""
+
+        lines = [
+            "## TOOL KNOWLEDGE BASE (from 108-tool verified registry)",
+            "The following tools have been pre-selected as candidates for this step.",
+            "Prefer the PRIMARY candidates unless their anti_conditions clearly apply to the current data.",
+            "When a tool's anti_conditions match, switch to an alternative from its 'alternatives' list or a secondary candidate below.",
+            "",
+        ]
+
+        top3 = resolved[:3]
+        if top3:
+            lines.append("### Primary candidates (full cards):")
+            lines.append("")
+            for tool in top3:
+                lines.append(self._format_tool_card_full(tool))
+                lines.append("")
+
+        rest = resolved[3:8]
+        if rest:
+            lines.append("### Secondary candidates (brief):")
+            lines.append("")
+            for tool in rest:
+                lines.append(self._format_tool_card_brief(tool))
+            lines.append("")
+
+        return "\n".join(lines)
 
     @staticmethod
     def _extract_cell_outputs(nb) -> str:
