@@ -267,7 +267,7 @@ def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
 
 # Pre-existing / ground-truth / QC column names — never count as agent output
 _EXCLUDED_COLS: frozenset[str] = frozenset({
-    "cluster", "leiden", "louvain", "spatial_leiden",
+    "cluster", "leiden", "louvain",
     "in_tissue", "array_row", "array_col", "barcode",
     "n_counts", "n_genes", "total_counts", "log1p_total_counts",
     "n_genes_by_counts", "log1p_n_genes_by_counts",
