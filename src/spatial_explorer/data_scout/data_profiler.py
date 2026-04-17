@@ -1,0 +1,245 @@
+"""DataProfiler: deterministic feature extraction from AnnData.
+
+Produces a DataProfile dataclass summarizing a spatial transcriptomics dataset
+for downstream TopologyClassifier (LLM) and ToolMatcher (Python rules).
+
+No LLM calls. No writes to adata. Read-only analysis.
+"""
+from __future__ import annotations
+
+import warnings
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from spatial_explorer.data_scout.data_profile import (
+    DataProfile,
+    bin_scale,
+    bin_sparsity,
+)
+
+if TYPE_CHECKING:
+    import anndata as ad
+
+
+def _guess_species(var_names: list[str]) -> tuple[str, str]:
+    """Heuristic species identification from gene name casing.
+
+    Returns (species, confidence).
+    - Mouse genes typically lowercase-first-letter (Xkr4, Gm1992, mt-Nd1)
+    - Human genes typically all-uppercase (XKR4, MT-ND1)
+    """
+    if not var_names:
+        return "unknown", "low"
+
+    sample = var_names[: min(200, len(var_names))]
+
+    upper_count = 0
+    title_count = 0
+    total = 0
+    for name in sample:
+        alpha = "".join(c for c in name if c.isalpha())
+        if not alpha or len(alpha) < 2:
+            continue
+        total += 1
+        if alpha.isupper():
+            upper_count += 1
+        elif alpha[0].isupper() and alpha[1:].islower():
+            title_count += 1
+
+    if total < 20:
+        return "unknown", "low"
+
+    upper_frac = upper_count / total
+    title_frac = title_count / total
+
+    if upper_frac > 0.7:
+        return "human", "high"
+    if title_frac > 0.7:
+        return "mouse", "high"
+    if upper_frac > title_frac:
+        return "human", "medium"
+    if title_frac > upper_frac:
+        return "mouse", "medium"
+    return "unknown", "low"
+
+
+def _guess_platform(n_obs: int, bbox_w: float, bbox_h: float) -> tuple[str, str]:
+    """Heuristic platform identification from spot count and spatial density."""
+    bbox_max = max(bbox_w, bbox_h)
+    if bbox_max <= 0:
+        return "unknown", "low"
+
+    if 500 <= n_obs <= 8000 and 2000 <= bbox_max <= 25000:
+        return "visium", "high"
+
+    if n_obs > 10000 and bbox_max < 2000:
+        return "merfish", "medium"
+
+    if n_obs > 15000 and bbox_max > 1000:
+        return "slide_seq", "low"
+
+    if n_obs > 50000:
+        return "stereo_seq", "low"
+
+    return "unknown", "low"
+
+
+def _compute_morans_I_top20(
+    adata: "ad.AnnData",
+) -> tuple[float, float, float, dict[str, float]]:
+    """Compute Moran's I for top 20 HVGs using squidpy.
+
+    Returns (mean, max, min, top5_dict). Returns zeros if computation fails.
+    """
+    try:
+        import scanpy as sc
+        import squidpy as sq
+    except ImportError:
+        warnings.warn("scanpy/squidpy not available, skipping Moran's I")
+        return 0.0, 0.0, 0.0, {}
+
+    try:
+        adata_copy = adata.copy()
+        if "highly_variable" not in adata_copy.var.columns:
+            max_x = float(adata_copy.X.max()) if hasattr(adata_copy.X, "max") else 0.0
+            if max_x > 50:
+                sc.pp.normalize_total(adata_copy, target_sum=1e4)
+                sc.pp.log1p(adata_copy)
+            sc.pp.highly_variable_genes(
+                adata_copy, n_top_genes=2000,
+                flavor="seurat_v3" if max_x > 50 else "seurat",
+            )
+
+        hvg_mask = adata_copy.var["highly_variable"].values
+        hvg_genes = adata_copy.var_names[hvg_mask]
+
+        if "dispersions_norm" in adata_copy.var.columns:
+            disp = adata_copy.var.loc[hvg_genes, "dispersions_norm"].sort_values(
+                ascending=False
+            )
+            top20 = disp.head(20).index.tolist()
+        else:
+            top20 = hvg_genes[:20].tolist()
+
+        if not top20:
+            return 0.0, 0.0, 0.0, {}
+
+        if "spatial_connectivities" not in adata_copy.obsp:
+            sq.gr.spatial_neighbors(adata_copy, coord_type="generic")
+
+        sq.gr.spatial_autocorr(
+            adata_copy,
+            mode="moran",
+            genes=top20,
+            n_perms=50,
+            n_jobs=1,
+        )
+
+        moranI_df = adata_copy.uns["moranI"]
+        if "I" not in moranI_df.columns:
+            return 0.0, 0.0, 0.0, {}
+
+        I_values = moranI_df["I"].dropna()
+        if len(I_values) == 0:
+            return 0.0, 0.0, 0.0, {}
+
+        mean_I = float(I_values.mean())
+        max_I = float(I_values.max())
+        min_I = float(I_values.min())
+        top5_sorted = I_values.sort_values(ascending=False).head(5)
+        top5_dict = {str(k): float(v) for k, v in top5_sorted.items()}
+
+        return mean_I, max_I, min_I, top5_dict
+
+    except Exception as e:  # noqa: BLE001
+        warnings.warn(f"Moran's I computation failed: {type(e).__name__}: {e}")
+        return 0.0, 0.0, 0.0, {}
+
+
+class DataProfiler:
+    """Extracts structured DataProfile from AnnData.
+
+    Usage::
+
+        profiler = DataProfiler()
+        profile = profiler.profile(adata, dataset_name="mouse_brain")
+        print(profile.to_dict())
+    """
+
+    def profile(
+        self,
+        adata: "ad.AnnData",
+        dataset_name: str | None = None,
+        ground_truth_col: str | None = None,
+        has_he_image: bool = False,
+        has_reference_scrna: bool = False,
+    ) -> DataProfile:
+        """Extract a DataProfile from an AnnData object."""
+        n_obs, n_vars = adata.shape
+
+        X = adata.X
+        if hasattr(X, "nnz"):
+            total_entries = X.shape[0] * X.shape[1]
+            zero_ratio = 1.0 - (X.nnz / total_entries) if total_entries > 0 else 0.0
+        else:
+            zero_ratio = float((np.asarray(X) == 0).sum() / X.size) if X.size > 0 else 0.0
+        zero_ratio = min(max(zero_ratio, 0.0), 1.0)
+
+        if hasattr(X, "sum"):
+            counts = np.asarray(X.sum(axis=1)).ravel()
+        else:
+            counts = X.sum(axis=1)
+        median_umi = float(np.median(counts)) if len(counts) > 0 else 0.0
+
+        if "spatial" in adata.obsm:
+            coords = np.asarray(adata.obsm["spatial"])
+            bbox_w = float(coords[:, 0].max() - coords[:, 0].min())
+            bbox_h = float(coords[:, 1].max() - coords[:, 1].min())
+            spot_density = n_obs / (bbox_w * bbox_h) if bbox_w * bbox_h > 0 else 0.0
+        else:
+            bbox_w = bbox_h = spot_density = 0.0
+
+        platform_guess, platform_conf = _guess_platform(n_obs, bbox_w, bbox_h)
+
+        species_guess, species_conf = _guess_species(list(adata.var_names))
+
+        has_gt = False
+        gt_col = None
+        gt_n_classes = None
+        if ground_truth_col and ground_truth_col in adata.obs.columns:
+            has_gt = True
+            gt_col = ground_truth_col
+            gt_series = adata.obs[ground_truth_col]
+            gt_n_classes = int(gt_series.dropna().nunique())
+
+        moran_mean, moran_max, moran_min, top5 = _compute_morans_I_top20(adata)
+
+        scale = bin_scale(n_obs)
+        sparsity = bin_sparsity(zero_ratio)
+
+        return DataProfile(
+            n_obs=n_obs,
+            n_vars=n_vars,
+            zero_ratio=zero_ratio,
+            median_umi=median_umi,
+            spatial_bbox_width=bbox_w,
+            spatial_bbox_height=bbox_h,
+            spot_density=spot_density,
+            platform_guess=platform_guess,
+            platform_confidence=platform_conf,
+            morans_I_top20_mean=moran_mean,
+            morans_I_top20_max=moran_max,
+            morans_I_top20_min=moran_min,
+            morans_I_top5_genes=top5,
+            has_he_image=has_he_image,
+            has_reference_scrna=has_reference_scrna,
+            has_ground_truth=has_gt,
+            ground_truth_col=gt_col,
+            ground_truth_n_classes=gt_n_classes,
+            species_guess=species_guess,
+            species_confidence=species_conf,
+            scale_bin=scale,
+            sparsity_bin=sparsity,
+            dataset_name=dataset_name,
+        )
