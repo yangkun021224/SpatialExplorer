@@ -280,3 +280,197 @@ class ToolSelector:
     @property
     def total_tools(self) -> int:
         return len(self._tools)
+
+    # ── Data-feature-driven matching (Task 3.3, Phase 3 DataScoutAgent core) ──
+
+    TOPOLOGY_FIT_WEIGHT = 3.0
+    SCALE_FIT_WEIGHT = 2.0
+    SPARSITY_FIT_WEIGHT = 1.0
+    PLATFORM_FIT_WEIGHT = 1.0
+
+    _FIT_SCORE_MAP = {
+        "strong": 1.0,
+        "moderate": 0.6,
+        "weak": 0.2,
+        "poor": 0.0,
+    }
+
+    _CONFIDENCE_PENALTY = {
+        "verified": 0.0,
+        "paper_only": -1.0,
+        "estimated": -2.0,
+    }
+
+    def _passes_hard_requirements(
+        self, tool: dict, profile_dict: dict
+    ) -> tuple[bool, list[str]]:
+        """Check if a tool's hard_requirements are satisfied by the data profile."""
+        fm = tool.get("data_feature_match")
+        if not fm:
+            return True, [f"[{tool.get('id')}] no data_feature_match — included by default"]
+
+        hard = fm.get("hard_requirements", {})
+        reasons = []
+
+        min_spots = hard.get("min_spots")
+        if min_spots is not None and profile_dict["n_obs"] < min_spots:
+            reasons.append(
+                f"n_obs={profile_dict['n_obs']} < min_spots={min_spots}"
+            )
+        max_spots = hard.get("max_spots")
+        if max_spots is not None and profile_dict["n_obs"] > max_spots:
+            reasons.append(
+                f"n_obs={profile_dict['n_obs']} > max_spots={max_spots}"
+            )
+        if hard.get("requires_he_image") and not profile_dict.get("has_he_image"):
+            reasons.append("requires H&E image (not available)")
+        if hard.get("requires_reference_scrna") and not profile_dict.get("has_reference_scrna"):
+            reasons.append("requires scRNA reference (not available)")
+
+        return (len(reasons) == 0), reasons
+
+    def _score_tool(
+        self,
+        tool: dict,
+        profile_dict: dict,
+        topology: str,
+    ) -> tuple[float, list[str], list[str]]:
+        """Compute soft score for a tool that passed hard requirements."""
+        fm = tool.get("data_feature_match", {})
+        rationale: list[str] = []
+        warnings: list[str] = []
+        score = 0.0
+
+        topology_fit = fm.get("topology_fit", {})
+        topo_level = topology_fit.get(topology, "moderate")
+        topo_score = self._FIT_SCORE_MAP.get(topo_level, 0.5)
+        contribution = topo_score * self.TOPOLOGY_FIT_WEIGHT
+        score += contribution
+        rationale.append(
+            f"topology={topology} fit={topo_level} -> +{contribution:.2f}"
+        )
+
+        scale_fit = fm.get("scale_fit", {})
+        scale_bin = profile_dict.get("scale_bin", "medium")
+        scale_level = scale_fit.get(scale_bin, "moderate")
+        scale_score = self._FIT_SCORE_MAP.get(scale_level, 0.5)
+        contribution = scale_score * self.SCALE_FIT_WEIGHT
+        score += contribution
+        rationale.append(
+            f"scale={scale_bin} fit={scale_level} -> +{contribution:.2f}"
+        )
+
+        tool_tolerance = fm.get("sparsity_tolerance", "medium")
+        profile_sparsity = profile_dict.get("sparsity_bin", "medium")
+        ord_map = {"low": 0, "medium": 1, "high": 2}
+        profile_level = ord_map.get(profile_sparsity, 1)
+        tool_level = ord_map.get(tool_tolerance, 1)
+        if tool_level >= profile_level:
+            sparsity_score = 1.0
+            note = "OK"
+        elif tool_level == profile_level - 1:
+            sparsity_score = 0.5
+            note = "partial (tool tolerance one level below data)"
+            warnings.append(
+                f"sparsity: tool tolerates={tool_tolerance} but data is {profile_sparsity}"
+            )
+        else:
+            sparsity_score = 0.0
+            note = "mismatch"
+            warnings.append(
+                f"sparsity: tool tolerates={tool_tolerance} vs data {profile_sparsity}"
+            )
+        contribution = sparsity_score * self.SPARSITY_FIT_WEIGHT
+        score += contribution
+        rationale.append(
+            f"sparsity data={profile_sparsity} tool={tool_tolerance} ({note}) -> +{contribution:.2f}"
+        )
+
+        platforms = fm.get("platform_compatibility", [])
+        profile_platform = profile_dict.get("platform_guess", "unknown")
+        if profile_platform == "unknown":
+            platform_score = 0.5
+            note = "unknown platform, neutral"
+        elif profile_platform in platforms:
+            platform_score = 1.0
+            note = f"{profile_platform} in supported list"
+        else:
+            platform_score = 0.0
+            note = f"{profile_platform} NOT in {platforms}"
+            warnings.append(
+                f"platform: data is {profile_platform}, tool supports {platforms}"
+            )
+        contribution = platform_score * self.PLATFORM_FIT_WEIGHT
+        score += contribution
+        rationale.append(
+            f"platform data={profile_platform} ({note}) -> +{contribution:.2f}"
+        )
+
+        confidence = fm.get("metadata_confidence", "estimated")
+        penalty = self._CONFIDENCE_PENALTY.get(confidence, -2.0)
+        if penalty != 0:
+            rationale.append(
+                f"metadata_confidence={confidence} -> {penalty:+.2f}"
+            )
+        score += penalty
+
+        if fm.get("hard_requirements", {}).get("requires_gpu"):
+            warnings.append("requires GPU (runtime not checked by matcher)")
+
+        return score, rationale, warnings
+
+    def match_by_data_features(
+        self,
+        profile,
+        topology: str,
+        category: str,
+        top_k: int = 3,
+    ) -> list:
+        """Data-feature-driven tool matching for DataScoutAgent (Task 3.3 core).
+
+        Pipeline:
+        1. Filter tools by category
+        2. Apply hard requirements (n_obs range, HE/scRNA/etc.)
+        3. Score survivors by topology_fit + scale_fit + sparsity + platform
+        4. Apply metadata_confidence penalty
+        5. Return top-k ToolMatch objects sorted by score descending
+        """
+        from spatial_explorer.tool_registry.tool_match import ToolMatch
+
+        if hasattr(profile, "to_dict"):
+            profile_dict = profile.to_dict()
+        elif isinstance(profile, dict):
+            profile_dict = profile
+        else:
+            raise TypeError(
+                f"profile must be DataProfile or dict, got {type(profile).__name__}"
+            )
+
+        candidates = [t for t in self._tools if t.get("category") == category]
+        if not candidates:
+            return []
+
+        matches: list[ToolMatch] = []
+        for tool in candidates:
+            passes, disqualify_reasons = self._passes_hard_requirements(tool, profile_dict)
+            if not passes:
+                continue
+
+            score, rationale, warnings = self._score_tool(tool, profile_dict, topology)
+
+            for msg in disqualify_reasons:
+                if "no data_feature_match" in msg:
+                    warnings.append(msg)
+
+            matches.append(ToolMatch(
+                tool_id=tool.get("id", "?"),
+                tool_name=tool.get("name", tool.get("id", "?")),
+                category=category,
+                score=score,
+                rationale=rationale,
+                warnings=warnings,
+                tool=tool,
+            ))
+
+        matches.sort(key=lambda m: m.score, reverse=True)
+        return matches[:top_k]
