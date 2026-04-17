@@ -478,10 +478,10 @@ class ToolSelector:
         # This produces stable ranking across runs and matches published
         # benchmarks when available.
         matches.sort(key=lambda m: (
-            -m.score,                                   # primary: high score first
-            -self._tie_breaker_benchmark(m.tool),       # secondary: high benchmark first
-            self._tie_breaker_confidence_order(m.tool), # tertiary: verified=0 first
-            m.tool_id,                                  # quaternary: alphabetical
+            -m.score,                                                      # primary: high score first
+            -self._tie_breaker_benchmark(m.tool, topology=topology),       # secondary: topology-matched benchmark
+            self._tie_breaker_confidence_order(m.tool),                    # tertiary: verified=0 first
+            m.tool_id,                                                     # quaternary: alphabetical
         ))
         return matches[:top_k]
 
@@ -494,11 +494,43 @@ class ToolSelector:
         "estimated": 2,
     }
 
-    def _tie_breaker_benchmark(self, tool: dict) -> float:
-        """Extract a benchmark value for tie-breaking. Higher = preferred.
+    # Topology → ordered list of benchmark keys to consult. First match wins.
+    # '_observed' keys are checked before 'published' for within-project
+    # ground truth preference.
+    _TOPOLOGY_TO_BENCHMARK_KEYS = {
+        "discrete_patches": [
+            "mouse_brain_ARI_observed",
+            "mouse_brain_ARI",
+        ],
+        "layered": [
+            "DLPFC_ARI_observed",
+            "DLPFC_ARI",
+        ],
+        "continuous_gradient": [
+            "DLPFC_ARI_observed",
+            "DLPFC_ARI",
+        ],
+        "mixed": [
+            # mixed has no dedicated benchmark — fall through to max(all)
+        ],
+    }
 
-        Looks at ground_truth_benchmark for any DLPFC_ARI, mouse_brain_ARI, etc.
-        Returns max of available benchmarks, or 0 if none.
+    def _tie_breaker_benchmark(
+        self, tool: dict, topology: str | None = None
+    ) -> float:
+        """Extract a topology-matched benchmark value for tie-breaking.
+
+        If topology matches a specific benchmark key (e.g., layered -> DLPFC_ARI),
+        returns that benchmark's value. If no match or no topology provided,
+        falls back to max of ALL benchmark values (legacy behavior).
+
+        Args:
+            tool: Tool dict from tools.json.
+            topology: Current topology label (from TopologyClassifier). If
+                provided, filters benchmarks to relevant keys.
+
+        Returns:
+            Benchmark value (0.0 if missing).
         """
         if not tool:
             return 0.0
@@ -506,6 +538,22 @@ class ToolSelector:
         gtb = fm.get("ground_truth_benchmark", {})
         if not gtb:
             return 0.0
+
+        # If topology provided and has specific benchmark keys, use them in order
+        if topology and topology in self._TOPOLOGY_TO_BENCHMARK_KEYS:
+            preferred_keys = self._TOPOLOGY_TO_BENCHMARK_KEYS[topology]
+            if preferred_keys:
+                for key in preferred_keys:
+                    val = gtb.get(key)
+                    if isinstance(val, (int, float)):
+                        return float(val)
+                # Topology has specific keys but none present → return 0
+                # (fallback would pick an unrelated benchmark, which is wrong)
+                return 0.0
+            # Empty preferred_keys (e.g., mixed) → fall through to max-of-all below
+
+        # Fallback: no topology or topology has no specific keys (e.g., mixed)
+        # → take max of all available numeric benchmarks
         values = [v for v in gtb.values() if isinstance(v, (int, float))]
         return max(values) if values else 0.0
 

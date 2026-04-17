@@ -44,10 +44,15 @@ DATASETS = _run_agent_module.DATASETS
 _load_data = _run_agent_module._load_data
 
 
-# Expected top-1 tool_ids after tie-breaker. Used for reporting, not asserting.
+# Expected top-1 tool_ids under topology-aware tie-breaker (Task 3.4-c).
+# - mouse_brain: no mouse_brain_ARI benchmarks → tie-breaker falls to alphabetical
+#   → 'banksy' < 'novae' → banksy wins (matches Phase 2 Agent's STAGATE->BANKSY choice)
+# - dlpfc: DLPFC_ARI benchmarks — graphst=0.66 > stagate=0.52 → graphst wins
+#   (this is a legitimate supersession of Phase 2's stagate choice by published benchmark)
+# - breast_cancer: mixed topology, Novae has unique strong fit, clear winner
 EXPECTED_TOP1 = {
     "mouse_brain": "banksy",
-    "dlpfc": "stagate",          # tie-breaker should elevate stagate over graphst
+    "dlpfc": "graphst",
     "breast_cancer": "novae",
 }
 

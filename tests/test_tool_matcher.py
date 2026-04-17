@@ -533,3 +533,51 @@ def test_tie_breaker_benchmark_returns_zero_if_missing(mini_selector):
     assert mini_selector._tie_breaker_benchmark(tool_no_bench) == 0.0
     assert mini_selector._tie_breaker_benchmark(tool_no_fm) == 0.0
     assert mini_selector._tie_breaker_benchmark(tool_with_bench) == 0.7
+
+
+def test_tie_breaker_topology_filters_benchmarks():
+    """_tie_breaker_benchmark(topology='layered') should use DLPFC_ARI only."""
+    from spatial_explorer.tool_registry import ToolSelector
+    import json, tempfile
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump({"tools": []}, f)
+        fpath = f.name
+
+    sel = ToolSelector(tools_json_path=fpath)
+
+    tool = {
+        "data_feature_match": {
+            "ground_truth_benchmark": {
+                "DLPFC_ARI": 0.52,
+                "mouse_brain_ARI_observed": 0.59,
+            }
+        }
+    }
+
+    assert sel._tie_breaker_benchmark(tool, topology="layered") == 0.52
+    assert sel._tie_breaker_benchmark(tool, topology="discrete_patches") == 0.59
+    assert sel._tie_breaker_benchmark(tool, topology="continuous_gradient") == 0.52
+    assert sel._tie_breaker_benchmark(tool, topology="mixed") == 0.59
+    assert sel._tie_breaker_benchmark(tool) == 0.59
+
+
+def test_tie_breaker_topology_specific_key_missing_returns_zero():
+    """If topology has specific keys but tool doesn't have any of them, return 0."""
+    from spatial_explorer.tool_registry import ToolSelector
+    import json, tempfile
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump({"tools": []}, f)
+        fpath = f.name
+
+    sel = ToolSelector(tools_json_path=fpath)
+
+    tool = {
+        "data_feature_match": {
+            "ground_truth_benchmark": {
+                "breast_cancer_ARI": 0.4,
+            }
+        }
+    }
+
+    assert sel._tie_breaker_benchmark(tool, topology="layered") == 0.0
+    assert sel._tie_breaker_benchmark(tool) == 0.4
