@@ -77,8 +77,10 @@ DATASETS = {
             "6 cortical layers + white matter. Known layer markers: "
             "MBP/PLP1 (WM), CUX2/LAMP5 (L2/3), RORB (L4), BCL11B (L5), TBR1 (L6)."
         ),
-        "ground_truth_col": None,  # layer labels in spatial metadata
-        "native_obs_cols": _BASE_QC_COLS,
+        "ground_truth_col": "ground_truth_layer",
+        "native_obs_cols": _BASE_QC_COLS + ["ground_truth_layer"],
+        "layer_map_tsv": "data/datasets/dlpfc_151673/barcode_level_layer_map.tsv",
+        "layer_map_sample_id": 151673,
     },
     "breast_cancer": {
         "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
@@ -141,12 +143,39 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
         # fall back to 10x Visium format
         try:
             adata = sc.read_h5ad(h5ad_path)
-        except Exception:
+        except (OSError, ValueError, KeyError):
             adata = sc.read_visium(
                 str(Path(h5ad_path).parent),
                 count_file=Path(h5ad_path).name,
             )
         adata.var_names_make_unique()
+
+    # ── Inject layer ground truth if layer_map_tsv configured ──
+    layer_map_path = ds.get("layer_map_tsv")
+    if layer_map_path:
+        import pandas as pd
+
+        layer_map_full = PROJECT_ROOT / layer_map_path
+        if layer_map_full.exists():
+            df_layer = pd.read_csv(
+                str(layer_map_full), sep="\t", header=None,
+                names=["barcode", "sample_id", "layer"],
+            )
+            sample_id = ds.get("layer_map_sample_id")
+            if sample_id is not None:
+                df_layer = df_layer[df_layer["sample_id"] == sample_id]
+            mapping = dict(zip(df_layer["barcode"].astype(str),
+                               df_layer["layer"].astype(str)))
+            mapped = adata.obs_names.to_series().map(mapping)
+            n_mapped = mapped.notna().sum()
+            n_total = len(adata)
+            adata.obs["ground_truth_layer"] = pd.Categorical(mapped)
+            print(f"  [_load_data] Injected ground_truth_layer: "
+                  f"{n_mapped}/{n_total} spots mapped "
+                  f"({100*n_mapped/n_total:.1f}%)")
+        else:
+            print(f"  [_load_data] WARNING: layer_map_tsv path does not exist: "
+                  f"{layer_map_full}")
 
     # ── Obs column cleaning (prevent residual pollution) ───────
     if clean_obs:
