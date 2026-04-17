@@ -41,6 +41,9 @@ os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
 AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy, gseapy"
 
+# ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
+from spatial_explorer.data_scout import DataScoutAgent
+
 # ── Dataset definitions ─────────────────────────────────────────
 _BASE_QC_COLS = [
     "in_tissue", "array_row", "array_col",
@@ -560,6 +563,32 @@ def main():
     adata.write_h5ad(cached_h5ad)
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad  # all downstream code uses this path
+
+    # ── Phase 3: Data Scout (Task 3.5-a observer mode) ───────────
+    # Run DataScoutAgent to produce structured data profile + topology
+    # classification + tool recommendations, save to output_dir.
+    # Observer mode: NOT yet injected into Planner/Analyst prompts
+    # (deferred to Task 3.5-b/c). Expected ARI impact: 0.
+    print("\n[DataScout] Running observer-mode scout...")
+    scout_report = None
+    try:
+        _scout = DataScoutAgent()
+        scout_report = _scout.scout(
+            adata=adata,
+            dataset_name=args.dataset,
+            ground_truth_col=gt_col,
+            has_he_image=True,           # all current datasets are Visium w/ H&E
+            has_reference_scrna=False,   # none have companion scRNA reference
+        )
+        scout_json_path = os.path.join(output_dir, "scout_report.json")
+        scout_report.save_json(scout_json_path)
+        print(f"  [DataScout] Report saved: {scout_json_path}")
+        for _line in scout_report.summary_lines():
+            print(f"  {_line}")
+    except Exception as _scout_err:  # graceful degradation
+        print(f"  [DataScout] WARNING: scout failed, continuing without it: "
+              f"{type(_scout_err).__name__}: {_scout_err}")
+        scout_report = None
 
     # ── 2. Build agents ─────────────────────────────────────────
     print("\n[2/4] Initializing agents...")
