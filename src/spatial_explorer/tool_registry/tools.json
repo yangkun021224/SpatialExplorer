@@ -683,7 +683,44 @@
       ],
       "priority": "medium",
       "gpu_required": false,
-      "publication": "Singhal et al., Nature Genetics 2024"
+      "publication": "Singhal et al., Nature Genetics 2024",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 300,
+          "max_spots": 500000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "strong",
+          "continuous_gradient": "weak",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "strong",
+          "medium": "strong",
+          "large": "strong",
+          "xlarge": "moderate"
+        },
+        "sparsity_tolerance": "high",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq",
+          "merfish",
+          "stereo_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.42,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "classical_graph_smoothing",
+        "metadata_confidence": "verified"
+      }
     },
     {
       "id": "bayestme",
@@ -1499,7 +1536,43 @@
       ],
       "priority": "medium",
       "gpu_required": true,
-      "publication": "Long et al., Nature Communications 2023"
+      "publication": "Long et al., Nature Communications 2023",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 25000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "weak",
+          "continuous_gradient": "strong",
+          "layered": "strong",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq",
+          "stereo_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.66,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_contrastive",
+        "metadata_confidence": "verified"
+      }
     },
     {
       "id": "gseapy",
@@ -1960,7 +2033,46 @@
       ],
       "priority": "high",
       "gpu_required": false,
-      "publication": "Music et al., Nature 2025"
+      "publication": "Music et al., Nature 2025",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 200000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "strong",
+          "continuous_gradient": "strong",
+          "layered": "strong",
+          "mixed": "strong"
+        },
+        "scale_fit": {
+          "small": "moderate",
+          "medium": "strong",
+          "large": "strong",
+          "xlarge": "strong"
+        },
+        "sparsity_tolerance": "high",
+        "platform_compatibility": [
+          "visium",
+          "xenium",
+          "cosmx",
+          "merfish",
+          "slide_seq"
+        ],
+        "species_support": [
+          "human",
+          "mouse"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.5,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "pretrained_zeroshot",
+        "metadata_confidence": "verified"
+      }
     },
     {
       "id": "novosparc",
@@ -2635,7 +2747,42 @@
       ],
       "priority": "high",
       "gpu_required": false,
-      "publication": "Hu et al., Nature Methods 2021"
+      "publication": "Hu et al., Nature Methods 2021",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 20000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "weak",
+          "layered": "strong",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "moderate",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.45,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "HE_fusion",
+        "metadata_confidence": "verified"
+      }
     },
     {
       "id": "spage",
@@ -2925,7 +3072,7 @@
         "No GPU and >5000 spots -> train_STAGATE will be prohibitively slow (hours on CPU) -> use BANKSY/Spatial Leiden",
         "Need zero-shot with no training at all -> use Novae instead"
       ],
-      "code_template": "import STAGATE_pyG\nSTAGATE_pyG.Cal_Spatial_Net(adata, rad_cutoff=150)\nadata = STAGATE_pyG.train_STAGATE(adata, alpha=0)",
+      "code_template": "import STAGATE_pyG\n# Build spatial neighbor graph (rad_cutoff: Visium=150, Slide-seq=smaller)\nSTAGATE_pyG.Cal_Spatial_Net(adata, rad_cutoff=150)\nSTAGATE_pyG.Stats_Spatial_Net(adata)  # sanity check: avg neighbors should be 5-10\n# Train STAGATE (alpha=0 for no cell-type label assist)\nadata = STAGATE_pyG.train_STAGATE(adata, alpha=0)\n# Cluster the STAGATE embedding with Leiden\nimport scanpy as sc\nsc.pp.neighbors(adata, use_rep='STAGATE')\nsc.tl.leiden(adata, key_added='stagate_domains', resolution=0.5)\nadata.obs['stagate_domains'] = adata.obs['stagate_domains'].astype('category')\nprint(f\"PRODUCED_COLUMN: stagate_domains ({len(adata.obs['stagate_domains'].cat.categories)} domains)\")",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
       "output_format": "adata.obs['domain'] — categorical domain labels per spot",
       "alternatives": [
@@ -2936,7 +3083,44 @@
       ],
       "priority": "medium",
       "gpu_required": true,
-      "publication": "Dong & Zhang, Nature Communications 2022"
+      "publication": "Dong & Zhang, Nature Communications 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 20000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "weak",
+          "continuous_gradient": "strong",
+          "layered": "strong",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq",
+          "stereo_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.52,
+          "DLPFC_ARI_observed": 0.33,
+          "mouse_brain_ARI_observed": 0.59
+        },
+        "paradigm": "graph_autoencoder",
+        "metadata_confidence": "verified"
+      }
     },
     {
       "id": "stalign",
@@ -3098,7 +3282,42 @@
       ],
       "priority": "medium",
       "gpu_required": false,
-      "publication": "Pham et al., bioRxiv 2020"
+      "publication": "Pham et al., bioRxiv 2020",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 30000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "moderate",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": 0.38,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "HE_fusion",
+        "metadata_confidence": "paper_only"
+      }
     },
     {
       "id": "stplus",
