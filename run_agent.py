@@ -143,7 +143,7 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
         # fall back to 10x Visium format
         try:
             adata = sc.read_h5ad(h5ad_path)
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError):
             adata = sc.read_visium(
                 str(Path(h5ad_path).parent),
                 count_file=Path(h5ad_path).name,
