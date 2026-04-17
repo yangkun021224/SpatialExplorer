@@ -662,12 +662,15 @@
       },
       "import_statement": "import banksy",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Tissue has anatomically discrete regions (brain nuclei, tumor vs stroma, hippocampal subfields)",
+        "Need fast domain detection without GPU training overhead (BANKSY runs in seconds-to-minutes)",
+        "Large dataset (>10K spots) where deep-learning methods OOM or take hours",
+        "Want both cell-typing and domain segmentation from a single model (BANKSY provides both modes via lambda parameter)"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Tissue is continuous gradient (cortical layers) -> STAGATE/SpaGCN handle smooth gradients better via graph attention",
+        "Need zero-shot result without tuning lambda and k_geom hyperparameters -> use Novae",
+        "Need H&E-informed domains -> use SpaGCN (BANKSY is expression-only)"
       ],
       "code_template": "import banksy\nbanksy.run_banksy_lazy(\n    adata, resolution=0.5,\n    lambda_param=0.2\n)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -1474,12 +1477,16 @@
       },
       "import_statement": "import GraphST",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need multi-sample/multi-slice joint domain detection with built-in batch correction",
+        "Have scRNA-seq reference and want joint ST+scRNA integration (GraphST supports deconvolution mode)",
+        "Layered or continuous tissue with GPU available — GraphST trains faster than STAGATE on similar data",
+        "DLPFC-like cortical samples with multiple replicates (paper reports best ARI across 12 DLPFC sections)"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Single-sample analysis only -> STAGATE is simpler and matches GraphST performance on single slices",
+        "Highly discrete patchy tissue -> BANKSY is faster and more accurate",
+        "No GPU available -> contrastive learning will be prohibitively slow",
+        "Need built-in H&E fusion -> use SpaGCN (GraphST is expression + graph only)"
       ],
       "code_template": "import GraphST\nmodel = GraphST.GraphST(adata, device='cuda')\nadata = model.train()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2907,12 +2914,16 @@
       },
       "import_statement": "import STAGATE_pyG",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Tissue shows continuous gradient or layered structure (cortical layers, developmental zones, olfactory bulb)",
+        "Need deep-learning embedding that captures long-range spatial context beyond 1-hop neighbor smoothing",
+        "Moderate spot count (1K-15K) with GPU available for ~100-epoch training",
+        "DLPFC-like cortical samples where STAGATE is a reference benchmark"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Highly discrete anatomically distinct regions (brain nuclei, organ anatomy) -> BANKSY or Spatial Leiden often win on ARI — STAGATE tends to over-smooth",
+        "Sample <1000 spots -> graph AE may not converge reliably -> use classical BANKSY",
+        "No GPU and >5000 spots -> train_STAGATE will be prohibitively slow (hours on CPU) -> use BANKSY/Spatial Leiden",
+        "Need zero-shot with no training at all -> use Novae instead"
       ],
       "code_template": "import STAGATE_pyG\nSTAGATE_pyG.Cal_Spatial_Net(adata, rad_cutoff=150)\nadata = STAGATE_pyG.train_STAGATE(adata, alpha=0)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -3067,12 +3078,15 @@
       },
       "import_statement": "import stlearn as st",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need an integrated spatial pipeline (preprocessing + SME normalization + domain + pseudotime + CCI)",
+        "Have H&E image and want morphology-weighted clustering (stlearn's SME normalization uses tile features)",
+        "Prefer a mature, well-documented end-to-end toolkit with stable API",
+        "Want to combine domain detection with downstream trajectory/communication analysis in one framework"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Only need domain detection alone (not the pipeline) -> leaner tools (BANKSY, STAGATE) are more efficient",
+        "No H&E available -> stlearn's SME normalization loses its key input -> use Novae or STAGATE",
+        "Latest-generation ARI benchmark required -> newer methods (Novae 2025, GraphST 2023) outperform stlearn on DLPFC"
       ],
       "code_template": "import stlearn as st\ndata = st.Read10X('spaceranger_out/')\nst.pp.filter_genes(data, min_cells=3)\nst.pp.normalize_total(data)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -3283,7 +3297,11 @@
       "publication": "Muller et al., Bioinformatics 2024 (Python port of Tirosh et al., Science 2016)"
     },
     {
-      "alternatives": ["tangram", "scvi_tools", "scanpy"],
+      "alternatives": [
+        "tangram",
+        "scvi_tools",
+        "scanpy"
+      ],
       "anti_conditions": [
         "No matching reference model for your tissue/species -> use marker-score argmax method or train a custom model",
         "Raw counts only, not normalized -> normalize first (sc.pp.normalize_total then sc.pp.log1p) before annotation",
@@ -3314,7 +3332,11 @@
       ]
     },
     {
-      "alternatives": ["liana", "commot", "cellphonedb"],
+      "alternatives": [
+        "liana",
+        "commot",
+        "cellphonedb"
+      ],
       "anti_conditions": [
         "Python-only environment without R -> use LIANA (id: liana) which reimplements CellChat methods in Python",
         "No R installation -> use COMMOT (optimal-transport based, pure Python, spatially-aware)",
@@ -3344,7 +3366,11 @@
       ]
     },
     {
-      "alternatives": ["cell2location", "tangram", "destvi"],
+      "alternatives": [
+        "cell2location",
+        "tangram",
+        "destvi"
+      ],
       "anti_conditions": [
         "Python-only environment -> use cell2location (recommended) or tangram",
         "No single-cell reference available -> use unsupervised clustering + marker-based annotation instead",
@@ -3374,7 +3400,11 @@
       ]
     },
     {
-      "alternatives": ["harmony", "scvi_tools", "bbknn"],
+      "alternatives": [
+        "harmony",
+        "scvi_tools",
+        "bbknn"
+      ],
       "anti_conditions": [
         "Single batch only -> no integration needed, skip this step entirely",
         "Very large datasets (>100k cells) with strong batch effects -> use scVI or Harmony for scalability",
