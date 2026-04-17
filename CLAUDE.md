@@ -1,13 +1,50 @@
 # SpatialExplorer — Claude Code Project Context
 
-> **新对话必读**：完整项目上下文、架构决策历史、已修 8 大 bug 清单、用户工作方式 → [`PROJECT_HANDOFF.md`](PROJECT_HANDOFF.md)
+> **新对话必读**：先读本文件，再读 `PROJECT_STATUS.md` 了解完整项目状态、bug fix 历史和架构决策。
 
-## 最新里程碑（2026-04-16）
+## Claude Code 工作规则
 
-- **ARI = 0.7193 / NMI = 0.835**（Mouse Brain Visium，超 SOTA）
-- Direct mode 生产就绪，retry 机制完善，accuracy 消息准确
-- 项目大清理完成（13 GB → 1.8 GB），只保留 ARI=0.72 成果
-- Git commit: `cc1baf5`（干净状态基线）
+- **Claude Code 的职责**: 改代码、git commit、报告 diff stat 和 commit hash
+- **Claude Code 不做的事**:
+  - 不跑 `python run_agent.py` 或任何端到端测试
+  - 不跑需要 GPU/长耗时的脚本
+  - 不动 vendored/cellvoyager/ 目录
+  - 不改 outputs/ 目录（.gitignore 管着）
+  - 用户会在 PowerShell 里跑所有验证和完整 run
+
+## 改动前必读
+
+1. `PROJECT_STATUS.md` — 了解当前状态和历史
+2. 相关文件的**当前**内容（Read 工具读），不要靠记忆
+
+## 改动原则
+
+1. **最小改动**: 只改用户要求的文件，不顺手重构其他地方
+2. **保留现有 Fix**: Fix A/B/C1/C2 是经过验证的关键修复，不要碰
+3. **commit message 格式**: `<type>(<scope>): <description>` 如
+   `feat(prompt): ...`, `fix(accuracy): ...`, `fix(loader): ...`
+4. **汇报格式**: 每次改完给 user `git diff --stat` + commit hash + 简述
+
+## 禁区
+
+- 不要重写 execute_step_direct 的 kernel 生命周期
+- 不要在 Accuracy verification 阶段加 subprocess 或 sleep
+- 不要尝试用 GMM/KMeans 替代 Leiden（已证明对 DLPFC 是负效果）
+- 不要把 `except Exception` 改回裸 except（已收紧成显式异常列表）
+
+## 代码风格
+
+- 遵循现有文件里的风格（缩进、注释风格、print 格式）
+- 新加的 print 语句用 `[module_name] message` 格式（如 `[_load_data] ...`）
+- 不要随便 import 新库，除非确实需要
+
+## 当前不要做
+
+- 不要回退任何 Fix
+- 不要自作主张提 "refactor" 或 "cleanup" 的 commit
+- 不要改 DATASETS 字典的已有字段（除非用户明确要求）
+
+---
 
 ## What this project is
 
@@ -17,12 +54,13 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
-## Key Result (2026-04-16)
+## Key Results (2026-04-17)
 
-**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations):
-- **ARI = 0.7193, NMI = 0.835** (14 spatial domains, 4 steps, 14 min)
-- Surpasses published SpaGCN (0.30-0.40), STAGATE (0.35-0.50), BANKSY (0.40-0.55)
-- Best run: `outputs/mouse_brain_test_20260416_194959/`
+| Dataset | ARI | NMI | Method |
+|---------|------|------|--------|
+| mouse_brain | **0.677** | 0.724 | spatial_leiden (res=0.8, 16 domains) |
+| dlpfc 151673 | 0.332 | 0.449 | stagate_domains (res=0.5, 8 domains) |
+| breast_cancer | N/A | N/A | no ground truth |
 
 ## Architecture (Direct Mode)
 
@@ -50,7 +88,7 @@ All LLM calls go through `_completion_with_retry()` in `llm_utils.py` (2x retry 
 - `vendored/cellvoyager/` — vendored CellVoyager with 3 modified files
 - `vendored/geneagent_apis/` — g:Profiler, Enrichr, PubMed API wrappers
 - `evaluation/` — `dlpfc_ground_truth.json` (for future DLPFC ARI)
-- `run_agent.py` — ★ main CLI entry point (orchestrator-based)
+- `run_agent.py` — main CLI entry point (orchestrator-based)
 - `tests/` — `test_orchestrator_real.py` (e2e), `test_notebook_builder.py` (unit), `conftest.py`
 
 ## Modified vendored files
@@ -96,7 +134,7 @@ python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mod
 - `mouse_brain` — squidpy built-in, with 15-annotation ground truth (ARI computable)
 - `mouse_brain_anterior` — Visium sagittal anterior (10x Genomics)
 - `mouse_brain_posterior` — Visium sagittal posterior (10x Genomics)
-- `dlpfc` — Human DLPFC (Maynard et al. 2021, ground truth in evaluation/dlpfc_ground_truth.json)
+- `dlpfc` — Human DLPFC 151673 (Maynard et al. 2021), GT from barcode_level_layer_map.tsv (7 layers)
 - `breast_cancer` — Human IDC (10x Genomics)
 
 ## Output structure
@@ -105,6 +143,7 @@ python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mod
 outputs/{dataset}_{timestamp}/
 ├── main_notebook.ipynb         # Evidence-chain notebook with embedded images
 ├── result.json                 # Run metadata + accuracy
+├── _PAPER_BASELINE.md          # Paper role tag (if baseline run)
 ├── data/adata_cache.h5ad       # Cached AnnData with agent-created columns
 ├── sub_notebooks/              # Per-step notebooks
 │   └── step{N}_{skill}.ipynb
@@ -121,3 +160,5 @@ outputs/{dataset}_{timestamp}/
 - `_completion_with_retry()` retries 2x on 524/timeout/overloaded with 30s/60s backoff
 - Direct prompt includes STAGATE API constraints, scanpy plotting API warnings, squidpy coord_type restrictions
 - `_find_accuracy()` scans cache h5ad for agent-created domain columns and distinguishes "no ground truth" from "no agent columns"
+- DLPFC .h5 file is actually h5ad format; `sc.read_h5ad()` succeeds, `sc.read_visium()` would fail
+- breast_cancer .h5 is real 10x format; `sc.read_h5ad()` raises TypeError, fallback to `sc.read_visium()`

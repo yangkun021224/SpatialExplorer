@@ -101,6 +101,21 @@ evaluation/                       Ground truth data
 tests/                            End-to-end + unit tests
 ```
 
+---
+
+## Developer Entry Points
+
+Detailed project status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+Claude Code rules: [`CLAUDE.md`](CLAUDE.md)
+
+## Current Baselines (2026-04-17)
+
+| Dataset | ARI | Output |
+|---|---|---|
+| mouse_brain | 0.677 | outputs/mouse_brain_20260417_101332 |
+| dlpfc 151673 | 0.332 | outputs/dlpfc_20260417_105505 |
+| breast_cancer | N/A (no GT) | outputs/breast_cancer_20260417_120459 |
+
 ## Citation
 
 If you use this work, please cite:
