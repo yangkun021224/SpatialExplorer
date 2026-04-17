@@ -345,3 +345,191 @@ def test_matcher_rationale_format(mini_selector):
     assert "scale=medium" in rationale_str
     assert "sparsity" in rationale_str.lower()
     assert "platform" in rationale_str.lower()
+
+
+# ── Tie-breaker tests (D13 resolution, added in Task 3.4-a) ──
+
+def test_tie_breaker_uses_benchmark_first(mini_selector, tmp_path):
+    """When two tools tie on score, higher DLPFC_ARI benchmark wins."""
+    import json
+    registry = {
+        "tools": [
+            {
+                "id": "tool_low_bench",
+                "name": "LowBench",
+                "category": "spatial_domain_detection",
+                "priority": "high",
+                "tier": "A",
+                "code_template": "x",
+                "trigger_conditions": [],
+                "anti_conditions": [],
+                "alternatives": [],
+                "data_feature_match": {
+                    "hard_requirements": {
+                        "min_spots": 500, "max_spots": 50000,
+                        "requires_he_image": False,
+                        "requires_reference_scrna": False,
+                        "requires_gpu": False,
+                    },
+                    "topology_fit": {
+                        "discrete_patches": "strong", "continuous_gradient": "strong",
+                        "layered": "strong", "mixed": "strong",
+                    },
+                    "scale_fit": {"small": "strong", "medium": "strong",
+                                  "large": "strong", "xlarge": "strong"},
+                    "sparsity_tolerance": "high",
+                    "platform_compatibility": ["visium"],
+                    "species_support": ["any"],
+                    "ground_truth_benchmark": {"DLPFC_ARI": 0.3},
+                    "paradigm": "test",
+                    "metadata_confidence": "verified",
+                },
+            },
+            {
+                "id": "tool_high_bench",
+                "name": "HighBench",
+                "category": "spatial_domain_detection",
+                "priority": "high",
+                "tier": "A",
+                "code_template": "x",
+                "trigger_conditions": [],
+                "anti_conditions": [],
+                "alternatives": [],
+                "data_feature_match": {
+                    "hard_requirements": {
+                        "min_spots": 500, "max_spots": 50000,
+                        "requires_he_image": False,
+                        "requires_reference_scrna": False,
+                        "requires_gpu": False,
+                    },
+                    "topology_fit": {
+                        "discrete_patches": "strong", "continuous_gradient": "strong",
+                        "layered": "strong", "mixed": "strong",
+                    },
+                    "scale_fit": {"small": "strong", "medium": "strong",
+                                  "large": "strong", "xlarge": "strong"},
+                    "sparsity_tolerance": "high",
+                    "platform_compatibility": ["visium"],
+                    "species_support": ["any"],
+                    "ground_truth_benchmark": {"DLPFC_ARI": 0.7},
+                    "paradigm": "test",
+                    "metadata_confidence": "verified",
+                },
+            },
+        ]
+    }
+    registry_file = tmp_path / "bench_tools.json"
+    registry_file.write_text(json.dumps(registry), encoding="utf-8")
+    sel = ToolSelector(tools_json_path=str(registry_file))
+
+    profile = make_profile()
+    matches = sel.match_by_data_features(
+        profile, topology="layered",
+        category="spatial_domain_detection", top_k=5,
+    )
+    assert matches[0].tool_id == "tool_high_bench"
+    assert matches[1].tool_id == "tool_low_bench"
+    assert matches[0].score == matches[1].score
+
+
+def test_tie_breaker_confidence_when_no_benchmark(tmp_path):
+    """verified confidence beats estimated via score (confidence penalty delta)."""
+    import json
+    registry = {
+        "tools": [
+            {
+                "id": "tool_estimated",
+                "name": "Estimated",
+                "category": "spatial_domain_detection",
+                "priority": "high", "tier": "A",
+                "code_template": "x",
+                "trigger_conditions": [], "anti_conditions": [],
+                "alternatives": [],
+                "data_feature_match": {
+                    "hard_requirements": {
+                        "min_spots": 500, "max_spots": 50000,
+                        "requires_he_image": False,
+                        "requires_reference_scrna": False,
+                        "requires_gpu": False,
+                    },
+                    "topology_fit": {
+                        "discrete_patches": "strong", "continuous_gradient": "strong",
+                        "layered": "strong", "mixed": "strong",
+                    },
+                    "scale_fit": {"small": "strong", "medium": "strong",
+                                  "large": "strong", "xlarge": "strong"},
+                    "sparsity_tolerance": "high",
+                    "platform_compatibility": ["visium"],
+                    "species_support": ["any"],
+                    "ground_truth_benchmark": {},
+                    "paradigm": "test",
+                    "metadata_confidence": "estimated",
+                },
+            },
+            {
+                "id": "tool_verified",
+                "name": "Verified",
+                "category": "spatial_domain_detection",
+                "priority": "high", "tier": "A",
+                "code_template": "x",
+                "trigger_conditions": [], "anti_conditions": [],
+                "alternatives": [],
+                "data_feature_match": {
+                    "hard_requirements": {
+                        "min_spots": 500, "max_spots": 50000,
+                        "requires_he_image": False,
+                        "requires_reference_scrna": False,
+                        "requires_gpu": False,
+                    },
+                    "topology_fit": {
+                        "discrete_patches": "strong", "continuous_gradient": "strong",
+                        "layered": "strong", "mixed": "strong",
+                    },
+                    "scale_fit": {"small": "strong", "medium": "strong",
+                                  "large": "strong", "xlarge": "strong"},
+                    "sparsity_tolerance": "high",
+                    "platform_compatibility": ["visium"],
+                    "species_support": ["any"],
+                    "ground_truth_benchmark": {},
+                    "paradigm": "test",
+                    "metadata_confidence": "verified",
+                },
+            },
+        ]
+    }
+    registry_file = tmp_path / "conf_tools.json"
+    registry_file.write_text(json.dumps(registry), encoding="utf-8")
+    sel = ToolSelector(tools_json_path=str(registry_file))
+
+    profile = make_profile()
+    matches = sel.match_by_data_features(
+        profile, topology="layered",
+        category="spatial_domain_detection", top_k=5,
+    )
+    assert matches[0].tool_id == "tool_verified"
+    assert matches[0].score - matches[1].score == pytest.approx(2.0)
+
+
+def test_tie_breaker_helpers_exposed():
+    """Ensure tie-breaker helpers exist on ToolSelector class."""
+    from spatial_explorer.tool_registry import ToolSelector
+    assert hasattr(ToolSelector, "_tie_breaker_benchmark")
+    assert hasattr(ToolSelector, "_tie_breaker_confidence_order")
+    assert hasattr(ToolSelector, "_CONFIDENCE_SORT_ORDER")
+    assert ToolSelector._CONFIDENCE_SORT_ORDER == {
+        "verified": 0, "paper_only": 1, "estimated": 2,
+    }
+
+
+def test_tie_breaker_benchmark_returns_zero_if_missing(mini_selector):
+    """_tie_breaker_benchmark returns 0 when tool has no benchmark."""
+    tool_no_bench = {"data_feature_match": {"ground_truth_benchmark": {}}}
+    tool_no_fm = {}
+    tool_with_bench = {
+        "data_feature_match": {
+            "ground_truth_benchmark": {"DLPFC_ARI": 0.5, "mouse_brain_ARI": 0.7}
+        }
+    }
+    assert mini_selector._tie_breaker_benchmark(tool_no_bench) == 0.0
+    assert mini_selector._tie_breaker_benchmark(tool_no_fm) == 0.0
+    assert mini_selector._tie_breaker_benchmark(tool_with_bench) == 0.7

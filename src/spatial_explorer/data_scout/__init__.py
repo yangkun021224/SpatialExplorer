@@ -4,8 +4,9 @@ Modules:
 - data_profile: DataProfile dataclass + binning helpers
 - data_profiler: DataProfiler (deterministic AnnData -> DataProfile)
 - topology_result: TopologyResult dataclass + label enums
-- topology_classifier: TopologyClassifier (LLM-based topology inference, Task 3.2)
-- (future) data_scout_agent: Orchestration layer (Task 3.4)
+- topology_classifier: TopologyClassifier (LLM-based topology inference)
+- scout_report: DataScoutReport unified output
+- data_scout_agent: DataScoutAgent orchestrator (Task 3.4)
 """
 from spatial_explorer.data_scout.data_profile import (
     DataProfile,
@@ -19,6 +20,14 @@ from spatial_explorer.data_scout.topology_result import (
     VALID_TOPOLOGIES,
     VALID_CONFIDENCES,
 )
+from spatial_explorer.data_scout.scout_report import (
+    DataScoutReport,
+    SCOUT_REPORT_VERSION,
+)
+from spatial_explorer.data_scout.data_scout_agent import (
+    DataScoutAgent,
+    DEFAULT_SCOUT_CATEGORIES,
+)
 
 __all__ = [
     "DataProfile",
@@ -29,4 +38,8 @@ __all__ = [
     "TopologyResult",
     "VALID_TOPOLOGIES",
     "VALID_CONFIDENCES",
+    "DataScoutReport",
+    "SCOUT_REPORT_VERSION",
+    "DataScoutAgent",
+    "DEFAULT_SCOUT_CATEGORIES",
 ]

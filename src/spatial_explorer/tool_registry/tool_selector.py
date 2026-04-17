@@ -472,5 +472,50 @@ class ToolSelector:
                 tool=tool,
             ))
 
-        matches.sort(key=lambda m: m.score, reverse=True)
+        # Apply tie-breaker (D13 resolution): when scores are equal, prefer
+        # tools with (1) higher published DLPFC_ARI benchmark, then
+        # (2) higher metadata_confidence, then (3) alphabetical tool_id.
+        # This produces stable ranking across runs and matches published
+        # benchmarks when available.
+        matches.sort(key=lambda m: (
+            -m.score,                                   # primary: high score first
+            -self._tie_breaker_benchmark(m.tool),       # secondary: high benchmark first
+            self._tie_breaker_confidence_order(m.tool), # tertiary: verified=0 first
+            m.tool_id,                                  # quaternary: alphabetical
+        ))
         return matches[:top_k]
+
+    # Tie-breaker helpers (D13 resolution, added in Task 3.4-a)
+
+    # Ordering for metadata_confidence: lower = preferred (sorts first ascending)
+    _CONFIDENCE_SORT_ORDER = {
+        "verified": 0,
+        "paper_only": 1,
+        "estimated": 2,
+    }
+
+    def _tie_breaker_benchmark(self, tool: dict) -> float:
+        """Extract a benchmark value for tie-breaking. Higher = preferred.
+
+        Looks at ground_truth_benchmark for any DLPFC_ARI, mouse_brain_ARI, etc.
+        Returns max of available benchmarks, or 0 if none.
+        """
+        if not tool:
+            return 0.0
+        fm = tool.get("data_feature_match", {})
+        gtb = fm.get("ground_truth_benchmark", {})
+        if not gtb:
+            return 0.0
+        values = [v for v in gtb.values() if isinstance(v, (int, float))]
+        return max(values) if values else 0.0
+
+    def _tie_breaker_confidence_order(self, tool: dict) -> int:
+        """Return sort key for confidence. Lower = preferred.
+
+        Used as tertiary sort key in match_by_data_features.
+        """
+        if not tool:
+            return 99
+        fm = tool.get("data_feature_match", {})
+        confidence = fm.get("metadata_confidence", "estimated")
+        return self._CONFIDENCE_SORT_ORDER.get(confidence, 99)
