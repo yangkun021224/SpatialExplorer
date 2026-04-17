@@ -482,17 +482,26 @@ class AnalystAgent:
         if domain_context and domain_context.get("produced_columns"):
             cols = domain_context["produced_columns"]
             latest = domain_context.get("latest_domain_col", cols[-1])
+            other_cols = [c for c in cols if c != latest]
             prompt += (
                 f"\n## UPSTREAM CONTEXT\n"
                 f"Previous steps produced these adata.obs columns: {cols}\n"
-                f"Latest spatial domain column: '{latest}'\n"
+                f"Best spatial domain column (highest ARI): '{latest}'\n"
                 f"\n"
                 f"For any step goal mentioning 'spatial domains', 'per domain', "
                 f"'marker genes per domain', 'domain characterization', or "
                 f"'differential expression across domains':\n"
                 f"- You MUST use adata.obs['{latest}'] as the grouping column.\n"
                 f"- Do NOT use any pre-existing column like 'cluster', 'leiden', "
-                f"'stagate_domains', or 'louvain' — those are NOT from this run.\n"
+                f"'louvain' — those are NOT from this run.\n"
+            )
+            if other_cols:
+                prompt += (
+                    f"- Multiple domain columns exist. Use '{latest}' "
+                    f"(highest ARI) for all downstream groupby operations. "
+                    f"Do NOT use {other_cols}.\n"
+                )
+            prompt += (
                 f"- Example: sc.tl.rank_genes_groups(adata, groupby='{latest}')\n"
             )
 

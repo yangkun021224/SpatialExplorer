@@ -404,8 +404,12 @@ class Orchestrator:
                 new_cols = self._extract_produced_columns(sr.findings)
                 if new_cols:
                     domain_context["produced_columns"].extend(new_cols)
-                    domain_context["latest_domain_col"] = new_cols[-1]
+                    best = self._select_best_domain_col(
+                        new_cols, sr.findings
+                    )
+                    domain_context["latest_domain_col"] = best
                     print(f"  [Context] Produced columns: {new_cols}")
+                    print(f"  [Context] Best domain col: '{best}'")
 
                 print(f"  -> Completed in {time.time()-step_t0:.1f}s")
 
@@ -617,6 +621,48 @@ class Orchestrator:
                 cols.append(name)
 
         return cols
+
+    @staticmethod
+    def _select_best_domain_col(
+        cols: list[str], findings: str
+    ) -> str:
+        """Pick the best domain column from *cols* using ARI scores in *findings*.
+
+        Strategy:
+          1. If ARI scores are reported alongside column names, pick highest ARI.
+          2. If no ARI info, prefer any column containing 'spatial_leiden'.
+          3. Fallback: last column in the list (original behaviour).
+        """
+        if not cols:
+            return ""
+
+        # ── 1. Try to extract (column, ARI) pairs from findings ──
+        # Patterns: "ARI = 0.72", "ARI: 0.72", "ari=0.72"
+        # We scan line-by-line and associate ARI with the nearest column name.
+        col_ari: dict[str, float] = {}
+        for line in findings.splitlines():
+            ari_match = re.search(
+                r"[Aa][Rr][Ii]\s*[=:]\s*(0\.\d+)", line
+            )
+            if not ari_match:
+                continue
+            ari_val = float(ari_match.group(1))
+            # Find which column this line refers to
+            for c in cols:
+                if c in line:
+                    col_ari[c] = max(col_ari.get(c, -1), ari_val)
+
+        if col_ari:
+            best = max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
+            return best
+
+        # ── 2. Prefer spatial_leiden (prompt PRIMARY) ──
+        for c in cols:
+            if "spatial_leiden" in c:
+                return c
+
+        # ── 3. Fallback: last column ──
+        return cols[-1]
 
     def run_single_step(
         self,
