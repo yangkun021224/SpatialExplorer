@@ -121,10 +121,27 @@ class PlannerAgent:
         steps = planner.plan(morphology_result, adata_summary, paper_context)
     """
 
-    def __init__(self, skill_manager, tool_selector, spatial_planner=None):
+    def __init__(
+        self,
+        skill_manager,
+        tool_selector,
+        spatial_planner=None,
+        tool_selection_mode: str = "hybrid",
+    ):
+        """Initialize PlannerAgent.
+
+        Args:
+            skill_manager: SkillManager for skill template lookup.
+            tool_selector: ToolSelector for 108-tool registry queries.
+            spatial_planner: Optional MultiScaleSpatialPlanner for dynamic plans.
+            tool_selection_mode: ToolSelector mode — "rule" (fast, deterministic),
+                "llm" (semantic, slower), or "hybrid" (rule first, LLM fallback
+                when rule hits < 4). Default "hybrid".
+        """
         self.skill_manager = skill_manager
         self.tool_selector = tool_selector
         self.spatial_planner = spatial_planner
+        self.tool_selection_mode = tool_selection_mode
 
     def plan(
         self,
@@ -176,10 +193,10 @@ class PlannerAgent:
                 tools = self.skill_manager.extract_tools_from_skill(skill)
                 guidance = self.skill_manager.format_skill_guidance(skill)
 
-            # Enrich tool list with tool selector
+            # Enrich tool list with tool selector (mode from __init__, default hybrid)
             selected = self.tool_selector.select_tools(
                 step_def["scale_goal"],
-                mode="rule",
+                mode=self.tool_selection_mode,
                 top_k=8,
                 category_filter=None,
             )

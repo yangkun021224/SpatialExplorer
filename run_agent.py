@@ -210,7 +210,8 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
 
 def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
                   analysis_name: str, output_dir: str, max_iterations: int = 3,
-                  max_fix_attempts: int = 5):
+                  max_fix_attempts: int = 5,
+                  tool_selection_mode: str = "hybrid"):
     """Construct all CellVoyager + SpatialExplorer agent components."""
     from cellvoyager.hypothesis import HypothesisGenerator
     from cellvoyager.execution.legacy import IdeaExecutor
@@ -283,7 +284,11 @@ def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
     # SpatialExplorer agent layer
     sm = SkillManager()
     ts = ToolSelector()
-    planner = PlannerAgent(sm, ts)
+    planner = PlannerAgent(
+        sm,
+        ts,
+        tool_selection_mode=tool_selection_mode,
+    )
     analyst = AnalystAgent(hypothesis_generator, executor, ts)
     interpreter = InterpreterAgent()
     validator = KnowledgeValidator()
@@ -500,6 +505,17 @@ def main():
                         help="Reduce max_fix_attempts from 5 to 3 for speed")
     parser.add_argument("--direct-mode", action="store_true",
                         help="Bypass HypothesisGenerator; generate code directly from plan goals")
+    parser.add_argument(
+        "--tool-selection-mode",
+        choices=["rule", "llm", "hybrid"],
+        default="hybrid",
+        help=(
+            "Tool selection strategy for PlannerAgent. "
+            "'rule' = keyword matching against trigger_conditions (fast, deterministic). "
+            "'llm' = LLM reranks candidates (slower, better for complex queries). "
+            "'hybrid' = rule first, LLM fallback if rule hits < 4 (default, recommended)."
+        ),
+    )
     parser.add_argument("--clean-obs", action=argparse.BooleanOptionalAction,
                         default=True,
                         help="Drop non-native obs columns before run to prevent "
@@ -555,6 +571,7 @@ def main():
         output_dir=output_dir,
         max_iterations=args.max_iterations,
         max_fix_attempts=4 if args.fast_mode else 5,
+        tool_selection_mode=args.tool_selection_mode,
     )
     print("  PlannerAgent, AnalystAgent, InterpreterAgent, KnowledgeValidator, Orchestrator ready")
 

@@ -80,10 +80,13 @@ class ToolSelector:
             cat = tool.get("category", "uncategorized")
             self._by_category.setdefault(cat, []).append(tool)
 
+    # Hybrid mode: rule first, fallback to LLM if rule results are insufficient
+    HYBRID_MIN_RULE_HITS = 4
+
     def select_tools(
         self,
         task: str,
-        mode: str = "rule",
+        mode: str = "hybrid",
         top_k: int = 10,
         category_filter: str | None = None,
     ) -> list[dict]:
@@ -91,8 +94,8 @@ class ToolSelector:
 
         Args:
             task: Natural language task description.
-            mode: Selection mode — "all", "rule", or "llm".
-            top_k: Maximum number of tools to return (for rule and llm modes).
+            mode: Selection mode — "all", "rule", "llm", or "hybrid" (default).
+            top_k: Maximum number of tools to return (for rule/llm/hybrid modes).
             category_filter: Optional category to restrict to.
 
         Returns:
@@ -110,7 +113,47 @@ class ToolSelector:
         if mode == "llm":
             return self._llm_select(task, top_k, category_filter)
 
-        raise ValueError(f"Unknown mode: {mode!r}. Use 'all', 'rule', or 'llm'.")
+        if mode == "hybrid":
+            return self._hybrid_select(task, top_k, category_filter)
+
+        raise ValueError(
+            f"Unknown mode: {mode!r}. Use 'all', 'rule', 'llm', or 'hybrid'."
+        )
+
+    def _hybrid_select(
+        self, task: str, top_k: int, category_filter: str | None
+    ) -> list[dict]:
+        """Hybrid selection: rule first, LLM fallback if rule hits are insufficient.
+
+        Rule-based keyword matching is fast and deterministic. For complex semantic
+        queries where keyword matching fails (< HYBRID_MIN_RULE_HITS results), we
+        fall back to LLM-based selection. Results from the two modes are merged,
+        deduplicated by tool ID, and trimmed to top_k.
+        """
+        rule_hits = self._rule_select(task, top_k, category_filter)
+
+        # If rule mode gives enough results, return them directly (fast path)
+        if len(rule_hits) >= self.HYBRID_MIN_RULE_HITS:
+            return rule_hits
+
+        # Otherwise, supplement with LLM-selected tools
+        print(
+            f"  [ToolSelector/hybrid] rule mode yielded {len(rule_hits)} hit(s), "
+            f"< {self.HYBRID_MIN_RULE_HITS}; falling back to LLM selection"
+        )
+        llm_hits = self._llm_select(task, top_k, category_filter)
+
+        # Merge, preserving rule mode priority (rule first, then new LLM picks)
+        seen_ids = {t["id"] for t in rule_hits}
+        merged = list(rule_hits)
+        for t in llm_hits:
+            if t["id"] not in seen_ids:
+                merged.append(t)
+                seen_ids.add(t["id"])
+            if len(merged) >= top_k:
+                break
+
+        return merged[:top_k]
 
     def _rule_select(
         self, task: str, top_k: int, category_filter: str | None
