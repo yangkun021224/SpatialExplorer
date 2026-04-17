@@ -735,12 +735,15 @@
       },
       "import_statement": "import bayestme",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need Bayesian probabilistic domain detection with built-in uncertainty quantification",
+        "Have multi-sample Visium data and want joint modeling with sharing across samples",
+        "Need simultaneous domain detection and cell-type deconvolution in one unified model",
+        "Want posterior credible intervals on domain assignments for statistical rigor"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Need fast results — Bayesian MCMC/VI inference is 10-100x slower than classical methods (BANKSY, spatial Leiden)",
+        "Large dataset (>15K spots) — MCMC scales poorly; use Novae or BANKSY instead",
+        "Have only one sample and no need for uncertainty estimates — simpler tools suffice (STAGATE, BANKSY)"
       ],
       "code_template": "import bayestme\nmodel = bayestme.BayesTME(adata)\nmodel.fit(n_components=10)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -751,7 +754,41 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Elyanow et al., Nature Communications 2024"
+      "publication": "Elyanow et al., Nature Communications 2024",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 15000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "strong",
+          "medium": "moderate",
+          "large": "weak",
+          "xlarge": "poor"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "bayesian",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "bbknn",
@@ -863,12 +900,14 @@
       },
       "import_statement": "from CCST import CCST",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need graph-contrastive learning-based domain detection with DGI (Deep Graph Infomax) framework",
+        "Moderate-scale Visium data (1K-10K spots) where GPU training is feasible",
+        "Want unsupervised representation learning alternative to STAGATE's autoencoder"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Need zero-shot or fast results — CCST requires GPU training, Novae is faster",
+        "Data >15K spots — contrastive training becomes memory-intensive",
+        "Newer alternatives preferred — STAGATE/GraphST have broader community adoption and benchmarks"
       ],
       "code_template": "from CCST import CCST\nccst = CCST(adata)\nccst.train(epochs=200)\nadata.obs['domain'] = ccst.predict()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -880,7 +919,42 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Li et al., Nature Computational Science 2022"
+      "publication": "Li et al., Nature Computational Science 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 15000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "moderate",
+          "large": "weak",
+          "xlarge": "poor"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_contrastive",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "cell2location",
@@ -1195,12 +1269,14 @@
       },
       "import_statement": "from src import model as const_model",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need self-supervised contrastive spatial embedding for domain detection",
+        "Want ability to integrate H&E image features alongside expression and spatial location (multimodal)",
+        "Moderate-scale dataset where 200-epoch contrastive training is feasible"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Need fast or zero-shot results — contrastive training overhead is substantial",
+        "No H&E or no GPU — conST loses multimodal advantage, simpler tools (BANKSY) suffice",
+        "Newer contrastive methods (GraphST 2023, Novae 2025) have overtaken conST on DLPFC benchmarks"
       ],
       "code_template": "from src import model as const_model\n# conST contrastive learning for spatial domains\nmodel = const_model.conST(adata)\nmodel.train()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -1212,7 +1288,41 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Zong et al., Nature Communications 2022"
+      "publication": "Zong et al., Nature Communications 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 15000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "weak",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "moderate",
+          "large": "weak",
+          "xlarge": "poor"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_contrastive",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "cytospace",
@@ -1324,12 +1434,14 @@
       },
       "import_statement": "import deepstkit",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Have high-quality H&E histology image and want CNN-based morphology features fused with expression",
+        "Tumor/pathology samples where histology texture is diagnostic (cancer histology, inflammation)",
+        "Moderate Visium dataset with GPU available for CNN + graph training"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "No H&E image available — DeepST loses its CNN backbone advantage, use Novae or STAGATE",
+        "Low-resolution or blurry H&E — CNN feature extraction yields noisy embeddings, use expression-only methods",
+        "Want a simpler integrated H&E method — SpaGCN is more widely adopted and has comparable performance"
       ],
       "code_template": "import deepstkit\nmodel = deepstkit.DeepST(adata)\nmodel.train()\nadata.obs['domain'] = model.predict()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -1341,7 +1453,41 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Xu et al., Nucleic Acids Research 2022"
+      "publication": "Xu et al., Nucleic Acids Research 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 20000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "strong"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "HE_fusion",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "deeptalk",
@@ -1820,12 +1966,14 @@
       },
       "import_statement": "import MENDER",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Have multiple spatial transcriptomics slices from same tissue and want consensus domain boundaries",
+        "Need multi-slice harmonization where each slice has own technical batch effect",
+        "Developmental or longitudinal studies tracking tissue architecture across time points or conditions"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Single-slice analysis only — MENDER's multi-slice consensus logic has no advantage, use STAGATE or BANKSY",
+        "Slices come from different tissue types — MENDER assumes shared biological architecture across slices",
+        "Small number of slices (<3) — consensus signal too weak, simpler per-slice methods work better"
       ],
       "code_template": "import MENDER\nmender = MENDER.MENDER(adata, scale=6)\nmender.run()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -1837,7 +1985,43 @@
       ],
       "priority": "low",
       "gpu_required": false,
-      "publication": "Liao et al., Nature Communications 2024"
+      "publication": "Liao et al., Nature Communications 2024",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 50000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "moderate",
+          "medium": "strong",
+          "large": "strong",
+          "xlarge": "moderate"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "stereo_seq",
+          "merfish"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "multislice_consensus",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "monkeybread",
@@ -2184,12 +2368,14 @@
       },
       "import_statement": "import PROST",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need probabilistic spatial domain detection with uncertainty quantification per spot",
+        "Moderate-scale Visium/Slide-seq data where probabilistic modeling is computationally feasible",
+        "Interested in joint SVG detection and domain segmentation (PROST provides both)"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Large dataset (>10K spots) — probabilistic inference becomes slow, use BANKSY",
+        "Need deterministic reproducible assignments — probabilistic sampling introduces run-to-run variation",
+        "Prefer deep-learning state-of-the-art performance — STAGATE or GraphST achieve higher ARI on DLPFC"
       ],
       "code_template": "import PROST\nPROST.setup_seed(seed=2024)\nadata = PROST.prepare(adata, platform='visium')\nPROST.run(adata)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2200,7 +2386,42 @@
       ],
       "priority": "low",
       "gpu_required": false,
-      "publication": "Zeng et al., Nature Communications 2024"
+      "publication": "Zeng et al., Nature Communications 2024",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 10000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "strong",
+          "medium": "moderate",
+          "large": "weak",
+          "xlarge": "poor"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "bayesian",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "pyscenic",
@@ -2246,12 +2467,14 @@
       },
       "import_statement": "import scanit",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Small-to-moderate spatial dataset where graph attention models are computationally tractable",
+        "Want alternative to STAGATE using different graph attention formulation",
+        "CPU-friendly spatial embedding — SCAN-IT is designed to run without GPU"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Large dataset (>10K spots) — attention mechanism memory scaling becomes prohibitive",
+        "Need state-of-the-art DLPFC benchmark performance — newer methods (GraphST, Novae) outperform",
+        "Prefer well-benchmarked mainstream methods — SCAN-IT has limited community adoption"
       ],
       "code_template": "import scanit\nscanit.tl.spatial_domains(adata, n_clusters=7)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2263,7 +2486,43 @@
       ],
       "priority": "low",
       "gpu_required": false,
-      "publication": "Zhao et al., Cell Reports Methods 2023"
+      "publication": "Zhao et al., Cell Reports Methods 2023",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 500,
+          "max_spots": 10000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": false
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "strong",
+          "medium": "moderate",
+          "large": "weak",
+          "xlarge": "poor"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq",
+          "merfish"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_attention",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "scanorama",
@@ -2468,12 +2727,14 @@
       },
       "import_statement": "import SEDR",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Need graph autoencoder with deep residual embedding for spatial domain detection",
+        "Similar use case to STAGATE but want alternative graph AE architecture for comparison",
+        "Moderate Visium dataset with GPU available for 100-300 epoch training"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Already using STAGATE — SEDR is conceptually similar (graph AE), running both is redundant unless benchmarking",
+        "No GPU available — deep graph AE training will be prohibitively slow",
+        "Highly discrete tissue — graph AE methods over-smooth; BANKSY/Spatial Leiden are more accurate on discrete regions"
       ],
       "code_template": "import SEDR\ngraph_dict = SEDR.graph_construction(adata, 12)\nmodel = SEDR.SEDR(adata.X, graph_dict, n_z=15)\nmodel.train()",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2485,7 +2746,42 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Fu et al., Nature Communications 2022"
+      "publication": "Fu et al., Nature Communications 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 15000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "weak",
+          "continuous_gradient": "strong",
+          "layered": "strong",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_autoencoder",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "semanticscholar",
@@ -2629,12 +2925,14 @@
       },
       "import_statement": "import SpaceFlow",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Developmental or differentiation studies where spatial pseudotime ordering is the primary goal",
+        "Need both spatial domains AND a pseudotime/flow map linking domains in one model",
+        "Continuous gradient tissue (cortex, intestine crypt-villus, developing embryo) where spatial pseudotime is biologically meaningful"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Static adult tissue with no developmental ordering — pseudotime output is spurious, use STAGATE or BANKSY",
+        "Discrete non-ordered regions (brain nuclei, tumor vs stroma) — pseudotime framework is inappropriate",
+        "Domain detection only (no pseudotime needed) — simpler pure-domain tools are more efficient"
       ],
       "code_template": "import SpaceFlow\nsf = SpaceFlow.SpaceFlow(adata)\nsf.train(spatial_regularization_strength=0.1, epochs=1000)\nadata.obs['domain'] = sf.segmentation(n_clusters=7)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2646,7 +2944,42 @@
       ],
       "priority": "low",
       "gpu_required": true,
-      "publication": "Ren et al., Nature Communications 2022"
+      "publication": "Ren et al., Nature Communications 2022",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 15000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "poor",
+          "continuous_gradient": "strong",
+          "layered": "strong",
+          "mixed": "weak"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "graph_contrastive",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "spacel",
@@ -2661,12 +2994,14 @@
       },
       "import_statement": "import Spacel",
       "trigger_conditions": [
-        "Need spatial domain detection or tissue region segmentation",
-        "Working with spatial transcriptomics data and need to identify tissue architecture"
+        "Have multiple adjacent tissue slices and need joint 3D alignment + domain detection",
+        "3D spatial reconstruction from serial sections is a primary research goal",
+        "Organoid or developmental tissue where 3D continuity across slices is biologically meaningful"
       ],
       "anti_conditions": [
-        "Only need gene-level statistics, not domain segmentation",
-        "Need cell type deconvolution, not domain detection -> use cell2location/tangram"
+        "Single-slice data only — SPACEL's multi-slice alignment logic is unused, use STAGATE or BANKSY",
+        "Slices from non-adjacent or differently-oriented sections — alignment assumption violated",
+        "Domain detection without 3D alignment goal — simpler per-slice methods are more efficient"
       ],
       "code_template": "import Spacel\nSpacel.identify_spatial_domain(\n    adata, n_domains=7\n)",
       "input_format": "AnnData with .obsm['spatial'] and expression in .X",
@@ -2678,7 +3013,42 @@
       ],
       "priority": "low",
       "gpu_required": false,
-      "publication": "Xu et al., Nature Communications 2023"
+      "publication": "Xu et al., Nature Communications 2023",
+      "data_feature_match": {
+        "hard_requirements": {
+          "min_spots": 1000,
+          "max_spots": 30000,
+          "requires_he_image": false,
+          "requires_reference_scrna": false,
+          "requires_gpu": true
+        },
+        "topology_fit": {
+          "discrete_patches": "moderate",
+          "continuous_gradient": "moderate",
+          "layered": "moderate",
+          "mixed": "moderate"
+        },
+        "scale_fit": {
+          "small": "weak",
+          "medium": "strong",
+          "large": "moderate",
+          "xlarge": "weak"
+        },
+        "sparsity_tolerance": "medium",
+        "platform_compatibility": [
+          "visium",
+          "slide_seq"
+        ],
+        "species_support": [
+          "any"
+        ],
+        "ground_truth_benchmark": {
+          "DLPFC_ARI": null,
+          "mouse_brain_ARI": null
+        },
+        "paradigm": "multislice_consensus",
+        "metadata_confidence": "estimated"
+      }
     },
     {
       "id": "spacia",
