@@ -186,6 +186,12 @@ class AnalystAgent:
             if not success:
                 raise RuntimeError(f"Setup cell failed: {error_msg}")
 
+            # Track original obs columns for persistence safety-net
+            nb.cells.append(nbf.v4.new_code_cell(
+                "_ORIGINAL_COLS = set(adata.obs.columns)"
+            ))
+            executor.run_last_cell(nb)
+
             # 4. Add and run generated code
             nb.cells.append(nbf.v4.new_code_cell(code))
             success, error_msg, nb = executor.run_last_cell(nb)
@@ -208,7 +214,29 @@ class AnalystAgent:
                 else:
                     print(f"  [Direct] All {max_fixes} fix attempts failed")
 
-            # 6. Extract output text from executed cells
+            # 6. Safety-net: persist adata to h5ad (even if agent forgot)
+            _persist_code = (
+                "try:\n"
+                "    adata.write_h5ad(ADATA_PATH)\n"
+                "    _new_cols = [c for c in adata.obs.columns "
+                "if c not in _ORIGINAL_COLS]\n"
+                "    for _c in _new_cols:\n"
+                "        _nu = adata.obs[_c].nunique()\n"
+                "        if hasattr(adata.obs[_c], 'cat') or _nu <= 30:\n"
+                "            print(f'PERSISTED_COLUMN: {_c}')\n"
+                "    print(f'PERSIST_OK: wrote {len(_new_cols)} new "
+                "column(s) to {ADATA_PATH}')\n"
+                "except Exception as _e:\n"
+                "    print(f'PERSIST_FAILED: {_e}')\n"
+            )
+            nb.cells.append(nbf.v4.new_code_cell(_persist_code))
+            _p_ok, _p_err, nb = executor.run_last_cell(nb)
+            if _p_ok:
+                print("  [Persist] Safety-net write_h5ad executed")
+            else:
+                print(f"  [Persist] Safety-net failed: {_p_err}")
+
+            # 7. Extract output text from executed cells
             findings = self._extract_cell_outputs(nb)
 
             # 7. Save sub-notebook into sub_notebooks/ subdir
