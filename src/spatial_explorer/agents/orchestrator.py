@@ -77,7 +77,7 @@ class AnalysisReport:
 
     def to_dict(self) -> dict:
         """Convert to JSON-serializable dict."""
-        return {
+        d = {
             "plan_type": self.plan_type,
             "total_steps": self.total_steps,
             "completed_steps": self.completed_steps,
@@ -109,6 +109,10 @@ class AnalysisReport:
                 for sr in self.step_results
             ],
         }
+        audit = getattr(self, "column_persistence_audit", None)
+        if audit is not None:
+            d["column_persistence_audit"] = audit
+        return d
 
 
 class Orchestrator:
@@ -281,6 +285,14 @@ class Orchestrator:
             print(f"  Truncating plan from {len(steps)} to {max_steps} steps")
             steps = steps[:max_steps]
 
+        # Column persistence audit: track obs.columns across steps (Task 2.5-A)
+        column_audit = {
+            "snapshots": [],
+            "diffs": [],
+            "warnings": [],
+        }
+        h5ad_path_for_audit = getattr(self.analyst.executor, "h5ad_path", None)
+
         report.total_steps = len(steps)
         past_analyses = ""
         domain_context: dict = {"latest_domain_col": None, "produced_columns": []}
@@ -351,6 +363,10 @@ class Orchestrator:
             try:
                 # Execute analysis
                 past_analyses_before = past_analyses
+                # Audit: snapshot before step
+                audit_before = None
+                if h5ad_path_for_audit:
+                    audit_before = self._snapshot_adata_columns(h5ad_path_for_audit)
                 if direct_mode:
                     # Direct mode: bypass HypothesisGenerator, generate code
                     # strictly from step.goal
@@ -369,6 +385,43 @@ class Orchestrator:
                     sr.findings = past_analyses[len(past_analyses_before):]
                 sr.status = "completed"
                 report.completed_steps += 1
+
+                # Audit: snapshot after step and compute diff
+                if h5ad_path_for_audit and audit_before is not None:
+                    audit_after = self._snapshot_adata_columns(h5ad_path_for_audit)
+                    audit_diff = self._diff_column_snapshots(audit_before, audit_after)
+                    audit_diff["step_name"] = step.scale_name
+                    audit_diff["step_idx"] = idx + 1
+                    column_audit["snapshots"].append({
+                        "step_idx": idx + 1,
+                        "step_name": step.scale_name,
+                        "before": audit_before,
+                        "after": audit_after,
+                    })
+                    column_audit["diffs"].append(audit_diff)
+
+                    if audit_diff["n_removed"] > 0:
+                        suspicious_removed = [
+                            c for c in audit_diff["removed"]
+                            if any(kw in c.lower() for kw in [
+                                "domain", "cluster", "leiden",
+                                "banksy", "stagate", "spagcn",
+                            ])
+                        ]
+                        if suspicious_removed:
+                            warn_msg = (
+                                f"[ColumnAudit] Step {idx + 1} "
+                                f"'{step.scale_name}' removed "
+                                f"{len(suspicious_removed)} domain-like "
+                                f"column(s): {suspicious_removed}"
+                            )
+                            print(f"  WARNING: {warn_msg}")
+                            column_audit["warnings"].append({
+                                "step_idx": idx + 1,
+                                "step_name": step.scale_name,
+                                "kind": "domain_columns_removed",
+                                "columns": suspicious_removed,
+                            })
 
                 # Interpret results — grounded in this step's actual output
                 try:
@@ -508,6 +561,8 @@ class Orchestrator:
 
         print(f"\n{'='*60}")
         print(report.summary())
+        # Attach audit data so run_agent.py can serialize it into result.json
+        report.column_persistence_audit = column_audit
         return report
 
     @staticmethod
@@ -579,6 +634,52 @@ class Orchestrator:
                 )
 
         return issues
+
+    # ── Column persistence audit (Task 2.5: diagnose cross-step column loss) ──
+
+    @staticmethod
+    def _snapshot_adata_columns(h5ad_path: str) -> dict:
+        """Lightweight snapshot of adata.obs columns without loading full data.
+
+        Returns dict with keys: columns (list), n_obs (int), file_size_bytes (int).
+        Uses backed mode if possible, falls back to full load.
+        """
+        import os
+        result = {"columns": [], "n_obs": 0, "file_size_bytes": 0, "error": None}
+        try:
+            if not os.path.exists(h5ad_path):
+                result["error"] = "file_not_found"
+                return result
+            result["file_size_bytes"] = os.path.getsize(h5ad_path)
+            import anndata as ad
+            try:
+                a = ad.read_h5ad(h5ad_path, backed="r")
+                result["columns"] = list(a.obs.columns)
+                result["n_obs"] = int(a.n_obs)
+                a.file.close()
+            except (TypeError, ValueError, OSError):
+                a = ad.read_h5ad(h5ad_path)
+                result["columns"] = list(a.obs.columns)
+                result["n_obs"] = int(a.n_obs)
+        except Exception as e:  # noqa: BLE001 — audit must never break pipeline
+            result["error"] = f"{type(e).__name__}: {str(e)[:200]}"
+        return result
+
+    @staticmethod
+    def _diff_column_snapshots(before: dict, after: dict) -> dict:
+        """Compare two column snapshots. Returns added/removed/unchanged stats."""
+        before_cols = set(before.get("columns", []))
+        after_cols = set(after.get("columns", []))
+        added = sorted(after_cols - before_cols)
+        removed = sorted(before_cols - after_cols)
+        return {
+            "added": added,
+            "removed": removed,
+            "n_before": len(before_cols),
+            "n_after": len(after_cols),
+            "n_added": len(added),
+            "n_removed": len(removed),
+        }
 
     @staticmethod
     def _extract_produced_columns(findings: str) -> list[str]:

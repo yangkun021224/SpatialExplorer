@@ -678,6 +678,24 @@ def main():
         json.dump(result, f, indent=2, ensure_ascii=False, default=str)
     print(f"\n  Results saved: {result_path}")
 
+    # Column persistence audit summary (Task 2.5-A)
+    audit = result.get("report", {}).get("column_persistence_audit", {})
+    warnings = audit.get("warnings", [])
+    if warnings:
+        print(f"\n  [ColumnAudit] {len(warnings)} persistence warning(s):")
+        for w in warnings[:5]:
+            print(f"    Step {w['step_idx']} ({w['step_name']}): "
+                  f"{w['kind']} — {w['columns']}")
+        if len(warnings) > 5:
+            print(f"    ... and {len(warnings) - 5} more (see result.json)")
+    elif audit.get("diffs"):
+        total_added = sum(d["n_added"] for d in audit["diffs"])
+        total_removed = sum(d["n_removed"] for d in audit["diffs"])
+        print(
+            f"  [ColumnAudit] OK — {len(audit['diffs'])} step(s), "
+            f"+{total_added} / -{total_removed} obs columns (cumulative diffs)"
+        )
+
     # Print summary
     print(f"\n{'='*70}")
     print(report.summary())
