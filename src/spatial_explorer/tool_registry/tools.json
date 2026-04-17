@@ -1260,7 +1260,7 @@
         "Need pathway activity scores, not full network -> use decoupler",
         "Need ligand-receptor interactions, not gene regulation -> use liana"
       ],
-      "code_template": "import deeplinc\ndeeplinc.run(adata)",
+      "code_template": "# DeepLinc is GitHub-only (https://github.com/xryanglab/DeepLinc), not pip-installable.\n# Manual setup required:\n#   git clone https://github.com/xryanglab/DeepLinc\n#   cd DeepLinc && pip install -r requirements.txt\n# Usage requires dataset-specific preprocessing; see repo README + example notebooks.\n# For spatial cell-cell communication in Python, prefer COMMOT (pure Python, pip-installable).",
       "input_format": "AnnData with normalized expression, optionally with TF database",
       "output_format": "Gene regulatory network as DataFrame or graph object",
       "alternatives": [
@@ -1643,7 +1643,7 @@
         "Need intracellular regulation (TF/pathway activity) -> use decoupler",
         "No cell type annotations yet -> cluster first, then run CCC"
       ],
-      "code_template": "import InSTAnT\nInSTAnT.run(adata, n_neighbors=10)",
+      "code_template": "# InSTAnT requires manual GitHub installation:\n#   git clone https://github.com/bhattacharya-a-bt/InSTAnT\n# See repo for data format requirements and example workflows.\n# For standard spatially variable gene detection, prefer SpatialDE (id: spatialde) or\n# Squidpy's Moran's I (sq.gr.spatial_autocorr) which are pip-installable.",
       "input_format": "AnnData with .obs['cell_type'] and normalized expression",
       "output_format": "DataFrame with ligand-receptor interaction scores and p-values",
       "alternatives": [
@@ -3281,6 +3281,128 @@
       "priority": "medium",
       "gpu_required": false,
       "publication": "Muller et al., Bioinformatics 2024 (Python port of Tirosh et al., Science 2016)"
+    },
+    {
+      "alternatives": ["tangram", "scvi_tools", "scanpy"],
+      "anti_conditions": [
+        "No matching reference model for your tissue/species -> use marker-score argmax method or train a custom model",
+        "Raw counts only, not normalized -> normalize first (sc.pp.normalize_total then sc.pp.log1p) before annotation",
+        "Non-standard gene names (Ensembl IDs) in var_names -> convert to gene symbols first or predictions will fail silently"
+      ],
+      "category": "cell_type_annotation",
+      "code_template": "import celltypist\nfrom celltypist import models\n# Ensure expression is log1p-normalized\n# sc.pp.normalize_total(adata, target_sum=1e4); sc.pp.log1p(adata)\n# Pick model for tissue/species: 'Immune_All_Low.pkl', 'Immune_All_High.pkl', 'Adult_Mouse_Gut.pkl', ...\nmodel = models.Model.load(model='Immune_All_Low.pkl')\npredictions = celltypist.annotate(adata, model=model, majority_voting=True)\nadata = predictions.to_adata()\n# Outputs: adata.obs['predicted_labels'] (raw), 'majority_voting' (KNN-smoothed), 'conf_score' (0-1)",
+      "gpu_required": false,
+      "id": "celltypist",
+      "import_statement": "import celltypist",
+      "input_format": "AnnData with log1p-normalized expression, gene symbols in var_names, matching species to chosen model",
+      "install": {
+        "command": "pip install celltypist",
+        "layer": 2,
+        "method": "pip"
+      },
+      "name": "CellTypist",
+      "output_format": "adata.obs['predicted_labels'] (raw cell type), 'majority_voting' (consensus), 'conf_score' (0-1 confidence)",
+      "phase": "2,3",
+      "priority": "high",
+      "publication": "Dominguez Conde et al., Science 2022",
+      "tier": "A",
+      "trigger_conditions": [
+        "Need automated cell type annotation with pre-trained reference models",
+        "Have scRNA-seq or spatial transcriptomics data with gene symbols",
+        "Want majority-voting consensus across KNN neighbors for robustness",
+        "Working on immune cell subtyping (Immune_All_Low/High models cover 98 cell types)"
+      ]
+    },
+    {
+      "alternatives": ["liana", "commot", "cellphonedb"],
+      "anti_conditions": [
+        "Python-only environment without R -> use LIANA (id: liana) which reimplements CellChat methods in Python",
+        "No R installation -> use COMMOT (optimal-transport based, pure Python, spatially-aware)",
+        "Need spatially-aware LR analysis respecting cell distances -> use COMMOT, CellChat ignores spatial coords"
+      ],
+      "category": "cell_communication",
+      "code_template": "# CellChat is R-based. Preferred Python alternatives: LIANA (same LR database) or COMMOT (spatial-aware).\n# If R is available (via rpy2 or direct R execution):\n#   library(CellChat)\n#   cellchat <- createCellChat(object = data_matrix, meta = meta, group.by = 'cell_type')\n#   cellchat@DB <- CellChatDB.human    # or CellChatDB.mouse\n#   cellchat <- identifyOverExpressedGenes(cellchat)\n#   cellchat <- identifyOverExpressedInteractions(cellchat)\n#   cellchat <- computeCommunProb(cellchat)\n#   cellchat <- aggregateNet(cellchat)\n# Python equivalent (recommended in this environment):\n#   import liana as li\n#   li.mt.rank_aggregate(adata, groupby='cell_type', resource_name='consensus', verbose=True)",
+      "gpu_required": false,
+      "id": "cellchat",
+      "import_statement": "# R-based; for Python prefer: import liana",
+      "input_format": "Normalized expression matrix + cell type labels (Seurat object or converted from AnnData via anndata2ri)",
+      "install": {
+        "command": "R -e \"devtools::install_github('jinworks/CellChat')\"",
+        "layer": 3,
+        "method": "github"
+      },
+      "name": "CellChat",
+      "output_format": "Significant ligand-receptor pairs, pathway-level aggregated communication scores, circos/network plots",
+      "phase": "2,3",
+      "priority": "medium",
+      "publication": "Jin et al., Nature Communications 2021",
+      "tier": "B",
+      "trigger_conditions": [
+        "Established reference method for LR analysis in R ecosystem",
+        "Need pathway-level aggregated communication scores beyond individual LR pairs",
+        "Comparing against published CellChat benchmarks"
+      ]
+    },
+    {
+      "alternatives": ["cell2location", "tangram", "destvi"],
+      "anti_conditions": [
+        "Python-only environment -> use cell2location (recommended) or tangram",
+        "No single-cell reference available -> use unsupervised clustering + marker-based annotation instead",
+        "Need fine-grained per-spot cell type proportions -> use cell2location full mode; RCTD doublet mode limits to 1-2 types per spot"
+      ],
+      "category": "deconvolution",
+      "code_template": "# RCTD is R (spacexr package). Python alternatives (cell2location/tangram) are preferred in this pipeline.\n# If R is available:\n#   library(spacexr)\n#   reference <- Reference(sc_counts, cell_types_vector)\n#   puck <- SpatialRNA(spatial_coords_df, spatial_counts_matrix)\n#   myRCTD <- create.RCTD(puck, reference, max_cores = 4)\n#   myRCTD <- run.RCTD(myRCTD, doublet_mode = 'doublet')\n#   results <- myRCTD@results$results_df\n#   weights <- myRCTD@results$weights\n# Python-native equivalent:\n#   import cell2location as c2l\n#   c2l.models.RegressionModel.setup_anndata(sc_adata, labels_key='cell_type')",
+      "gpu_required": false,
+      "id": "rctd",
+      "import_statement": "# R-based spacexr; for Python prefer: import cell2location",
+      "input_format": "scRNA-seq reference (counts matrix + cell type vector) + spatial data (counts matrix + xy coords)",
+      "install": {
+        "command": "R -e \"devtools::install_github('dmcable/spacexr')\"",
+        "layer": 3,
+        "method": "github"
+      },
+      "name": "RCTD (spacexr)",
+      "output_format": "Per-spot cell type proportions; doublet mode assigns 1-2 types per spot with significance testing",
+      "phase": "2,3",
+      "priority": "medium",
+      "publication": "Cable et al., Nature Biotechnology 2022",
+      "tier": "B",
+      "trigger_conditions": [
+        "Reference-based spatial deconvolution with well-matched scRNA-seq reference",
+        "Working in R ecosystem with Seurat downstream",
+        "Doublet-mode (1-2 cell types per spot) acceptable for Visium-scale resolution"
+      ]
+    },
+    {
+      "alternatives": ["harmony", "scvi_tools", "bbknn"],
+      "anti_conditions": [
+        "Single batch only -> no integration needed, skip this step entirely",
+        "Very large datasets (>100k cells) with strong batch effects -> use scVI or Harmony for scalability",
+        "Need full joint normalization + generative model -> use scVI (Scanorama only produces embeddings)"
+      ],
+      "category": "batch_correction",
+      "code_template": "import scanorama\nimport scanpy as sc\nimport anndata as ad\n# Requires HVG selection beforehand for best results\nbatches = adata.obs['batch'].unique().tolist()\nadatas = [adata[adata.obs['batch'] == b].copy() for b in batches]\n# Integrate in place (adds obsm['X_scanorama'] to each)\nscanorama.integrate_scanpy(adatas, dimred=50)\nadata_int = ad.concat(adatas, join='outer', label='batch', keys=batches)\nsc.pp.neighbors(adata_int, use_rep='X_scanorama')\nsc.tl.umap(adata_int)\nsc.tl.leiden(adata_int)",
+      "gpu_required": false,
+      "id": "scanorama",
+      "import_statement": "import scanorama",
+      "input_format": "AnnData with batch column in .obs; HVG selection before integration strongly improves results",
+      "install": {
+        "command": "pip install scanorama",
+        "layer": 2,
+        "method": "pip"
+      },
+      "name": "Scanorama",
+      "output_format": "Integrated 50-dim embedding in adata.obsm['X_scanorama']; concatenated AnnData with batch column",
+      "phase": "1,2",
+      "priority": "medium",
+      "publication": "Hie et al., Nature Biotechnology 2019",
+      "tier": "B",
+      "trigger_conditions": [
+        "Multiple samples or batches need integration before joint clustering",
+        "Technical batch effects dominate biological signal visible in PCA",
+        "CPU-only environment where scVI/GPU-accelerated methods are unavailable",
+        "Need panorama-style overlap detection via mutual nearest neighbors"
+      ]
     }
   ]
 }
