@@ -675,6 +675,63 @@ class AnalystAgent:
 
         return "\n".join(lines)
 
+    def _build_plan_tool_knowledge_section(self, plan: list) -> str:
+        """Build per-step tool knowledge for Debate plan review.
+
+        For each step in the plan, look up top-2 candidate tools via the
+        hybrid tool selector and emit their brief cards (triggers + anti).
+        Lets the Analyst evaluate tool suitability based on registry facts
+        rather than LLM prior.
+
+        Returns empty string if tool_selector is unavailable or plan is empty.
+        """
+        if not self.tool_selector or not plan:
+            return ""
+
+        lines = [
+            "## TOOL SUITABILITY CONTEXT (from 108-tool verified registry)",
+            "For each step below, the registry's top-2 candidate tools are listed",
+            "with their 'use when' and 'avoid when' clauses. Use this to evaluate",
+            "whether each step's chosen tools are appropriate, and to suggest",
+            "alternatives when anti_conditions match the step goal.",
+            "",
+        ]
+
+        has_any_hits = False
+        for i, step in enumerate(plan, start=1):
+            if isinstance(step, dict):
+                step_name = step.get("name") or step.get("scale_name") or f"Step {i}"
+                step_goal = step.get("goal") or step.get("scale_goal") or ""
+            else:
+                step_name = getattr(step, "scale_name", None) or \
+                    getattr(step, "name", None) or f"Step {i}"
+                step_goal = getattr(step, "scale_goal", None) or \
+                    getattr(step, "goal", None) or ""
+
+            if not step_goal:
+                continue
+
+            try:
+                candidates = self.tool_selector.select_tools(
+                    step_goal, mode="hybrid", top_k=2,
+                )
+            except Exception:  # noqa: BLE001 — review must not break on selector errors
+                candidates = []
+
+            if not candidates:
+                continue
+
+            has_any_hits = True
+            lines.append(f"### Step {i}: {step_name}")
+            for tool in candidates:
+                lines.append(self._format_tool_card_brief(tool))
+            lines.append("")
+
+        if not has_any_hits:
+            return ""
+
+        return "\n".join(lines)
+
     @staticmethod
     def _extract_cell_outputs(nb) -> str:
         """Extract text outputs from notebook cells (skipping title + setup)."""
@@ -749,6 +806,9 @@ class AnalystAgent:
 
         plan_text = json.dumps(plan, indent=2, ensure_ascii=False)
 
+        # Inject per-step tool knowledge for fact-based plan review (Task 2.2)
+        plan_tool_knowledge = self._build_plan_tool_knowledge_section(plan)
+
         messages = [
             {"role": "system", "content": (
                 "You are a critical reviewer of spatial transcriptomics analysis plans. "
@@ -777,6 +837,7 @@ class AnalystAgent:
                 f"## User Goal\n{user_goal}\n\n"
                 f"## Dataset\n{data_summary}\n\n"
                 f"## Proposed Plan\n{plan_text}\n\n"
+                f"{plan_tool_knowledge}\n"
                 "Review this plan critically. Return ONLY the JSON object."
             )},
         ]
