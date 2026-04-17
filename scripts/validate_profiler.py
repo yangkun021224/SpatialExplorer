@@ -1,4 +1,7 @@
-"""Task 3.1 validation: run DataProfiler on all three registered datasets and dump JSON.
+"""Task 3.1 validation: run DataProfiler on all three registered datasets.
+
+Uses run_agent.py's own DATASETS registry and _load_data function so we stay
+synchronized with the production loader logic.
 
 Usage:
     python scripts/validate_profiler.py            # run all 3 datasets
@@ -18,59 +21,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "vendored"))
+sys.path.insert(0, str(ROOT))
 
 from spatial_explorer.data_scout import DataProfiler
 
+import run_agent as _run_agent_module
 
-DATASETS = {
-    "mouse_brain": {
-        "path": ROOT / "data/datasets/mouse_brain_squidpy.h5ad",
-        "loader": "h5ad",
-        "gt_col": "cluster",
-    },
-    "dlpfc": {
-        "path": ROOT / "data/datasets/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
-        "loader": "h5ad_then_visium",
-        "gt_col": "ground_truth_layer",
-        "layer_map_tsv": ROOT / "data/datasets/dlpfc_151673/barcode_level_layer_map.tsv",
-    },
-    "breast_cancer": {
-        "path": ROOT / "data/datasets/breast_cancer",
-        "loader": "visium",
-        "gt_col": None,
-    },
-}
-
-
-def load_adata(ds_name: str, cfg: dict):
-    """Minimal loader mirroring run_agent.py's _load_data fallback logic."""
-    import scanpy as sc
-
-    path = cfg["path"]
-    loader = cfg["loader"]
-
-    if loader == "h5ad":
-        return sc.read_h5ad(path)
-
-    if loader == "h5ad_then_visium":
-        try:
-            adata = sc.read_h5ad(path)
-        except (OSError, ValueError, KeyError, TypeError):
-            adata = sc.read_visium(path.parent)
-        layer_map_tsv = cfg.get("layer_map_tsv")
-        if layer_map_tsv and layer_map_tsv.exists():
-            import pandas as pd
-            layer_map = pd.read_csv(
-                layer_map_tsv, sep="\t", header=None,
-                names=["barcode", "layer"], index_col=0,
-            )
-            adata.obs["ground_truth_layer"] = layer_map["layer"].reindex(adata.obs_names)
-        return adata
-
-    if loader == "visium":
-        return sc.read_visium(path)
-
-    raise ValueError(f"Unknown loader: {loader}")
+DATASETS = _run_agent_module.DATASETS
+_load_data = _run_agent_module._load_data
 
 
 def _summarize(profile) -> str:
@@ -103,28 +61,39 @@ def main(dataset_filter: str | None = None) -> int:
         if ds_name not in DATASETS:
             print(f"Unknown dataset: {ds_name}. Skipping.")
             continue
-        cfg = DATASETS[ds_name]
         print(f"\n{'='*70}")
         print(f"Profiling: {ds_name}")
         print(f"{'='*70}")
 
         t0 = time.time()
         try:
-            adata = load_adata(ds_name, cfg)
-        except Exception as e:  # noqa: BLE001
+            # Production loader: handles h5ad→visium fallback, DLPFC layer_map
+            # injection, obs_names_make_unique, obs column cleaning.
+            # Returns (h5ad_path, adata_summary, adata, ground_truth_col).
+            _h5ad_path, _summary, adata, gt_col = _load_data(ds_name)
+        except Exception as e:
             print(f"  FAIL to load: {type(e).__name__}: {e}")
-            results[ds_name] = {"error": f"load_failed: {e}"}
+            import traceback
+            traceback.print_exc()
+            results[ds_name] = {"error": f"{type(e).__name__}: {e}"}
             continue
 
         load_elapsed = time.time() - t0
         print(f"  Loaded in {load_elapsed:.1f}s")
 
+        has_he = False
+        if "spatial" in adata.uns:
+            for lib_id, lib_data in adata.uns["spatial"].items():
+                if isinstance(lib_data, dict) and "images" in lib_data:
+                    has_he = True
+                    break
+
         t1 = time.time()
         profile = profiler.profile(
             adata,
             dataset_name=ds_name,
-            ground_truth_col=cfg.get("gt_col"),
-            has_he_image=False,
+            ground_truth_col=gt_col,
+            has_he_image=has_he,
             has_reference_scrna=False,
         )
         profile_elapsed = time.time() - t1
