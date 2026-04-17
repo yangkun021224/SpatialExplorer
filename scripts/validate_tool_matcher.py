@@ -41,10 +41,15 @@ DATASETS = _run_agent_module.DATASETS
 _load_data = _run_agent_module._load_data
 
 
+# Phase 2 Agent's final tool choices — used for comparison, not assertion.
+# Values are tool_id from tools.json (not adata.obs column names produced by
+# the tools; e.g., "banksy" not "banksy_domains").
+# breast_cancer's Phase 2 choice (spatial_leiden / default Leiden) is not a
+# registered tool_id in spatial_domain_detection category, so no baseline.
 PHASE2_BASELINE = {
-    "mouse_brain": "banksy_domains",
-    "dlpfc": "stagate_domains",
-    "breast_cancer": "spatial_leiden",
+    "mouse_brain": "banksy",
+    "dlpfc": "stagate",
+    "breast_cancer": None,
 }
 
 
