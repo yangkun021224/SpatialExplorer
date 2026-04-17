@@ -162,3 +162,46 @@ outputs/{dataset}_{timestamp}/
 - `_find_accuracy()` scans cache h5ad for agent-created domain columns and distinguishes "no ground truth" from "no agent columns"
 - DLPFC .h5 file is actually h5ad format; `sc.read_h5ad()` succeeds, `sc.read_visium()` would fail
 - breast_cancer .h5 is real 10x format; `sc.read_h5ad()` raises TypeError, fallback to `sc.read_visium()`
+
+## Phase 3 追加约束 (2026-04-17)
+
+### Phase 3 模块已稳定 — 不要动
+
+以下模块已验证完成，除非明确任务要求不要修改：
+- `src/spatial_explorer/data_scout/data_profile.py`
+- `src/spatial_explorer/data_scout/data_profiler.py`
+- `src/spatial_explorer/data_scout/topology_result.py`
+- `src/spatial_explorer/data_scout/topology_classifier.py`
+- `src/spatial_explorer/data_scout/scout_report.py`
+- `src/spatial_explorer/data_scout/data_scout_agent.py`
+- `src/spatial_explorer/tool_registry/tool_match.py`
+- `src/spatial_explorer/tool_registry/tool_selector.py` 里的 match_by_data_features
+  + tie-breaker helpers
+
+### Phase 2 模块永远不要动
+
+- `run_agent.py` (DATASETS, _load_data)
+- `src/spatial_explorer/agents/orchestrator.py`
+- `src/spatial_explorer/agents/planner_agent.py`
+- `src/spatial_explorer/agents/analyst_agent.py` (包括 _build_direct_prompt)
+- `src/spatial_explorer/agents/llm_utils.py`
+- `src/spatial_explorer/tool_registry/tools.json`
+
+除非 Task 3.5 明确要求改这些文件（Orchestrator 接入 DataScoutAgent），否则一律不动。
+
+### 测试规则
+
+- 新测试用 mock / synthetic fixture (tmp_path + 合成 tools registry)
+- 不跑真 LLM（那是 validate_*.py 的工作，用户在 PowerShell 执行）
+- 不读真 tools.json（除非 sanity check 验证加载成功）
+- pytest 运行命令（napari 插件冲突需要禁用）:
+```bash
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -v
+```
+
+### 验证脚本规则
+
+- 长期保留 (不是一次性 migration)
+- 位于 `scripts/`
+- 用户在 PowerShell 运行，不是 Claude Code
+- 复用 `run_agent.DATASETS + _load_data`（不重新实现 loader）
