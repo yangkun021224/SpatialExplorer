@@ -287,6 +287,28 @@ _AGENT_PATTERNS = (
 )
 
 
+def _get_discrete_count(series) -> int | None:
+    """Return the number of unique values if *series* looks like a discrete domain column.
+
+    Returns:
+        int   — unique-value count for categorical / integer / object dtypes.
+        None  — for float dtypes or columns with > 30 unique values (not domains).
+    """
+    import numpy as np
+
+    if hasattr(series, "cat"):
+        return len(series.cat.categories)
+
+    if hasattr(series, "dtype"):
+        if np.issubdtype(series.dtype, np.floating):
+            return None
+        if np.issubdtype(series.dtype, np.integer) or series.dtype == object:
+            n = series.nunique()
+            return n if n <= 30 else None
+
+    return None
+
+
 def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
     """Return True only for agent-produced categorical domain columns.
 
@@ -338,9 +360,9 @@ def _scan_agent_columns(h5ad_path: str, output_dir: str,
             for col in adata.obs.columns:
                 if col in found:
                     continue
-                if not hasattr(adata.obs[col], "cat"):
+                n_cats = _get_discrete_count(adata.obs[col])
+                if n_cats is None:
                     continue
-                n_cats = len(adata.obs[col].cat.categories)
                 if _is_agent_column(col, n_cats, original_cols):
                     found.append(col)
         except Exception:
@@ -408,9 +430,9 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
             for col in adata.obs.columns:
                 if col == ground_truth_col:
                     continue
-                if not hasattr(adata.obs[col], "cat"):
+                n_cats = _get_discrete_count(adata.obs[col])
+                if n_cats is None:
                     continue
-                n_cats = len(adata.obs[col].cat.categories)
 
                 if not _is_agent_column(col, n_cats, original_cols):
                     continue
