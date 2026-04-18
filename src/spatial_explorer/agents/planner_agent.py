@@ -293,8 +293,9 @@ class PlannerAgent:
             data_summary: Text summary of the dataset (shape, obs, etc.).
             tissue_type: Tissue type for context.
             scout_report: Optional DataScoutReport from DataScoutAgent.
-                Currently accepted for pipeline compatibility (Task 3.5-b-1);
-                prompt injection deferred to Task 3.5-b-2.
+                When provided, a DATA SCOUT REPORT section is injected
+                into the user message to guide data-feature-driven tool
+                choice (Task 3.5-b-2).
 
         Returns:
             List of step dicts: {step_number, name, goal, skill_category,
@@ -305,6 +306,7 @@ class PlannerAgent:
         # Gather available skills and tools for context
         skills_desc = self._format_available_skills()
         tools_desc = self._format_available_tools()
+        scout_section = self._build_scout_context_section(scout_report)
 
         messages = [
             {"role": "system", "content": (
@@ -329,13 +331,28 @@ class PlannerAgent:
                 "spatial neighbor graph).\n\n"
                 "AVAILABLE PYTHON PACKAGES (only these are installed):\n"
                 "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, "
-                "squidpy, gseapy, leidenalg, torch, STAGATE_pyG.\n"
+                "squidpy, gseapy, leidenalg, torch, STAGATE_pyG, "
+                "GraphST, banksy, novae, SpaGCN.\n"
+                "IMPORTANT import-name conventions (use these EXACT names "
+                "in code):\n"
+                "  - import GraphST  (capital G)\n"
+                "  - import banksy   (lowercase; do NOT use 'banksy_py')\n"
+                "  - import novae\n"
+                "  - import SpaGCN   (CamelCase)\n"
+                "  - import STAGATE_pyG\n"
                 "Do NOT plan steps that require packages outside this list "
                 "(e.g. cell2location, RCTD, tangram, stlearn, BayesSpace) "
                 "unless they are listed above.\n"
                 "For pathway enrichment, use gseapy with Enrichr gene set "
                 "libraries: GO_Biological_Process_2021, KEGG_2019_Mouse, "
                 "WikiPathways_2019_Mouse (for mouse), or their human equivalents.\n\n"
+                "IF a DATA SCOUT REPORT section is provided in the user "
+                "message, you MUST treat the #1 tool recommendation as the "
+                "primary candidate for each spatial_domain_detection step "
+                "unless anti_conditions clearly apply. The scout's "
+                "recommendations are based on deterministic scoring against "
+                "the dataset's actual topology, scale, and sparsity — they "
+                "are more reliable than generic tool preferences.\n\n"
                 "Return a JSON object with key \"steps\" containing a list. "
                 "Each step: {\"step_number\": int, \"name\": str, "
                 "\"goal\": str, \"skill_category\": str, "
@@ -347,6 +364,7 @@ class PlannerAgent:
                 f"## Tissue Type\n{tissue_type or 'not specified'}\n\n"
                 f"## Available Skills\n{skills_desc}\n\n"
                 f"## Available Tools (top categories)\n{tools_desc}\n\n"
+                f"{scout_section}"
                 "Generate a concise plan of 3-4 steps maximum, each focused and actionable. "
                 "Do NOT include a separate 'report generation' step — "
                 "the executed notebook IS the report. "
@@ -382,9 +400,10 @@ class PlannerAgent:
             review_feedback: Review dict with suggestions and scores.
             user_goal: Original user goal.
             data_summary: Dataset summary.
-            scout_report: Optional DataScoutReport. Currently accepted for
-                pipeline compatibility (Task 3.5-b-1); prompt injection
-                deferred to Task 3.5-b-2.
+            scout_report: Optional DataScoutReport. When provided, a
+                DATA SCOUT REPORT section is injected into the user
+                message so the revision can incorporate scout's tool
+                recommendations alongside reviewer feedback (Task 3.5-b-2).
 
         Returns:
             Revised list of step dicts.
@@ -402,6 +421,8 @@ class PlannerAgent:
         for s in review_feedback.get("suggestions", []):
             feedback_text += f"- {s}\n"
 
+        scout_section = self._build_scout_context_section(scout_report)
+
         messages = [
             {"role": "system", "content": (
                 "You are an expert spatial transcriptomics analysis planner. "
@@ -409,6 +430,10 @@ class PlannerAgent:
                 "Your previous plan was reviewed and needs revision. "
                 "Address all the reviewer's concerns while maintaining "
                 "a coherent analysis strategy.\n\n"
+                "IF a DATA SCOUT REPORT section is provided, consider its "
+                "tool recommendations when revising — the reviewer's "
+                "suggestions + scout recommendations together should drive "
+                "the revision.\n\n"
                 "Return a JSON object with key \"steps\" containing the revised plan. "
                 "Each step: {\"step_number\": int, \"name\": str, "
                 "\"goal\": str, \"skill_category\": str, "
@@ -419,6 +444,7 @@ class PlannerAgent:
                 f"## Dataset\n{data_summary}\n\n"
                 f"## Current Plan\n{plan_text}\n\n"
                 f"## Reviewer Feedback\n{feedback_text}\n\n"
+                f"{scout_section}"
                 "Revise the plan to address the reviewer's concerns. "
                 "Return ONLY the JSON object."
             )},
@@ -477,6 +503,96 @@ class PlannerAgent:
             names = ", ".join(t["id"] for t in tools[:4])
             lines.append(f"- {cat}: {names}")
         return "\n".join(lines) if lines else "(no tools loaded)"
+
+    def _build_scout_context_section(self, scout_report) -> str:
+        """Build data-aware context from DataScoutReport for prompt injection.
+
+        Returns a markdown section summarizing the DataScoutReport's three
+        components (profile + topology + tool recommendations). This lets
+        the LLM Planner reason about tool choice based on empirical data
+        features rather than pattern-matching on goal text.
+
+        Returns empty string if scout_report is None or empty, so the
+        caller can safely concatenate without conditional logic.
+
+        Args:
+            scout_report: Optional DataScoutReport from DataScoutAgent.
+
+        Returns:
+            Markdown string ready for user-message concatenation, or "".
+        """
+        if scout_report is None:
+            return ""
+        try:
+            p = scout_report.profile
+            t = scout_report.topology
+            recs = scout_report.tool_recommendations
+        except AttributeError:
+            return ""
+
+        lines = [
+            "## DATA SCOUT REPORT (algorithm-driven data-feature analysis)",
+            "The following is a deterministic data-feature-driven analysis of",
+            "this dataset produced by DataScoutAgent BEFORE you plan. It gives",
+            "you empirical ground truth about the data's topology and the",
+            "best-fit tools per data-feature scoring.",
+            "",
+            "### Data Profile",
+            f"- Scale: {p.n_obs} spots, {p.scale_bin} dataset "
+            f"({p.sparsity_bin} sparsity, platform={p.platform_guess})",
+            f"- Species: {p.species_guess}; spatial Moran's I top-20 range "
+            f"[{p.morans_I_top20_min:.3f}, {p.morans_I_top20_max:.3f}] "
+            f"(mean {p.morans_I_top20_mean:.3f})",
+        ]
+        if p.has_ground_truth:
+            lines.append(
+                f"- Ground truth present: "
+                f"n_classes={p.ground_truth_n_classes}"
+            )
+
+        lines.extend([
+            "",
+            "### Tissue Topology (LLM-classified, temperature=0)",
+            f"- Label: **{t.topology_label}** (confidence: {t.confidence})",
+            f"- Reasoning: {t.reasoning}",
+        ])
+
+        for category, matches in recs.items():
+            if not matches:
+                continue
+            lines.extend([
+                "",
+                f"### Top Tool Recommendations for {category}",
+                f"(ranked by data-feature fit, max score = 7.0)",
+            ])
+            for i, m in enumerate(matches, 1):
+                lines.append(
+                    f"- #{i} **{m.tool_name}** (id={m.tool_id}) "
+                    f"score={m.score:.2f}"
+                )
+                for r in m.rationale[:4]:
+                    lines.append(f"    - {r}")
+                if m.warnings:
+                    for w in m.warnings[:2]:
+                        lines.append(f"    - warning: {w}")
+
+        lines.extend([
+            "",
+            "### How to use this report",
+            "- The #1 recommendation is the algorithmically best-fit tool "
+            "for this dataset's topology + scale + sparsity + platform.",
+            "- You MAY still propose a different tool if you have a "
+            "scientific reason, but you MUST justify the deviation in "
+            "your step's rationale field.",
+            "- For DLPFC (layered topology), GraphST has the highest "
+            "published benchmark (DLPFC_ARI=0.66); prefer it over STAGATE "
+            "unless scout explicitly deprioritizes it.",
+            "- For mouse_brain (discrete_patches), BANKSY and Novae are "
+            "empirically equivalent (score 7.00); either is acceptable.",
+            "",
+        ])
+
+        return "\n".join(lines)
 
     def _fallback_plan(self, user_goal: str) -> list[dict]:
         """Generate a fallback plan from predefined templates."""
