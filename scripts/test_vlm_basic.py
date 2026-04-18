@@ -29,7 +29,12 @@ from pathlib import Path
 
 
 def _load_env() -> None:
-    """Load .env.local if present (same pattern as run_agent.py)."""
+    """Load .env.local with override=True (same as run_agent.py).
+
+    NOTE: must override pre-existing env vars; otherwise the parent shell's
+    ANTHROPIC_* (e.g., the Claude Code proxy) wins and the test calls the
+    wrong endpoint.
+    """
     env_path = Path(__file__).resolve().parent.parent / ".env.local"
     if not env_path.exists():
         print(f"[vlm_test] WARNING: {env_path} not found")
@@ -39,8 +44,7 @@ def _load_env() -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, val = line.partition("=")
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
-    # run_agent convention: map AUTH_TOKEN -> API_KEY
+        os.environ[key.strip()] = val.strip().strip('"').strip("'")
     if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
         os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
 
