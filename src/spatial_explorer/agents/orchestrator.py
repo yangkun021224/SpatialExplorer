@@ -226,12 +226,14 @@ class Orchestrator:
                 plan = self.planner.generate_plan_llm(
                     user_goal, data_summary, tissue_type,
                     scout_report=scout_report,
+                    morphology_summary=morphology_summary,
                 )
             else:
                 print("  [Planner] Revising plan based on feedback...")
                 plan = self.planner.revise_plan_llm(
                     plan, review, user_goal, data_summary,
                     scout_report=scout_report,
+                    morphology_summary=morphology_summary,
                 )
 
             print(f"  [Planner] Plan has {len(plan)} steps:")

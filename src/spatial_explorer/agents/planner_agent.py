@@ -286,6 +286,7 @@ class PlannerAgent:
         data_summary: str,
         tissue_type: str = "",
         scout_report=None,
+        morphology_summary: str | None = None,
     ) -> list[dict]:
         """Generate an analysis plan using LLM reasoning.
 
@@ -297,6 +298,10 @@ class PlannerAgent:
                 When provided, a DATA SCOUT REPORT section is injected
                 into the user message to guide data-feature-driven tool
                 choice (Task 3.5-b-2).
+            morphology_summary: Optional H&E-derived morphology text
+                (Task 4.4-e). When non-empty, a "Tissue Morphology (H&E)"
+                subsection is appended to the scout context section so
+                the planner can weigh visual histology evidence.
 
         Returns:
             List of step dicts: {step_number, name, goal, skill_category,
@@ -307,7 +312,9 @@ class PlannerAgent:
         # Gather available skills and tools for context
         skills_desc = self._format_available_skills()
         tools_desc = self._format_available_tools()
-        scout_section = self._build_scout_context_section(scout_report)
+        scout_section = self._build_scout_context_section(
+            scout_report, morphology_summary=morphology_summary,
+        )
 
         messages = [
             {"role": "system", "content": (
@@ -393,6 +400,7 @@ class PlannerAgent:
         user_goal: str,
         data_summary: str,
         scout_report=None,
+        morphology_summary: str | None = None,
     ) -> list[dict]:
         """Revise a plan based on Analyst review feedback.
 
@@ -405,6 +413,9 @@ class PlannerAgent:
                 DATA SCOUT REPORT section is injected into the user
                 message so the revision can incorporate scout's tool
                 recommendations alongside reviewer feedback (Task 3.5-b-2).
+            morphology_summary: Optional H&E-derived morphology text
+                (Task 4.4-e). Threaded through to the scout-context
+                builder so revisions also see visual evidence.
 
         Returns:
             Revised list of step dicts.
@@ -422,7 +433,9 @@ class PlannerAgent:
         for s in review_feedback.get("suggestions", []):
             feedback_text += f"- {s}\n"
 
-        scout_section = self._build_scout_context_section(scout_report)
+        scout_section = self._build_scout_context_section(
+            scout_report, morphology_summary=morphology_summary,
+        )
 
         messages = [
             {"role": "system", "content": (
@@ -604,7 +617,11 @@ class PlannerAgent:
             lines.append(f"- {cat}: {names}")
         return "\n".join(lines) if lines else "(no tools loaded)"
 
-    def _build_scout_context_section(self, scout_report) -> str:
+    def _build_scout_context_section(
+        self,
+        scout_report,
+        morphology_summary: str | None = None,
+    ) -> str:
         """Build data-aware context from DataScoutReport for prompt injection.
 
         Returns a markdown section summarizing the DataScoutReport's three
@@ -617,17 +634,52 @@ class PlannerAgent:
 
         Args:
             scout_report: Optional DataScoutReport from DataScoutAgent.
+            morphology_summary: Optional H&E-derived morphology text
+                (Task 4.4-e). When non-empty, an additional ``### Tissue
+                Morphology (H&E)`` subsection is inserted between the
+                topology section and the tool-recommendation listings,
+                so the planner can fuse visual evidence with empirical
+                topology + tool scoring. None / empty / whitespace-only
+                input omits the subsection (backward compatible).
 
         Returns:
             Markdown string ready for user-message concatenation, or "".
+            Returns the morphology subsection alone (with no scout header)
+            if scout_report is missing but morphology_summary is provided —
+            this guarantees the planner still sees morphology even when
+            DataScout failed.
         """
+        morph_block = ""
+        if morphology_summary and morphology_summary.strip():
+            morph_block = (
+                "\n### Tissue Morphology (H&E, VLM-extracted)\n"
+                f"{morphology_summary.strip()}\n"
+                "Use this visual histology evidence alongside the "
+                "topology label and Moran's I signals — when histology "
+                "shows clear lamination / discrete patches / smooth "
+                "gradients, weight that toward your tool choice.\n"
+            )
+
         if scout_report is None:
+            # Still surface morphology even without scout
+            if morph_block:
+                return (
+                    "## DATA SCOUT REPORT (partial — scout unavailable)\n"
+                    + morph_block
+                    + "\n"
+                )
             return ""
         try:
             p = scout_report.profile
             t = scout_report.topology
             recs = scout_report.tool_recommendations
         except AttributeError:
+            if morph_block:
+                return (
+                    "## DATA SCOUT REPORT (partial — scout malformed)\n"
+                    + morph_block
+                    + "\n"
+                )
             return ""
 
         lines = [
@@ -656,6 +708,11 @@ class PlannerAgent:
             f"- Label: **{t.topology_label}** (confidence: {t.confidence})",
             f"- Reasoning: {t.reasoning}",
         ])
+
+        # Task 4.4-e: morphology subsection between topology and tool recs
+        if morph_block:
+            # morph_block already starts with newline + ### header
+            lines.append(morph_block.rstrip("\n"))
 
         for category, matches in recs.items():
             if not matches:
