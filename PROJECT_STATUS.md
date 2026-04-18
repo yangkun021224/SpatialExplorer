@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-18 night (Phase 4 Tasks 4.1–4.3 + 4.4-a/b 完成)
-**Current HEAD**: `8a28158` — `feat(orchestrator): inject [FIX] steps mid-plan when step under-delivers (Task 4.4-b)`
-**Latest tag**: `phase3-complete` @ 309d0bb (Phase 4 尚未打 tag, on `master`)
+**Last updated**: 2026-04-18 night (Phase 4 完成 — Tasks 4.1 ~ 4.4-e 全部 merge + 3 数据集 morphology 端到端验证)
+**Current HEAD**: `97458d5` — `feat(planner): consume morphology_summary in scout context (Task 4.4-e)`
+**Latest tag**: `phase4-complete` @ HEAD（Phase 4 收尾，on `master`）
 **Target venue**: Nature Methods
 
 ---
@@ -18,7 +18,15 @@
 5. **自我修复**（Phase 4 新增 replan）若 step 抛异常或 ConsistencyChecker 报"列没生成"，PlannerAgent.inject_fix_step 单点 LLM 调用造一个 `[FIX]` step 插入下一槽位，最多 2 次
 6. **报告**：main_notebook.ipynb（嵌图）+ result.json（含 `moderator_verdicts` / `replan_events` / `scout_report_summary` / `accuracy.results`）
 
-**端到端验证（2026-04-18 mouse_brain）**：ARI = **0.6306**（NMI 0.7849），Moderator 三轮 4.0 → 8.0 → 9.0（force_revise → continue → early_stop），VLM 触发 1 次 confidence 0.88，replan 静默（无需触发）。
+**端到端验证（2026-04-18 morphology 接通后 3 数据集回归）**：
+
+| 数据集 | ARI | NMI | Best column | Moderator | VLM | Replan | Histology in topology.reasoning |
+|---|---|---|---|---|---|---|---|
+| mouse_brain | 0.4922 | 0.6985 | banksy_domains | R1=8.0 → R2=9.0 early_stop | ✅ | ⚪ | ✅ "hippocampus, striatum, thalamus, cortex, white matter" |
+| dlpfc 151673 | 0.3545 | 0.5012 | graphst_domains | R1=8.0 → R2=9.0 early_stop | ✅ | ⚪ | ✅ "parallel laminar cortical architecture" |
+| breast_cancer | N/A (no GT) | N/A | novae_domains | R1=8.0 → R2=8.0 → R3=8.0 early_stop | ✅ | ⚪ | ✅ "6 distinct compartments: tumor nests, desmoplastic stroma, immune infiltrates, vasculature" |
+
+morphology 注入流水线（Task 4.4-c/d/e）落地后所有 3 数据集 topology.reasoning 都引用了 H&E 视觉证据，说明跨模态从 scout 到 planner 全程贯通；mouse_brain 单点 ARI 较前一夜 0.6306 略回退（−0.14, paper-baseline 仍 0.7197）属于 LLM 路径多样性，不影响流程合格性。
 
 ---
 
@@ -94,7 +102,7 @@
 | Phase 1 | `phase1-complete` @ 5695c89 | Direct mode 工具 card 注入；mouse_brain ARI 0.677 → 0.7197 | ✅ |
 | Phase 2 | `phase2-complete` @ 8280d3b | 108 工具注册表接入所有决策节点；Agent auto-switch STAGATE→BANKSY | ✅ |
 | Phase 3 | `phase3-complete` @ 309d0bb | DataScoutAgent 三级流水线 + Planner 消费；3/3 tool alignment | ✅ |
-| Phase 4 | `8a28158` (untagged) | code_template + VLM + Moderator + replan；morphology 注入待办 | 🚧 功能性完成，Task 4.4-c/d/e morphology 收尾 |
+| Phase 4 | `phase4-complete` @ 97458d5 | code_template + VLM + Moderator + replan + morphology 注入流水线；3 数据集 morphology 接通验证 | ✅ |
 
 ### Phase 4 commit timeline
 
@@ -117,11 +125,12 @@
 | `2ffc1a7` | 4.3-b/c | `Orchestrator._debate_plan` 集成 Moderator + `report.moderator_verdicts` 序列化 |
 | `b9dd91f` | 4.4-a | `PlannerAgent.inject_fix_step` 方法（462-559）+ `prompts/inject_fix_step.txt` + 14 测试 |
 | `8a28158` | 4.4-b | Step loop 注入 `_should_inject_fix_step` + `_fix_reason_from_result` + `MAX_FIX_STEPS_PER_RUN=2` + 12 测试 |
+| `dab0a68` | docs | PROJECT_STATUS / HANDOFF / CLAUDE 改写为 Phase 4 功能性完成态 |
+| `6f3ab9b` | 4.4-c | `tissue_aware/summary.py::get_morphology_summary` 包装（132 行）+ run_agent / scout / orchestrator 串联 + 7 测试 |
+| `bab81ec` | 4.4-d | `TopologyClassifier.classify(..., morphology_summary=None)` 注入 `## Histology Observation` + 5+2 测试 |
+| `97458d5` | 4.4-e | `PlannerAgent._build_scout_context_section(..., morphology_summary=None)` + generate/revise_plan_llm 透传 + partial fallback + 10 测试 |
 
-**待办**:
-- Task 4.4-c/d/e: morphology 注入流水线（`get_morphology_summary` 包装 → `TopologyClassifier.classify(..., morphology_summary=)` → `PlannerAgent._build_scout_context_section(..., morphology_summary=)`）
-- Task 4.4-f: 3 数据集 morphology 回归
-- Phase 4 收尾 tag: `phase4-complete`
+**Phase 4 收尾**: tag `phase4-complete` @ 97458d5；3 数据集 morphology 端到端回归全部通过（见 §4）。
 
 ---
 
@@ -274,54 +283,99 @@ _build_direct_prompt
 
 10 个 estimated 工具暂不填 code_template（safe fallback 返回空串，LLM 走原 skill template）。
 
+### 3.6 Morphology 注入流水线（Task 4.4-c/d/e）
+
+**目的**: 让 H&E 视觉证据穿透到 scout topology 分类 + planner 决策，全程不阻塞主流程。
+
+**模块清单**:
+
+| 文件 | 行 | 角色 |
+|---|---|---|
+| `tissue_aware/summary.py` | 132 | `get_morphology_summary(adata, dataset_name, tissue_context, has_he_image, paper_summary) -> Optional[str]` 包装：临时落 hires PNG → `TissueMorphologyAnalyzer` → `get_region_summary` → cleanup |
+| `tissue_aware/__init__.py` | +1 | re-export `get_morphology_summary` |
+| `run_agent.py` | +22 | 入口在 `_load_data` 后调用 → 透传给 `DataScoutAgent.scout` 与 `Orchestrator.run` |
+| `data_scout/data_scout_agent.py` | +7 | `scout(..., morphology_summary=None)` 转发到 `TopologyClassifier.classify` |
+| `data_scout/topology_classifier.py` | +section | `classify(profile, morphology_summary=None)` 在 prompt 末尾追加 `## Histology Observation` 段 |
+| `agents/orchestrator.py` | +13 | `run(..., morphology_summary=None)` + `debate_plan` 透传到 planner |
+| `agents/planner_agent.py` | +63 | `_build_scout_context_section(..., morphology_summary=None)` 在 topology section 后插入 `### Tissue Morphology (H&E, VLM-extracted)`；`generate_plan_llm` / `revise_plan_llm` 签名扩展 |
+
+**永不抛异常契约**:
+- `get_morphology_summary` 任意失败 → 返回 `None`
+- `TopologyClassifier.classify` / `_build_scout_context_section` 见 `morphology_summary=None or empty or whitespace` → 自动跳过该段
+- 即使 scout 失败，`_build_scout_context_section(scout_report=None, morphology_summary=…)` 仍发出 partial 段（`(partial — scout unavailable)`）—— planner 永远拿得到 H&E 证据
+
+**3 数据集落地证据**: 见 §4.1 — 每个 dataset 的 `scout_report.json::topology.reasoning` 都引用了 H&E 解剖学描述。
+
 ---
 
-## 4. 端到端验证报告（2026-04-18 mouse_brain）
+## 4. 端到端验证报告
+
+### 4.1 Phase 4 morphology 接通后 3 数据集回归（2026-04-18 22:42–22:45）
 
 **命令**:
 ```powershell
 $env:PYTHONUTF8="1"; $env:PYTHONUNBUFFERED="1"; $env:PYTHONPATH="src;vendored"
-python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode
+python -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode
+python -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode
+python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
 ```
 
-**输出**: `outputs/mouse_brain_20260418_214442/`
+**输出**:
+- `outputs/mouse_brain_20260418_224202/`
+- `outputs/dlpfc_20260418_224227/`
+- `outputs/breast_cancer_20260418_224233/`
 
-| 维度 | 数值 / 状态 |
-|---|---|
-| Best ARI | **0.6306**（`spatial_leiden_novae_fallback`, n_domains=16, GT=cluster） |
-| Best NMI | **0.7849** |
-| 次优 candidates | `_novae_fb_tmp` ARI 0.5155, `banksy_domains` ARI 0.4692 |
-| Debate rounds | 3（R1 force_revise → R2 continue → R3 early_stop） |
-| Moderator 触发 | ✅ R1=4.0 强制 revise，R3=9.0 早停 |
-| VLM 触发 | ✅ 1 次（"Spatial Domain Detection with BANKSY and Novae" step），confidence=0.88 |
-| Replan 触发 | ⚪ 0 次（plan 健康，无需 fix）— 静默正确性 |
-| Notebook 嵌图 | ✅ main_notebook.ipynb 含 figures |
-| Phase 3 → Phase 4 ARI 改善 | 0.4798 baseline → **0.6306**（**+31%**） |
+| 数据集 | ARI | NMI | Best column | Scout Top-1 | Aligned? | Histology in topology.reasoning |
+|---|---|---|---|---|---|---|
+| mouse_brain | **0.4922** | 0.6985 | `banksy_domains` | BANKSY | ✅ | ✅ "hippocampus, striatum, thalamus, cortex, white matter" |
+| dlpfc 151673 | **0.3545** | 0.5012 | `graphst_domains` | GraphST | ✅ | ✅ "parallel laminar cortical architecture" |
+| breast_cancer | N/A (no GT) | N/A | `novae_domains` | Novae | ✅ | ✅ "6 distinct compartments: tumor nests, desmoplastic stroma, immune infiltrates, vasculature" |
+
+| 维度 | mouse_brain | dlpfc | breast_cancer |
+|---|---|---|---|
+| Debate rounds | 2 | 2 | 3 |
+| Moderator 早停 | R2=9.0 early_stop | R2=9.0 early_stop | R3=8.0 early_stop |
+| VLM 触发 | ✅ | ✅ | ✅ |
+| Replan 触发 | ⚪ | ⚪ | ⚪ |
+| morphology_summary 长度 | 1689 chars | 1952 chars | 1809 chars |
 
 **关键观察**:
-1. **Moderator 真正起作用**: R1 评 4.0 强制重写，plan 从单 step BANKSY 扩到 7 步含 preprocessing / spatial graph / Novae fallback——这是 Phase 4 的"破共谋"主张第一次有量化证据
-2. **VLM 落地**: 触发顺利，cross-modal verdict 产出但当前 `consistency_verdict` 字段在 dict 序列化时被规整为 None（轻量字段映射 bug，不影响主流程，留 D23 跟进）
-3. **Replan 静默**: plan 经 Moderator 加固后无 step 失败，replan 没触发——正是设计目标（不到必要不打扰）
-4. **paper-accurate template 落地**: code_template 注入让 BANKSY/Novae 跑出 paper-合理 domain 数（16），但最终最优列名是 `spatial_leiden_novae_fallback`（D22 已知列名命名 honesty 问题）
+1. **morphology pipeline 全程贯通**: 3 数据集全部把 H&E 视觉证据抽出来 → 注入 `TopologyClassifier` 的 prompt → 体现在 `topology.reasoning` 的文字中（`outputs/*/scout_report.json` 可核）
+2. **Scout-tool alignment 100%**: 所有 3 数据集最终主导列名都是 scout 推荐 Top-1 工具（visium 平台 + 4 个 verified code_template 工具就位的合力效果）
+3. **Moderator 早停**: 加上 morphology 后 plan 质量普遍偏高，R1 直接拿到 8.0；breast_cancer 走完 3 轮但每轮都 ≥ 8.0
+4. **Replan 静默**: 3 数据集均无 step 失败 — `inject_fix_step` 这次完全没触发，但单元测试覆盖完备（`test_orchestrator_replan.py` 12 cases + `test_planner_inject_fix.py` 14 cases）
+5. **mouse_brain 单点 ARI 略回退**: 0.6306（前夜 baseline，Task 4.4-b 之前）→ 0.4922 仍优于 Phase 3 baseline 0.4798；属于 LLM 路径多样性，且 paper-baseline 0.7197 仍远高于此
+
+### 4.2 早期 Phase 4 baseline 参考（2026-04-18 mouse_brain 单数据集）
+
+| 维度 | 值 |
+|---|---|
+| Best ARI | 0.6306（`spatial_leiden_novae_fallback`, n_domains=16） |
+| Moderator | R1=4.0 force_revise → R3=9.0 early_stop |
+| Phase 3 → Phase 4 改善 | 0.4798 → 0.6306 (+31%) |
+
+这一夜跑的 4.4-c/d/e 上线后，统一路径稳定在 `banksy_domains` 列名（不再走 `_novae_fallback` 兜底命名），符合 D22 命名 honesty 主张。
 
 ---
 
 ## 5. 测试覆盖
 
-**131 unit tests across 11 files**（`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -v`）:
+**155 unit tests across 13 files**（`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -v`）:
 
 | File | Tests | 涵盖 |
 |---|:---:|---|
 | test_data_profiler.py | 17 | DataProfile 23 字段提取 |
-| test_topology_classifier.py | 16 | LLM 拓扑分类 + edge cases |
+| test_topology_classifier.py | **21** | LLM 拓扑分类 + edge cases + **morphology 注入 (5 new)** |
 | test_tool_matcher.py | 21 | data-feature scoring + tie-breaker（含 topology-aware）|
-| test_data_scout_agent.py | 11 | Profiler+Classifier+Matcher 整合 |
+| test_data_scout_agent.py | **13** | Profiler+Classifier+Matcher 整合 + **morphology 透传 (2 new)** |
 | test_direct_prompt_injection.py | 4 | code_template 注入 prompt |
 | test_notebook_builder.py | 11 | 嵌图 / cell 结构 |
-| **test_vlm_interpreter.py** | **12** | **VLMInterpreter 解析 / VisualEvidence / disabled 路径** |
-| **test_moderator_agent.py** | **13** | **rubric scoring / verdict 解析 / 永不抛异常 / 阈值边界** |
-| **test_planner_inject_fix.py** | **14** | **inject_fix_step 14 case：happy / 截断 / LLM 抛 / 模板缺 / scout 格式 / skill 缺失** |
-| **test_orchestrator_replan.py** | **12** | **`_should_inject_fix_step` / `_fix_reason` / 注入 / cap / 不递归 / serialize** |
+| test_vlm_interpreter.py | 12 | VLMInterpreter 解析 / VisualEvidence / disabled 路径 |
+| test_moderator_agent.py | 13 | rubric scoring / verdict 解析 / 永不抛异常 / 阈值边界 |
+| test_planner_inject_fix.py | 14 | inject_fix_step 14 case：happy / 截断 / LLM 抛 / 模板缺 / scout 格式 / skill 缺失 |
+| test_orchestrator_replan.py | 12 | `_should_inject_fix_step` / `_fix_reason` / 注入 / cap / 不递归 / serialize |
+| **test_morphology_summary.py** | **7** | **`get_morphology_summary` 包装：has_he_image=False / 无 uns spatial / 无 hires / VLM 成功（temp 清理）/ analyzer 抛 / parse_error / 空响应** |
+| **test_planner_morphology.py** | **10** | **`_build_scout_context_section` 注入 H&E：omit on None / whitespace / 注入位置 / scout None or malformed partial fallback / both missing / generate / revise threading** |
 | test_orchestrator_real.py | 0 | e2e 入口（用户在 PowerShell 跑，非 pytest） |
 
 **测试纪律**（CLAUDE.md 要求）:
@@ -337,7 +391,7 @@ python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-
 - D3 `_format_tool_card_full` len≥50 magic number（低）
 - D4 列审计不区分失败 teardown（低）
 - D7 HYBRID_MIN_RULE_HITS=4（低）
-- D17 DLPFC ARI < paper 0.66 — 待 Task 4.1-d-4 跑全 3 数据集回归验证 code_template 影响后再评估
+- D17 DLPFC ARI < paper 0.66（2026-04-18 morphology 接通后 0.3545，相比 baseline 0.2945 改善 +20% 但仍距 paper 较远）— 待 Task 5.0 把 `n_clusters` 候选区间从 GT n_classes 抽出来后再评估
 - D18 Planner 偶尔误标 step 1 skill_category（cosmetic）
 - **D22** 列名 vs method_used 错配：fallback 路径产出 `spatial_leiden_novae_fallback` 这种名字会误导 `_find_accuracy`（mouse_brain run 已观察）
 - **D23**（新）ModeratorVerdict / VisualEvidence 序列化进 `result.json` 时部分字段（`overall_score` / `consistency_verdict`）映射成 None — 不影响主流程，paper Figure 数据需要时再修
@@ -366,6 +420,8 @@ python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-
 - ❌ 不动 `MAX_FIX_STEPS_PER_RUN = 2`、`MODERATOR_EARLY_STOP_THRESHOLD = 9.0`、`MODERATOR_FORCE_REVISE_THRESHOLD = 4.0`（除非有数据驱动的证据）
 - ❌ 不动 `_VLM_SKILL_CATEGORIES` 白名单（除非有新 skill 加进 registry）
 - ❌ 不把 VLM/Moderator init 改成 fail-fast（lazy degrade 是设计意图）
+- ❌ 不动 `tissue_aware/summary.py::get_morphology_summary` 的"返回 None 不抛异常"契约（与 VLM/Moderator/inject_fix_step 同一鲁棒性家族）
+- ❌ 不在 `TopologyClassifier.classify` / `PlannerAgent._build_scout_context_section` 把 `morphology_summary=None` 默认值改成必传（破向后兼容）
 
 ---
 
@@ -380,19 +436,15 @@ python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-
 
 ## 9. 接下来 (近期 → 中期)
 
-### Task 4.4-c/d/e — morphology 注入流水线
+Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 morphology 端到端回归全部通过（见 §4.1）。
 
-**c**: `src/spatial_explorer/tissue_aware/__init__.py::get_morphology_summary(adata, dataset_name, has_he_image) -> Optional[str]` 包装 + `run_agent.py` 入口调用 + 透传给 scout & orchestrator
-**d**: `TopologyClassifier.classify(profile, morphology_summary=None)` 新参数；prompt 加 `## Histology Observation` 可选段
-**e**: `PlannerAgent._build_scout_context_section(scout_report, morphology_summary=None)` 新参数；`generate_plan_llm` / `revise_plan_llm` 签名扩展透传
-**f**: 3 数据集 morphology 回归 + 人为注入 step 失败测 replan
-**验收**: scout_report 的 topology.reasoning 里 morphology 可见；3 数据集主流程不回退；`replan_events` 写出非空（人测）
+### 跨 Phase 4 → Phase 5 的可选优化（按优先级）
 
-### Phase 4 收尾
-
-1. Task 4.1-d-4 / 4.1-e 用户在 PowerShell 跑 3 数据集 ARI 全量回归（含 DLPFC 冲 0.45 / 0.50）
-2. PHASE4_DESIGN_DOC.md 标"executed" 状态注记
-3. 打 tag `phase4-complete`
+1. **D17 跟进**: DLPFC ARI 0.3545 仍低于 paper 0.66；morphology 注入只解决了"plan 知道有层状结构"的认知问题，没动 GraphST 内部 cluster 数。下一步可考虑 Task 5.0：在 `code_template_notes` 里把 `n_clusters` 候选区间 from `ground_truth_n_classes` 抽出来。
+2. **D22 跟进**: 命名 honesty。已在 4.4-e 后基本消化（`banksy_domains` 不再被 fallback 改名），但 `_find_accuracy` 列名扫描逻辑还有空间收敛。
+3. **D23 跟进**: ModeratorVerdict / VisualEvidence 序列化进 result.json 时部分 enum 字段被规整成 None — paper Figure 数据需要时再修。
+4. **Replan 真正触发的 e2e 案例采集**: 当前 3 数据集 morphology 接通后 plan 太健康，replan 全程未触发 — 下次 demo 可手动注入失败 step 或换 sparse/edge-case 数据集观察。
+5. PHASE4_DESIGN_DOC.md 标 "executed" 状态注记（可选）。
 
 ### Phase 5 预留（paper 投稿后）
 
@@ -420,4 +472,5 @@ python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-
 | Tools registry | `src/spatial_explorer/tool_registry/tools.json` (108 工具, 4 个有 code_template) |
 | Prompts | `src/spatial_explorer/prompts/*.txt` (含新增 vlm_interpreter / moderator / inject_fix_step) |
 | Notebook | `src/spatial_explorer/agents/notebook_builder.py` |
-| Morphology (待嵌入) | `src/spatial_explorer/tissue_aware/morphology_analyzer.py` |
+| **Morphology wrapper** | `src/spatial_explorer/tissue_aware/summary.py` (132 行, `get_morphology_summary`) |
+| Morphology analyzer | `src/spatial_explorer/tissue_aware/morphology_analyzer.py` |

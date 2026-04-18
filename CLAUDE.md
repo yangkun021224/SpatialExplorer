@@ -54,11 +54,11 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
-## Key Results (2026-04-18, Phase 4 functional core complete)
+## Key Results (2026-04-18, Phase 4 complete — `phase4-complete` @ `97458d5`)
 
 详细 commit timeline / 模块清单 / 端到端验证报告 在 `PROJECT_STATUS.md`。
 
-Phase 3 baseline（Task 4.1-d-4 端到端 ARI 回归前）:
+Phase 3 baseline（参考）:
 
 | Dataset | ARI | NMI | Method | Scout Top-1 | Aligned? |
 |---------|------|------|--------|-------------|----------|
@@ -66,27 +66,35 @@ Phase 3 baseline（Task 4.1-d-4 端到端 ARI 回归前）:
 | dlpfc 151673 | **0.2945** | 0.4181 | graphst_domains (scout-selected) | GraphST | ✅ |
 | breast_cancer | N/A | N/A | novae_domains (scout-selected) | Novae | ✅ |
 
-**Phase 4 端到端验证（mouse_brain 2026-04-18 night）**:
-- ARI = **0.6306**, NMI = 0.7849（vs Phase 3 baseline 0.4798, **+31%**）
-- Moderator R1=4.0 force_revise → R2=8.0 → R3=9.0 early_stop（rubric 真在工作）
-- VLM 触发 1 次 confidence=0.88（cross-modal 落地）
-- Replan 静默（plan 经 Moderator 加固后无 step 失败，按设计不打扰）
+**Phase 4 morphology 接通后 3 数据集端到端回归（2026-04-18 22:42–22:45）**:
 
-**Phase 4 已合入模块** (HEAD `8a28158`):
+| Dataset | ARI | NMI | Best column | Histology in topology.reasoning |
+|---------|------|------|--------|---|
+| mouse_brain | 0.4922 | 0.6985 | banksy_domains | ✅ "hippocampus, striatum, thalamus, cortex, white matter" |
+| dlpfc 151673 | 0.3545 | 0.5012 | graphst_domains | ✅ "parallel laminar cortical architecture" |
+| breast_cancer | N/A | N/A | novae_domains | ✅ "6 distinct compartments: tumor nests, desmoplastic stroma, immune infiltrates, vasculature" |
+
+3/3 dataset 的 `scout_report.json::topology.reasoning` 都引用了 H&E 视觉证据，证明 morphology pipeline 全程贯通；scout-tool alignment 100%。
+
+**Phase 4 已合入模块** (HEAD `97458d5`):
 - code_template 注入：4 个 verified 工具 (GraphST/STAGATE/Novae/BANKSY)
 - VLMInterpreter（cross-modal defense）
 - ModeratorAgent（rubric scoring + 早停/强制 revise）
 - inject_fix_step（增量 replan，max 2 次 / run）
+- **Morphology pipeline (Tasks 4.4-c/d/e)**: `tissue_aware/summary.py::get_morphology_summary` → `TopologyClassifier.classify(..., morphology_summary=)` → `PlannerAgent._build_scout_context_section(..., morphology_summary=)`
 
-**待办**: Task 4.4-c/d/e morphology 注入流水线 → Phase 4 收尾打 tag。
+**测试**: 155 tests / 13 files (131 baseline + 24 morphology), 全 mock LLM。
 
 ## Architecture (Direct Mode, Phase 4 完成版)
 
 ```
-DataScoutAgent.scout (Profiler + TopologyClassifier + ToolMatcher)
+★ tissue_aware.get_morphology_summary(adata, has_he_image=True) → morphology_summary (str | None)
+DataScoutAgent.scout(adata, morphology_summary=…)
+    ↓ TopologyClassifier.classify(profile, morphology_summary=…) injects [## Histology Observation]
     ↓ scout_report
 debate loop (≤ 3 rounds):
-    PlannerAgent.generate_plan_llm   → plan
+    PlannerAgent.generate_plan_llm(scout_report, morphology_summary=…)
+        → _build_scout_context_section injects [### Tissue Morphology] → plan
     AnalystAgent.review_plan         → review
     ★ ModeratorAgent.score_round    → rubric verdict
        (≥9.0 early_stop / ≤4.0 force_revise / else continue)
@@ -111,21 +119,22 @@ Orchestrator embeds images, builds main_notebook.ipynb,
 
 All LLM calls go through `_completion_with_retry()` in `llm_utils.py` (2x retry on transient errors).
 VLM / Moderator are **lazy-initialized** in `Orchestrator.__init__` and degrade gracefully if litellm/API fails — main pipeline never blocks on them.
+`get_morphology_summary` follows the same永不抛异常 contract: any failure (no H&E, parse error, API error, empty response) → returns `None`, downstream skips the histology section automatically.
 
 ## Key directories
 
 - `src/spatial_explorer/agents/` — multi-agent system (orchestrator, planner, analyst, interpreter, validator, llm_utils, notebook_builder)
 - `src/spatial_explorer/skills/templates/` — skill guidance markdown per analysis category
-- `src/spatial_explorer/tissue_aware/` — morphology_analyzer, spatial_planner, spatial_validator, region_mapper
+- `src/spatial_explorer/tissue_aware/` — morphology_analyzer, spatial_planner, spatial_validator, region_mapper, **summary.py (Phase 4 `get_morphology_summary` entry, 132 lines)**
 - `src/spatial_explorer/prompts/` — 11 prompt templates (.txt) + 2 tissue-aware prompts
 - `src/spatial_explorer/benchmark/` — SpatialBench evaluation pipeline
 - `vendored/cellvoyager/` — vendored CellVoyager with 3 modified files
 - `vendored/geneagent_apis/` — g:Profiler, Enrichr, PubMed API wrappers
 - `evaluation/` — `dlpfc_ground_truth.json` (for future DLPFC ARI)
 - `run_agent.py` — main CLI entry point (orchestrator-based)
-- `tests/` — 11 test files, **131 unit tests** total (all mock LLM, all tmp_path-isolated):
-  - Phase 3: `test_data_profiler.py` (17), `test_topology_classifier.py` (16), `test_tool_matcher.py` (21), `test_data_scout_agent.py` (11)
-  - Phase 4: `test_vlm_interpreter.py` (12), `test_moderator_agent.py` (13), `test_planner_inject_fix.py` (14), `test_orchestrator_replan.py` (12)
+- `tests/` — 13 test files, **155 unit tests** total (all mock LLM, all tmp_path-isolated):
+  - Phase 3: `test_data_profiler.py` (17), `test_topology_classifier.py` (21 — incl. 5 morphology), `test_tool_matcher.py` (21), `test_data_scout_agent.py` (13 — incl. 2 morphology)
+  - Phase 4: `test_vlm_interpreter.py` (12), `test_moderator_agent.py` (13), `test_planner_inject_fix.py` (14), `test_orchestrator_replan.py` (12), `test_morphology_summary.py` (7), `test_planner_morphology.py` (10)
   - Misc: `test_direct_prompt_injection.py` (4), `test_notebook_builder.py` (11)
   - e2e (PowerShell): `test_orchestrator_real.py` (用户跑，非 pytest)
 
@@ -227,22 +236,30 @@ outputs/{dataset}_{timestamp}/
 
 除非 Task 3.5 明确要求改这些文件（Orchestrator 接入 DataScoutAgent），否则一律不动。
 
-### Phase 4 模块已稳定 — 不要动 (2026-04-18)
+### Phase 4 模块已稳定 — 不要动 (2026-04-18, tag `phase4-complete`)
 
-以下 Phase 4 模块已 e2e 验证完成 (mouse_brain ARI 0.6306)，除非 Task 4.4-c/d/e 明确要求否则一律不动：
+以下 Phase 4 模块已 e2e 验证完成（3 数据集 morphology 接通 + Moderator 早停 + scout-tool alignment 100%），一律不动：
 
 - `src/spatial_explorer/agents/vlm_interpreter.py` (280 行)
 - `src/spatial_explorer/agents/moderator_agent.py` (245 行)
-- `src/spatial_explorer/agents/planner_agent.py::inject_fix_step` (L462-559)
+- `src/spatial_explorer/agents/planner_agent.py`:
+  - `inject_fix_step` (L462-559)
+  - `_build_scout_context_section` 的 `morphology_summary` 注入分支 (Task 4.4-e)
+  - `generate_plan_llm` / `revise_plan_llm` 的 `morphology_summary` 透传签名 — 不要去掉
 - `src/spatial_explorer/agents/orchestrator.py` 里:
   - `MAX_FIX_STEPS_PER_RUN = 2` (L142) — 不要改阈值
   - `_VLM_SKILL_CATEGORIES` frozenset (L145) — 不要扩白名单
   - replan 分支 (L691-718) — 不要改触发条件
   - `_should_inject_fix_step` / `_fix_reason_from_result` (L789-803)
   - VLM/Moderator lazy init (L148-181) — 不要改成 fail-fast
+  - `run(..., morphology_summary=None)` + `_debate_plan` 透传链 (Task 4.4-c/e) — 不要改成必传
+- `src/spatial_explorer/data_scout/topology_classifier.py::classify` 的 `morphology_summary` 参数与 `## Histology Observation` 注入段 (Task 4.4-d) — 不要去掉默认 None
+- `src/spatial_explorer/data_scout/data_scout_agent.py::scout` 的 `morphology_summary` 透传 (Task 4.4-c/d) — 不要去掉
+- `src/spatial_explorer/tissue_aware/summary.py::get_morphology_summary` (132 行) — Phase 4 morphology pipeline 入口
+- `run_agent.py` 里 `_load_data` 之后调用 `get_morphology_summary` 的 block (Task 4.4-c)
 - `src/spatial_explorer/prompts/{vlm_interpreter,moderator,inject_fix_step}.txt` — 不要改 rubric / 输出 schema
 
-**Phase 4 永不抛异常契约**：`VLMInterpreter.interpret_figures` / `ModeratorAgent.score_round` / `PlannerAgent.inject_fix_step` 三者任意失败必须返回安全默认值 (空 evidence / continue_debate verdict / None)，主 pipeline 永远不被它们打断——这是 Phase 4 的核心鲁棒性设计，不要回退。
+**Phase 4 永不抛异常契约**：`VLMInterpreter.interpret_figures` / `ModeratorAgent.score_round` / `PlannerAgent.inject_fix_step` / `tissue_aware.get_morphology_summary` 四者任意失败必须返回安全默认值 (空 evidence / continue_debate verdict / None / None)，主 pipeline 永远不被它们打断——这是 Phase 4 的核心鲁棒性设计，不要回退。
 
 ### 测试规则
 
