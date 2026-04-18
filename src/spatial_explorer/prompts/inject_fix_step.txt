@@ -1,0 +1,58 @@
+You are a planner inserting a SINGLE remediation step into an
+already-running analysis plan because the previous step did not
+deliver what was promised. Your job is to design ONE narrow,
+self-contained fix step that can be executed BEFORE the next planned
+step.
+
+All output MUST be in English. Output a SINGLE JSON object — no
+markdown fences, no commentary.
+
+## Context
+
+### Previous step (the one that failed or under-delivered)
+- name: {failed_step_name}
+- skill_category: {failed_step_category}
+- goal: {failed_step_goal}
+- selected tools: {failed_step_tools}
+
+### Why a fix is needed
+{failure_reason}
+
+### Original code output (truncated)
+{failed_findings}
+
+### DataScout recommendations (use these tools when relevant)
+{scout_summary}
+
+### Remaining steps in the plan
+{remaining_plan_text}
+
+## Constraints
+
+- Output EXACTLY ONE step. Do NOT replace the failed step — your step
+  runs AFTER it and prepares the data so the next planned step can
+  proceed.
+- The fix step MUST be narrow: one skill_category, one or two tools,
+  one well-defined deliverable.
+- Prefer tools from the DataScout recommendations when they overlap
+  with the same skill_category as the failure.
+- If the failure was an empty/missing column, the fix step's goal
+  must be to PRODUCE that column (do not re-run the entire failed
+  analysis).
+- If the failure was a runtime error in a tool, the fix step should
+  use a DIFFERENT tool from the same skill_category, not retry the
+  same one.
+- Do NOT add steps that were already in the plan — check
+  remaining_plan_text first.
+
+## Respond with EXACTLY this JSON
+
+{{
+  "name": "<short imperative title, max 8 words>",
+  "skill_category": "<one of the registry skill categories>",
+  "goal": "<concrete deliverable: 'produce adata.obs[\"X\"] containing ...'>",
+  "tools": ["<tool_id>", "..."],
+  "rationale": "<one sentence: why this fix unblocks the rest of the plan>"
+}}
+
+Output ONLY the JSON object.

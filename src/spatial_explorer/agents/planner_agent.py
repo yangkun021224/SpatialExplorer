@@ -19,6 +19,7 @@ class AnalysisStep:
     prompt_context: str = ""
     depends_on: str = ""
     predefined: bool = False
+    is_fix_step: bool = False  # Task 4.4-a: marks injected replan steps
 
 
 # Predefined plans for common analysis types (BiOmics pattern)
@@ -457,6 +458,105 @@ class PlannerAgent:
         except Exception as e:
             print(f"  [PlannerAgent] LLM plan revision failed: {e}")
             return plan
+
+    def inject_fix_step(
+        self,
+        failed_step: AnalysisStep,
+        failure_reason: str,
+        failed_findings: str,
+        remaining_plan: list[dict] | None = None,
+        scout_report=None,
+    ) -> AnalysisStep | None:
+        """Generate a single remediation step to insert after a failed step.
+
+        Returns an AnalysisStep with is_fix_step=True, or None if the LLM
+        call fails or the response cannot be parsed. Never raises.
+
+        Args:
+            failed_step: the step whose execution under-delivered.
+            failure_reason: short description of why a fix is needed
+                (e.g., "expected column 'banksy_domains' was not produced").
+            failed_findings: truncated code output from the failed step.
+            remaining_plan: list of plan dicts that come AFTER the failed
+                step (used so the fix step doesn't duplicate planned work).
+            scout_report: optional DataScout report to bias tool selection.
+        """
+        from spatial_explorer.agents.llm_utils import llm_call_json
+        from pathlib import Path
+
+        prompt_path = (
+            Path(__file__).resolve().parent.parent
+            / "prompts" / "inject_fix_step.txt"
+        )
+        try:
+            template = prompt_path.read_text(encoding="utf-8")
+        except OSError:
+            return None
+
+        scout_summary = "<no scout report>"
+        if scout_report is not None:
+            try:
+                if hasattr(scout_report, "summary_for_planner"):
+                    scout_summary = scout_report.summary_for_planner()[:600]
+                elif isinstance(scout_report, dict):
+                    tools = (scout_report.get("top_tools")
+                             or scout_report.get("recommendations") or [])
+                    scout_summary = "; ".join(
+                        f"{t.get('name', '?')}({t.get('category', '?')})"
+                        for t in tools[:5]
+                        if isinstance(t, dict)
+                    ) or "<empty>"
+            except Exception:
+                scout_summary = "<scout summary failed>"
+
+        remaining_text = "\n".join(
+            f"- {s.get('name', '?')} [{s.get('skill_category', '?')}]"
+            for s in (remaining_plan or [])
+        ) or "<none>"
+
+        prompt = template.format(
+            failed_step_name=failed_step.scale_name,
+            failed_step_category=failed_step.skill_category,
+            failed_step_goal=failed_step.scale_goal,
+            failed_step_tools=", ".join(failed_step.selected_tools[:5]) or "<none>",
+            failure_reason=(failure_reason or "<unspecified>")[:300],
+            failed_findings=(failed_findings or "<no output>")[:1200],
+            scout_summary=scout_summary,
+            remaining_plan_text=remaining_text,
+        )
+
+        try:
+            raw = llm_call_json(
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=400,
+                temperature=0,
+            )
+        except Exception:
+            return None
+
+        if not isinstance(raw, dict) or not raw.get("name") or not raw.get("skill_category"):
+            return None
+
+        skill_cat = raw.get("skill_category", "")
+        skill = self.skill_manager.get_skill_by_category(skill_cat)
+        guidance = self.skill_manager.format_skill_guidance(skill) if skill else ""
+        tools = raw.get("tools", []) or []
+        if skill:
+            tools = list(dict.fromkeys(
+                self.skill_manager.extract_tools_from_skill(skill) + tools
+            ))
+
+        return AnalysisStep(
+            scale_name=f"[FIX] {raw['name']}"[:80],
+            scale_goal=raw.get("goal", ""),
+            skill_name=skill.name if skill else raw["name"],
+            skill_category=skill_cat,
+            selected_tools=tools,
+            prompt_context=guidance + "\n\n" + raw.get("rationale", ""),
+            depends_on=failed_step.scale_name,
+            predefined=False,
+            is_fix_step=True,
+        )
 
     def plan_to_analysis_steps(self, plan: list[dict]) -> list[AnalysisStep]:
         """Convert LLM-generated plan dicts into AnalysisStep objects."""
