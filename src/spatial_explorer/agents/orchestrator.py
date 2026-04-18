@@ -54,6 +54,7 @@ class AnalysisReport:
     notebook_path: str = ""
     scout_report_summary: dict | None = None
     moderator_verdicts: list[dict] = field(default_factory=list)  # Task 4.3-c
+    replan_events: list[dict] = field(default_factory=list)  # Task 4.4-b
 
     @property
     def success_rate(self) -> float:
@@ -98,6 +99,7 @@ class AnalysisReport:
             ],
             "final_plan": self.final_plan,
             "moderator_verdicts": self.moderator_verdicts,
+            "replan_events": self.replan_events,
             "step_results": [
                 {
                     "scale_name": sr.scale_name,
@@ -135,6 +137,9 @@ class Orchestrator:
         report = orch.run(user_goal="Analyze spatial domains", adata_summary=summary)
         print(report.summary())
     """
+
+    # Max mid-plan [FIX] steps injected per run (Task 4.4-b)
+    MAX_FIX_STEPS_PER_RUN = 2
 
     # Cross-modal VLM check is enabled for these skill categories (Task 4.2-c)
     _VLM_SKILL_CATEGORIES = frozenset({
@@ -395,6 +400,7 @@ class Orchestrator:
         report.total_steps = len(steps)
         past_analyses = ""
         domain_context: dict = {"latest_domain_col": None, "produced_columns": []}
+        fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
 
         # ── Notebook: initialise ────────────────────────────────
         nb = None
@@ -679,6 +685,47 @@ class Orchestrator:
             sr.elapsed_seconds = round(time.time() - step_t0, 1)
             report.step_results.append(sr)
 
+            # Task 4.4-b: mid-plan replan. Don't fix a fix (no recursion),
+            # and cap total injected fix steps per run.
+            if (
+                not getattr(step, "is_fix_step", False)
+                and fix_steps_injected < self.MAX_FIX_STEPS_PER_RUN
+                and self._should_inject_fix_step(sr)
+            ):
+                reason = self._fix_reason_from_result(sr)
+                try:
+                    remaining = [
+                        {"name": s.scale_name,
+                         "skill_category": s.skill_category}
+                        for s in steps[idx + 1:]
+                    ]
+                    fix_step = self.planner.inject_fix_step(
+                        failed_step=step,
+                        failure_reason=reason,
+                        failed_findings=(sr.findings or sr.error or "")[-1200:],
+                        remaining_plan=remaining,
+                        scout_report=scout_report,
+                    )
+                except Exception as e:
+                    fix_step = None
+                    print(f"  [REPLAN] inject_fix_step raised: "
+                          f"{type(e).__name__}: {e}")
+
+                if fix_step is not None:
+                    steps.insert(idx + 1, fix_step)
+                    fix_steps_injected += 1
+                    report.total_steps = len(steps)
+                    report.replan_events.append({
+                        "after_step_idx": idx + 1,
+                        "after_step_name": step.scale_name,
+                        "fix_step_name": fix_step.scale_name,
+                        "fix_skill_category": fix_step.skill_category,
+                        "fix_tools": fix_step.selected_tools[:5],
+                        "reason": reason[:200],
+                    })
+                    print(f"  [REPLAN] injected '{fix_step.scale_name}' "
+                          f"after step {idx + 1} (reason: {reason[:80]})")
+
         report.total_elapsed_seconds = round(time.time() - t0, 1)
 
         # ── Notebook: summary + save ────────────────────────────
@@ -737,6 +784,28 @@ class Orchestrator:
         """Return PNG paths added to the figures dir since `before` snapshot."""
         after = self._snapshot_figure_dir()
         return sorted(after - before)
+
+    @staticmethod
+    def _should_inject_fix_step(sr: "StepResult") -> bool:
+        """Decide whether a step's outcome warrants a [FIX] injection.
+
+        Task 4.4-b: trigger on outright failure OR consistency issues
+        that indicate the step didn't deliver its promised obs column /
+        figure / DE output.
+        """
+        if sr.status == "failed":
+            return True
+        if sr.consistency_issues:
+            return True
+        return False
+
+    @staticmethod
+    def _fix_reason_from_result(sr: "StepResult") -> str:
+        if sr.status == "failed" and sr.error:
+            return f"step raised: {sr.error}"
+        if sr.consistency_issues:
+            return "consistency: " + "; ".join(sr.consistency_issues[:3])
+        return "step under-delivered"
 
     def _check_plan_execution_consistency(
         self, step, findings: str
