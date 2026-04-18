@@ -54,13 +54,16 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
-## Key Results (2026-04-17)
+## Key Results (2026-04-18, Phase 3 Complete)
 
-| Dataset | ARI | NMI | Method |
-|---------|------|------|--------|
-| mouse_brain | **0.677** | 0.724 | spatial_leiden (res=0.8, 16 domains) |
-| dlpfc 151673 | 0.332 | 0.449 | stagate_domains (res=0.5, 8 domains) |
-| breast_cancer | N/A | N/A | no ground truth |
+| Dataset | ARI | NMI | Method | Scout Top-1 | Aligned? |
+|---------|------|------|--------|-------------|----------|
+| mouse_brain | **0.7197** | 0.8223 | banksy_domains (scout-selected) | BANKSY | ✅ |
+| dlpfc 151673 | **0.2945** | 0.4181 | graphst_domains (scout-selected) | GraphST | ✅ |
+| breast_cancer | N/A | N/A | novae_domains (scout-selected) | Novae | ✅ |
+
+**Phase 2 → Phase 3 improvement (DLPFC)**: ARI 0.2792 → 0.2945 (+5.5%)
+**3/3 alignment**: Planner Round 1 tool selection matches scout algorithmic top-1.
 
 ## Architecture (Direct Mode)
 

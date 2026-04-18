@@ -51,6 +51,7 @@ class AnalysisReport:
     final_plan: list[dict] = field(default_factory=list)
     total_elapsed_seconds: float = 0.0
     notebook_path: str = ""
+    scout_report_summary: dict | None = None
 
     @property
     def success_rate(self) -> float:
@@ -112,6 +113,8 @@ class AnalysisReport:
         audit = getattr(self, "column_persistence_audit", None)
         if audit is not None:
             d["column_persistence_audit"] = audit
+        if self.scout_report_summary is not None:
+            d["scout_report_summary"] = self.scout_report_summary
         return d
 
 
@@ -255,11 +258,33 @@ class Orchestrator:
         """
         t0 = time.time()
 
+        # Compact scout summary for result.json audit trail (Task 3.5-d)
+        _scout_summary = None
+        if scout_report is not None:
+            try:
+                _scout_summary = {
+                    "topology_label": scout_report.topology.topology_label,
+                    "topology_confidence": scout_report.topology.confidence,
+                    "platform_guess": scout_report.profile.platform_guess,
+                    "species_guess": scout_report.profile.species_guess,
+                    "scale_bin": scout_report.profile.scale_bin,
+                    "top_tool_recommendations": {
+                        cat: [
+                            {"tool_id": m.tool_id, "score": m.score}
+                            for m in matches[:3]
+                        ]
+                        for cat, matches in scout_report.tool_recommendations.items()
+                    },
+                }
+            except AttributeError:
+                _scout_summary = None
+
         report = AnalysisReport(
             plan_type=plan_type,
             total_steps=0,
             completed_steps=0,
             failed_steps=0,
+            scout_report_summary=_scout_summary,
         )
 
         # Step 1: Generate plan — debate or template

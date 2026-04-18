@@ -5,8 +5,8 @@
 ## 快速上手（新会话 Claude 优先读这部分）
 
 ### 项目是什么
-10x Visium 空间转录组自主分析 Agent，目标 Nature Methods。Phase 1/2 已完成，
-Phase 3 进行中（DataScoutAgent data-feature-driven 工具选择）。
+10x Visium 空间转录组自主分析 Agent，目标 Nature Methods。
+**Phase 1/2/3 已全部完成。** 3/3 数据集 Planner Round 1 工具选择对齐 scout 算法推荐。
 
 ### 合作模式
 - **对话 Claude**（你）: 策略 / 指令块 / 结果解读
@@ -20,24 +20,19 @@ Phase 3 进行中（DataScoutAgent data-feature-driven 工具选择）。
 
 ## 当前状态（见 PROJECT_STATUS.md）
 
-最后活跃 commit: `10fd10e` (Phase 3 Task 3.4-c)
-Phase 3 Task 3.4-c 刚完成（tie-breaker 修复 D16）。用户待跑
-`validate_scout_agent.py` 验证 3/3 MATCH，然后打 tag 进 Task 3.5。
+最新 tag: `phase3-complete` (Phase 3 科学 novelty 锁定 baseline)
+三数据集 baseline 锁定：
+- mouse_brain ARI 0.7197 (BANKSY, scout-aligned)
+- dlpfc 0.2945 (GraphST, scout-aligned, +5.5% vs Phase 2)
+- breast_cancer qualitative (Novae, scout-aligned)
 
 ## 架构锁定（不可回退）
 
 - 不改 vendored/cellvoyager/
 - execute_step_direct 是唯一生产模式
 - 不再尝试 GMM(k=n_classes) 提高 DLPFC
-- 不回退"算法 + LLM 协作选工具"
-
-## 三数据集 baseline
-
-| 数据集 | Phase 2 ARI | Phase 2 Tool | Phase 3 期望 top-1 |
-|---|---|---|---|
-| mouse_brain | 0.7197 | banksy_domains | banksy |
-| dlpfc | 0.2792 | stagate_domains | graphst (benchmark 0.66) |
-| breast_cancer | N/A | spatial_leiden | novae |
+- 不回退"算法 + LLM 协作选工具" (Phase 3 core novelty)
+- 不删 GraphST/banksy/novae/SpaGCN 白名单
 
 ## 生产运行命令
 
@@ -45,6 +40,7 @@ Phase 3 Task 3.4-c 刚完成（tie-breaker 修复 D16）。用户待跑
 cd F:\Resource\SpatialExplorer_Standalone
 $env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
 python -u run_agent.py --dataset <NAME> --max-steps 4 --fast-mode --direct-mode
+# Add --no-scout to disable DataScoutAgent (Phase 2 behavior) for debugging
 ```
 
 ## Phase 3 验证脚本
@@ -61,18 +57,20 @@ python scripts/view_profile_summary.py        # JSON 查看
 
 - 仓库: `F:\Resource\SpatialExplorer_Standalone`
 - Phase 3 代码: `src/spatial_explorer/data_scout/`
-- Matcher 扩展: `src/spatial_explorer/tool_registry/tool_selector.py`
+- Matcher: `src/spatial_explorer/tool_registry/tool_selector.py`
+- Planner scout 注入: `src/spatial_explorer/agents/planner_agent.py::_build_scout_context_section`
 - tools.json: `src/spatial_explorer/tool_registry/tools.json` (108 工具)
 - 测试: `tests/test_{data_profiler,topology_classifier,tool_matcher,data_scout_agent}.py`
 - 运行入口: `run_agent.py` (DATASETS 字典, _load_data 函数)
 
 ## 详细状态
 
-见 `PROJECT_STATUS.md`。Phase 3 的每个 Task 都有对应的 validation script +
-unit test 覆盖，所有设计决策记录在 commit message 里。最新 git log 看
-`git log --oneline -15`。
+见 `PROJECT_STATUS.md`。Phase 3 三数据集 baseline 和 ADR（Task 3.5-c 跳过理由）
+都在里面。最新 git log 看 `git log --oneline -15`。
 
 ## 新会话 Claude: 第一步应该做
 
-问用户当前精确位置（已跑 validate_scout_agent.py 吗？结果 3/3 MATCH 吗？要进
-Task 3.5 吗？）。然后基于 PROJECT_STATUS.md "接下来"章节对接。
+1. 读 `PROJECT_STATUS.md` 了解 Phase 3 完成状态 + 3 数据集 baseline
+2. 跑 `git log --oneline -5` + `git tag -l | tail -5` 确认 `phase3-complete` tag
+3. 问用户想进 Phase 4 哪个方向（D17 skill template fix / D18 planner refine /
+   scale extension to Stereo-seq）还是分析 paper 数据
