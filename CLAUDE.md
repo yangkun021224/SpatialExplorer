@@ -54,7 +54,9 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
-## Key Results (2026-04-18, Phase 3 Complete, Phase 4 Task 4.1 in progress)
+## Key Results (2026-04-18, Phase 4 functional core complete)
+
+详细 commit timeline / 模块清单 / 端到端验证报告 在 `PROJECT_STATUS.md`。
 
 Phase 3 baseline（Task 4.1-d-4 端到端 ARI 回归前）:
 
@@ -64,32 +66,51 @@ Phase 3 baseline（Task 4.1-d-4 端到端 ARI 回归前）:
 | dlpfc 151673 | **0.2945** | 0.4181 | graphst_domains (scout-selected) | GraphST | ✅ |
 | breast_cancer | N/A | N/A | novae_domains (scout-selected) | Novae | ✅ |
 
-**Phase 2 → Phase 3 improvement (DLPFC)**: ARI 0.2792 → 0.2945 (+5.5%)
-**3/3 alignment**: Planner Round 1 tool selection matches scout algorithmic top-1.
+**Phase 4 端到端验证（mouse_brain 2026-04-18 night）**:
+- ARI = **0.6306**, NMI = 0.7849（vs Phase 3 baseline 0.4798, **+31%**）
+- Moderator R1=4.0 force_revise → R2=8.0 → R3=9.0 early_stop（rubric 真在工作）
+- VLM 触发 1 次 confidence=0.88（cross-modal 落地）
+- Replan 静默（plan 经 Moderator 加固后无 step 失败，按设计不打扰）
 
-**Phase 4 Task 4.1 进展**: 4 个 verified 工具
-(GraphST / STAGATE / Novae / BANKSY) 全部注入 paper-accurate
-code_template + code_template_notes。D17（DLPFC ARI << paper 0.66）
-端到端验证由 Task 4.1-d-4 完成。**关键诊断 D21**: 旧 BANKSY
-template 调用不存在的 `banksy.run_banksy_lazy()`，导致 mouse_brain
-pre-Phase-4 的 0.7197 实际上是 spatial_leiden 回退，不是 BANKSY。
-Task 4.1-d-3 `391486d` 已修复。
+**Phase 4 已合入模块** (HEAD `8a28158`):
+- code_template 注入：4 个 verified 工具 (GraphST/STAGATE/Novae/BANKSY)
+- VLMInterpreter（cross-modal defense）
+- ModeratorAgent（rubric scoring + 早停/强制 revise）
+- inject_fix_step（增量 replan，max 2 次 / run）
 
-## Architecture (Direct Mode)
+**待办**: Task 4.4-c/d/e morphology 注入流水线 → Phase 4 收尾打 tag。
+
+## Architecture (Direct Mode, Phase 4 完成版)
 
 ```
-PlannerAgent generates 3-4 step plan (LLM debate, 1-3 rounds)
+DataScoutAgent.scout (Profiler + TopologyClassifier + ToolMatcher)
+    ↓ scout_report
+debate loop (≤ 3 rounds):
+    PlannerAgent.generate_plan_llm   → plan
+    AnalystAgent.review_plan         → review
+    ★ ModeratorAgent.score_round    → rubric verdict
+       (≥9.0 early_stop / ≤4.0 force_revise / else continue)
+    ↓ approved plan
+For each step in plan:
+    AnalystAgent.execute_step_direct() → IdeaExecutor (Jupyter, auto-fix ≤3)
+    InterpreterAgent.interpret_results (text)
+    ★ if step.skill_category ∈ _VLM_SKILL_CATEGORIES:
+        VLMInterpreter.interpret_figures(new_pngs) → [VLM_*] blocks
+    KnowledgeValidator.validate_findings → status + consistency_issues
+    ★ if _should_inject_fix_step(sr) and fix_count < MAX_FIX_STEPS_PER_RUN(=2)
+        and not step.is_fix_step:
+        fix_step = PlannerAgent.inject_fix_step(...) → Optional[AnalysisStep]
+        plan.insert(idx+1, fix_step) + report.replan_events.append(...)
     ↓
-For each step:
-    AnalystAgent.execute_step_direct() → single LLM call → Python code
-    IdeaExecutor runs in persistent Jupyter kernel (auto-fix up to 4 retries)
-    InterpreterAgent interprets code output (evidence-grounded)
-    KnowledgeValidator validates against step.goal
-    ↓
-Orchestrator embeds images, builds main_notebook.ipynb, computes ARI/NMI
+Orchestrator embeds images, builds main_notebook.ipynb,
+    computes ARI/NMI, writes result.json
+    (含 moderator_verdicts / replan_events / scout_report_summary)
 ```
+
+★ = Phase 4 新增节点（详见 PROJECT_STATUS.md §3）
 
 All LLM calls go through `_completion_with_retry()` in `llm_utils.py` (2x retry on transient errors).
+VLM / Moderator are **lazy-initialized** in `Orchestrator.__init__` and degrade gracefully if litellm/API fails — main pipeline never blocks on them.
 
 ## Key directories
 
@@ -102,7 +123,11 @@ All LLM calls go through `_completion_with_retry()` in `llm_utils.py` (2x retry 
 - `vendored/geneagent_apis/` — g:Profiler, Enrichr, PubMed API wrappers
 - `evaluation/` — `dlpfc_ground_truth.json` (for future DLPFC ARI)
 - `run_agent.py` — main CLI entry point (orchestrator-based)
-- `tests/` — `test_orchestrator_real.py` (e2e), `test_notebook_builder.py` (unit), `conftest.py`
+- `tests/` — 11 test files, **131 unit tests** total (all mock LLM, all tmp_path-isolated):
+  - Phase 3: `test_data_profiler.py` (17), `test_topology_classifier.py` (16), `test_tool_matcher.py` (21), `test_data_scout_agent.py` (11)
+  - Phase 4: `test_vlm_interpreter.py` (12), `test_moderator_agent.py` (13), `test_planner_inject_fix.py` (14), `test_orchestrator_replan.py` (12)
+  - Misc: `test_direct_prompt_injection.py` (4), `test_notebook_builder.py` (11)
+  - e2e (PowerShell): `test_orchestrator_real.py` (用户跑，非 pytest)
 
 ## Modified vendored files
 
@@ -201,6 +226,23 @@ outputs/{dataset}_{timestamp}/
 - `src/spatial_explorer/tool_registry/tools.json`
 
 除非 Task 3.5 明确要求改这些文件（Orchestrator 接入 DataScoutAgent），否则一律不动。
+
+### Phase 4 模块已稳定 — 不要动 (2026-04-18)
+
+以下 Phase 4 模块已 e2e 验证完成 (mouse_brain ARI 0.6306)，除非 Task 4.4-c/d/e 明确要求否则一律不动：
+
+- `src/spatial_explorer/agents/vlm_interpreter.py` (280 行)
+- `src/spatial_explorer/agents/moderator_agent.py` (245 行)
+- `src/spatial_explorer/agents/planner_agent.py::inject_fix_step` (L462-559)
+- `src/spatial_explorer/agents/orchestrator.py` 里:
+  - `MAX_FIX_STEPS_PER_RUN = 2` (L142) — 不要改阈值
+  - `_VLM_SKILL_CATEGORIES` frozenset (L145) — 不要扩白名单
+  - replan 分支 (L691-718) — 不要改触发条件
+  - `_should_inject_fix_step` / `_fix_reason_from_result` (L789-803)
+  - VLM/Moderator lazy init (L148-181) — 不要改成 fail-fast
+- `src/spatial_explorer/prompts/{vlm_interpreter,moderator,inject_fix_step}.txt` — 不要改 rubric / 输出 schema
+
+**Phase 4 永不抛异常契约**：`VLMInterpreter.interpret_figures` / `ModeratorAgent.score_round` / `PlannerAgent.inject_fix_step` 三者任意失败必须返回安全默认值 (空 evidence / continue_debate verdict / None)，主 pipeline 永远不被它们打断——这是 Phase 4 的核心鲁棒性设计，不要回退。
 
 ### 测试规则
 
