@@ -598,6 +598,12 @@ class AnalystAgent:
             for line in code_tpl.split("\n"):
                 parts.append(f"  {line}")
             parts.append("  ```")
+        code_notes = (tool.get("code_template_notes") or "").strip()
+        if code_notes:
+            parts.append("")
+            parts.append("**Template adaptation guidance:**")
+            parts.append(code_notes)
+            parts.append("")
         return "\n".join(parts)
 
     def _format_tool_card_brief(self, tool: dict) -> str:
