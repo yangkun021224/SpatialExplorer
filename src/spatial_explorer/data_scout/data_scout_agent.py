@@ -107,11 +107,12 @@ class DataScoutAgent:
         )
         elapsed["profile_s"] = time.time() - t0
 
-        # Step 2: Classify topology (LLM, ~5-15s)
-        # Note: morphology_summary plumbed but not yet passed to classify()
-        # — consumer wires up in Task 4.4-d.
+        # Step 2: Classify topology (LLM, ~5-15s). Task 4.4-d: morphology_summary
+        # fused into the classifier's user prompt when provided.
         t1 = time.time()
-        topology = self._classifier.classify(profile)
+        topology = self._classifier.classify(
+            profile, morphology_summary=morphology_summary
+        )
         elapsed["classify_s"] = time.time() - t1
 
         # Step 3: Match tools across requested categories (Python, <100ms)

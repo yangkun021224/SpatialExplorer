@@ -104,7 +104,7 @@ USER_PROMPT_TEMPLATE = """# DataProfile to classify
 
 ## Top 5 genes by Moran's I (strongest spatial signal)
 {top5_genes_block}
-
+{morphology_section}
 # Task
 
 Classify this tissue topology into exactly one of: discrete_patches, continuous_gradient,
@@ -158,14 +158,34 @@ class TopologyClassifier:
         from spatial_explorer.agents.llm_utils import llm_call_json
         return llm_call_json
 
-    def _build_user_prompt(self, profile: "DataProfile") -> str:
-        """Format DataProfile into the LLM user message."""
+    def _build_user_prompt(
+        self,
+        profile: "DataProfile",
+        morphology_summary: str | None = None,
+    ) -> str:
+        """Format DataProfile into the LLM user message.
+
+        Args:
+            profile: DataProfile produced by DataProfiler.
+            morphology_summary: Optional text from H&E VLM analysis. When
+                non-None and non-empty, a ``## Histology Observation``
+                section is appended with the text verbatim so the LLM
+                can weigh visual morphology alongside data features.
+        """
         top5 = profile.morans_I_top5_genes
         if top5:
             top5_lines = [f"- {g}: I = {v:.3f}" for g, v in top5.items()]
             top5_block = "\n".join(top5_lines)
         else:
             top5_block = "(no spatial signal detected, Moran's I computation failed)"
+
+        if morphology_summary and morphology_summary.strip():
+            morphology_section = (
+                "\n## Histology Observation (VLM-extracted from H&E image)\n"
+                f"{morphology_summary.strip()}\n"
+            )
+        else:
+            morphology_section = ""
 
         return USER_PROMPT_TEMPLATE.format(
             dataset_name=profile.dataset_name or "(unknown)",
@@ -191,13 +211,24 @@ class TopologyClassifier:
             morans_max=profile.morans_I_top20_max,
             morans_min=profile.morans_I_top20_min,
             top5_genes_block=top5_block,
+            morphology_section=morphology_section,
         )
 
-    def classify(self, profile: "DataProfile") -> TopologyResult:
+    def classify(
+        self,
+        profile: "DataProfile",
+        morphology_summary: str | None = None,
+    ) -> TopologyResult:
         """Classify a DataProfile's topology.
 
         Args:
             profile: DataProfile produced by DataProfiler.
+            morphology_summary: Optional H&E-derived morphology text
+                (from tissue_aware.get_morphology_summary). Injected as
+                an extra prompt section so the LLM can fuse visual
+                histology evidence with the DataProfile's statistical
+                signals. None-safe — empty or None omits the section
+                entirely, preserving prior behavior.
 
         Returns:
             TopologyResult with topology_label, confidence, reasoning.
@@ -205,7 +236,9 @@ class TopologyClassifier:
         Raises:
             ValueError: If LLM returns a non-dict response.
         """
-        user_prompt = self._build_user_prompt(profile)
+        user_prompt = self._build_user_prompt(
+            profile, morphology_summary=morphology_summary
+        )
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},

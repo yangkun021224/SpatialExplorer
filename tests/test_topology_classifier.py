@@ -283,3 +283,68 @@ def test_alternatives_filtered_to_valid_only():
     classifier = TopologyClassifier(llm_fn=_mock)
     result = classifier.classify(profile)
     assert result.alternative_labels == ["continuous_gradient"]
+
+
+# ----------------------------------------------------------------------
+# Task 4.4-d: morphology_summary injection
+# ----------------------------------------------------------------------
+def test_classifier_prompt_omits_morphology_when_none():
+    """Backward-compat: no morphology arg -> no Histology section."""
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_mock_llm_discrete)
+    prompt = classifier._build_user_prompt(profile)
+    assert "Histology Observation" not in prompt
+
+
+def test_classifier_prompt_omits_morphology_when_empty_string():
+    """Empty/whitespace morphology is treated as None (no injection)."""
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_mock_llm_discrete)
+    prompt = classifier._build_user_prompt(profile, morphology_summary="   ")
+    assert "Histology Observation" not in prompt
+
+
+def test_classifier_prompt_injects_morphology_when_provided():
+    """Non-empty morphology -> section appears before Task marker."""
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_mock_llm_discrete)
+    morph = (
+        "Tissue type: mouse cortex\n"
+        "Identified 4 morphological regions:\n"
+        "  - cortex: dense (60% area)"
+    )
+    prompt = classifier._build_user_prompt(profile, morphology_summary=morph)
+    assert "## Histology Observation" in prompt
+    assert "mouse cortex" in prompt
+    # Must be placed before the # Task section
+    assert prompt.index("Histology Observation") < prompt.index("# Task")
+
+
+def test_classifier_classify_threads_morphology_to_prompt():
+    """classify() passes morphology_summary into _build_user_prompt."""
+    captured = {}
+
+    def _mock_with_capture(messages, max_tokens=500, temperature=0.0):
+        captured["user_content"] = messages[-1]["content"]
+        return {
+            "topology_label": "layered",
+            "confidence": "high",
+            "reasoning": "morphology shows lamination.",
+            "alternative_labels": [],
+        }
+
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_mock_with_capture)
+    morph = "Tissue type: DLPFC with 6 cortical layers visible"
+    result = classifier.classify(profile, morphology_summary=morph)
+    assert result.topology_label == "layered"
+    assert "Histology Observation" in captured["user_content"]
+    assert "6 cortical layers" in captured["user_content"]
+
+
+def test_classifier_classify_without_morphology_is_backward_compat():
+    """Existing call sites that don't pass morphology_summary keep working."""
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_mock_llm_discrete)
+    result = classifier.classify(profile)  # no morphology kwarg
+    assert result.topology_label == "discrete_patches"

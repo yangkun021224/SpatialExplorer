@@ -65,7 +65,11 @@ class MockProfiler:
 
 
 class MockClassifier:
-    def classify(self, profile):
+    def __init__(self):
+        self.last_morphology_summary = None
+
+    def classify(self, profile, morphology_summary=None):
+        self.last_morphology_summary = morphology_summary
         return make_mock_topology()
 
 
@@ -243,3 +247,30 @@ def test_scout_agent_timing_order_correct():
     assert report.elapsed_seconds["profile_s"] >= 0
     assert report.elapsed_seconds["classify_s"] >= 0
     assert report.elapsed_seconds["match_s"] >= 0
+
+
+# Task 4.4-d: morphology_summary plumbing
+def test_scout_agent_threads_morphology_summary_to_classifier():
+    classifier = MockClassifier()
+    agent = DataScoutAgent(
+        profiler=MockProfiler(),
+        classifier=classifier,
+        selector=MockSelector(),
+    )
+    agent.scout(
+        object(), dataset_name="test",
+        morphology_summary="Tissue type: cortex, 4 regions identified",
+    )
+    assert classifier.last_morphology_summary == \
+        "Tissue type: cortex, 4 regions identified"
+
+
+def test_scout_agent_morphology_summary_default_none():
+    classifier = MockClassifier()
+    agent = DataScoutAgent(
+        profiler=MockProfiler(),
+        classifier=classifier,
+        selector=MockSelector(),
+    )
+    agent.scout(object(), dataset_name="test")  # no morphology kwarg
+    assert classifier.last_morphology_summary is None
