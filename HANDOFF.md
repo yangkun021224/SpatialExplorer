@@ -6,7 +6,10 @@
 
 ### 项目是什么
 10x Visium 空间转录组自主分析 Agent，目标 Nature Methods。
-**Phase 1/2/3 已全部完成。** 3/3 数据集 Planner Round 1 工具选择对齐 scout 算法推荐。
+**Phase 1/2/3 完成；Phase 4 Task 4.1 进行中**：4 个 verified
+spatial_domain_detection 工具（GraphST/STAGATE/Novae/BANKSY）已全部
+注入 paper-accurate code_template + code_template_notes，端到端
+3 数据集 ARI 回归（Task 4.1-d-4）是下一步。
 
 ### 合作模式
 - **对话 Claude**（你）: 策略 / 指令块 / 结果解读
@@ -20,11 +23,20 @@
 
 ## 当前状态（见 PROJECT_STATUS.md）
 
-最新 tag: `phase3-complete` (Phase 3 科学 novelty 锁定 baseline)
-三数据集 baseline 锁定：
+最新 tag: `phase3-complete` @ 309d0bb
+当前 HEAD: `aa4833e` (Phase 4 Task 4.1-d-3 之后的 legacy cleanup)
+三数据集 Phase 3 baseline（待 Task 4.1-d-4 回归更新）：
 - mouse_brain ARI 0.7197 (BANKSY, scout-aligned)
 - dlpfc 0.2945 (GraphST, scout-aligned, +5.5% vs Phase 2)
 - breast_cancer qualitative (Novae, scout-aligned)
+
+**Phase 4 Task 4.1 code_template 升级已完成**（4 个 verified 工具）：
+- `91a20b0` Task 4.1-a schema + GraphST
+- `a635cbe` + `9286322` Task 4.1-b card injection + tests
+- `f730b3d` Task 4.1-c-α GraphST MANDATORY/API WARNING tags
+- `adddbad` Task 4.1-d-1 STAGATE paper-accurate
+- `15c5518` Task 4.1-d-2 Novae paper-accurate
+- `391486d` Task 4.1-d-3 BANKSY paper-accurate (fixes D21)
 
 ## 架构锁定（不可回退）
 
@@ -70,7 +82,7 @@ python scripts/view_profile_summary.py        # JSON 查看
 
 ## 新会话 Claude: 第一步应该做
 
-1. 读 `PROJECT_STATUS.md` 了解 Phase 3 完成状态 + 3 数据集 baseline
-2. 跑 `git log --oneline -5` + `git tag -l | tail -5` 确认 `phase3-complete` tag
-3. 问用户想进 Phase 4 哪个方向（D17 skill template fix / D18 planner refine /
-   scale extension to Stereo-seq）还是分析 paper 数据
+1. 读 `PHASE4_DESIGN_DOC.md` 了解 Phase 4 完整蓝图（优先级最高）
+2. 读 `PROJECT_STATUS.md` 了解 Phase 4 Task 4.1 当前进度
+3. 跑 `git log --oneline -10` 确认 HEAD（当前在 `aa4833e`）
+4. 问用户下一步：Task 4.1-d-4 端到端 ARI 回归？还是推进 Task 4.2（VLM）？

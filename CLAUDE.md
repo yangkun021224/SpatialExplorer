@@ -54,7 +54,9 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
-## Key Results (2026-04-18, Phase 3 Complete)
+## Key Results (2026-04-18, Phase 3 Complete, Phase 4 Task 4.1 in progress)
+
+Phase 3 baseline（Task 4.1-d-4 端到端 ARI 回归前）:
 
 | Dataset | ARI | NMI | Method | Scout Top-1 | Aligned? |
 |---------|------|------|--------|-------------|----------|
@@ -64,6 +66,14 @@ Target journal: Nature Methods.
 
 **Phase 2 → Phase 3 improvement (DLPFC)**: ARI 0.2792 → 0.2945 (+5.5%)
 **3/3 alignment**: Planner Round 1 tool selection matches scout algorithmic top-1.
+
+**Phase 4 Task 4.1 进展**: 4 个 verified 工具
+(GraphST / STAGATE / Novae / BANKSY) 全部注入 paper-accurate
+code_template + code_template_notes。D17（DLPFC ARI << paper 0.66）
+端到端验证由 Task 4.1-d-4 完成。**关键诊断 D21**: 旧 BANKSY
+template 调用不存在的 `banksy.run_banksy_lazy()`，导致 mouse_brain
+pre-Phase-4 的 0.7197 实际上是 spatial_leiden 回退，不是 BANKSY。
+Task 4.1-d-3 `391486d` 已修复。
 
 ## Architecture (Direct Mode)
 

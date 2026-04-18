@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-18 evening (Phase 3 complete)
-**Current HEAD**: TBD (after Task 3.5-d commit)
-**Latest tag**: `phase3-complete` (will be set on this commit)
+**Last updated**: 2026-04-18 evening (Phase 4 Task 4.1-a~d-3 complete)
+**Current HEAD**: `aa4833e` (chore: legacy cleanup)
+**Latest tag**: `phase3-complete` @ 309d0bb (Phase 4 untagged, on `master`)
 **Target venue**: Nature Methods
 
 ## 一句话目标
@@ -50,7 +50,7 @@ run_agent.py → _load_data → DataScoutAgent.scout → Orchestrator.run()
 
 - ✅ **Phase 1** complete (tag `phase1-complete` @ 5695c89): Direct mode 工具 card 注入
 - ✅ **Phase 2** complete (tag `phase2-complete` @ 8280d3b): 108 工具注册表接入所有决策节点
-- ✅ **Phase 3** complete (tag `phase3-complete` @ TBD):
+- ✅ **Phase 3** complete (tag `phase3-complete` @ 309d0bb):
   - Task 3.1 DataProfiler (23 字段数据特征提取)
   - Task 3.2 TopologyClassifier (LLM 拓扑分类)
   - Task 3.3 ToolMatcher (data-feature scoring + tie-breaker)
@@ -59,7 +59,22 @@ run_agent.py → _load_data → DataScoutAgent.scout → Orchestrator.run()
   - Task 3.5-b-1 pipeline plumbing (`8dda973`)
   - Task 3.5-b-2 Planner consumption + package whitelist (`d882f54`)
   - Task 3.5-c **SKIPPED** (ADR below)
-  - Task 3.5-d CLI flag + audit trail + docs + tag (this commit)
+  - Task 3.5-d CLI flag + audit trail + docs + tag (`309d0bb`)
+- 🚧 **Phase 4** in progress (no tag yet, see `PHASE4_DESIGN_DOC.md`):
+  - Task 4.1-a `91a20b0` — code_template schema + GraphST paper-accurate template
+  - Task 4.1-b `a635cbe` + `9286322` — `_format_tool_card_full` injects
+    code_template_notes + 4 regression tests
+  - Task 4.1-c-α `f730b3d` — GraphST strengthened with
+    `[MANDATORY — COPY VERBATIM]` + `[API WARNING]` + forbidden-kwargs list
+  - Task 4.1-d-1 `adddbad` — STAGATE paper-accurate template
+    (rad_cutoff/k_cutoff auto-select, mclust_R camelCase `modelNames`)
+  - Task 4.1-d-2 `15c5518` — Novae paper-accurate template
+    (4-step zero-shot workflow, assign_domains return-type pitfall)
+  - Task 4.1-d-3 `391486d` — BANKSY paper-accurate template
+    (submodule imports, 4-step pipeline, fixes D21 run_banksy_lazy bug)
+  - chore `aa4833e` — legacy docs + .bak cleanup
+  - **Pending**: Task 4.1-c/e end-to-end DLPFC regression,
+    Task 4.1-d-4 3-dataset ARI regression, Tasks 4.2/4.3/4.4
 
 ## ADR: Task 3.5-c Skipped
 
@@ -118,14 +133,24 @@ run_agent.py → _load_data → DataScoutAgent.scout → Orchestrator.run()
 - D4 列审计不区分失败 teardown (低)
 - D5 stagate_clusters 别名列 (低, 观察)
 - D7 HYBRID_MIN_RULE_HITS=4 (低)
-- **D17 (new)** DLPFC ARI 0.2945 well below GraphST paper benchmark 0.66.
-  Root cause: LLM-generated GraphST code skips paper's normalize-before-train
-  pipeline (sees pre-normalized values max=3.835 and skips). Fix requires
-  skill template upgrade, not Phase 3 scope.
-- **D18 (new)** Planner occasionally mislabels skill_category for step 1
+- **D17** DLPFC ARI 0.2945 << GraphST paper 0.66. **Phase 4 Task 4.1
+  进行中**: 4 个 verified 工具 (GraphST/STAGATE/Novae/BANKSY) 已全部
+  注入 paper-accurate code_template + code_template_notes。端到端
+  ARI 回归由用户 PowerShell 在 Task 4.1-d-4 执行。
+- **D18** Planner occasionally mislabels skill_category for step 1
   (batch_integration vs preprocessing). Cosmetic, not blocking.
+- **D19** code_template 双注入路径（_build_direct_prompt +
+  _format_tool_card_full），Phase 4 末尾统一。
+- **D20** `_build_direct_prompt` 里 hardcoded "BANKSY-inspired Spatial
+  Leiden FIRST" 段应随 BANKSY paper-accurate template 移除，Phase 4
+  收尾时处理。
+- **D21** (已诊断) pre-Phase-4 mouse_brain ARI 0.7197 标签名
+  `banksy_domains` 实际上是 spatial_leiden 回退——旧 template 调用
+  不存在的 `banksy.run_banksy_lazy()`。Task 4.1-d-3 `391486d` 修复。
+- **D22** 列名 vs method_used 错配：fallback 路径重命名 spatial_leiden
+  为 `stagate_domains` 等会误导下游 `_find_accuracy`。Phase 4 末尾处理。
 
-已消化: D1, D2, D6, D8, D11, D12, D13, D14, D15, D16
+已消化: D1, D2, D6, D8, D11, D12, D13, D14, D15, D16, D21
 其他低优先级观察中: D9, D10
 
 ## 用户工作方式
@@ -135,10 +160,21 @@ run_agent.py → _load_data → DataScoutAgent.scout → Orchestrator.run()
 - 对话 Claude 负责策略、指令块、结果解读
 - 用户的 PowerShell 环境: `$env:PYTHONPATH = "src;vendored"`
 
-## 接下来 (Phase 4 candidates)
+## 接下来 (Phase 4 roadmap — 见 PHASE4_DESIGN_DOC.md)
 
-1. Skill template upgrade for GraphST / Novae paper-accurate pipelines (D17)
-2. Per-tool code_template injection into execute_step_direct prompt
-3. DLPFC benchmark closer to paper 0.66 via D17 fix
-4. Planner skill_category classification refinement (D18)
-5. 扩展到 Stereo-seq / Slide-seq 数据集 (scale=large, non-visium)
+**短期（本周）**:
+1. Task 4.1-d-4: 用户 PowerShell 跑 3 数据集 ARI 回归，验证
+   GraphST/STAGATE/Novae/BANKSY 全部 paper-accurate template 的
+   端到端影响。目标 DLPFC ≥ 0.45（兜底）/ 0.50（理想），mouse_brain ≥ 0.70。
+2. Task 4.1-e: 基于回归结果决定是否做 DLPFC 二次迭代（k_neighbors /
+   epochs / refinement），3 轮卡 0.45 则进 Task 4.2。
+
+**Phase 4 后续 Tasks**:
+- Task 4.2 VLM 读 PNG 回嵌 InterpreterAgent（cross-modal defense）
+- Task 4.3 Moderator Agent + 置信度早停（破共谋）
+- Task 4.4 增量 replan + morphology 嵌入（稳健性 + tissue-aware 落地）
+
+**Phase 5 预留**（Paper 投稿后）:
+- 扩展到 Slide-seq / MERFISH（非 Visium）
+- 轻量 RAG grounding
+- Ablation 自动化
