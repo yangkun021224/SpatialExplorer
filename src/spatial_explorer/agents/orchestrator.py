@@ -37,6 +37,7 @@ class StepResult:
     elapsed_seconds: float = 0.0
     error: str = ""
     consistency_issues: list = field(default_factory=list)
+    visual_evidence: dict | None = None  # VLM cross-modal check (Task 4.2-c)
 
 
 @dataclass
@@ -106,6 +107,7 @@ class AnalysisReport:
                     "elapsed_seconds": sr.elapsed_seconds,
                     "error": sr.error,
                     "consistency_issues": sr.consistency_issues,
+                    "visual_evidence": sr.visual_evidence,
                 }
                 for sr in self.step_results
             ],
@@ -132,17 +134,35 @@ class Orchestrator:
         print(report.summary())
     """
 
+    # Cross-modal VLM check is enabled for these skill categories (Task 4.2-c)
+    _VLM_SKILL_CATEGORIES = frozenset({
+        "spatial_domain_detection",
+        "spatial_variable_genes",
+        "cell_type_annotation",
+        "niche_analysis",
+        "deconvolution",
+    })
+
     def __init__(
         self,
         planner,
         analyst,
         interpreter,
         validator,
+        vlm=None,
     ):
         self.planner = planner
         self.analyst = analyst
         self.interpreter = interpreter
         self.validator = validator
+        # VLM is best-effort; lazily import so non-VLM users don't need litellm
+        if vlm is None:
+            try:
+                from spatial_explorer.agents.vlm_interpreter import VLMInterpreter
+                vlm = VLMInterpreter()
+            except Exception:
+                vlm = None
+        self.vlm = vlm
 
     # ── Planner↔Analyst debate loop ──────────────────────────────
 
@@ -390,6 +410,9 @@ class Orchestrator:
                 status="failed",
             )
 
+            # Snapshot figures dir BEFORE step so we can detect what this step produced
+            figures_before = self._snapshot_figure_dir()
+
             try:
                 # Execute analysis
                 past_analyses_before = past_analyses
@@ -461,6 +484,26 @@ class Orchestrator:
                     )
                 except Exception as e:
                     sr.interpretation = f"Interpretation skipped: {e}"
+
+                # Cross-modal VLM check (Task 4.2-c) — best-effort, never raises
+                if self.vlm is not None and getattr(step, "skill_category", "") in self._VLM_SKILL_CATEGORIES:
+                    new_pngs = self._figures_added_since(figures_before)
+                    if new_pngs:
+                        try:
+                            ev = self.vlm.interpret_figures(
+                                new_pngs,
+                                step_name=step.scale_name,
+                                step_goal=step.scale_goal,
+                                text_finding=sr.interpretation or sr.findings[-1500:],
+                            )
+                            if not ev.is_empty():
+                                sr.visual_evidence = ev.to_dict()
+                                if ev.consistency_check:
+                                    print(f"  [VLM] {ev.consistency_check} "
+                                          f"(conf={ev.confidence:.2f}, "
+                                          f"{len(ev.figures_used)} fig)")
+                        except Exception as e:
+                            print(f"  [VLM] skipped: {type(e).__name__}: {e}")
 
                 # Validate findings — pass actual code output, not just the goal
                 try:
@@ -544,6 +587,23 @@ class Orchestrator:
                             nb.add_markdown(
                                 f"### Interpretation\n\n{sr.interpretation}"
                             )
+                        # Visual evidence (Task 4.2-c) — VLM cross-modal check
+                        if sr.visual_evidence:
+                            ve = sr.visual_evidence
+                            obs_text = "\n".join(
+                                f"- {o}" for o in ve.get("observations", [])
+                            ) or "_no observations_"
+                            verdict = ve.get("consistency_check", "") or "—"
+                            note = ve.get("consistency_note", "") or ""
+                            conf = ve.get("confidence", 0.0)
+                            nb.add_markdown(
+                                "### Visual Evidence (VLM)\n\n"
+                                f"**Summary:** {ve.get('summary', '') or '_n/a_'}\n\n"
+                                f"**Observations:**\n{obs_text}\n\n"
+                                f"**Consistency check:** `{verdict}` "
+                                f"(confidence={conf:.2f})\n\n"
+                                f"{note}"
+                            )
                         # Validation
                         if sr.validation:
                             assessment = sr.validation.get("assessment", "")
@@ -602,6 +662,32 @@ class Orchestrator:
         slug = name.lower().strip()
         slug = re.sub(r"[^a-z0-9]+", "_", slug)
         return slug.strip("_")[:60]
+
+    def _figures_dir(self) -> str | None:
+        """Return the absolute path to the per-run figures/ directory, if any."""
+        try:
+            base = self.analyst.executor.output_dir
+        except AttributeError:
+            return None
+        if not base:
+            return None
+        return os.path.join(base, "figures")
+
+    def _snapshot_figure_dir(self) -> set[str]:
+        """Return the set of PNG/JPG paths currently in the run's figures dir."""
+        d = self._figures_dir()
+        if not d or not os.path.isdir(d):
+            return set()
+        out: set[str] = set()
+        for name in os.listdir(d):
+            if name.lower().endswith((".png", ".jpg", ".jpeg")):
+                out.add(os.path.join(d, name))
+        return out
+
+    def _figures_added_since(self, before: set[str]) -> list[str]:
+        """Return PNG paths added to the figures dir since `before` snapshot."""
+        after = self._snapshot_figure_dir()
+        return sorted(after - before)
 
     def _check_plan_execution_consistency(
         self, step, findings: str
