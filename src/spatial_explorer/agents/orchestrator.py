@@ -53,6 +53,7 @@ class AnalysisReport:
     total_elapsed_seconds: float = 0.0
     notebook_path: str = ""
     scout_report_summary: dict | None = None
+    moderator_verdicts: list[dict] = field(default_factory=list)  # Task 4.3-c
 
     @property
     def success_rate(self) -> float:
@@ -96,6 +97,7 @@ class AnalysisReport:
                 for dr in self.debate_history
             ],
             "final_plan": self.final_plan,
+            "moderator_verdicts": self.moderator_verdicts,
             "step_results": [
                 {
                     "scale_name": sr.scale_name,
@@ -150,6 +152,7 @@ class Orchestrator:
         interpreter,
         validator,
         vlm=None,
+        moderator=None,
     ):
         self.planner = planner
         self.analyst = analyst
@@ -163,6 +166,14 @@ class Orchestrator:
             except Exception:
                 vlm = None
         self.vlm = vlm
+        # Moderator scores debate rounds (Task 4.3-b); also best-effort
+        if moderator is None:
+            try:
+                from spatial_explorer.agents.moderator_agent import ModeratorAgent
+                moderator = ModeratorAgent()
+            except Exception:
+                moderator = None
+        self.moderator = moderator
 
     # ── Planner↔Analyst debate loop ──────────────────────────────
 
@@ -173,7 +184,7 @@ class Orchestrator:
         tissue_type: str = "",
         max_rounds: int = 3,
         scout_report=None,
-    ) -> tuple[list[dict], list[DebateRound]]:
+    ) -> tuple[list[dict], list[DebateRound], list[dict]]:
         """Run Planner↔Analyst debate to produce an approved plan.
 
         Round 1: Planner generates → Analyst reviews.
@@ -190,7 +201,9 @@ class Orchestrator:
             (final_plan, debate_history) tuple.
         """
         debate_history: list[DebateRound] = []
+        moderator_verdicts: list[dict] = []
         plan: list[dict] = []
+        force_revise = False  # set by moderator to push next round into rewrite mode
 
         for round_num in range(1, max_rounds + 1):
             print(f"\n{'─'*50}")
@@ -235,13 +248,48 @@ class Orchestrator:
                 verdict=verdict,
             ))
 
-            if verdict == "approved":
+            # Moderator scoring (Task 4.3-b) — best-effort, never blocks
+            mod_verdict_dict: dict | None = None
+            if self.moderator is not None:
+                try:
+                    mv = self.moderator.score_round(
+                        plan=plan,
+                        analyst_review=review,
+                        user_goal=user_goal,
+                        data_summary=data_summary,
+                        round_number=round_num,
+                        max_rounds=max_rounds,
+                        scout_report=scout_report,
+                    )
+                    mod_verdict_dict = mv.to_dict()
+                    moderator_verdicts.append(mod_verdict_dict)
+                    print(f"  [Moderator] total={mv.total:.1f}/10 → "
+                          f"{mv.verdict.upper()}: {mv.reasoning[:80]}")
+
+                    if mv.verdict == "force_revise":
+                        force_revise = True
+                    elif mv.verdict == "early_stop" and verdict == "approved":
+                        print(f"\n  Plan APPROVED + Moderator early_stop "
+                              f"after {round_num} round(s)")
+                        break
+                except Exception as e:
+                    print(f"  [Moderator] skipped: {type(e).__name__}: {e}")
+
+            if verdict == "approved" and not force_revise:
                 print(f"\n  Plan APPROVED after {round_num} round(s)")
                 break
+
+            if force_revise:
+                print(f"  [Moderator] force_revise — next round will rewrite from scratch")
+                # Clear approved verdict so the loop continues
+                review.setdefault("suggestions", []).insert(
+                    0, "MODERATOR FORCE_REVISE: rewrite plan; current approach scored <= 4.0",
+                )
+                force_revise = False
         else:
             print(f"\n  Max rounds reached — using last plan (verdict: {verdict})")
 
-        return plan, debate_history
+        return plan, debate_history, moderator_verdicts
 
     # ── Main pipeline ────────────────────────────────────────────
 
@@ -309,11 +357,12 @@ class Orchestrator:
 
         # Step 1: Generate plan — debate or template
         if user_goal:
-            plan_dicts, debate_history = self.debate_plan(
+            plan_dicts, debate_history, moderator_verdicts = self.debate_plan(
                 user_goal, adata_summary, tissue_type,
                 scout_report=scout_report,
             )
             report.debate_history = debate_history
+            report.moderator_verdicts = moderator_verdicts
             report.final_plan = plan_dicts
             report.plan_type = "llm_debate"
             steps = self.planner.plan_to_analysis_steps(plan_dicts)
