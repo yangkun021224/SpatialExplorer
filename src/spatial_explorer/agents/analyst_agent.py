@@ -83,16 +83,17 @@ class AnalystAgent:
             parts.append(step.prompt_context)
             parts.append("")
 
-        # Tool-specific code templates
+        # Tool-specific full cards (code_template + code_template_notes)
+        # Unified with _build_direct_prompt → _format_tool_card_full (D19)
         if step.selected_tools and self.tool_selector:
-            templates = []
+            cards = []
             for tool_id in step.selected_tools[:5]:  # top 5 tools
-                template = self.tool_selector.get_code_template(tool_id)
-                if template:
-                    templates.append(f"### {tool_id} usage example\n```python\n{template}\n```")
-            if templates:
+                tool = self.tool_selector.get_tool_by_id(tool_id)
+                if tool:
+                    cards.append(self._format_tool_card_full(tool))
+            if cards:
                 parts.append("## Available Tool Examples")
-                parts.extend(templates)
+                parts.extend(cards)
 
         # Strict execution requirement — injected last so it is the final instruction
         parts.append("")
