@@ -189,6 +189,7 @@ class Orchestrator:
         tissue_type: str = "",
         max_rounds: int = 3,
         scout_report=None,
+        morphology_summary: str | None = None,
     ) -> tuple[list[dict], list[DebateRound], list[dict]]:
         """Run Planner↔Analyst debate to produce an approved plan.
 
@@ -201,6 +202,10 @@ class Orchestrator:
             data_summary: Text summary of dataset characteristics.
             tissue_type: Tissue type for context.
             max_rounds: Maximum debate rounds (default 3).
+            scout_report: Optional DataScoutReport.
+            morphology_summary: Optional H&E morphology text. Pass-through
+                only in Task 4.4-c; consumer wires up in Task 4.4-e
+                (PlannerAgent._build_scout_context_section).
 
         Returns:
             (final_plan, debate_history) tuple.
@@ -309,6 +314,7 @@ class Orchestrator:
         max_steps: int = 0,
         direct_mode: bool = False,
         scout_report=None,
+        morphology_summary: str | None = None,
     ) -> AnalysisReport:
         """Run the full analysis pipeline.
 
@@ -325,6 +331,10 @@ class Orchestrator:
             max_steps: Truncate plan to this many steps (0 = no limit).
             direct_mode: If True, bypass HypothesisGenerator and generate
                 code directly from step.goal via AnalystAgent.execute_step_direct().
+            scout_report: Optional DataScoutReport.
+            morphology_summary: Optional H&E-derived tissue morphology text
+                (from tissue_aware.get_morphology_summary). Threaded to
+                debate_plan; PlannerAgent consumes in Task 4.4-e.
 
         Returns:
             AnalysisReport with all step results.
@@ -365,6 +375,7 @@ class Orchestrator:
             plan_dicts, debate_history, moderator_verdicts = self.debate_plan(
                 user_goal, adata_summary, tissue_type,
                 scout_report=scout_report,
+                morphology_summary=morphology_summary,
             )
             report.debate_history = debate_history
             report.moderator_verdicts = moderator_verdicts

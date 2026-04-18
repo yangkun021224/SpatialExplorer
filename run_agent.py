@@ -43,6 +43,7 @@ AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy
 
 # ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
 from spatial_explorer.data_scout import DataScoutAgent
+from spatial_explorer.tissue_aware import get_morphology_summary
 
 # ── Dataset definitions ─────────────────────────────────────────
 _BASE_QC_COLS = [
@@ -570,6 +571,25 @@ def main():
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad  # all downstream code uses this path
 
+    # ── Phase 4 Task 4.4-c: Morphology summary (H&E VLM) ───────────
+    # Best-effort VLM read of adata.uns["spatial"] hires image.
+    # Returns None on any failure — main pipeline never blocks.
+    # Consumers: TopologyClassifier (Task 4.4-d), PlannerAgent
+    # (Task 4.4-e) via scout_report + orchestrator.run threading.
+    print("\n[Morphology] Extracting H&E morphology summary...")
+    morphology_summary = get_morphology_summary(
+        adata=adata,
+        dataset_name=args.dataset,
+        tissue_context=ds["tissue_context"],
+        has_he_image=True,
+        paper_summary=ds["paper_summary"],
+    )
+    if morphology_summary:
+        _preview = morphology_summary.splitlines()[0][:120]
+        print(f"  [Morphology] OK ({len(morphology_summary)} chars): {_preview}")
+    else:
+        print("  [Morphology] unavailable — topology/plan will fall back to data features only.")
+
     # ── Phase 3: Data Scout (Task 3.5-a/b observer→consumer mode) ──
     # Produces DataScoutReport (profile + topology + tool recommendations)
     # and saves to output_dir. PlannerAgent consumes scout_report to drive
@@ -589,6 +609,7 @@ def main():
                 ground_truth_col=gt_col,
                 has_he_image=True,           # all current datasets are Visium w/ H&E
                 has_reference_scrna=False,   # none have companion scRNA reference
+                morphology_summary=morphology_summary,
             )
             scout_json_path = os.path.join(output_dir, "scout_report.json")
             scout_report.save_json(scout_json_path)
@@ -624,6 +645,7 @@ def main():
         max_steps=args.max_steps,
         direct_mode=args.direct_mode,
         scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
+        morphology_summary=morphology_summary,  # Task 4.4-c: morphology plumbing
     )
     elapsed = time.time() - t0
     print(f"\n  Pipeline completed in {elapsed:.1f}s")

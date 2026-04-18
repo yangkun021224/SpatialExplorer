@@ -76,6 +76,7 @@ class DataScoutAgent:
         ground_truth_col: str | None = None,
         has_he_image: bool = False,
         has_reference_scrna: bool = False,
+        morphology_summary: str | None = None,
     ) -> DataScoutReport:
         """Run full Profiler -> Classifier -> Matcher pipeline.
 
@@ -85,6 +86,10 @@ class DataScoutAgent:
             ground_truth_col: Optional GT column in adata.obs.
             has_he_image: Caller-provided HE availability.
             has_reference_scrna: Caller-provided scRNA reference availability.
+            morphology_summary: Optional H&E-derived morphology text
+                (from tissue_aware.get_morphology_summary). When provided,
+                threaded into TopologyClassifier so the topology label can
+                incorporate visual histology evidence (Task 4.4-d).
 
         Returns:
             DataScoutReport ready for persistence or Planner consumption.
@@ -103,6 +108,8 @@ class DataScoutAgent:
         elapsed["profile_s"] = time.time() - t0
 
         # Step 2: Classify topology (LLM, ~5-15s)
+        # Note: morphology_summary plumbed but not yet passed to classify()
+        # — consumer wires up in Task 4.4-d.
         t1 = time.time()
         topology = self._classifier.classify(profile)
         elapsed["classify_s"] = time.time() - t1

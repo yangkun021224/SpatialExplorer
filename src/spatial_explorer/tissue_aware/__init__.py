@@ -8,7 +8,8 @@ from .morphology_analyzer import TissueMorphologyAnalyzer
 from .region_mapper import RegionMapper
 from .spatial_planner import MultiScaleSpatialPlanner, SpatialScale
 from .spatial_validator import SpatialValidator
+from .summary import get_morphology_summary
 
 __all__ = ["TissueMorphologyAnalyzer", "RegionMapper",
            "MultiScaleSpatialPlanner", "SpatialScale",
-           "SpatialValidator"]
+           "SpatialValidator", "get_morphology_summary"]
