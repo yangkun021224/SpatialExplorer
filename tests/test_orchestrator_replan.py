@@ -72,6 +72,22 @@ class _FakeVLM:
         return VisualEvidence()
 
 
+class _ScriptVLM:
+    """VLM that returns a scripted VisualEvidence per call. Each entry is
+    a dict passed to VisualEvidence(**dict); exhausted list → empty evidence."""
+    def __init__(self, scripts):
+        self._scripts = list(scripts)
+        self.calls = 0
+
+    def interpret_figures(self, *a, **kw):
+        from spatial_explorer.agents.vlm_interpreter import VisualEvidence
+        self.calls += 1
+        if not self._scripts:
+            return VisualEvidence()
+        spec = self._scripts.pop(0)
+        return VisualEvidence(**spec) if spec else VisualEvidence()
+
+
 class _FakeAnalyst:
     """Analyst that lets us script each step's outcome."""
     def __init__(self, outcomes):
@@ -89,6 +105,17 @@ class _FakeAnalyst:
         if outcome == "empty":
             # Goal promises a domain column but findings lack any column evidence
             return "Step ran but produced nothing useful."
+        if outcome == "ok_fig":
+            # Successful step that also drops a PNG into figures/ so the
+            # orchestrator's VLM branch is entered on the next validation.
+            import os
+            fig_dir = os.path.join(self.executor.output_dir, "figures")
+            os.makedirs(fig_dir, exist_ok=True)
+            fname = f"step{len(self.calls)}_{step.scale_name.replace(' ', '_')}.png"
+            with open(os.path.join(fig_dir, fname), "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")  # PNG magic — enough to be counted
+            return ("adata.obs['banksy_domains'] = labels\n"
+                    f"Saved figure to {fname}\n")
         return ("adata.obs['banksy_domains'] = labels\n"
                 "Saved figure to umap.png\n")
 
@@ -131,7 +158,7 @@ class _FakePlanner:
         return []
 
 
-def _make_orch(analyst, planner=None, tmp_path=None):
+def _make_orch(analyst, planner=None, tmp_path=None, vlm=None):
     from spatial_explorer.agents.orchestrator import Orchestrator
     if tmp_path is not None:
         analyst.executor.output_dir = str(tmp_path)
@@ -140,7 +167,7 @@ def _make_orch(analyst, planner=None, tmp_path=None):
         analyst=analyst,
         interpreter=_FakeInterpreter(),
         validator=_FakeValidator(),
-        vlm=_FakeVLM(),       # no-op VLM
+        vlm=vlm if vlm is not None else _FakeVLM(),
         moderator=_FakeVLM(), # never invoked when user_goal is empty
     )
 
@@ -265,6 +292,176 @@ def test_fix_step_itself_is_not_fixed_again(tmp_path):
     # under-delivers, but is_fix_step=True suppresses recursion.
     assert len(report.replan_events) == 1
     assert len(planner.inject_calls) == 1
+
+
+# ----------------------------------------------------------------------
+# P0-1: VLM CONFLICT → replan tests
+# ----------------------------------------------------------------------
+def test_should_inject_fix_step_on_high_conf_vlm_conflict():
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        findings="domain column produced",
+        visual_evidence={
+            "consistency_check": "CONFLICT", "confidence": 0.85,
+            "summary": "figure shows 2 clusters, text claims 7",
+        },
+    )
+    assert Orchestrator._should_inject_fix_step(sr) is True
+    assert Orchestrator._fix_trigger_source(sr) == "vlm_conflict"
+
+
+def test_should_not_inject_on_low_conf_vlm_conflict():
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        visual_evidence={
+            "consistency_check": "CONFLICT", "confidence": 0.65,
+            "summary": "maybe a mismatch",
+        },
+    )
+    # Below VLM_CONFLICT_CONFIDENCE_THRESHOLD (0.70) → treat as noise
+    assert Orchestrator._should_inject_fix_step(sr) is False
+
+
+def test_vlm_match_never_triggers_replan():
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        visual_evidence={
+            "consistency_check": "MATCH", "confidence": 0.98,
+            "summary": "figure agrees with text",
+        },
+    )
+    assert Orchestrator._should_inject_fix_step(sr) is False
+
+
+def test_fix_trigger_source_combines_consistency_and_vlm():
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        consistency_issues=["no obs column found"],
+        visual_evidence={
+            "consistency_check": "CONFLICT", "confidence": 0.9,
+            "summary": "nothing plotted",
+        },
+    )
+    assert Orchestrator._fix_trigger_source(sr) == "consistency+vlm_conflict"
+
+
+def test_fix_reason_includes_vlm_verdict():
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        visual_evidence={
+            "consistency_check": "CONFLICT", "confidence": 0.88,
+            "summary": "figure shows 2 clusters",
+            "consistency_note": "text claims 7 spatial domains",
+        },
+    )
+    reason = Orchestrator._fix_reason_from_result(sr)
+    assert "VLM CONFLICT" in reason
+    assert "0.88" in reason
+    assert "text claims 7" in reason
+
+
+def test_replan_fires_on_vlm_conflict(tmp_path):
+    analyst = _FakeAnalyst(outcomes=["ok_fig", "ok"])
+    planner = _FakePlanner(fix_step_factory=_make_fix_step)
+    vlm = _ScriptVLM(scripts=[{
+        "summary": "figure shows 2 clusters but text claims 7",
+        "observations": ["only 2 colors visible"],
+        "consistency_check": "CONFLICT",
+        "consistency_note": "text claims 7 spatial domains, figure shows 2",
+        "confidence": 0.88,
+    }])
+    orch = _make_orch(analyst, planner=planner, tmp_path=tmp_path, vlm=vlm)
+
+    report = _run_steps(orch, [_make_step()])
+    assert vlm.calls == 1
+    assert len(planner.inject_calls) == 1
+    assert report.replan_events
+    ev = report.replan_events[0]
+    assert ev["trigger_source"] == "vlm_conflict"
+    assert "VLM CONFLICT" in ev["reason"]
+    assert report.vlm_triggered_replans == 1
+    # Original step's StepResult captures the trigger source
+    sr0 = report.step_results[0]
+    assert sr0.fix_trigger_source == "vlm_conflict"
+
+
+def test_replan_skipped_on_vlm_conflict_below_threshold(tmp_path):
+    analyst = _FakeAnalyst(outcomes=["ok_fig"])
+    planner = _FakePlanner(fix_step_factory=_make_fix_step)
+    vlm = _ScriptVLM(scripts=[{
+        "summary": "low-confidence read",
+        "observations": ["blurry"],
+        "consistency_check": "CONFLICT",
+        "consistency_note": "not confident",
+        "confidence": 0.60,  # below 0.70 threshold
+    }])
+    orch = _make_orch(analyst, planner=planner, tmp_path=tmp_path, vlm=vlm)
+
+    report = _run_steps(orch, [_make_step()])
+    assert vlm.calls == 1
+    assert planner.inject_calls == []
+    assert report.replan_events == []
+    assert report.vlm_triggered_replans == 0
+
+
+def test_vlm_triggered_replans_capped_at_one(tmp_path):
+    from spatial_explorer.agents.orchestrator import Orchestrator
+    assert Orchestrator.MAX_VLM_TRIGGERED_REPLANS_PER_RUN == 1
+
+    # Outcome order: S0 fig → FIX no-fig → S1 fig. Both original steps
+    # produce figures → VLM runs on both; FIX step has no figure so VLM is skipped.
+    # Both CONFLICT verdicts are high-confidence, but only the first should
+    # translate into an injected fix step because of the VLM sub-budget.
+    analyst = _FakeAnalyst(outcomes=["ok_fig", "ok", "ok_fig"])
+    planner = _FakePlanner(fix_step_factory=_make_fix_step)
+    vlm = _ScriptVLM(scripts=[
+        {"summary": "figure mismatch",
+         "observations": ["2 clusters"],
+         "consistency_check": "CONFLICT",
+         "consistency_note": "7 vs 2",
+         "confidence": 0.85},
+        {"summary": "again mismatch",
+         "observations": ["3 clusters"],
+         "consistency_check": "CONFLICT",
+         "consistency_note": "still wrong",
+         "confidence": 0.90},
+    ])
+    orch = _make_orch(analyst, planner=planner, tmp_path=tmp_path, vlm=vlm)
+
+    report = _run_steps(
+        orch,
+        [_make_step(name="S0"), _make_step(name="S1")],
+    )
+    # VLM ran for both original steps (FIX step carries no new figure)
+    assert vlm.calls == 2
+    # Only ONE fix step injected because of VLM-only sub-budget
+    vlm_events = [e for e in report.replan_events if e["trigger_source"] == "vlm_conflict"]
+    assert len(vlm_events) == 1
+    assert report.vlm_triggered_replans == 1
+
+
+def test_report_to_dict_includes_vlm_replan_fields(tmp_path):
+    analyst = _FakeAnalyst(outcomes=["ok_fig", "ok"])
+    planner = _FakePlanner(fix_step_factory=_make_fix_step)
+    vlm = _ScriptVLM(scripts=[{
+        "summary": "mismatch",
+        "observations": ["x"],
+        "consistency_check": "CONFLICT",
+        "consistency_note": "n",
+        "confidence": 0.9,
+    }])
+    orch = _make_orch(analyst, planner=planner, tmp_path=tmp_path, vlm=vlm)
+    report = _run_steps(orch, [_make_step()])
+
+    d = report.to_dict()
+    assert d["vlm_triggered_replans"] == 1
+    assert d["replan_events"][0]["trigger_source"] == "vlm_conflict"
+    assert d["step_results"][0]["fix_trigger_source"] == "vlm_conflict"
 
 
 def test_replan_serialized_in_report_to_dict(tmp_path):

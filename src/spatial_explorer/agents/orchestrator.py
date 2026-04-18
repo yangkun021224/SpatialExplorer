@@ -38,6 +38,7 @@ class StepResult:
     error: str = ""
     consistency_issues: list = field(default_factory=list)
     visual_evidence: dict | None = None  # VLM cross-modal check (Task 4.2-c)
+    fix_trigger_source: str = ""  # P0-1: "" / "failed" / "consistency" / "vlm_conflict" / combinations
 
 
 @dataclass
@@ -55,6 +56,7 @@ class AnalysisReport:
     scout_report_summary: dict | None = None
     moderator_verdicts: list[dict] = field(default_factory=list)  # Task 4.3-c
     replan_events: list[dict] = field(default_factory=list)  # Task 4.4-b
+    vlm_triggered_replans: int = 0  # P0-1: count of fix steps triggered by VLM CONFLICT
 
     @property
     def success_rate(self) -> float:
@@ -100,6 +102,7 @@ class AnalysisReport:
             "final_plan": self.final_plan,
             "moderator_verdicts": self.moderator_verdicts,
             "replan_events": self.replan_events,
+            "vlm_triggered_replans": self.vlm_triggered_replans,
             "step_results": [
                 {
                     "scale_name": sr.scale_name,
@@ -112,6 +115,7 @@ class AnalysisReport:
                     "error": sr.error,
                     "consistency_issues": sr.consistency_issues,
                     "visual_evidence": sr.visual_evidence,
+                    "fix_trigger_source": sr.fix_trigger_source,
                 }
                 for sr in self.step_results
             ],
@@ -140,6 +144,14 @@ class Orchestrator:
 
     # Max mid-plan [FIX] steps injected per run (Task 4.4-b)
     MAX_FIX_STEPS_PER_RUN = 2
+
+    # P0-1: VLM CONFLICT → replan closed loop
+    # Independent sub-budget: at most N VLM-triggered fix steps per run
+    # (still subject to the total MAX_FIX_STEPS_PER_RUN cap above).
+    MAX_VLM_TRIGGERED_REPLANS_PER_RUN = 1
+    # Minimum VLM confidence required to trust a CONFLICT verdict enough to
+    # trigger a replan. Below this, treat as noise.
+    VLM_CONFLICT_CONFIDENCE_THRESHOLD = 0.70
 
     # Cross-modal VLM check is enabled for these skill categories (Task 4.2-c)
     _VLM_SKILL_CATEGORIES = frozenset({
@@ -414,6 +426,7 @@ class Orchestrator:
         past_analyses = ""
         domain_context: dict = {"latest_domain_col": None, "produced_columns": []}
         fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
+        vlm_triggered_replans = 0  # P0-1: sub-budget for VLM CONFLICT triggers
 
         # ── Notebook: initialise ────────────────────────────────
         nb = None
@@ -698,14 +711,22 @@ class Orchestrator:
             sr.elapsed_seconds = round(time.time() - step_t0, 1)
             report.step_results.append(sr)
 
-            # Task 4.4-b: mid-plan replan. Don't fix a fix (no recursion),
-            # and cap total injected fix steps per run.
-            if (
-                not getattr(step, "is_fix_step", False)
-                and fix_steps_injected < self.MAX_FIX_STEPS_PER_RUN
-                and self._should_inject_fix_step(sr)
-            ):
-                reason = self._fix_reason_from_result(sr)
+            # Task 4.4-b + P0-1: mid-plan replan. Don't fix a fix (no recursion);
+            # cap total injected fix steps; additionally cap VLM-only triggers.
+            if not getattr(step, "is_fix_step", False):
+                source = self._fix_trigger_source(sr)
+                sr.fix_trigger_source = source
+            else:
+                source = ""
+
+            _budget_total_ok = fix_steps_injected < self.MAX_FIX_STEPS_PER_RUN
+            _vlm_only = source == "vlm_conflict"
+            _vlm_budget_ok = (
+                vlm_triggered_replans < self.MAX_VLM_TRIGGERED_REPLANS_PER_RUN
+            )
+
+            if source and _budget_total_ok and (not _vlm_only or _vlm_budget_ok):
+                reason = self._fix_reason_from_result(sr, source=source)
                 try:
                     remaining = [
                         {"name": s.scale_name,
@@ -727,6 +748,8 @@ class Orchestrator:
                 if fix_step is not None:
                     steps.insert(idx + 1, fix_step)
                     fix_steps_injected += 1
+                    if "vlm_conflict" in source:
+                        vlm_triggered_replans += 1
                     report.total_steps = len(steps)
                     report.replan_events.append({
                         "after_step_idx": idx + 1,
@@ -735,11 +758,14 @@ class Orchestrator:
                         "fix_skill_category": fix_step.skill_category,
                         "fix_tools": fix_step.selected_tools[:5],
                         "reason": reason[:200],
+                        "trigger_source": source,
                     })
                     print(f"  [REPLAN] injected '{fix_step.scale_name}' "
-                          f"after step {idx + 1} (reason: {reason[:80]})")
+                          f"after step {idx + 1} "
+                          f"(source={source}, reason: {reason[:80]})")
 
         report.total_elapsed_seconds = round(time.time() - t0, 1)
+        report.vlm_triggered_replans = vlm_triggered_replans
 
         # ── Notebook: summary + save ────────────────────────────
         if nb is not None:
@@ -798,27 +824,57 @@ class Orchestrator:
         after = self._snapshot_figure_dir()
         return sorted(after - before)
 
-    @staticmethod
-    def _should_inject_fix_step(sr: "StepResult") -> bool:
+    @classmethod
+    def _fix_trigger_source(cls, sr: "StepResult") -> str:
+        """Return a '+'-joined tag listing why a fix step should be injected.
+
+        P0-1: extends the trigger set to include VLM CONFLICT (with a
+        confidence gate). Returns empty string when no fix is warranted.
+        Possible parts: 'failed', 'consistency', 'vlm_conflict'.
+        """
+        parts: list[str] = []
+        if sr.status == "failed":
+            parts.append("failed")
+        if sr.consistency_issues:
+            parts.append("consistency")
+        if sr.visual_evidence:
+            try:
+                vc = sr.visual_evidence.get("consistency_check", "")
+                conf = float(sr.visual_evidence.get("confidence", 0.0) or 0.0)
+            except (AttributeError, TypeError, ValueError):
+                vc, conf = "", 0.0
+            if vc == "CONFLICT" and conf >= cls.VLM_CONFLICT_CONFIDENCE_THRESHOLD:
+                parts.append("vlm_conflict")
+        return "+".join(parts)
+
+    @classmethod
+    def _should_inject_fix_step(cls, sr: "StepResult") -> bool:
         """Decide whether a step's outcome warrants a [FIX] injection.
 
-        Task 4.4-b: trigger on outright failure OR consistency issues
-        that indicate the step didn't deliver its promised obs column /
-        figure / DE output.
+        Task 4.4-b + P0-1: trigger on failure, consistency issues, OR
+        high-confidence VLM CONFLICT (cross-modal disagreement).
         """
-        if sr.status == "failed":
-            return True
-        if sr.consistency_issues:
-            return True
-        return False
+        return bool(cls._fix_trigger_source(sr))
 
-    @staticmethod
-    def _fix_reason_from_result(sr: "StepResult") -> str:
-        if sr.status == "failed" and sr.error:
-            return f"step raised: {sr.error}"
-        if sr.consistency_issues:
-            return "consistency: " + "; ".join(sr.consistency_issues[:3])
-        return "step under-delivered"
+    @classmethod
+    def _fix_reason_from_result(cls, sr: "StepResult", source: str = "") -> str:
+        if not source:
+            source = cls._fix_trigger_source(sr)
+        parts: list[str] = []
+        if "failed" in source:
+            parts.append(f"step raised: {sr.error}" if sr.error else "step raised")
+        if "consistency" in source and sr.consistency_issues:
+            parts.append("consistency: " + "; ".join(sr.consistency_issues[:3]))
+        if "vlm_conflict" in source and sr.visual_evidence:
+            ve = sr.visual_evidence
+            note = (ve.get("consistency_note") or ve.get("summary") or "").strip()
+            first = note.split(".")[0].strip()[:150] if note else "visual-text mismatch"
+            try:
+                conf = float(ve.get("confidence", 0.0) or 0.0)
+            except (TypeError, ValueError):
+                conf = 0.0
+            parts.append(f"VLM CONFLICT (conf={conf:.2f}): {first}")
+        return " | ".join(parts) if parts else "step under-delivered"
 
     def _check_plan_execution_consistency(
         self, step, findings: str
