@@ -1035,6 +1035,15 @@ class Orchestrator:
             )
             return issues
 
+        # Fix steps are narrowly scoped (e.g. "rename column X to Y") and
+        # their scale_goal often lacks the broad keywords this checker
+        # looks for. Running the goal-vs-evidence keyword match produces
+        # noise ("Goal requires a figure but ...") that would itself
+        # trigger another replan. Skip keyword checks for fix steps; the
+        # empty-output guard above still catches real failures.
+        if getattr(step, "is_fix_step", False):
+            return issues
+
         # New obs column promised (spatial domain detection, clustering)
         col_keywords = ("new column", "adata.obs", "key_added", "leiden_spatial",
                         "spagcn", "banksy", "stagate", "bayesspace", "graphst",
