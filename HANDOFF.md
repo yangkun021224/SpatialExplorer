@@ -48,9 +48,23 @@
 
 ### 待办（Phase 4 收尾完成；以下为可选优化）
 
-- **D17 跟进**: DLPFC ARI 0.3545 距 paper 0.66 仍远 — 待 Task 5.0 把 `n_clusters` 候选区间从 GT n_classes 抽出来
-- **Replan e2e 案例采集**: 当前 3 数据集 replan 全程未触发；下次 demo 可手动注入 step 失败或换 sparse 数据集观察
+- **D17 跟进**: DLPFC ARI 0.3545 距 paper 0.66 仍远 — Phase 5 P0-3 已在 analyst prompt 注入 `EXPECTED N_CLUSTERS` + KNN majority voting spatial coherence refinement（commit `cc750d4`）；下一次 DLPFC run 复测观察增益。
+- ~~**Replan e2e 案例采集**~~: Phase 5 P0-2 已补 `scripts/force_fail_step.py`，PowerShell 跑 `python -u scripts/force_fail_step.py --dataset mouse_brain --fail-at-step 2` 可采到 replan_events 非空的 result.json。
+- ~~**D23**~~: 2026-04-19 核对关闭（phantom，result.json 字段全部非 None）。
+- ~~P1-4b kernel 隔离~~: 2026-04-19 verified present（analyst_agent.py L180/L264 已保证每 step fresh kernel）。
 - PHASE4_DESIGN_DOC.md 标 "executed" 状态注记（可选）
+
+### Phase 5 进行中（2026-04-19）
+
+| 任务 | 状态 | 主要文件 / commit |
+|---|---|---|
+| P0-1 VLM CONFLICT → replan | ✅ done | `orchestrator.py` (+ `_fix_trigger_source`)，test +9 |
+| P0-3 DLPFC n_classes + KNN refinement | ✅ done (commit `cc750d4`) | `analyst_agent._build_direct_prompt`，test +7 |
+| P1-1 Moderator DATA CONTEXT | ✅ done (commit `806feea`) | `moderator.txt` + `moderator_agent`，test +4 |
+| P1-3 column_normalizer | ✅ done (commit `ceaf726`) | `agents/column_normalizer.py`，test +9 |
+| P0-2 force_fail_step e2e 采集 | ✅ script 落地 | `scripts/force_fail_step.py` |
+| P1-2 GPT-5 planner/moderator | ⏸ blocked on probe | `scripts/_probe_gpt5.py` — 用户跑完贴结果 |
+| P1-4 D23 文档关闭 | ✅ done | PROJECT_STATUS.md §6 / HANDOFF.md |
 
 ## 架构锁定（不可回退，详见 PROJECT_STATUS.md §7）
 

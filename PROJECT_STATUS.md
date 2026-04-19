@@ -394,9 +394,10 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 - D17 DLPFC ARI < paper 0.66（2026-04-18 morphology 接通后 0.3545，相比 baseline 0.2945 改善 +20% 但仍距 paper 较远）— 待 Task 5.0 把 `n_clusters` 候选区间从 GT n_classes 抽出来后再评估
 - D18 Planner 偶尔误标 step 1 skill_category（cosmetic）
 - **D22** 列名 vs method_used 错配：fallback 路径产出 `spatial_leiden_novae_fallback` 这种名字会误导 `_find_accuracy`（mouse_brain run 已观察）
-- **D23**（新）ModeratorVerdict / VisualEvidence 序列化进 `result.json` 时部分字段（`overall_score` / `consistency_verdict`）映射成 None — 不影响主流程，paper Figure 数据需要时再修
+- ~~**D23** ModeratorVerdict / VisualEvidence 序列化成 None~~ — **2026-04-19 closed (phantom)**. 核对 `outputs/mouse_brain_20260418_214442/result.json` 后确认 `moderator_verdicts` 三条全字段非 None（total 9.0/9.0/9.0），`visual_evidence` confidence=0.88 且 consistency_check="MATCH" 全量写入。原报告是基于中途 run 的片面观察。
+- ~~P1-4b kernel 每步隔离~~ — **2026-04-19 verified present**. `analyst_agent.py` L180 `start_persistent_kernel()` + L264 `finally: stop_persistent_kernel()` 已保证每 step fresh kernel，无需再做。
 
-**已消化**: D1, D2, D5, D6, D8, D11, D12, D13, D14, D15, D16, D19, D20, D21
+**已消化**: D1, D2, D5, D6, D8, D11, D12, D13, D14, D15, D16, D19, D20, D21, D23
 
 ---
 
@@ -442,8 +443,8 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 
 1. **D17 跟进**: DLPFC ARI 0.3545 仍低于 paper 0.66；morphology 注入只解决了"plan 知道有层状结构"的认知问题，没动 GraphST 内部 cluster 数。下一步可考虑 Task 5.0：在 `code_template_notes` 里把 `n_clusters` 候选区间 from `ground_truth_n_classes` 抽出来。
 2. **D22 跟进**: 命名 honesty。已在 4.4-e 后基本消化（`banksy_domains` 不再被 fallback 改名），但 `_find_accuracy` 列名扫描逻辑还有空间收敛。
-3. **D23 跟进**: ModeratorVerdict / VisualEvidence 序列化进 result.json 时部分 enum 字段被规整成 None — paper Figure 数据需要时再修。
-4. **Replan 真正触发的 e2e 案例采集**: 当前 3 数据集 morphology 接通后 plan 太健康，replan 全程未触发 — 下次 demo 可手动注入失败 step 或换 sparse/edge-case 数据集观察。
+3. ~~**D23 跟进**~~: 2026-04-19 已核对关闭（phantom，详见 §6）。
+4. **Replan 真正触发的 e2e 案例采集**: 当前 3 数据集 morphology 接通后 plan 太健康，replan 全程未触发 — Phase 5 P0-2 已补 `scripts/force_fail_step.py`，在 PowerShell 跑 `python -u scripts/force_fail_step.py --dataset mouse_brain --fail-at-step 2` 即可采到。
 5. PHASE4_DESIGN_DOC.md 标 "executed" 状态注记（可选）。
 
 ### Phase 5 预留（paper 投稿后）
