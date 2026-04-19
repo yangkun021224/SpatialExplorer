@@ -233,12 +233,15 @@ def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
     model_name = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
     # Build coding prompts (same as AnalysisAgentV2.__init__)
-    analyses_overview = open(os.path.join(prompt_dir, "DeepResearch_Analyses.txt")).read()
+    # Force utf-8; Windows default gbk chokes on typographic apostrophes in prompts.
+    analyses_overview = open(
+        os.path.join(prompt_dir, "DeepResearch_Analyses.txt"), encoding="utf-8"
+    ).read()
     coding_guidelines_template = open(
-        os.path.join(prompt_dir, "coding_guidelines.txt")
+        os.path.join(prompt_dir, "coding_guidelines.txt"), encoding="utf-8"
     ).read()
     coding_system_prompt = open(
-        os.path.join(prompt_dir, "coding_system_prompt.txt")
+        os.path.join(prompt_dir, "coding_system_prompt.txt"), encoding="utf-8"
     ).read().format(max_iterations=max_iterations)
     coding_guidelines = coding_guidelines_template.format(
         name=analysis_name,

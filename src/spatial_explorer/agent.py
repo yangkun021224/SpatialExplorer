@@ -219,7 +219,8 @@ class SpatialAnalysisAgent(AnalysisAgentV2):
     def _patch_available_packages(self):
         """用扩展的包列表重新渲染 coding_guidelines 并同步到子模块。"""
         coding_guidelines_template = open(
-            os.path.join(self.prompt_dir, "coding_guidelines.txt")
+            os.path.join(self.prompt_dir, "coding_guidelines.txt"),
+            encoding="utf-8",
         ).read()
 
         self.coding_guidelines = coding_guidelines_template.format(
