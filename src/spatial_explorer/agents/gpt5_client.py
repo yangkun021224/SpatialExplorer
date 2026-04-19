@@ -150,11 +150,18 @@ def call_gpt5(
     headroom = _REASONING_HEADROOM.get(effort, 1024)
     effective_max = max(max_tokens + headroom, _MIN_OUTPUT_FLOOR)
 
-    client = OpenAI(api_key=key, base_url=_resolve_base_url())
+    base_url = _resolve_base_url()
+    client = OpenAI(api_key=key, base_url=base_url)
 
     last_err: Exception | None = None
     for attempt in range(max_retries + 1):
         try:
+            if attempt == 0:
+                print(
+                    f"  [gpt5] routing via responses API "
+                    f"(model={model!r}, effort={effort!r}, "
+                    f"max_output_tokens={effective_max})"
+                )
             resp = client.responses.create(
                 model=model,
                 input=input_text,

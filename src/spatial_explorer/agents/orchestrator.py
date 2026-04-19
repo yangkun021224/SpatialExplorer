@@ -535,6 +535,7 @@ class Orchestrator:
                 # Pass the pre-step obs snapshot so the normalizer can
                 # only touch columns the step actually added (prevents
                 # it from hijacking the GT `cluster` column, etc.).
+                canonical_col: str | None = None
                 if h5ad_path_for_audit:
                     try:
                         from spatial_explorer.agents.column_normalizer import (
@@ -544,7 +545,7 @@ class Orchestrator:
                             audit_before.get("columns", [])
                             if audit_before else None
                         )
-                        normalize_domain_columns(
+                        canonical_col = normalize_domain_columns(
                             h5ad_path_for_audit,
                             step,
                             expected_n_classes=domain_context.get("n_classes"),
@@ -642,10 +643,24 @@ class Orchestrator:
 
                 # ── Update domain_context for downstream steps ──
                 new_cols = self._extract_produced_columns(sr.findings)
+                # If normalizer renamed the step's output on disk, swap the
+                # old name (as seen in findings text) for the canonical one
+                # so downstream prompts reference the column that ACTUALLY
+                # exists in adata.obs. Without this, step N+1's generated
+                # code hits KeyError / AssertionError and burns a self-fix
+                # attempt recovering.
+                if canonical_col:
+                    new_cols = [
+                        c for c in new_cols if c != canonical_col
+                    ]
+                    if canonical_col not in new_cols:
+                        new_cols.append(canonical_col)
                 if new_cols:
                     domain_context["produced_columns"].extend(new_cols)
-                    best = self._select_best_domain_col(
-                        new_cols, sr.findings
+                    best = (
+                        canonical_col
+                        if canonical_col
+                        else self._select_best_domain_col(new_cols, sr.findings)
                     )
                     domain_context["latest_domain_col"] = best
                     print(f"  [Context] Produced columns: {new_cols}")
