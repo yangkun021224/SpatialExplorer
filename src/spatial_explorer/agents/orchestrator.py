@@ -530,6 +530,21 @@ class Orchestrator:
                 sr.status = "completed"
                 report.completed_steps += 1
 
+                # P1-3: normalize domain column names to `<tool>_domains`
+                # before consistency/audit downstream observers run.
+                if h5ad_path_for_audit:
+                    try:
+                        from spatial_explorer.agents.column_normalizer import (
+                            normalize_domain_columns,
+                        )
+                        normalize_domain_columns(
+                            h5ad_path_for_audit,
+                            step,
+                            expected_n_classes=domain_context.get("n_classes"),
+                        )
+                    except Exception as e:
+                        print(f"  [ColumnNormalizer] skipped: {type(e).__name__}: {e}")
+
                 # Audit: snapshot after step and compute diff
                 if h5ad_path_for_audit and audit_before is not None:
                     audit_after = self._snapshot_adata_columns(h5ad_path_for_audit)
