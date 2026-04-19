@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-18 night (Phase 4 完成 — Tasks 4.1 ~ 4.4-e 全部 merge + 3 数据集 morphology 端到端验证)
-**Current HEAD**: `97458d5` — `feat(planner): consume morphology_summary in scout context (Task 4.4-e)`
-**Latest tag**: `phase4-complete` @ HEAD（Phase 4 收尾，on `master`）
+**Last updated**: 2026-04-19 night (Phase 5 收尾 — P0/P1 全部 merge + API 迁到 timicc + column_normalizer 补齐 + BANKSY bracket-refine)
+**Current HEAD**: `7dd55df` — `feat(phase5): BANKSY bracket-refine + fix-step noise suppression + planner parallel tie-breaker`
+**Latest tag**: `phase4-complete` @ `97458d5`（Phase 5 尚未打 tag，等下一次 3 数据集 e2e 回归通过后再打 `phase5-complete`）
 **Target venue**: Nature Methods
 
 ---
@@ -391,13 +391,13 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 - D3 `_format_tool_card_full` len≥50 magic number（低）
 - D4 列审计不区分失败 teardown（低）
 - D7 HYBRID_MIN_RULE_HITS=4（低）
-- D17 DLPFC ARI < paper 0.66（2026-04-18 morphology 接通后 0.3545，相比 baseline 0.2945 改善 +20% 但仍距 paper 较远）— 待 Task 5.0 把 `n_clusters` 候选区间从 GT n_classes 抽出来后再评估
+- D17 DLPFC ARI < paper 0.66（2026-04-18 morphology 接通后 0.3545，相比 baseline 0.2945 改善 +20% 但仍距 paper 较远）— 已在 Phase 5 P0-3 注入 `EXPECTED N_CLUSTERS` + KNN refinement；下一次 DLPFC e2e 跑后复测
 - D18 Planner 偶尔误标 step 1 skill_category（cosmetic）
-- **D22** 列名 vs method_used 错配：fallback 路径产出 `spatial_leiden_novae_fallback` 这种名字会误导 `_find_accuracy`（mouse_brain run 已观察）
+- ~~**D22** 列名 vs method_used 错配~~ — **2026-04-19 closed by Phase 5 P1-3 extended**. `column_normalizer` 加 tool-tagged sweep (`spatial_leiden_<tool>_fallback` / `_<tool>_fb_tmp`) + parallel-step 放弃 primary rename。breast_cancer_20260419_230115 live-verified: `spatial_leiden_novae_fallback -> novae_domains`。
 - ~~**D23** ModeratorVerdict / VisualEvidence 序列化成 None~~ — **2026-04-19 closed (phantom)**. 核对 `outputs/mouse_brain_20260418_214442/result.json` 后确认 `moderator_verdicts` 三条全字段非 None（total 9.0/9.0/9.0），`visual_evidence` confidence=0.88 且 consistency_check="MATCH" 全量写入。原报告是基于中途 run 的片面观察。
 - ~~P1-4b kernel 每步隔离~~ — **2026-04-19 verified present**. `analyst_agent.py` L180 `start_persistent_kernel()` + L264 `finally: stop_persistent_kernel()` 已保证每 step fresh kernel，无需再做。
 
-**已消化**: D1, D2, D5, D6, D8, D11, D12, D13, D14, D15, D16, D19, D20, D21, D23
+**已消化**: D1, D2, D5, D6, D8, D11, D12, D13, D14, D15, D16, D19, D20, D21, D22, D23
 
 ---
 
@@ -438,6 +438,37 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 ## 9. 接下来 (近期 → 中期)
 
 Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 morphology 端到端回归全部通过（见 §4.1）。
+
+### Phase 5 收尾（2026-04-19 夜）
+
+已 merge 的任务：
+
+| 任务 | commit | 关键改动 |
+|---|---|---|
+| P0-1 VLM CONFLICT → replan | 见 Phase 5 系列 commit | `orchestrator.py` replan 分支加 `_fix_trigger_source="vlm_conflict"`（live-triggered on mouse_brain @ conf=0.82）|
+| P0-3 DLPFC n_classes + KNN refinement | `cc750d4` | `analyst_agent._build_direct_prompt` 注入 EXPECTED N_CLUSTERS 与 spatial coherence 段 |
+| P1-1 Moderator DATA CONTEXT | `806feea` | `moderator.txt` + `moderator_agent.score_round(scout_report=)` |
+| P1-2 GPT-5 planner/moderator | 落地 `gpt5_client.py` + `llm_utils.llm_call(agent=)` 路由 | 开关: `PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*`；默认走 flashapi /v1 Responses API |
+| P1-3 column_normalizer | `ceaf726` + `7dd55df` 前序 | 新增 `agents/column_normalizer.py`；后续补齐 tool-tagged sweep + parallel abstain |
+| P1-4 D23 关闭 | 文档 | phantom 核对 |
+| API 迁到 timicc | `.env.local`（gitignored）| `ANTHROPIC_BASE_URL=https://timicc.com`，`sk-14dfe494...`；旧 flashapi Sonnet 停用 |
+| BANKSY bracket-refine | `7dd55df` | tools.json BANKSY code_template：coarse sweep 收集全部 + linspace 3 点精修 |
+| Fix-step consistency 抑噪 | `7dd55df` | `_check_plan_execution_consistency` 对 `is_fix_step=True` 短路，跳过 goal-vs-evidence 关键字匹配 |
+| Planner 平局并行 | `7dd55df` | planner system prompt 加 "top-2 within 0.30 → parallel A/B" 规则 |
+
+**Phase 5 锁定（追加）**：
+- ❌ 不动 `column_normalizer._KNOWN_DOMAIN_TOOLS`（除非新加 verified tool）
+- ❌ 不把 `_resolve_tool_id` 的 `(tool_id, is_parallel)` tuple 返回值改回单值（下游依赖 `is_parallel`）
+- ❌ 不动 `VLM_CONFLICT_CONFIDENCE_THRESHOLD = 0.70` 与 `MAX_VLM_TRIGGERED_REPLANS_PER_RUN = 1`
+- ❌ 不动 `_check_plan_execution_consistency` 对 `is_fix_step=True` 的短路（会重新引入 replan 噪声循环）
+- ❌ 不在 BANKSY code_template 里把 bracket-refine 改回 single-pass closest-sampled
+
+**Phase 5 未 merge / 待 e2e 验证**：
+- BANKSY bracket-refine：代码合入，等下一次 DLPFC/mouse_brain 3 数据集 e2e run 验证实际 ARI 增益
+- Planner 平局并行：prompt 规则下发，等 planner 在 BANKSY=Novae=7.00 类平局场景里选择并行运行（column_normalizer 已就绪）
+- Fix-step 抑噪：代码合入，待 force_fail 脚本跑出带连续 replan 的案例验证
+
+验证命令：见 §7 生产运行命令；验收指标：下一次 `run_agent.py --dataset mouse_brain` 的 `result.json` 里 BANKSY `resolutions` 日志应出现 `[BANKSY][refine]` 段落（当 coarse 失手时），以及 `scale_name` 含 `"+"` 的并行 step。
 
 ### 跨 Phase 4 → Phase 5 的可选优化（按优先级）
 

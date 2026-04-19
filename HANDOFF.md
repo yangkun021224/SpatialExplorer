@@ -22,8 +22,10 @@
 
 ## 当前状态（详见 PROJECT_STATUS.md）
 
-最新 tag: **`phase4-complete`** @ `97458d5`
-当前 HEAD: **`97458d5`** — `feat(planner): consume morphology_summary in scout context (Task 4.4-e)`
+最新 tag: **`phase4-complete`** @ `97458d5`（Phase 5 未打 tag，等 3 数据集 e2e 回归）
+当前 HEAD: **`7dd55df`** — `feat(phase5): BANKSY bracket-refine + fix-step noise suppression + planner parallel tie-breaker`
+
+**API 路由（2026-04-19 切换）**：Claude 走 timicc（`ANTHROPIC_BASE_URL=https://timicc.com`, `sk-14dfe494...`）；GPT-5.4 走 flashapi /v1 Responses API，作为 planner/moderator 的可选扩展（`PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*` 启用）。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
 ### Phase 4 已完成模块
 
@@ -65,6 +67,10 @@
 | P0-2 force_fail_step e2e 采集 | ✅ script 落地 | `scripts/force_fail_step.py` |
 | P1-2 GPT-5 planner/moderator | ✅ code done, awaiting live e2e | `gpt5_client.py` + `llm_utils.llm_call(agent=)` 路由；默认 `gpt-5-codex` @ `https://timicc.com` (Responses API, `wire_api=responses`); 开关: `PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*`. test +17. 联调: `$env:MODERATOR_MODEL = "gpt-5-codex"; python -u run_agent.py --dataset mouse_brain ...` |
 | P1-4 D23 文档关闭 | ✅ done | PROJECT_STATUS.md §6 / HANDOFF.md |
+| D22 normalizer 扩展 (tool-tagged sweep + parallel abstain) | ✅ done (commit 之前) + 212/212 tests | `column_normalizer.py` `_resolve_tool_id` 返回 `(tool_id, is_parallel)`；live-verified on breast_cancer_20260419_230115 |
+| BANKSY bracket-refine | ✅ code in (commit `7dd55df`) | tools.json BANKSY code_template 改为 coarse-sweep + linspace 精修 |
+| Fix-step consistency 抑噪 | ✅ code in (commit `7dd55df`) | `orchestrator._check_plan_execution_consistency` 对 `is_fix_step=True` 短路 |
+| Planner 平局并行 tie-breaker | ✅ code in (commit `7dd55df`) | planner system prompt 加 "top-2 within 0.30 → parallel" |
 
 ## 架构锁定（不可回退，详见 PROJECT_STATUS.md §7）
 
@@ -121,7 +127,6 @@ python scripts/view_profile_summary.py        # JSON 查看
 
 ## 新会话 Claude: 第一步应该做
 
-1. 读 `PROJECT_STATUS.md` 了解 Phase 4 完整模块清单和 3 数据集 morphology 接通后的端到端结果
-2. （可选）读 `PHASE4_DESIGN_DOC.md` 了解 Phase 4 完整设计意图（全部执行完毕）
-3. 跑 `git log --oneline -10` 与 `git tag -l` 确认 HEAD = `97458d5`、tag = `phase4-complete`
-4. 问用户下一步：D17 (DLPFC ARI) 跟进？Phase 5 RAG/Ablation 起步？还是手工注入 step 失败采集 replan e2e 案例？
+1. 读 `PROJECT_STATUS.md` §9 Phase 5 收尾表，了解 Phase 4 → Phase 5 合入的设计债修复
+2. 跑 `git log --oneline -10` 确认 HEAD = `7dd55df`；tag 仍停在 `phase4-complete`
+3. 问用户下一步：跑 3 数据集 e2e 验证 Phase 5（BANKSY bracket-refine / tie-breaker / fix-step 抑噪）→ 然后打 `phase5-complete` tag？还是直接 Phase 6 起步？
