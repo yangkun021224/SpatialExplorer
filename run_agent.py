@@ -39,6 +39,20 @@ if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
     os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
 os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
+# ── R_HOME auto-detect for rpy2 (mclust path) ────────────────────
+# Conda's r-base does not register R in the Windows registry, so rpy2
+# can't find R on its own. Detect the conda-side R install and export
+# R_HOME before any Jupyter kernel spawns (the kernel inherits env).
+# Without this, GraphST/STAGATE's mclust calls fall back to leiden and
+# ARI collapses on DLPFC (observed: 0.35 → 0.22).
+if not os.environ.get("R_HOME"):
+    _conda_prefix = Path(sys.executable).parent
+    for _rh in [_conda_prefix / "Lib" / "R", _conda_prefix / "Library" / "R"]:
+        if (_rh / "bin" / "R.exe").exists() or (_rh / "bin" / "R").exists():
+            os.environ["R_HOME"] = str(_rh)
+            print(f"[R_HOME] auto-detected: {_rh}")
+            break
+
 AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy, gseapy"
 
 # ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
