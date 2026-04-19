@@ -86,6 +86,103 @@ def test_notes_empty_string():
     assert "**Template adaptation guidance:**" not in card
 
 
+# ----------------------------------------------------------------------
+# P0-3: n_classes hint + spatial coherence refinement tests
+# ----------------------------------------------------------------------
+class _StubHypGen:
+    adata_summary = "mouse brain Visium, 2695 spots, 32285 genes"
+
+
+class _StubExecutor:
+    output_dir = "/tmp/out"
+    h5ad_path = "/tmp/out/data/adata_cache.h5ad"
+
+
+def _make_agent_for_prompt():
+    """Build an AnalystAgent with the minimum attrs for _build_direct_prompt."""
+    agent = AnalystAgent.__new__(AnalystAgent)
+    agent.hypothesis_generator = _StubHypGen()
+    agent.executor = _StubExecutor()
+    agent.tool_selector = None
+    return agent
+
+
+def _make_step(category="spatial_domain_detection", tools=None):
+    from spatial_explorer.agents.planner_agent import AnalysisStep
+    return AnalysisStep(
+        scale_name="Detect domains",
+        scale_goal="Detect spatial domains and save adata.obs column.",
+        skill_name="Spatial Domain Detection",
+        skill_category=category,
+        selected_tools=list(tools or ["banksy"]),
+    )
+
+
+def test_n_clusters_hint_injected():
+    agent = _make_agent_for_prompt()
+    step = _make_step()
+    prompt = agent._build_direct_prompt(
+        step, past_analyses="",
+        domain_context={"n_classes": 7, "produced_columns": []},
+    )
+    assert "EXPECTED N_CLUSTERS (from scout): 7" in prompt
+    # Hint should note where to apply it (k for clustering)
+    assert "primary k" in prompt
+
+
+def test_n_clusters_hint_absent_without_context():
+    agent = _make_agent_for_prompt()
+    step = _make_step()
+    prompt = agent._build_direct_prompt(
+        step, past_analyses="",
+        domain_context={"produced_columns": []},
+    )
+    assert "EXPECTED N_CLUSTERS" not in prompt
+
+
+def test_n_clusters_hint_skipped_when_none():
+    agent = _make_agent_for_prompt()
+    step = _make_step()
+    prompt = agent._build_direct_prompt(
+        step, past_analyses="",
+        domain_context={"n_classes": None, "produced_columns": []},
+    )
+    # n_classes=None should be ignored (orchestrator already guards against
+    # this, but the prompt builder stays defensive).
+    assert "EXPECTED N_CLUSTERS" not in prompt
+
+
+def test_spatial_coherence_block_present_for_domain_detection():
+    agent = _make_agent_for_prompt()
+    step = _make_step(category="spatial_domain_detection")
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    assert "SPATIAL COHERENCE REFINEMENT" in prompt
+    assert "KNN majority voting" in prompt
+    assert "REFINEMENT_APPLIED" in prompt
+
+
+def test_spatial_coherence_block_present_for_cell_type_annotation():
+    agent = _make_agent_for_prompt()
+    step = _make_step(category="cell_type_annotation")
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    assert "SPATIAL COHERENCE REFINEMENT" in prompt
+
+
+def test_spatial_coherence_block_absent_for_qc_category():
+    agent = _make_agent_for_prompt()
+    step = _make_step(category="quality_control")
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    assert "SPATIAL COHERENCE REFINEMENT" not in prompt
+
+
+def test_spatial_coherence_block_absent_for_svg_category():
+    agent = _make_agent_for_prompt()
+    step = _make_step(category="spatial_variable_genes")
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    # SVG analysis produces gene-level stats, not per-spot labels → skip
+    assert "SPATIAL COHERENCE REFINEMENT" not in prompt
+
+
 def test_real_graphst_from_registry():
     """Real tools.json → graphst card exhibits full paper-accurate guidance."""
     registry_path = (

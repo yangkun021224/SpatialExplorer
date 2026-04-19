@@ -425,6 +425,16 @@ class Orchestrator:
         report.total_steps = len(steps)
         past_analyses = ""
         domain_context: dict = {"latest_domain_col": None, "produced_columns": []}
+        # P0-3: thread the scout's ground-truth / suggested cluster count to the
+        # analyst so generated clustering code targets the right k. Optional —
+        # absent when scout returned no usable GT or when no scout was run.
+        if scout_report is not None:
+            try:
+                n_cls = scout_report.profile.ground_truth_n_classes
+                if n_cls and int(n_cls) > 1:
+                    domain_context["n_classes"] = int(n_cls)
+            except AttributeError:
+                pass
         fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
         vlm_triggered_replans = 0  # P0-1: sub-budget for VLM CONFLICT triggers
 

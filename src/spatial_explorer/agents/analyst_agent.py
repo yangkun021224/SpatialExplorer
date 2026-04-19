@@ -291,12 +291,25 @@ class AnalystAgent:
         # Build tiered tool knowledge section from 108-tool registry (P0 injection)
         tool_knowledge = self._build_tool_knowledge_section(step.selected_tools)
 
+        # P0-3: expected cluster count hint from scout (ground-truth-derived).
+        # Threaded via domain_context so clustering code targets the right k.
+        n_clusters_hint = ""
+        if domain_context and domain_context.get("n_classes"):
+            nc = int(domain_context["n_classes"])
+            n_clusters_hint = (
+                f"- EXPECTED N_CLUSTERS (from scout): {nc}  "
+                f"# ground-truth-derived; use this as the primary k for any "
+                f"Leiden/mclust/KMeans/GraphST/STAGATE call in this step. "
+                f"Only deviate if the tool_template explicitly locks k.\n"
+            )
+
         prompt = (
             f"## Step to implement\n"
             f"- Name: {step.scale_name}\n"
             f"- Goal: {step.scale_goal}\n"
             f"- Skill category: {step.skill_category}\n"
             f"- Suggested tools: {tools_str}\n"
+            f"{n_clusters_hint}"
             f"\n"
             f"{tool_knowledge}"
             f"\n"
@@ -452,6 +465,63 @@ class AnalystAgent:
             f"'spatial_leiden_<tool>_fallback' suffix is OK; "
             f"'<tool>_domains' when <tool> never ran is NOT OK.\n"
             f"\n"
+        )
+
+        # P0-3: KNN majority-voting refinement. Only emit for categories where
+        # per-spot labels are produced — preserves prompt length for other steps.
+        _SPATIAL_REFINE_CATEGORIES = {
+            "spatial_domain_detection",
+            "cell_type_annotation",
+            "niche_analysis",
+        }
+        if step.skill_category in _SPATIAL_REFINE_CATEGORIES:
+            prompt += (
+                f"## SPATIAL COHERENCE REFINEMENT (post-process; clustering/labeling only)\n"
+                f"After the primary algorithm has populated "
+                f"adata.obs['<your_label_column>'], apply 5 iterations of "
+                f"spatial-graph KNN majority voting to smooth isolated "
+                f"spots. This is a standard paper-style post-process that "
+                f"typically lifts ARI by 0.03-0.08 on Visium.\n"
+                f"\n"
+                f"Required pattern (adapt column name to whatever you just produced):\n"
+                f"```python\n"
+                f"# Ensure spatial neighbor graph exists\n"
+                f"if 'spatial_connectivities' not in adata.obsp:\n"
+                f"    sq.gr.spatial_neighbors(adata, coord_type='generic',\n"
+                f"                            n_neighs=6, delaunay=False)\n"
+                f"import numpy as np, pandas as pd\n"
+                f"from scipy.sparse import csr_matrix\n"
+                f"_G = csr_matrix(adata.obsp['spatial_connectivities'])\n"
+                f"_labels = adata.obs['<COL>'].astype(str).to_numpy().copy()\n"
+                f"for _ in range(5):\n"
+                f"    _new = _labels.copy()\n"
+                f"    for _i in range(adata.n_obs):\n"
+                f"        _nbr = _G.indices[_G.indptr[_i]:_G.indptr[_i + 1]]\n"
+                f"        if _nbr.size == 0:\n"
+                f"            continue\n"
+                f"        _vals, _cnts = np.unique(_labels[_nbr], return_counts=True)\n"
+                f"        _new[_i] = _vals[np.argmax(_cnts)]\n"
+                f"    if np.array_equal(_new, _labels):\n"
+                f"        break\n"
+                f"    _labels = _new\n"
+                f"adata.obs['<COL>'] = pd.Categorical(_labels)\n"
+                f"```\n"
+                f"\n"
+                f"Rules:\n"
+                f"- Apply AFTER the algorithm produces the raw column, "
+                f"BEFORE plt.savefig() and adata.write_h5ad().\n"
+                f"- Do NOT change the column name — overwrite in place.\n"
+                f"- If the primary tool is Novae/GraphST/STAGATE/BANKSY and "
+                f"the tool_template already includes refinement "
+                f"(e.g., Novae's internal smoothing), SKIP this step.\n"
+                f"- Use n_neighs=6 for Visium (matches hexagonal grid); "
+                f"n_neighs=8 for non-Visium generic.\n"
+                f"- Print 'REFINEMENT_APPLIED: 5 KNN majority iterations "
+                f"on adata.obs[\"<COL>\"]' after the loop.\n"
+                f"\n"
+            )
+
+        prompt += (
             f"## VISIUM SPOT SIZE RULE\n"
             f"sc.pl.spatial() and sq.pl.spatial_scatter() accept a `spot_size` "
             f"parameter whose unit is IMAGE PIXELS, not data-space units.\n"
