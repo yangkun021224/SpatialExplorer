@@ -532,15 +532,23 @@ class Orchestrator:
 
                 # P1-3: normalize domain column names to `<tool>_domains`
                 # before consistency/audit downstream observers run.
+                # Pass the pre-step obs snapshot so the normalizer can
+                # only touch columns the step actually added (prevents
+                # it from hijacking the GT `cluster` column, etc.).
                 if h5ad_path_for_audit:
                     try:
                         from spatial_explorer.agents.column_normalizer import (
                             normalize_domain_columns,
                         )
+                        pre_cols = (
+                            audit_before.get("columns", [])
+                            if audit_before else None
+                        )
                         normalize_domain_columns(
                             h5ad_path_for_audit,
                             step,
                             expected_n_classes=domain_context.get("n_classes"),
+                            existing_columns=pre_cols,
                         )
                     except Exception as e:
                         print(f"  [ColumnNormalizer] skipped: {type(e).__name__}: {e}")

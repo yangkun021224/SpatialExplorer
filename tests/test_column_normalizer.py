@@ -160,3 +160,77 @@ def test_corrupt_file_returns_none(tmp_path):
     bad.write_bytes(b"not a real h5 file")
     out = normalize_domain_columns(str(bad), _FakeStep(), expected_n_classes=7)
     assert out is None
+
+
+# ----------------------------------------------------------------------
+# existing_columns — protect pre-existing columns (ground truth etc.)
+# ----------------------------------------------------------------------
+def test_existing_columns_protects_ground_truth(tmp_path):
+    """Regression: mouse_brain 'cluster' GT column has 15 uniques, which
+    matches expected_n_classes=15 perfectly. Without pre-step snapshot
+    the normalizer would steal it. With snapshot, it must be left alone."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    gt = np.repeat(np.arange(15), 10)  # 150 cells, 15 classes (like GT)
+    newer = np.repeat(np.arange(13), 12)[:150]  # 13-cluster step output
+    path = _make_adata(tmp_path, {"cluster": gt, "banksy_labels": newer})
+
+    # Pre-step snapshot: only `cluster` existed before
+    step = _FakeStep(selected_tools=["banksy"])
+    out = normalize_domain_columns(
+        path, step,
+        expected_n_classes=15,
+        existing_columns=["cluster"],
+    )
+    cols = set(ad.read_h5ad(path).obs.columns)
+    # Should rename banksy_labels (new) to banksy_domains, NOT touch cluster
+    assert out == "banksy_domains"
+    assert "cluster" in cols, "GT column was hijacked!"
+    assert "banksy_domains" in cols
+    assert "banksy_labels" not in cols
+
+
+def test_existing_columns_none_keeps_old_behavior(tmp_path):
+    """When existing_columns is None (test mode), all obs cols are eligible."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+
+    labels = np.repeat(np.arange(7), 20)
+    path = _make_adata(tmp_path, {"domain_pred": labels})
+    out = normalize_domain_columns(
+        path, _FakeStep(),
+        expected_n_classes=7,
+        existing_columns=None,
+    )
+    assert out == "graphst_domains"
+
+
+def test_existing_columns_empty_set_allows_rename(tmp_path):
+    """existing_columns=[] means 'everything is new' — rename as normal."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+
+    labels = np.repeat(np.arange(7), 20)
+    path = _make_adata(tmp_path, {"domain_pred": labels})
+    out = normalize_domain_columns(
+        path, _FakeStep(),
+        expected_n_classes=7,
+        existing_columns=[],
+    )
+    assert out == "graphst_domains"
+
+
+def test_existing_columns_blocks_when_no_new_cols(tmp_path):
+    """If the only matching column is pre-existing, skip the rename."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    gt = np.repeat(np.arange(7), 20)
+    path = _make_adata(tmp_path, {"cluster": gt})
+    out = normalize_domain_columns(
+        path, _FakeStep(),
+        expected_n_classes=7,
+        existing_columns=["cluster"],
+    )
+    assert out is None
+    assert "cluster" in ad.read_h5ad(path).obs.columns
+    assert "graphst_domains" not in ad.read_h5ad(path).obs.columns

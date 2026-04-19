@@ -51,6 +51,7 @@ def normalize_domain_columns(
     step,
     expected_n_classes: int | None = None,
     tolerance: float = 0.5,
+    existing_columns: Iterable | None = None,
 ) -> str | None:
     """Rename a step's domain column to the canonical `<tool>_domains` form.
 
@@ -68,6 +69,15 @@ def normalize_domain_columns(
         Allowed relative deviation from ``expected_n_classes`` before a
         candidate is disqualified. Default 0.5 = within 50%. Ignored when
         ``expected_n_classes`` is None.
+    existing_columns : iterable of str, optional
+        obs columns that were present BEFORE the step ran. Only newly-
+        added columns are eligible for rename — this is what keeps the
+        normalizer from hijacking the ground-truth column (e.g. the
+        mouse_brain ``cluster`` GT happens to have 15 categories, which
+        would otherwise look like a perfect match for expected_n_classes=15).
+        When ``None``, the normalizer falls back to the previous
+        behavior (considers every obs column). Pipeline callers MUST
+        pass this in production.
 
     Returns
     -------
@@ -103,9 +113,19 @@ def normalize_domain_columns(
         if expected_name in obs_cols:
             return None  # already canonical, nothing to do
 
+        # Restrict candidates to columns added during this step — this
+        # prevents the normalizer from stealing pre-existing columns
+        # (ground truth, QC metrics, etc.) that happen to have the right
+        # cardinality.
+        if existing_columns is not None:
+            pre = set(existing_columns)
+            eligible = [c for c in obs_cols if c not in pre]
+        else:
+            eligible = obs_cols
+
         candidate = _pick_candidate(
             adata,
-            obs_cols,
+            eligible,
             expected_n_classes=expected_n_classes,
             tolerance=tolerance,
         )
