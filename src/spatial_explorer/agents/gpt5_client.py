@@ -13,8 +13,9 @@ through ``llm_utils._completion_with_retry`` unchanged.
 
 Endpoint
 --------
-Default base URL and model are baked for the current timicc proxy
-(``wire_api=responses``, ``requires_openai_auth=true``). Override via
+Default base URL and model are baked for the current flashapi proxy
+(``wire_api=responses``, ``requires_openai_auth=true``, model alias
+``gpt-5.4`` on provider ``sandain_gpt_5_4``). Override via
 ``OPENAI_API_BASE`` / ``GPT5_MODEL`` in .env.local when the proxy moves.
 
 Usage gate
@@ -35,10 +36,10 @@ from __future__ import annotations
 import os
 import time
 
-_DEFAULT_MODEL = "gpt-5-4"
-# timicc proxy, OpenAI-shaped Responses API at the root (no /v1 suffix).
+_DEFAULT_MODEL = "gpt-5.4"
+# flashapi /v1, OpenAI-shaped Responses API (provider sandain_gpt_5_4).
 # Override with OPENAI_API_BASE or GPT5_MODEL in .env.local if the endpoint moves.
-_DEFAULT_BASE_URL = "https://timicc.com"
+_DEFAULT_BASE_URL = "https://ai.flashapi.top/v1"
 _DEFAULT_REASONING_EFFORT = "high"
 _DEFAULT_TIMEOUT = 120
 
