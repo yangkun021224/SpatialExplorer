@@ -763,8 +763,25 @@ def main():
     if warnings:
         print(f"\n  [ColumnAudit] {len(warnings)} persistence warning(s):")
         for w in warnings[:5]:
+            # Different warning kinds carry different payload keys
+            # (domain_columns_removed: 'columns'; nclusters_drift:
+            # 'produced_col'/'observed_n'/'expected_n'). Format a
+            # detail string based on whatever keys are present.
+            if "columns" in w:
+                detail = str(w["columns"])
+            elif "produced_col" in w:
+                detail = (
+                    f"{w.get('produced_col', '?')} "
+                    f"n={w.get('observed_n', '?')} vs "
+                    f"expected={w.get('expected_n', '?')}"
+                )
+            else:
+                detail = ", ".join(
+                    f"{k}={v}" for k, v in w.items()
+                    if k not in ("step_idx", "step_name", "kind")
+                )
             print(f"    Step {w['step_idx']} ({w['step_name']}): "
-                  f"{w['kind']} — {w['columns']}")
+                  f"{w['kind']} — {detail}")
         if len(warnings) > 5:
             print(f"    ... and {len(warnings) - 5} more (see result.json)")
     elif audit.get("diffs"):
