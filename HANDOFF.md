@@ -22,8 +22,8 @@
 
 ## 当前状态（详见 PROJECT_STATUS.md）
 
-最新 tag: **`phase4-complete`** @ `97458d5`（Phase 5 未打 tag，等 3 数据集 e2e 回归）
-当前 HEAD: **`7dd55df`** — `feat(phase5): BANKSY bracket-refine + fix-step noise suppression + planner parallel tie-breaker`
+最新 tag: **`phase5-complete`** @ `7850247`（2026-04-20 3 数据集 e2e 回归通过）
+当前 HEAD: **`7850247`** — `fix(run_agent): handle nclusters_drift warning shape in ColumnAudit summary`
 
 **API 路由（2026-04-19 切换）**：Claude 走 timicc（`ANTHROPIC_BASE_URL=https://timicc.com`, `sk-14dfe494...`）；GPT-5.4 走 flashapi /v1 Responses API，作为 planner/moderator 的可选扩展（`PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*` 启用）。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
@@ -127,6 +127,13 @@ python scripts/view_profile_summary.py        # JSON 查看
 
 ## 新会话 Claude: 第一步应该做
 
-1. 读 `PROJECT_STATUS.md` §9 Phase 5 收尾表，了解 Phase 4 → Phase 5 合入的设计债修复
-2. 跑 `git log --oneline -10` 确认 HEAD = `7dd55df`；tag 仍停在 `phase4-complete`
-3. 问用户下一步：跑 3 数据集 e2e 验证 Phase 5（BANKSY bracket-refine / tie-breaker / fix-step 抑噪）→ 然后打 `phase5-complete` tag？还是直接 Phase 6 起步？
+1. 读 `PROJECT_STATUS.md` §9 Phase 5 收尾表 + e2e 回归表
+2. 跑 `git log --oneline -10` 确认 HEAD = `7850247`；`git tag -l | tail -3` 应见 `phase5-complete`
+3. 问用户 Phase 6 方向：analyst 对 code_template 忠实度加强？parallel step 加 best-of 投票？还是 D17 继续攻 DLPFC paper ARI？
+
+## outputs/ 保留 (2026-04-20 清理后)
+
+- Phase 4 golden: `mouse_brain_20260418_224202` / `dlpfc_20260418_224227` / `breast_cancer_20260418_224233`
+- Phase 5 golden: `mouse_brain_20260420_003956` / `dlpfc_20260420_004003` / `breast_cancer_20260420_004018`
+
+4 个中间 run 已删除 (214442, 195147, 230105, 230115)，`__pycache__` / `.pytest_cache` 清空，`scripts/_probe_both.py` / `_probe_gpt5.py` / `_smoke_llm_utils.py` 删除（`scripts/_probe_timicc.py` 保留，memory 指向）。

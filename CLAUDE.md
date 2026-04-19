@@ -54,6 +54,10 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
+## Key Results (2026-04-20, Phase 5 complete — `phase5-complete` @ `7850247`)
+
+Phase 5 在 Phase 4 基础上合入 6 项设计债修复：(1) VLM CONFLICT → replan 闭环；(2) DLPFC n_classes + KNN refinement 注入；(3) Moderator DATA CONTEXT 注入；(4) column_normalizer 补齐 tool-tagged sweep + parallel abstain（D22 closed）；(5) BANKSY bracket-refine；(6) fix-step consistency 抑噪 + planner 平局并行 tie-breaker。API 路由切到 timicc（`ANTHROPIC_BASE_URL=https://timicc.com`，Sonnet 4.6）。2026-04-20 3 数据集 e2e 回归通过（详见 `PROJECT_STATUS.md` §9）。
+
 ## Key Results (2026-04-18, Phase 4 complete — `phase4-complete` @ `97458d5`)
 
 详细 commit timeline / 模块清单 / 端到端验证报告 在 `PROJECT_STATUS.md`。

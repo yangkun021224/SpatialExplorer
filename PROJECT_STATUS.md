@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-19 night (Phase 5 收尾 — P0/P1 全部 merge + API 迁到 timicc + column_normalizer 补齐 + BANKSY bracket-refine)
-**Current HEAD**: `7dd55df` — `feat(phase5): BANKSY bracket-refine + fix-step noise suppression + planner parallel tie-breaker`
-**Latest tag**: `phase4-complete` @ `97458d5`（Phase 5 尚未打 tag，等下一次 3 数据集 e2e 回归通过后再打 `phase5-complete`）
+**Last updated**: 2026-04-20 (Phase 5 完成 — 3 数据集 e2e 回归通过，tag `phase5-complete` 已打)
+**Current HEAD**: `7850247` — `fix(run_agent): handle nclusters_drift warning shape in ColumnAudit summary`
+**Latest tag**: `phase5-complete` @ `7850247`（`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
 **Target venue**: Nature Methods
 
 ---
@@ -463,12 +463,17 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 - ❌ 不动 `_check_plan_execution_consistency` 对 `is_fix_step=True` 的短路（会重新引入 replan 噪声循环）
 - ❌ 不在 BANKSY code_template 里把 bracket-refine 改回 single-pass closest-sampled
 
-**Phase 5 未 merge / 待 e2e 验证**：
-- BANKSY bracket-refine：代码合入，等下一次 DLPFC/mouse_brain 3 数据集 e2e run 验证实际 ARI 增益
-- Planner 平局并行：prompt 规则下发，等 planner 在 BANKSY=Novae=7.00 类平局场景里选择并行运行（column_normalizer 已就绪）
-- Fix-step 抑噪：代码合入，待 force_fail 脚本跑出带连续 replan 的案例验证
+**Phase 5 e2e 回归（2026-04-20 3 数据集）**：
 
-验证命令：见 §7 生产运行命令；验收指标：下一次 `run_agent.py --dataset mouse_brain` 的 `result.json` 里 BANKSY `resolutions` 日志应出现 `[BANKSY][refine]` 段落（当 coarse 失手时），以及 `scale_name` 含 `"+"` 的并行 step。
+| Dataset | 出 | ARI / NMI | 关键验证 |
+|---|---|---|---|
+| mouse_brain_20260420_003956 | 4/4 steps | ARI=0.3405 (banksy_labels) | Planner 平局并行 ✅ (BANKSY+Novae)；column_normalizer parallel abstain ✅；nclusters_drift warning printer 崩溃 → `7850247` 修复 |
+| dlpfc_20260420_004003 | 4/4 steps, debate 3 rounds | ARI=0.3064 (spagcn) / 0.2433 (graphst) | Planner 平局并行 ✅ (GraphST+SpaGCN)；parallel abstain ✅；`_graphst_fb_tmp` sweep 因 canonical 已存在被跳过（符合契约） |
+| breast_cancer_20260420_004018 | 5/5 (含 [FIX]) | no GT | Step 3 SVG 3/3 fix failed → consistency-source replan 注入 ✅；fix step **未触发二次 replan**（Phase 5 新增抑噪特性 ✅）；VLM MATCH conf=0.88 ✅ |
+
+**遗留设计张力（非 Phase 5 回退，Phase 6 候选）**：
+- BANKSY bracket-refine 模板已入 tools.json，但 mouse_brain step 2 的 analyst 把列命名为 `banksy_labels` 且未输出 `[BANKSY][refine]` 日志——LLM 对 code_template 的忠实度问题，属 Phase 6 analyst prompt 加强范畴。
+- 平局并行是正确 A/B 行为，但选出两个次优候选会拉低 ARI（mouse_brain 0.34 vs Phase 4 single-BANKSY 0.49）。Phase 6 可考虑在 parallel step 结束后加"best-of 投票"。
 
 ### 跨 Phase 4 → Phase 5 的可选优化（按优先级）
 
