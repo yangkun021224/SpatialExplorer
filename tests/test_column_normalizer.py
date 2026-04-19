@@ -234,3 +234,65 @@ def test_existing_columns_blocks_when_no_new_cols(tmp_path):
     assert out is None
     assert "cluster" in ad.read_h5ad(path).obs.columns
     assert "graphst_domains" not in ad.read_h5ad(path).obs.columns
+
+
+# ----------------------------------------------------------------------
+# scale_name takes priority over selected_tools when they disagree
+# (regression for DLPFC run 20260419_160527: scale_name="Spatial Domain
+# Detection with GraphST" but selected_tools=["squidpy","banksy",...]
+# caused the normalizer to treat the step as BANKSY and rename a
+# spatial_leiden_graphst_fallback column to banksy_domains — hijacking
+# the wrong tool's identity.)
+# ----------------------------------------------------------------------
+def test_scale_name_overrides_selected_tools(tmp_path):
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    labels = np.repeat(np.arange(7), 20)
+    path = _make_adata(tmp_path, {"domain_pred": labels})
+
+    # scale_name says GraphST; selected_tools list would resolve to banksy.
+    # The scale_name signal must win → rename target is graphst_domains.
+    step = _FakeStep(
+        scale_name="Spatial Domain Detection with GraphST",
+        selected_tools=["squidpy", "banksy", "stagate"],
+    )
+    out = normalize_domain_columns(path, step, expected_n_classes=7)
+    assert out == "graphst_domains"
+    assert "graphst_domains" in ad.read_h5ad(path).obs.columns
+
+
+# ----------------------------------------------------------------------
+# Foreign-canonical guard: don't hijack a fallback column to another
+# tool's canonical name when the "right" canonical column already exists.
+# ----------------------------------------------------------------------
+def test_foreign_canonical_guard_blocks_hijack(tmp_path):
+    """Step resolved to 'banksy' but graphst_domains already exists from
+    the same step (fallback scenario). Normalizer must NOT rename a
+    fallback column to banksy_domains."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    graphst_labels = np.repeat(np.arange(10), 14)  # 140 cells, 10 clusters
+    fallback = np.repeat(np.arange(10), 14)
+    path = _make_adata(tmp_path, {
+        "graphst_domains": graphst_labels,
+        "spatial_leiden_graphst_fallback": fallback,
+    })
+
+    # Force tool_id resolution to banksy via selected_tools + a neutral
+    # scale_name that does not contain a known tool keyword.
+    step = _FakeStep(
+        scale_name="Detect domains",
+        selected_tools=["banksy"],
+    )
+    out = normalize_domain_columns(
+        path, step,
+        expected_n_classes=7,
+        existing_columns=[],  # both columns are "new"
+    )
+    assert out is None
+    cols = set(ad.read_h5ad(path).obs.columns)
+    assert "banksy_domains" not in cols, "foreign canonical hijack happened"
+    assert "graphst_domains" in cols
+    assert "spatial_leiden_graphst_fallback" in cols

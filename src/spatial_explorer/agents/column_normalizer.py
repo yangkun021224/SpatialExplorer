@@ -91,7 +91,8 @@ def normalize_domain_columns(
             return None
 
         selected_tools = getattr(step, "selected_tools", None) or []
-        tool_id = _primary_tool_id(selected_tools)
+        scale_name_attr = getattr(step, "scale_name", "") or ""
+        tool_id = _primary_tool_id(selected_tools, scale_name=scale_name_attr)
         if tool_id is None:
             return None
 
@@ -123,6 +124,23 @@ def normalize_domain_columns(
         else:
             eligible = obs_cols
 
+        # Guard: if the step already produced SOME OTHER tool's canonical
+        # column (e.g. scale_name says GraphST, but selected_tools[0]
+        # resolved to "banksy", and graphst_domains is already present),
+        # don't hijack a fallback column to a foreign canonical name.
+        # Skip rather than mislabel.
+        foreign_canonical = [
+            c for c in eligible
+            if c != expected_name
+            and any(c == f"{t}_domains" for t in _KNOWN_DOMAIN_TOOLS)
+        ]
+        if foreign_canonical:
+            print(
+                f"  [ColumnNormalizer] skipped: step produced "
+                f"{foreign_canonical}; will not hijack to '{expected_name}'"
+            )
+            return None
+
         candidate = _pick_candidate(
             adata,
             eligible,
@@ -149,8 +167,22 @@ def normalize_domain_columns(
         return None
 
 
-def _primary_tool_id(selected_tools: Iterable) -> str | None:
-    """Pick the first known domain tool from `selected_tools`."""
+def _primary_tool_id(
+    selected_tools: Iterable, scale_name: str = ""
+) -> str | None:
+    """Pick the primary domain tool for the step.
+
+    Priority:
+      1. Known tool name appearing in ``scale_name`` (planner writes
+         "Spatial Domain Detection with GraphST" — more reliable than
+         ``selected_tools`` which is sometimes the tool-suitability
+         candidate pool rather than the chosen primary tool).
+      2. First known tool in ``selected_tools``.
+    """
+    scale_lower = (scale_name or "").lower()
+    for tool in _KNOWN_DOMAIN_TOOLS:
+        if tool in scale_lower:
+            return tool
     for t in selected_tools:
         tid = t.lower() if isinstance(t, str) else str(t).lower()
         tid = tid.strip()

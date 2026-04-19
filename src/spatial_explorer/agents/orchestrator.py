@@ -409,10 +409,45 @@ class Orchestrator:
                 for s in steps
             ]
 
-        # Enforce max_steps limit
+        # Enforce max_steps limit — priority-aware drop, not silent tail
+        # cut. The Planner sometimes expands plans in the revise round
+        # (e.g. DLPFC R2: 4->6 steps by adding SVG + explicit evaluation).
+        # A blind [:max_steps] tail-cut kept preprocessing+SVG+domain+eval
+        # but dropped cell_type_annotation + pathway_enrichment — losing
+        # two of the three user pillars. Here we rank by pillar priority
+        # and keep the top N while preserving original plan order.
         if max_steps and len(steps) > max_steps:
-            print(f"  Truncating plan from {len(steps)} to {max_steps} steps")
-            steps = steps[:max_steps]
+            _PILLAR_PRIORITY = {
+                "spatial_domain_detection": 10,
+                "cell_type_annotation": 9,
+                "differential_expression": 8,
+                "pathway_enrichment": 8,
+                "cell_communication": 7,
+                "niche_analysis": 6,
+                "spatial_variable_genes": 4,
+                "preprocessing": 3,
+                "report_generation": 2,
+            }
+            _scored = [
+                (i, _PILLAR_PRIORITY.get(s.skill_category, 5))
+                for i, s in enumerate(steps)
+            ]
+            _keep_set = {
+                i for i, _ in sorted(
+                    _scored, key=lambda x: (-x[1], x[0])
+                )[:max_steps]
+            }
+            _dropped = [
+                f"{steps[i].scale_name} ({steps[i].skill_category})"
+                for i in range(len(steps)) if i not in _keep_set
+            ]
+            print(
+                f"  [Plan] Over-budget: {len(steps)} > max_steps="
+                f"{max_steps}; keeping top-{max_steps} by pillar priority"
+            )
+            for d in _dropped:
+                print(f"    - dropped: {d}")
+            steps = [s for i, s in enumerate(steps) if i in _keep_set]
 
         # Column persistence audit: track obs.columns across steps (Task 2.5-A)
         column_audit = {
@@ -675,6 +710,41 @@ class Orchestrator:
                         domain_context["latest_domain_col"] = best
                         print(f"  [Context] Produced columns: {new_cols}")
                         print(f"  [Context] Best domain col: '{best}'")
+
+                        # P0-3 safety: flag n_clusters drift vs scout
+                        # EXPECTED N_CLUSTERS. Non-blocking — visible in
+                        # stdout + column_audit["warnings"] for result.json.
+                        if (h5ad_path_for_audit and best
+                                and domain_context.get("n_classes")):
+                            try:
+                                import anndata as _ad
+                                _adata = _ad.read_h5ad(h5ad_path_for_audit)
+                                if best in _adata.obs.columns:
+                                    _n_obs = int(
+                                        _adata.obs[best].nunique(dropna=True)
+                                    )
+                                    _n_exp = int(domain_context["n_classes"])
+                                    if abs(_n_obs - _n_exp) > 2:
+                                        warn = (
+                                            f"[nclusters_drift] '{best}' "
+                                            f"produced {_n_obs} clusters vs "
+                                            f"scout EXPECTED {_n_exp} "
+                                            f"(drift={_n_obs - _n_exp:+d})"
+                                        )
+                                        print(f"  WARNING: {warn}")
+                                        column_audit["warnings"].append({
+                                            "step_idx": idx + 1,
+                                            "step_name": step.scale_name,
+                                            "kind": "nclusters_drift",
+                                            "produced_col": best,
+                                            "observed_n": _n_obs,
+                                            "expected_n": _n_exp,
+                                        })
+                            except Exception as e:
+                                print(
+                                    f"  [nclusters_drift] check skipped: "
+                                    f"{type(e).__name__}: {e}"
+                                )
                     else:
                         print(f"  [Context] Produced columns: {new_cols}")
                         kept = domain_context.get("latest_domain_col")
