@@ -93,6 +93,7 @@ class ModeratorAgent:
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=600,
                 temperature=0,
+                agent="moderator",  # P1-2: routes to GPT-5 if MODERATOR_MODEL=gpt-5
             )
         except Exception as e:
             return self._neutral_verdict(

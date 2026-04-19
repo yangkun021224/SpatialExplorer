@@ -56,12 +56,29 @@ def llm_call(
     max_tokens: int = 2000,
     temperature: float = 0,
     system: str | None = None,
+    agent: str | None = None,
 ) -> str:
     """Call LLM via litellm and return the response text.
 
-    Reads ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, ANTHROPIC_MODEL from env.
-    Retries up to 2 times on transient proxy/API errors.
+    When ``agent`` is provided and the corresponding ``<AGENT>_MODEL``
+    env var opts into GPT-5 (Phase 5 P1-2), the call is routed through
+    ``gpt5_client.call_gpt5`` (OpenAI Responses API). Otherwise the
+    call goes through litellm with ANTHROPIC_* env vars.
     """
+    if agent:
+        try:
+            from spatial_explorer.agents.gpt5_client import (
+                is_gpt5_enabled, call_gpt5,
+            )
+            if is_gpt5_enabled(agent):
+                return call_gpt5(
+                    messages,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+        except ImportError:
+            pass  # gpt5_client or openai SDK missing → fall through
+
     import litellm
     litellm.drop_params = True
 
@@ -88,12 +105,14 @@ def llm_call_json(
     messages: list[dict],
     max_tokens: int = 2000,
     temperature: float = 0,
+    agent: str | None = None,
 ) -> dict:
     """Call LLM and parse the response as JSON.
 
     Strips markdown code fences and extracts the JSON object.
+    Passes ``agent`` through so GPT-5 routing (P1-2) applies here too.
     """
-    text = llm_call(messages, max_tokens, temperature)
+    text = llm_call(messages, max_tokens, temperature, agent=agent)
     return _extract_json(text)
 
 

@@ -25,8 +25,31 @@ reporting back.
 from __future__ import annotations
 
 import os
+import sys
 import time
+from pathlib import Path
 
+
+# Try .env.local first (covers the case where users have only populated
+# ANTHROPIC_AUTH_TOKEN for the flashapi proxy — same key works for OpenAI
+# path since flashapi is a unified gateway).
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env.local", override=False)
+except ImportError:
+    pass
+
+# Fallbacks: OPENAI_API_KEY > ANTHROPIC_AUTH_TOKEN > ANTHROPIC_API_KEY
+_resolved_key = (
+    os.environ.get("OPENAI_API_KEY")
+    or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+    or os.environ.get("ANTHROPIC_API_KEY")
+    or ""
+)
+if _resolved_key and not os.environ.get("OPENAI_API_KEY"):
+    os.environ["OPENAI_API_KEY"] = _resolved_key
+    print(f"[probe] Using fallback key from ANTHROPIC env var "
+          f"(first 6 chars: {_resolved_key[:6]}...)")
 
 API_BASE = os.environ.get("OPENAI_API_BASE", "https://ai.flashapi.top/v1")
 MODEL_ID = os.environ.get("GPT5_MODEL", "gpt-5")

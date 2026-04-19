@@ -63,7 +63,7 @@
 | P1-1 Moderator DATA CONTEXT | ✅ done (commit `806feea`) | `moderator.txt` + `moderator_agent`，test +4 |
 | P1-3 column_normalizer | ✅ done (commit `ceaf726`) | `agents/column_normalizer.py`，test +9 |
 | P0-2 force_fail_step e2e 采集 | ✅ script 落地 | `scripts/force_fail_step.py` |
-| P1-2 GPT-5 planner/moderator | ⏸ blocked on probe | `scripts/_probe_gpt5.py` — 用户跑完贴结果 |
+| P1-2 GPT-5 planner/moderator | ✅ code done, awaiting live e2e | `gpt5_client.py` + `llm_utils.llm_call(agent=)` 路由；默认 `gpt-5-codex` @ `https://timicc.com` (Responses API, `wire_api=responses`); 开关: `PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*`. test +17. 联调: `$env:MODERATOR_MODEL = "gpt-5-codex"; python -u run_agent.py --dataset mouse_brain ...` |
 | P1-4 D23 文档关闭 | ✅ done | PROJECT_STATUS.md §6 / HANDOFF.md |
 
 ## 架构锁定（不可回退，详见 PROJECT_STATUS.md §7）

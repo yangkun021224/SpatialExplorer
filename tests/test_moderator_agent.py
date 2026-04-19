@@ -164,7 +164,7 @@ def test_score_round_happy_path(monkeypatch, fake_plan, fake_review):
 
     captured = {}
 
-    def fake_llm_call_json(messages, max_tokens=600, temperature=0):
+    def fake_llm_call_json(messages, max_tokens=600, temperature=0, agent=None):
         captured["messages"] = messages
         return {
             "scores": {
@@ -291,7 +291,7 @@ def test_score_round_data_context_in_prompt(monkeypatch, fake_plan, fake_review)
 
     captured = {}
 
-    def fake_llm(messages, max_tokens=600, temperature=0):
+    def fake_llm(messages, max_tokens=600, temperature=0, agent=None):
         captured["content"] = messages[0]["content"]
         return {
             "scores": {"tool_alignment_with_scout": 2, "step_coverage": 2,
@@ -325,7 +325,7 @@ def test_score_round_no_scout_renders_placeholder(monkeypatch, fake_plan, fake_r
 
     captured = {}
 
-    def fake_llm(messages, max_tokens=600, temperature=0):
+    def fake_llm(messages, max_tokens=600, temperature=0, agent=None):
         captured["content"] = messages[0]["content"]
         return {
             "scores": {"tool_alignment_with_scout": 2, "step_coverage": 2,

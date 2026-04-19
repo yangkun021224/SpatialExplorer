@@ -83,7 +83,7 @@ def test_inject_fix_step_happy_path(monkeypatch):
 
     captured = {}
 
-    def fake_llm_call_json(messages, max_tokens=400, temperature=0):
+    def fake_llm_call_json(messages, max_tokens=400, temperature=0, agent=None):
         captured["messages"] = messages
         captured["max_tokens"] = max_tokens
         return {

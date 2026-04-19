@@ -175,7 +175,7 @@ def test_generate_plan_llm_threads_morphology_to_messages(monkeypatch):
 
     captured = {}
 
-    def fake_llm(messages, max_tokens=2000):
+    def fake_llm(messages, max_tokens=2000, agent=None):
         captured["user_content"] = messages[-1]["content"]
         return {"steps": [{
             "step_number": 1, "name": "step1", "goal": "g",
@@ -201,7 +201,7 @@ def test_generate_plan_llm_without_morphology_omits_section(monkeypatch):
 
     captured = {}
 
-    def fake_llm(messages, max_tokens=2000):
+    def fake_llm(messages, max_tokens=2000, agent=None):
         captured["user_content"] = messages[-1]["content"]
         return {"steps": []}
 
@@ -220,7 +220,7 @@ def test_revise_plan_llm_threads_morphology_to_messages(monkeypatch):
 
     captured = {}
 
-    def fake_llm(messages, max_tokens=2000):
+    def fake_llm(messages, max_tokens=2000, agent=None):
         captured["user_content"] = messages[-1]["content"]
         return {"steps": [{
             "step_number": 1, "name": "step1", "goal": "g",
