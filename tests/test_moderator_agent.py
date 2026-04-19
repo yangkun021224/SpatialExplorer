@@ -245,6 +245,109 @@ def test_score_round_low_score_overrides_to_force_revise(monkeypatch, fake_plan,
 
 
 # ----------------------------------------------------------------------
+# P1-1: data context injection
+# ----------------------------------------------------------------------
+def test_format_data_context_none_returns_placeholder():
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+    s = ModeratorAgent._format_data_context(None)
+    assert s == "[no scout context]"
+
+
+def test_format_data_context_extracts_profile_fields():
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+
+    class FakeProfile:
+        n_spots = 2695
+        n_genes = 32285
+        ground_truth_n_classes = 7
+        morphology_summary = "parallel laminar cortical architecture " * 10
+
+    class FakeReport:
+        profile = FakeProfile()
+
+    s = ModeratorAgent._format_data_context(FakeReport())
+    assert "2695" in s
+    assert "32285" in s
+    assert "ground_truth_n_classes: 7" in s
+    assert "parallel laminar" in s
+    # Morphology should be truncated to ~200 chars + ellipsis
+    assert "..." in s
+
+
+def test_score_round_data_context_in_prompt(monkeypatch, fake_plan, fake_review):
+    """scout_report with profile → data context block appears in LLM prompt."""
+    import spatial_explorer.agents.llm_utils as llm_utils
+    import spatial_explorer.agents.moderator_agent as mod_mod
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+
+    class FakeProfile:
+        n_spots = 1234
+        n_genes = 5678
+        ground_truth_n_classes = 5
+        morphology_summary = "mouse brain with hippocampus visible"
+
+    class FakeReport:
+        profile = FakeProfile()
+
+    captured = {}
+
+    def fake_llm(messages, max_tokens=600, temperature=0):
+        captured["content"] = messages[0]["content"]
+        return {
+            "scores": {"tool_alignment_with_scout": 2, "step_coverage": 2,
+                       "risk_mitigation": 1, "scientific_logic": 1},
+            "total": 6, "verdict": "continue_debate", "reasoning": "ok",
+        }
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", fake_llm)
+    monkeypatch.setattr(mod_mod, "llm_call_json", fake_llm, raising=False)
+
+    mod = ModeratorAgent()
+    mod.score_round(
+        plan=fake_plan, analyst_review=fake_review,
+        user_goal="x", data_summary="y",
+        round_number=1, max_rounds=3,
+        scout_report=FakeReport(),
+    )
+    content = captured["content"]
+    assert "Data context" in content
+    assert "n_spots: 1234" in content
+    assert "n_genes: 5678" in content
+    assert "ground_truth_n_classes: 5" in content
+    assert "hippocampus" in content
+
+
+def test_score_round_no_scout_renders_placeholder(monkeypatch, fake_plan, fake_review):
+    """scout_report=None → data context shows placeholder; prompt still renders."""
+    import spatial_explorer.agents.llm_utils as llm_utils
+    import spatial_explorer.agents.moderator_agent as mod_mod
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+
+    captured = {}
+
+    def fake_llm(messages, max_tokens=600, temperature=0):
+        captured["content"] = messages[0]["content"]
+        return {
+            "scores": {"tool_alignment_with_scout": 2, "step_coverage": 2,
+                       "risk_mitigation": 1, "scientific_logic": 1},
+            "total": 6, "verdict": "continue_debate", "reasoning": "ok",
+        }
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", fake_llm)
+    monkeypatch.setattr(mod_mod, "llm_call_json", fake_llm, raising=False)
+
+    mod = ModeratorAgent()
+    v = mod.score_round(
+        plan=fake_plan, analyst_review=fake_review,
+        user_goal="x", data_summary="y",
+        round_number=1, max_rounds=3,
+        scout_report=None,
+    )
+    assert "[no scout context]" in captured["content"]
+    assert v.error == ""  # still renders cleanly
+
+
+# ----------------------------------------------------------------------
 # Verdict serialization
 # ----------------------------------------------------------------------
 def test_verdict_to_dict_roundtrip():

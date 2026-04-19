@@ -17,6 +17,9 @@ All output MUST be in English.
 ### DataScout report (algorithmic recommendation)
 {scout_summary}
 
+### Data context (scout-derived, read-only context for your scoring)
+{data_context}
+
 ### Current debate round: {round_number} of {max_rounds}
 
 ### Current plan ({n_steps} steps)

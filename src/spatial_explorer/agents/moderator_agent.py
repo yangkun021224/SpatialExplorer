@@ -126,6 +126,7 @@ class ModeratorAgent:
         ) or "<empty plan>"
 
         scout_summary = self._format_scout(scout_report)
+        data_context = self._format_data_context(scout_report)
 
         suggestions = analyst_review.get("suggestions", []) or []
         sug_text = "; ".join(suggestions[:3]) if suggestions else "<none>"
@@ -134,6 +135,7 @@ class ModeratorAgent:
             user_goal=user_goal or "<unspecified>",
             data_summary=(data_summary or "<no summary>")[:1500],
             scout_summary=scout_summary,
+            data_context=data_context,
             round_number=round_number,
             max_rounds=max_rounds,
             n_steps=len(plan),
@@ -174,6 +176,56 @@ class ModeratorAgent:
             return "\n".join(lines)
         except Exception:
             return "<scout report present but could not be summarized>"
+
+    @staticmethod
+    def _format_data_context(scout_report) -> str:
+        """Build a short 'DATA CONTEXT' block from scout_report.
+
+        Extracts n_spots / n_genes / n_classes / morphology_summary first
+        ~200 chars. Never raises — if scout_report is missing or malformed,
+        returns a neutral '[no scout context]' placeholder so the moderator
+        prompt template can still render.
+        """
+        if scout_report is None:
+            return "[no scout context]"
+        try:
+            profile = getattr(scout_report, "profile", None)
+            if profile is None and isinstance(scout_report, dict):
+                profile = scout_report.get("profile")
+
+            def _get(obj, name, default=None):
+                if obj is None:
+                    return default
+                if isinstance(obj, dict):
+                    return obj.get(name, default)
+                return getattr(obj, name, default)
+
+            n_spots = _get(profile, "n_spots")
+            n_genes = _get(profile, "n_genes")
+            n_classes = _get(profile, "ground_truth_n_classes")
+            morphology = _get(profile, "morphology_summary") or _get(
+                scout_report, "morphology_summary"
+            )
+            if morphology:
+                morphology = str(morphology).strip().replace("\n", " ")
+                if len(morphology) > 200:
+                    morphology = morphology[:200] + "..."
+            else:
+                morphology = "<none>"
+
+            lines = [
+                f"- n_spots: {n_spots if n_spots is not None else '?'}",
+                f"- n_genes: {n_genes if n_genes is not None else '?'}",
+                (
+                    f"- ground_truth_n_classes: {int(n_classes)}"
+                    if n_classes and int(n_classes) > 1
+                    else "- ground_truth_n_classes: <unknown>"
+                ),
+                f"- morphology_summary: {morphology}",
+            ]
+            return "\n".join(lines)
+        except Exception:
+            return "[no scout context]"
 
     @staticmethod
     def _coerce_verdict(raw: dict, round_number: int) -> ModeratorVerdict:
