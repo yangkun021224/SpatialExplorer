@@ -657,14 +657,34 @@ class Orchestrator:
                         new_cols.append(canonical_col)
                 if new_cols:
                     domain_context["produced_columns"].extend(new_cols)
-                    best = (
-                        canonical_col
-                        if canonical_col
-                        else self._select_best_domain_col(new_cols, sr.findings)
-                    )
-                    domain_context["latest_domain_col"] = best
-                    print(f"  [Context] Produced columns: {new_cols}")
-                    print(f"  [Context] Best domain col: '{best}'")
+                    # Only refresh `latest_domain_col` for true spatial-domain
+                    # steps. Otherwise a later cell-type-annotation step
+                    # overwrites it with a celltype column, which steers
+                    # pathway-enrichment / DE downstream onto the wrong
+                    # groupby (2-category celltypes instead of N-cluster
+                    # domains). Non-domain outputs still land in
+                    # `produced_columns` for visibility.
+                    if step.skill_category == "spatial_domain_detection":
+                        best = (
+                            canonical_col
+                            if canonical_col
+                            else self._select_best_domain_col(
+                                new_cols, sr.findings
+                            )
+                        )
+                        domain_context["latest_domain_col"] = best
+                        print(f"  [Context] Produced columns: {new_cols}")
+                        print(f"  [Context] Best domain col: '{best}'")
+                    else:
+                        print(f"  [Context] Produced columns: {new_cols}")
+                        kept = domain_context.get("latest_domain_col")
+                        if kept:
+                            print(
+                                f"  [Context] Best domain col unchanged: "
+                                f"'{kept}' (this step's skill_category="
+                                f"{step.skill_category!r} does not emit "
+                                f"domain labels)"
+                            )
 
                 print(f"  -> Completed in {time.time()-step_t0:.1f}s")
 
