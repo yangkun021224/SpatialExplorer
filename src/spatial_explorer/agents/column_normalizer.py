@@ -92,11 +92,9 @@ def normalize_domain_columns(
 
         selected_tools = getattr(step, "selected_tools", None) or []
         scale_name_attr = getattr(step, "scale_name", "") or ""
-        tool_id = _primary_tool_id(selected_tools, scale_name=scale_name_attr)
-        if tool_id is None:
-            return None
-
-        expected_name = f"{tool_id}_domains"
+        tool_id, is_parallel = _resolve_tool_id(
+            selected_tools, scale_name=scale_name_attr
+        )
 
         if not os.path.exists(h5ad_path):
             return None
@@ -109,20 +107,66 @@ def normalize_domain_columns(
             return None
 
         adata = ad.read_h5ad(h5ad_path)
-
         obs_cols = list(adata.obs.columns)
-        if expected_name in obs_cols:
-            return None  # already canonical, nothing to do
+        pre = set(existing_columns) if existing_columns is not None else None
 
-        # Restrict candidates to columns added during this step — this
-        # prevents the normalizer from stealing pre-existing columns
-        # (ground truth, QC metrics, etc.) that happen to have the right
-        # cardinality.
-        if existing_columns is not None:
-            pre = set(existing_columns)
-            eligible = [c for c in obs_cols if c not in pre]
-        else:
-            eligible = obs_cols
+        def _eligible():
+            return (
+                [c for c in adata.obs.columns if c not in pre]
+                if pre is not None
+                else list(adata.obs.columns)
+            )
+
+        # Pass 0 — tool-tagged fallback/tmp columns. The column name itself
+        # encodes the tool (e.g. ``spatial_leiden_novae_fallback`` or
+        # ``_novae_fb_tmp``), so we can rename deterministically even for
+        # parallel steps where the primary tool is ambiguous.
+        sweep_renamed: list[tuple[str, str]] = []
+        for t in sorted(_KNOWN_DOMAIN_TOOLS):
+            target = f"{t}_domains"
+            if target in adata.obs.columns:
+                continue  # canonical already exists; don't clobber
+            for pat in (f"spatial_leiden_{t}_fallback", f"_{t}_fb_tmp"):
+                if pat in _eligible():
+                    adata.obs.rename(columns={pat: target}, inplace=True)
+                    sweep_renamed.append((pat, target))
+                    print(
+                        f"  [ColumnNormalizer] Renamed obs['{pat}'] -> "
+                        f"obs['{target}'] (tool-tagged fallback)"
+                    )
+                    break
+
+        def _commit_sweep():
+            if sweep_renamed:
+                adata.write_h5ad(h5ad_path)
+
+        # Parallel step: the step ran multiple tools, so the primary rename
+        # (``domain_labels`` → ``<tool>_domains``) is ambiguous. Stop after
+        # the tool-tagged sweep — any remaining ambiguity is the analyst's
+        # responsibility, not ours to guess at.
+        if is_parallel:
+            print(
+                f"  [ColumnNormalizer] parallel step detected "
+                f"(scale='{scale_name_attr}'); primary rename skipped"
+            )
+            _commit_sweep()
+            return sweep_renamed[0][1] if sweep_renamed else None
+
+        if tool_id is None:
+            _commit_sweep()
+            return sweep_renamed[0][1] if sweep_renamed else None
+
+        expected_name = f"{tool_id}_domains"
+        if expected_name in adata.obs.columns:
+            _commit_sweep()
+            # If the sweep itself produced the expected canonical, surface
+            # that; otherwise the column was already canonical before the
+            # step ran and there's nothing to report.
+            if any(r[1] == expected_name for r in sweep_renamed):
+                return expected_name
+            return None
+
+        eligible = _eligible()
 
         # Guard: if the step already produced SOME OTHER tool's canonical
         # column (e.g. scale_name says GraphST, but selected_tools[0]
@@ -139,7 +183,8 @@ def normalize_domain_columns(
                 f"  [ColumnNormalizer] skipped: step produced "
                 f"{foreign_canonical}; will not hijack to '{expected_name}'"
             )
-            return None
+            _commit_sweep()
+            return sweep_renamed[0][1] if sweep_renamed else None
 
         candidate = _pick_candidate(
             adata,
@@ -148,7 +193,8 @@ def normalize_domain_columns(
             tolerance=tolerance,
         )
         if candidate is None:
-            return None
+            _commit_sweep()
+            return sweep_renamed[0][1] if sweep_renamed else None
 
         adata.obs.rename(columns={candidate: expected_name}, inplace=True)
         adata.write_h5ad(h5ad_path)
@@ -167,28 +213,43 @@ def normalize_domain_columns(
         return None
 
 
-def _primary_tool_id(
+def _resolve_tool_id(
     selected_tools: Iterable, scale_name: str = ""
-) -> str | None:
-    """Pick the primary domain tool for the step.
+) -> tuple[str | None, bool]:
+    """Resolve the primary tool for a step.
 
-    Priority:
-      1. Known tool name appearing in ``scale_name`` (planner writes
+    Returns ``(tool_id, is_parallel)``. ``is_parallel`` is True when
+    ``scale_name`` names two or more known tools (e.g. a BANKSY+Novae
+    parallel-run step) — in that case the primary rename is ambiguous
+    and the caller should abstain from the scale-name-derived rename.
+
+    Priority when not parallel:
+      1. Single known tool appearing in ``scale_name`` (planner writes
          "Spatial Domain Detection with GraphST" — more reliable than
          ``selected_tools`` which is sometimes the tool-suitability
          candidate pool rather than the chosen primary tool).
       2. First known tool in ``selected_tools``.
     """
     scale_lower = (scale_name or "").lower()
-    for tool in _KNOWN_DOMAIN_TOOLS:
-        if tool in scale_lower:
-            return tool
+    tools_in_scale = [t for t in sorted(_KNOWN_DOMAIN_TOOLS) if t in scale_lower]
+    if len(tools_in_scale) >= 2:
+        return None, True
+    if len(tools_in_scale) == 1:
+        return tools_in_scale[0], False
     for t in selected_tools:
         tid = t.lower() if isinstance(t, str) else str(t).lower()
         tid = tid.strip()
         if tid in _KNOWN_DOMAIN_TOOLS:
-            return tid
-    return None
+            return tid, False
+    return None, False
+
+
+def _primary_tool_id(
+    selected_tools: Iterable, scale_name: str = ""
+) -> str | None:
+    """Back-compat wrapper: returns tool_id without the parallel flag."""
+    tid, _ = _resolve_tool_id(selected_tools, scale_name=scale_name)
+    return tid
 
 
 def _pick_candidate(
