@@ -35,7 +35,7 @@ from __future__ import annotations
 import os
 import time
 
-_DEFAULT_MODEL = "gpt-5-codex"
+_DEFAULT_MODEL = "gpt-5.4"
 # timicc proxy, OpenAI-shaped Responses API at the root (no /v1 suffix).
 # Override with OPENAI_API_BASE or GPT5_MODEL in .env.local if the endpoint moves.
 _DEFAULT_BASE_URL = "https://timicc.com"

@@ -174,7 +174,7 @@ def test_call_gpt5_happy_path(monkeypatch):
     assert out == "PONG"
     calls = holder["client"].responses.calls
     assert len(calls) == 1
-    assert calls[0]["model"] == "gpt-5-codex"
+    assert calls[0]["model"] == "gpt-5.4"
     assert calls[0]["reasoning"] == {"effort": "high"}
     assert calls[0]["input"] == "ping"
 
