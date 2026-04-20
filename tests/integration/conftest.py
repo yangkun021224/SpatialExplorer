@@ -46,28 +46,41 @@ def real_tools_json_path() -> str:
     return str(path)
 
 
-@pytest.fixture
-def synthetic_adata_small():
-    """100-spot x 50-gene Visium-shaped AnnData with hires HE image.
+@pytest.fixture(scope="session")
+def _synthetic_adata_base():
+    """Session-scoped base synthetic adata. Tests MUST not mutate."""
+    return _build_synthetic_adata()
 
-    Not a real biological dataset — used to exercise wiring, not ARI.
+
+@pytest.fixture
+def synthetic_adata_small(_synthetic_adata_base):
+    """Function-scoped copy of the session-cached synthetic adata.
+
+    Sized at 1500 spots x 150 genes — clears min_spots=1000 thresholds on
+    most spatial_domain_detection tools while keeping Moran's I / HVG
+    selection under ~4s per call.
+
     Schema mirrors squidpy Visium output:
-      - ``obsm["spatial"]`` : (100, 2) float pixel coordinates
+      - ``obsm["spatial"]`` : (n_obs, 2) float pixel coordinates
       - ``uns["spatial"][lib_id]["images"]["hires"]`` : 32x32x3 float RGB
-      - ``uns["spatial"][lib_id]["scalefactors"]`` : empty dict
+      - ``uns["spatial"][lib_id]["scalefactors"]`` : standard keys
     """
+    return _synthetic_adata_base.copy()
+
+
+def _build_synthetic_adata():
     import anndata as ad
     import pandas as pd
 
     rng = np.random.default_rng(42)
-    n_obs, n_vars = 100, 50
+    n_obs, n_vars = 1500, 150
     X = rng.poisson(3.0, size=(n_obs, n_vars)).astype(np.float32)
 
     obs = pd.DataFrame(
         {"in_tissue": np.ones(n_obs, dtype=int)},
-        index=[f"spot_{i:03d}" for i in range(n_obs)],
+        index=[f"spot_{i:04d}" for i in range(n_obs)],
     )
-    var = pd.DataFrame(index=[f"gene_{i:02d}" for i in range(n_vars)])
+    var = pd.DataFrame(index=[f"gene_{i:03d}" for i in range(n_vars)])
 
     adata = ad.AnnData(X=X, obs=obs, var=var)
     adata.obsm["spatial"] = rng.uniform(0, 1000, size=(n_obs, 2)).astype(np.float32)
