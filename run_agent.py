@@ -91,6 +91,7 @@ if not os.environ.get("R_HOME"):
 AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy, squidpy, gseapy"
 
 # ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
+from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 from spatial_explorer.data_scout import DataScoutAgent
 from spatial_explorer.tissue_aware import get_morphology_summary
 
@@ -408,11 +409,17 @@ _EXCLUDED_COLS: frozenset[str] = frozenset({
 _EXCLUDED_PATTERNS = ("gt_", "_gt", "ground_truth", "manual", "annotation",
                        "louvain", "broad_type", "celltype")
 
-# Substrings that indicate agent-generated spatial domain columns
-_AGENT_PATTERNS = (
-    "spagcn", "stagate", "banksy", "bayesspace", "graphst",
+# Substrings that indicate agent-generated spatial domain columns.
+# Composed of: verified tool IDs (shared source) + extra candidate tool
+# hints + generic heuristic tokens. The verified-tool slice is derived
+# from ``column_naming.AGENT_COLUMN_TOKENS`` — add a new tool there.
+_AGENT_PATTERNS: tuple[str, ...] = (
+    *sorted(AGENT_COLUMN_TOKENS),
+    # Candidate / unverified tools that may still appear in outputs
+    "bayesspace", "mender", "prost",
+    # Generic heuristic tokens
     "agent", "domain", "niche", "spatial_cluster", "spatial_domain",
-    "region", "leiden_spatial", "mender", "prost", "graphst",
+    "region", "leiden_spatial", "fallback",
 )
 
 
