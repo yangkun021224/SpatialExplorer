@@ -110,8 +110,25 @@ def llm_call_json(
     """Call LLM and parse the response as JSON.
 
     Strips markdown code fences and extracts the JSON object.
-    Passes ``agent`` through so GPT-5 routing (P1-2) applies here too.
+    When ``agent`` opts into GPT-5 (Phase 5 P1-2), routes directly
+    through ``gpt5_client.call_gpt5_json`` rather than the generic
+    ``llm_call`` path; behaviour is identical but the dedicated JSON
+    entry point stays live (not dead code).
     """
+    if agent:
+        try:
+            from spatial_explorer.agents.gpt5_client import (
+                is_gpt5_enabled, call_gpt5_json,
+            )
+            if is_gpt5_enabled(agent):
+                return call_gpt5_json(
+                    messages,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+        except ImportError:
+            pass  # gpt5_client or openai SDK missing → fall through
+
     text = llm_call(messages, max_tokens, temperature, agent=agent)
     return _extract_json(text)
 

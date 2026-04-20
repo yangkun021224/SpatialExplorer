@@ -182,7 +182,7 @@ class ModeratorAgent:
     def _format_data_context(scout_report) -> str:
         """Build a short 'DATA CONTEXT' block from scout_report.
 
-        Extracts n_spots / n_genes / n_classes / morphology_summary first
+        Extracts n_obs / n_vars / n_classes / morphology_summary first
         ~200 chars. Never raises — if scout_report is missing or malformed,
         returns a neutral '[no scout context]' placeholder so the moderator
         prompt template can still render.
@@ -201,8 +201,14 @@ class ModeratorAgent:
                     return obj.get(name, default)
                 return getattr(obj, name, default)
 
-            n_spots = _get(profile, "n_spots")
-            n_genes = _get(profile, "n_genes")
+            # DataProfile uses n_obs / n_vars (not n_spots / n_genes).
+            # Keep legacy field names as fallback for dict-shaped reports.
+            n_spots = _get(profile, "n_obs")
+            if n_spots is None:
+                n_spots = _get(profile, "n_spots")
+            n_genes = _get(profile, "n_vars")
+            if n_genes is None:
+                n_genes = _get(profile, "n_genes")
             n_classes = _get(profile, "ground_truth_n_classes")
             morphology = _get(profile, "morphology_summary") or _get(
                 scout_report, "morphology_summary"

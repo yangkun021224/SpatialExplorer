@@ -166,6 +166,30 @@ class AnalystAgent:
         code = llm_call(messages, max_tokens=4000, temperature=0)
         code = self._strip_code_fences(code)
 
+        # Phase 5 P0-3 safety net: enforce EXPECTED N_CLUSTERS deterministically
+        # via Python-level regex. The prompt tells the LLM to replace the
+        # code_template's literal ``n_clusters_target = 7`` / ``n_clusters = 7``
+        # with the scout value, but LLM compliance is unreliable. Substituting
+        # here guarantees the clustering call uses the correct k regardless.
+        if domain_context and domain_context.get("n_classes"):
+            try:
+                n_cls = int(domain_context["n_classes"])
+                if n_cls > 1:
+                    code = re.sub(
+                        r"^(\s*n_clusters_target\s*=\s*)\d+",
+                        rf"\g<1>{n_cls}",
+                        code,
+                        flags=re.MULTILINE,
+                    )
+                    code = re.sub(
+                        r"^(\s*n_clusters\s*=\s*)\d+",
+                        rf"\g<1>{n_cls}",
+                        code,
+                        flags=re.MULTILINE,
+                    )
+            except (TypeError, ValueError):
+                pass
+
         # Store for notebook integration (Orchestrator reads _last_analysis)
         self._last_analysis = {
             "hypothesis": step.scale_goal,
