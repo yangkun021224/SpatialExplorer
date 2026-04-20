@@ -19,14 +19,12 @@ from __future__ import annotations
 import os
 from typing import Iterable
 
+from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 
-# Tools whose canonical domain column is `<tool>_domains`. Adding a new
-# verified tool with a custom column naming convention is the only reason
-# to touch this list.
-_KNOWN_DOMAIN_TOOLS = frozenset({
-    "graphst", "stagate", "banksy", "novae", "spagcn",
-    "sedr", "stlearn", "mclust",
-})
+
+# Tools whose canonical domain column is `<tool>_domains`. Single source
+# of truth lives in ``column_naming.AGENT_COLUMN_TOKENS``.
+_KNOWN_DOMAIN_TOOLS = AGENT_COLUMN_TOKENS
 
 # Skill categories for which column normalization applies. Outside of
 # these, we skip (e.g., QC steps may create many obs columns that are
