@@ -188,6 +188,45 @@ DATASETS = {
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS,
     },
+    "human_heart": {
+        "h5ad_path": "data/datasets/human_heart/V1_Human_Heart_filtered_feature_bc_matrix.h5",
+        "tissue_context": (
+            "Human heart (Visium), cardiac muscle tissue with cardiomyocytes, "
+            "vasculature, fibroblasts, and potential immune infiltrate"
+        ),
+        "tissue_type": "heart",
+        "paper_summary": (
+            "10x Visium human heart tissue demonstration dataset (Space Ranger 1.1.0). "
+            "Adult cardiac tissue containing multiple compartments: "
+            "cardiomyocytes (TNNT2, MYH7, ACTC1), vascular endothelium (PECAM1, VWF), "
+            "smooth muscle (ACTA2, MYH11), cardiac fibroblasts (DCN, COL1A1), "
+            "and resident macrophages (CD68, LYVE1). "
+            "Expected spatial architecture: muscle bundles interwoven with "
+            "vasculature and fibrotic regions. No ground truth labels."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
+    },
+    "human_lymph_node": {
+        "h5ad_path": "data/datasets/human_lymph_node/V1_Human_Lymph_Node_filtered_feature_bc_matrix.h5",
+        "tissue_context": (
+            "Human lymph node (Visium), immune tissue with B-cell follicles, "
+            "germinal centers, T-cell zones, and medullary sinuses"
+        ),
+        "tissue_type": "lymph_node",
+        "paper_summary": (
+            "10x Visium human lymph node tissue demonstration dataset (Space Ranger 1.1.0). "
+            "Immune secondary lymphoid organ containing spatially organized compartments: "
+            "B-cell follicles (MS4A1/CD20, CR2), germinal centers (BCL6, AICDA), "
+            "T-cell paracortex (CD3D/E, CCR7), medullary sinuses (LYVE1), "
+            "and subcapsular sinus macrophages (CD169/SIGLEC1). "
+            "Expected spatial architecture: concentric follicle structures with "
+            "germinal center at core surrounded by mantle zone, adjacent T-cell zones, "
+            "and perivascular niches. No ground truth labels."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
+    },
 }
 
 
