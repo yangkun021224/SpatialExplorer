@@ -38,7 +38,7 @@ class VisualEvidence:
     observations: list[str] = field(default_factory=list)
     consistency_check: str = ""   # MATCH / PARTIAL / CONFLICT / UNCLEAR
     consistency_note: str = ""    # 1-2 sentence explanation
-    confidence: float = 0.0
+    confidence: float | None = None  # None = parse failed / missing; float = VLM self-reported
     figures_used: list[str] = field(default_factory=list)
     error: str = ""               # non-empty if VLM call failed
 
@@ -252,14 +252,14 @@ class VLMInterpreter:
             else:
                 note = check_text
 
-        confidence = 0.0
+        confidence: float | None = None
         if blocks["conf"]:
             m = re.search(r"(-?\d+(?:\.\d+)?)", blocks["conf"])
             if m:
                 try:
                     confidence = max(0.0, min(1.0, float(m.group(1))))
                 except ValueError:
-                    confidence = 0.0
+                    confidence = None
 
         return VisualEvidence(
             summary=(blocks["summary"] or "").strip(),

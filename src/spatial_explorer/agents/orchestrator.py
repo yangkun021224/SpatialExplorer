@@ -649,8 +649,13 @@ class Orchestrator:
                             if not ev.is_empty():
                                 sr.visual_evidence = ev.to_dict()
                                 if ev.consistency_check:
+                                    conf_str = (
+                                        f"{ev.confidence:.2f}"
+                                        if ev.confidence is not None
+                                        else "?"
+                                    )
                                     print(f"  [VLM] {ev.consistency_check} "
-                                          f"(conf={ev.confidence:.2f}, "
+                                          f"(conf={conf_str}, "
                                           f"{len(ev.figures_used)} fig)")
                         except Exception as e:
                             print(f"  [VLM] skipped: {type(e).__name__}: {e}")
@@ -814,13 +819,14 @@ class Orchestrator:
                             ) or "_no observations_"
                             verdict = ve.get("consistency_check", "") or "—"
                             note = ve.get("consistency_note", "") or ""
-                            conf = ve.get("confidence", 0.0)
+                            conf = ve.get("confidence", None)
+                            conf_str = f"{conf:.2f}" if isinstance(conf, (int, float)) else "?"
                             nb.add_markdown(
                                 "### Visual Evidence (VLM)\n\n"
                                 f"**Summary:** {ve.get('summary', '') or '_n/a_'}\n\n"
                                 f"**Observations:**\n{obs_text}\n\n"
                                 f"**Consistency check:** `{verdict}` "
-                                f"(confidence={conf:.2f})\n\n"
+                                f"(confidence={conf_str})\n\n"
                                 f"{note}"
                             )
                         # Validation
@@ -976,12 +982,22 @@ class Orchestrator:
         if sr.consistency_issues:
             parts.append("consistency")
         if sr.visual_evidence:
+            vc = ""
+            conf: float | None = None
             try:
-                vc = sr.visual_evidence.get("consistency_check", "")
-                conf = float(sr.visual_evidence.get("confidence", 0.0) or 0.0)
+                vc = sr.visual_evidence.get("consistency_check", "") or ""
+                raw_conf = sr.visual_evidence.get("confidence", None)
+                if raw_conf is not None:
+                    conf = float(raw_conf)
             except (AttributeError, TypeError, ValueError):
-                vc, conf = "", 0.0
-            if vc == "CONFLICT" and conf >= cls.VLM_CONFLICT_CONFIDENCE_THRESHOLD:
+                vc, conf = "", None
+            # Conservative: a None confidence (parse failed / missing) must NOT
+            # trigger replan — we only replan on a VLM-self-reported high conf.
+            if (
+                vc == "CONFLICT"
+                and conf is not None
+                and conf >= cls.VLM_CONFLICT_CONFIDENCE_THRESHOLD
+            ):
                 parts.append("vlm_conflict")
         return "+".join(parts)
 
@@ -1007,11 +1023,14 @@ class Orchestrator:
             ve = sr.visual_evidence
             note = (ve.get("consistency_note") or ve.get("summary") or "").strip()
             first = note.split(".")[0].strip()[:150] if note else "visual-text mismatch"
+            conf: float | None
             try:
-                conf = float(ve.get("confidence", 0.0) or 0.0)
+                raw_conf = ve.get("confidence", None)
+                conf = float(raw_conf) if raw_conf is not None else None
             except (TypeError, ValueError):
-                conf = 0.0
-            parts.append(f"VLM CONFLICT (conf={conf:.2f}): {first}")
+                conf = None
+            conf_str = f"{conf:.2f}" if conf is not None else "?"
+            parts.append(f"VLM CONFLICT (conf={conf_str}): {first}")
         return " | ".join(parts) if parts else "step under-delivered"
 
     def _check_plan_execution_consistency(

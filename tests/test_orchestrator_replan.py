@@ -324,6 +324,25 @@ def test_should_not_inject_on_low_conf_vlm_conflict():
     assert Orchestrator._should_inject_fix_step(sr) is False
 
 
+def test_should_not_inject_on_none_conf_vlm_conflict():
+    """Parse-failed confidence (None) must not trigger replan — conservative.
+
+    If the VLM response was unparseable, confidence is None (per P0-1 fix).
+    We must treat this as "unknown" and NOT fire a fix step, so a broken
+    parser never manufactures a false-positive replan cycle.
+    """
+    from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
+    sr = StepResult(
+        scale_name="x", skill_name="x", status="completed",
+        visual_evidence={
+            "consistency_check": "CONFLICT", "confidence": None,
+            "summary": "unparseable VLM response",
+        },
+    )
+    assert Orchestrator._should_inject_fix_step(sr) is False
+    assert Orchestrator._fix_trigger_source(sr) == ""
+
+
 def test_vlm_match_never_triggers_replan():
     from spatial_explorer.agents.orchestrator import Orchestrator, StepResult
     sr = StepResult(

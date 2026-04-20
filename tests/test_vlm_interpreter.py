@@ -78,7 +78,37 @@ def test_parse_empty_response():
 
     ev = VLMInterpreter._parse_response("")
     assert ev.error == "empty VLM response"
-    assert ev.confidence == 0.0
+    # P0-1 fix: parse failure → confidence is None (not 0.0), so the replan
+    # threshold gate does not misfire on "unknown" as "low confidence".
+    assert ev.confidence is None
+
+
+def test_parse_missing_confidence_block_returns_none():
+    from spatial_explorer.agents.vlm_interpreter import VLMInterpreter
+
+    # Response has every block EXCEPT [VLM_CONFIDENCE].
+    text = (
+        "[VLM_SUMMARY]\nLooks ok.\n"
+        "[VLM_OBSERVATIONS]\n- one obs\n"
+        "[VLM_CONSISTENCY_CHECK]\nMATCH — consistent.\n"
+    )
+    ev = VLMInterpreter._parse_response(text)
+    assert ev.consistency_check == "MATCH"
+    assert ev.confidence is None
+
+
+def test_parse_unparseable_confidence_returns_none():
+    from spatial_explorer.agents.vlm_interpreter import VLMInterpreter
+
+    # CONFIDENCE block present but no numeric token.
+    text = (
+        "[VLM_SUMMARY]\nok\n"
+        "[VLM_CONSISTENCY_CHECK]\nCONFLICT — noisy.\n"
+        "[VLM_CONFIDENCE]\nnot sure\n"
+    )
+    ev = VLMInterpreter._parse_response(text)
+    assert ev.consistency_check == "CONFLICT"
+    assert ev.confidence is None
 
 
 def test_parse_invalid_verdict_keeps_note():
