@@ -274,6 +274,49 @@ def test_format_data_context_extracts_profile_fields():
     assert "..." in s
 
 
+def test_format_data_context_uses_real_dataprofile_fields():
+    """Post-fix: DataProfile's canonical n_obs / n_vars render correctly
+    (previously the method only looked up n_spots / n_genes so real runs
+    produced '?' for both size fields).
+    """
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+
+    class RealDataProfile:
+        # Match the true DataProfile schema — n_obs / n_vars, no legacy alias
+        n_obs = 2688
+        n_vars = 18078
+        ground_truth_n_classes = 15
+
+    class FakeReport:
+        profile = RealDataProfile()
+        morphology_summary = None
+
+    s = ModeratorAgent._format_data_context(FakeReport())
+    assert "n_spots: 2688" in s
+    assert "n_genes: 18078" in s
+    assert "- ground_truth_n_classes: 15" in s
+
+
+def test_format_data_context_reads_morphology_from_scout_report():
+    """Plan A: morphology_summary lives on DataScoutReport, not on
+    DataProfile. _format_data_context must still surface it.
+    """
+    from spatial_explorer.agents.moderator_agent import ModeratorAgent
+
+    class RealDataProfile:
+        n_obs = 2688
+        n_vars = 18078
+        ground_truth_n_classes = 15
+
+    class FakeReport:
+        profile = RealDataProfile()
+        morphology_summary = "six distinct cortical layers with vascular banding"
+
+    s = ModeratorAgent._format_data_context(FakeReport())
+    assert "six distinct cortical layers" in s
+    assert "<none>" not in s
+
+
 def test_score_round_data_context_in_prompt(monkeypatch, fake_plan, fake_review):
     """scout_report with profile → data context block appears in LLM prompt."""
     import spatial_explorer.agents.llm_utils as llm_utils

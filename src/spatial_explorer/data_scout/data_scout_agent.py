@@ -137,4 +137,5 @@ class DataScoutAgent:
             topology=topology,
             tool_recommendations=tool_recommendations,
             elapsed_seconds=elapsed,
+            morphology_summary=morphology_summary,
         )

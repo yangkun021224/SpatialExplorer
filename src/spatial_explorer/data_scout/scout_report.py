@@ -31,6 +31,11 @@ class DataScoutReport:
         tool_recommendations: Dict mapping category -> list[ToolMatch].
             Current scout queries only spatial_domain_detection; extensible.
         elapsed_seconds: Timing per sub-step for transparency.
+        morphology_summary: Optional H&E-derived morphology text forwarded
+            from tissue_aware.get_morphology_summary. Populated by
+            DataScoutAgent.scout so downstream consumers (Planner,
+            Moderator) can share the same histology context that the
+            TopologyClassifier already used.
     """
     dataset_name: str
     timestamp: str
@@ -39,6 +44,7 @@ class DataScoutReport:
     tool_recommendations: dict[str, list[ToolMatch]] = field(default_factory=dict)
     elapsed_seconds: dict[str, float] = field(default_factory=dict)
     scout_version: str = SCOUT_REPORT_VERSION
+    morphology_summary: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to JSON-safe dict. Excludes raw tool dicts from ToolMatch
@@ -54,6 +60,7 @@ class DataScoutReport:
                 for category, matches in self.tool_recommendations.items()
             },
             "elapsed_seconds": dict(self.elapsed_seconds),
+            "morphology_summary": self.morphology_summary,
         }
 
     def to_dict_full(self) -> dict[str, Any]:
@@ -69,6 +76,7 @@ class DataScoutReport:
                 for category, matches in self.tool_recommendations.items()
             },
             "elapsed_seconds": dict(self.elapsed_seconds),
+            "morphology_summary": self.morphology_summary,
         }
 
     def save_json(self, path: str | Path, include_full_tools: bool = False) -> Path:

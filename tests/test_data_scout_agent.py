@@ -274,3 +274,34 @@ def test_scout_agent_morphology_summary_default_none():
     )
     agent.scout(object(), dataset_name="test")  # no morphology kwarg
     assert classifier.last_morphology_summary is None
+
+
+# Plan A: morphology_summary is preserved on the emitted DataScoutReport
+# so downstream consumers (Moderator DATA CONTEXT, future Planner
+# revisions) can read it without being re-plumbed through run_agent.py.
+def test_scout_agent_morphology_summary_stored_on_report():
+    classifier = MockClassifier()
+    agent = DataScoutAgent(
+        profiler=MockProfiler(),
+        classifier=classifier,
+        selector=MockSelector(),
+    )
+    morph = "DLPFC with 6 visible cortical layers + white matter band"
+    report = agent.scout(
+        object(), dataset_name="test",
+        morphology_summary=morph,
+    )
+    assert report.morphology_summary == morph
+    assert report.to_dict()["morphology_summary"] == morph
+
+
+def test_scout_agent_morphology_summary_none_roundtrips():
+    classifier = MockClassifier()
+    agent = DataScoutAgent(
+        profiler=MockProfiler(),
+        classifier=classifier,
+        selector=MockSelector(),
+    )
+    report = agent.scout(object(), dataset_name="test")
+    assert report.morphology_summary is None
+    assert report.to_dict()["morphology_summary"] is None
