@@ -260,13 +260,54 @@ def test_classifier_prompt_contains_profile_fields():
 
 
 def test_classifier_prompt_handles_empty_top5():
+    """Empty top5 with status='ok' means genuinely aspatial — not failure."""
     profile = make_profile()
     profile.morans_I_top5_genes = {}
     classifier = TopologyClassifier(llm_fn=_mock_llm_mixed)
     prompt = classifier._build_user_prompt(profile)
-    assert "no spatial signal" in prompt.lower()
+    assert "genuinely aspatial" in prompt.lower()
+    # Must NOT flag as FAILED — status is still 'ok'
+    assert "FAILED" not in prompt
     result = classifier.classify(profile)
     assert result.topology_label == "mixed"
+
+
+# ─── Phase 5.x P5X-2: Moran's I failure diagnostics in prompt ────────────────
+
+
+def test_classifier_prompt_flags_failed_moran_status():
+    """status='failed_unknown' → prompt must surface FAILED warning."""
+    profile = make_profile()
+    profile.morans_computation_status = "failed_unknown"
+    classifier = TopologyClassifier(llm_fn=_mock_llm_mixed)
+    prompt = classifier._build_user_prompt(profile)
+    assert "FAILED" in prompt
+    assert "failed_unknown" in prompt
+    assert "DO NOT reference Moran's I" in prompt
+    # Should NOT include the numeric Moran's I values when failed
+    assert "Mean Moran" not in prompt
+    assert "Top 5 genes by Moran" not in prompt
+
+
+def test_classifier_prompt_ok_status_keeps_moran_values():
+    """status='ok' keeps the numeric Moran's I section intact."""
+    profile = make_profile(moran_max=0.55, moran_mean=0.35)
+    assert profile.morans_computation_status == "ok"
+    classifier = TopologyClassifier(llm_fn=_mock_llm_discrete)
+    prompt = classifier._build_user_prompt(profile)
+    assert "FAILED" not in prompt
+    assert "Max  Moran's I: 0.550" in prompt
+    assert "Top 5 genes by Moran's I" in prompt
+
+
+def test_classifier_prompt_failed_import_status():
+    """status='failed_import' also triggers the FAILED branch."""
+    profile = make_profile()
+    profile.morans_computation_status = "failed_import"
+    classifier = TopologyClassifier(llm_fn=_mock_llm_mixed)
+    prompt = classifier._build_user_prompt(profile)
+    assert "FAILED" in prompt
+    assert "failed_import" in prompt
 
 
 def test_alternatives_filtered_to_valid_only():

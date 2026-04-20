@@ -73,6 +73,10 @@ Rules:
   * high: multiple DataProfile signals agree strongly
   * medium: primary signal clear but with 1 ambiguity
   * low: signals conflict or data is unusual (fallback to 'mixed' with low conf)
+- MANDATORY: If the user prompt indicates Moran's I computation FAILED,
+  do NOT reference Moran's I values in 'reasoning'. Base inference on
+  scale / platform / species / dataset_name hints only, and set
+  confidence to 'low' unless other signals are unambiguous.
 """
 
 USER_PROMPT_TEMPLATE = """# DataProfile to classify
@@ -97,13 +101,7 @@ USER_PROMPT_TEMPLATE = """# DataProfile to classify
 - GT column: {ground_truth_col}
 - GT n_classes: {ground_truth_n_classes}
 
-## Spatial autocorrelation (top 20 genes by Moran's I from 200 HVG pool)
-- Mean Moran's I: {morans_mean:.3f}
-- Max  Moran's I: {morans_max:.3f}
-- Min  Moran's I: {morans_min:.3f}
-
-## Top 5 genes by Moran's I (strongest spatial signal)
-{top5_genes_block}
+{spatial_signal_section}
 {morphology_section}
 # Task
 
@@ -172,12 +170,32 @@ class TopologyClassifier:
                 section is appended with the text verbatim so the LLM
                 can weigh visual morphology alongside data features.
         """
-        top5 = profile.morans_I_top5_genes
-        if top5:
-            top5_lines = [f"- {g}: I = {v:.3f}" for g, v in top5.items()]
-            top5_block = "\n".join(top5_lines)
+        status = getattr(profile, "morans_computation_status", "ok")
+        if status != "ok":
+            spatial_signal_section = (
+                "## Spatial autocorrelation\n"
+                f"⚠️ Moran's I computation FAILED (status: {status}).\n"
+                "DO NOT reference Moran's I values in reasoning.\n"
+                "Base topology inference on scale / platform / species / "
+                "dataset_name hints only. Set confidence=low unless other "
+                "signals are unambiguous."
+            )
         else:
-            top5_block = "(no spatial signal detected, Moran's I computation failed)"
+            top5 = profile.morans_I_top5_genes
+            if top5:
+                top5_lines = [f"- {g}: I = {v:.3f}" for g, v in top5.items()]
+                top5_block = "\n".join(top5_lines)
+            else:
+                top5_block = "(no top genes returned; dataset may be genuinely aspatial)"
+            spatial_signal_section = (
+                "## Spatial autocorrelation (top 20 genes by Moran's I from 200 HVG pool)\n"
+                f"- Mean Moran's I: {profile.morans_I_top20_mean:.3f}\n"
+                f"- Max  Moran's I: {profile.morans_I_top20_max:.3f}\n"
+                f"- Min  Moran's I: {profile.morans_I_top20_min:.3f}\n"
+                "\n"
+                "## Top 5 genes by Moran's I (strongest spatial signal)\n"
+                f"{top5_block}"
+            )
 
         if morphology_summary and morphology_summary.strip():
             morphology_section = (
@@ -207,10 +225,7 @@ class TopologyClassifier:
             has_ground_truth=profile.has_ground_truth,
             ground_truth_col=profile.ground_truth_col,
             ground_truth_n_classes=profile.ground_truth_n_classes,
-            morans_mean=profile.morans_I_top20_mean,
-            morans_max=profile.morans_I_top20_max,
-            morans_min=profile.morans_I_top20_min,
-            top5_genes_block=top5_block,
+            spatial_signal_section=spatial_signal_section,
             morphology_section=morphology_section,
         )
 
