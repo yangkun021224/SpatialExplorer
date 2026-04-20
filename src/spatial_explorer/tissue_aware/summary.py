@@ -14,58 +14,12 @@ text — no consumers live here.
 from __future__ import annotations
 
 import os
-import tempfile
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
+
+from spatial_explorer.tissue_aware.image_accessors import extract_he_png
 
 if TYPE_CHECKING:
     import anndata as ad
-
-
-def _extract_hires_png(adata: "ad.AnnData", dataset_name: str) -> Optional[str]:
-    """Try to pull a hires HE image out of adata.uns["spatial"] and write it
-    to a temporary PNG file. Returns the temp file path or None on failure.
-
-    Caller is responsible for deleting the returned file when done.
-    """
-    try:
-        spatial = adata.uns.get("spatial")
-        if not spatial:
-            return None
-
-        # Pick the first library_id; datasets only ever have one for current
-        # DATASETS entries, and we don't need library-level disambiguation.
-        lib_id = next(iter(spatial.keys()), None)
-        if lib_id is None:
-            return None
-
-        images = spatial[lib_id].get("images", {}) or {}
-        # Prefer hires; fall back to lowres if hires missing.
-        img_arr = images.get("hires")
-        if img_arr is None:
-            img_arr = images.get("lowres")
-        if img_arr is None:
-            return None
-
-        from PIL import Image
-        import numpy as np
-
-        arr = np.asarray(img_arr)
-        if arr.ndim != 3:
-            return None
-        # HE hires in squidpy is float64 0-1; PIL needs uint8.
-        if arr.dtype != np.uint8:
-            arr = (np.clip(arr, 0.0, 1.0) * 255).astype(np.uint8)
-
-        img = Image.fromarray(arr)
-        fd, tmp_path = tempfile.mkstemp(
-            prefix=f"he_{dataset_name}_", suffix=".png"
-        )
-        os.close(fd)
-        img.save(tmp_path, format="PNG")
-        return tmp_path
-    except Exception:
-        return None
 
 
 def get_morphology_summary(
@@ -101,7 +55,7 @@ def get_morphology_summary(
     if not has_he_image:
         return None
 
-    tmp_path = _extract_hires_png(adata, dataset_name)
+    tmp_path = extract_he_png(adata, dataset_name=dataset_name)
     if tmp_path is None:
         return None
 
