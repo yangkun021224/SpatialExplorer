@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-20 晚 (GPT-5 全量下线 + 单 provider 收敛 —— 所有 agent 均走 `claude-sonnet-4-6` via flashapi，一次 API 路径)
-**Current HEAD**: `7dd215d` — `fix(vlm): distinguish parse-failed vs low-confidence in VLM confidence field`（其后跟进 GPT-5 下线 cleanup commit 待落）
-**Latest tag**: `phase5-regression-2026-04-20` @ HEAD（`phase5-complete` @ `7850247` 保留为 Phase 5 主合入快照；`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
+**Last updated**: 2026-04-20 晚 (Phase 5.x 架构就绪收尾 —— `phase5.x-complete` tag 打在 commit `7e9bb5a`；规划与自验文档归档到 git 历史；`__pycache__`/`.pytest_cache`/`logs/*.log` 清空)
+**Current HEAD**: `a65efdb` — `docs(5x): add e2e regression note to Phase 5.x section`（Phase 5.x 收尾文档）
+**Latest tag**: `phase5.x-complete` @ `7e9bb5a`（`phase5-regression-2026-04-20` @ `7dd215d` 保留为 Phase 5 baseline 快照；`phase5-complete` @ `7850247` 保留为 Phase 5 主合入；`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
 **Target venue**: Nature Methods
 
 ---
@@ -527,7 +527,7 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 | `7dd215d` | fix(vlm) | `VisualEvidence.confidence` 改 `Optional[float]`；parse 失败返回 None，区分 VLM 低置信；修复 P0-1 VLM→replan 被误抑制 |
 | `HEAD` (cleanup) | chore | GPT-5 全量下线：删除 `gpt5_client.py` / `test_gpt5_client.py`；`llm_utils` 砍 `agent=` 路由；planner/moderator 砍 `agent=` kwargs；`run_agent` 删除 `--api-provider` / `API_PROVIDERS` / `_apply_api_provider` / `OPENAI_*` setup / timicc；简化为 `_apply_api_config` 单 provider materialize `FLASHAPI_* → ANTHROPIC_*`；docs 同步 |
 
-### Phase 5.x 补丁集 commits（2026-04-20，HEAD = `78c0877`）
+### Phase 5.x 补丁集 commits（2026-04-20，tag `phase5.x-complete` @ `7e9bb5a`）
 
 承 `phase5-regression-2026-04-20` tag 之后的设计债补丁，目标在 Phase 6 前收敛 integration 测试层与 accessor 扩展点。
 
