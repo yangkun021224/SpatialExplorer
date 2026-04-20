@@ -22,10 +22,11 @@
 
 ## 当前状态（详见 PROJECT_STATUS.md）
 
-最新 tag: **`phase5-complete`** @ `7850247`（2026-04-20 3 数据集 e2e 回归通过）
-当前 HEAD: **`7850247`** — `fix(run_agent): handle nclusters_drift warning shape in ColumnAudit summary`
+最新 tag: **`phase5-regression-2026-04-20`** @ HEAD（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44 通过）
+前序 tag: `phase5-complete` @ `7850247`（Phase 5 主合入快照）
+当前 HEAD: **`9018dc0`** — `feat(phase5-followup): morphology on DataScoutReport + --api-provider CLI dispatch`
 
-**API 路由（2026-04-19 切换）**：Claude 走 timicc（`ANTHROPIC_BASE_URL=https://timicc.com`, `sk-14dfe494...`）；GPT-5.4 走 flashapi /v1 Responses API，作为 planner/moderator 的可选扩展（`PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*` 启用）。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
+**API 路由（2026-04-20 双 provider）**：`run_agent.py --api-provider {flashapi,timicc}`（默认 `flashapi`）。`.env.local` 按前缀 `FLASHAPI_* / TIMICC_*` 提供 `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_BASE_URL`；启动时由 `_apply_api_provider` 物化到 `ANTHROPIC_*` / `OPENAI_*`。flat `.env.local.example` 依然兼容（回落）。两个 provider 均同时支持 Claude Sonnet 4.6 + GPT-5.4（`PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*` 启用 Responses API 路由）。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
 ### Phase 4 已完成模块
 
@@ -90,16 +91,17 @@ python -u run_agent.py --dataset <NAME> --max-steps 4 --fast-mode --direct-mode
 # Add --no-scout to disable DataScoutAgent (Phase 2 behavior) for debugging
 ```
 
-## Phase 3 / Phase 4 验证脚本
+## Phase 3 验证脚本（长期保留）
 
 ```powershell
 python scripts/validate_profiler.py           # Task 3.1
 python scripts/validate_topology.py           # Task 3.2
 python scripts/validate_tool_matcher.py       # Task 3.3
 python scripts/validate_scout_agent.py        # Task 3.4 (end-to-end)
-python scripts/test_vlm_basic.py              # Task 4.2-a (VLM API 探针)
 python scripts/view_profile_summary.py        # JSON 查看
 ```
+
+> 2026-04-20 cleanup 后 `scripts/` 只保留 5 个长期工具。所有 probe 脚本（`_probe_*.py`）、Phase 4 VLM 探针（`test_vlm_basic.py`）和 Phase 5 P0-2 的 `force_fail_step.py` 都已删除 —— 目的已达（连通性验证/机制已在真实回归中自然触发），保留在 git 历史 commit `29369ff` 里可追溯。
 
 ## 路径速查（详见 PROJECT_STATUS.md §10）
 
@@ -125,15 +127,20 @@ python scripts/view_profile_summary.py        # JSON 查看
 - §7 架构锁定全清单
 - §9 Task 4.4-c/d/e + Phase 5 路线
 
-## 新会话 Claude: 第一步应该做
-
-1. 读 `PROJECT_STATUS.md` §9 Phase 5 收尾表 + e2e 回归表
-2. 跑 `git log --oneline -10` 确认 HEAD = `7850247`；`git tag -l | tail -3` 应见 `phase5-complete`
-3. 问用户 Phase 6 方向：analyst 对 code_template 忠实度加强？parallel step 加 best-of 投票？还是 D17 继续攻 DLPFC paper ARI？
-
-## outputs/ 保留 (2026-04-20 清理后)
+## outputs/ 保留 (outputs/ 整体被 .gitignore 管理，不影响 git 状态)
 
 - Phase 4 golden: `mouse_brain_20260418_224202` / `dlpfc_20260418_224227` / `breast_cancer_20260418_224233`
 - Phase 5 golden: `mouse_brain_20260420_003956` / `dlpfc_20260420_004003` / `breast_cancer_20260420_004018`
+- **Phase 5 follow-up golden (flashapi)**: `mouse_brain_20260420_104351` (ARI 0.7946) / `dlpfc_20260420_105548` (ARI 0.4425) / `breast_cancer_20260420_104412`
 
-4 个中间 run 已删除 (214442, 195147, 230105, 230115)，`__pycache__` / `.pytest_cache` 清空，`scripts/_probe_both.py` / `_probe_gpt5.py` / `_smoke_llm_utils.py` 删除（`scripts/_probe_timicc.py` 保留，memory 指向）。
+2026-04-20 housekeeping：`__pycache__` / `.pytest_cache` 清空；`scripts/` 下 4 个 probe + `test_vlm_basic.py` + `force_fail_step.py` 删除（保留 5 个长期验证脚本）；`PHASE4_DESIGN_DOC.md` 已归档到 git 历史。outputs/ 中的中间 run 保留由用户按需处理（体积较大，不进 git）。
+
+## 新会话 Claude: 第一步应该做（更新）
+
+1. 读 `PROJECT_STATUS.md` §4.3 flashapi 回归表 + §6 tech debt
+2. 跑 `git log --oneline -5` 确认 HEAD；`git tag -l | tail -3` 应见 `phase5-regression-2026-04-20`
+3. 问用户 Phase 6 方向：
+   - **D17 续攻**：DLPFC 0.4425 → paper 0.66 还差 0.22；可从 planner 裁剪策略（保 SVG 不被砍）、`n_clusters` 严格化切入
+   - **Novae `num_workers` API drift (D24)**：breast_cancer 上游问题，下次 Novae bump 时处理
+   - **平局并行 best-of 投票**：mouse_brain 的 `*_fallback` 赶超 primary 是个信号 — parallel step 结束后加轻量元投票
+   - **analyst code_template 忠实度**：BANKSY `banksy_labels` vs 期望 `banksy_domains`，prompt 强化 naming honesty

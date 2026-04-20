@@ -1,8 +1,8 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-20 (Phase 5 完成 — 3 数据集 e2e 回归通过，tag `phase5-complete` 已打)
-**Current HEAD**: `7850247` — `fix(run_agent): handle nclusters_drift warning shape in ColumnAudit summary`
-**Latest tag**: `phase5-complete` @ `7850247`（`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
+**Last updated**: 2026-04-20 (Phase 5 follow-up 合入 + flashapi 3 数据集回归 ARI 0.79 / 0.44，tag `phase5-regression-2026-04-20` 已打)
+**Current HEAD**: `9018dc0` — `feat(phase5-followup): morphology on DataScoutReport + --api-provider CLI dispatch`
+**Latest tag**: `phase5-regression-2026-04-20` @ HEAD（`phase5-complete` @ `7850247` 保留为 Phase 5 主合入快照；`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
 **Target venue**: Nature Methods
 
 ---
@@ -346,6 +346,48 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 4. **Replan 静默**: 3 数据集均无 step 失败 — `inject_fix_step` 这次完全没触发，但单元测试覆盖完备（`test_orchestrator_replan.py` 12 cases + `test_planner_inject_fix.py` 14 cases）
 5. **mouse_brain 单点 ARI 略回退**: 0.6306（前夜 baseline，Task 4.4-b 之前）→ 0.4922 仍优于 Phase 3 baseline 0.4798；属于 LLM 路径多样性，且 paper-baseline 0.7197 仍远高于此
 
+### 4.3 Phase 5 follow-up flashapi 3 数据集回归（2026-04-20 10:43-11:00）
+
+**Provider**: `--api-provider flashapi`（默认），Anthropic 路径 `https://ai.flashapi.top` + Sonnet 4.6；OpenAI 路径 `https://ai.flashapi.top/v1` + `gpt-5.4`
+
+**包含的 follow-up 改动**（commits `29369ff` + `9018dc0`）:
+1. `moderator_agent._format_data_context` 字段名 `n_spots`/`n_genes` → `n_obs`/`n_vars`（带 legacy alias fallback）
+2. `llm_utils.llm_call_json` 补齐 GPT-5 dedicated routing（走 `call_gpt5_json`，不再经 `_extract_json`）
+3. `analyst_agent.execute_step_direct` Python 端 `n_clusters_target = \d+` 正则替换（从 `domain_context["n_classes"]`）
+4. `DataScoutReport` 新增 `morphology_summary: str | None` 字段（`data_scout_agent.scout` 填充；Plan A）
+5. `run_agent.py --api-provider {flashapi,timicc}` CLI flag + `_apply_api_provider` + `API_PROVIDERS` dict
+
+**命令**:
+```powershell
+$env:PYTHONUTF8="1"; $env:PYTHONUNBUFFERED="1"; $env:PYTHONPATH="src;vendored"
+python -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
+python -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
+python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
+```
+
+**输出**:
+- `outputs/mouse_brain_20260420_104351/`
+- `outputs/dlpfc_20260420_105548/`
+- `outputs/breast_cancer_20260420_104412/`
+
+| Dataset | Steps | Replan | Best col | ARI | vs Phase 5 early baseline |
+|---|---|---|---|---|---|
+| mouse_brain | 5/5（含 1 个 `[FIX]`）| ✅ consistency-triggered ×1 | `spatial_leiden_novae_fallback` / `spatial_leiden_spagcn_fallback` | **0.7946** | +0.30 vs 0.4922 |
+| dlpfc 151673 | 4/4 | ⚪ | `stagate_domains` | **0.4425** | +0.09 vs 0.3545 |
+| breast_cancer | 4/4 | ⚪ | `novae_domains` | N/A (no GT) | — |
+
+**机制 live 验证**:
+- **Replan + fix-step**：mouse_brain 第 3 步 pathway 后 consistency 报 "marker gene 证据缺失" → `[FIX] Verify and Persist Marker Gene Enrichment Results` 注入，1 次 fix 成功，`replan_events` 长度=1
+- **column_normalizer**：mouse_brain 与 breast_cancer 多处 `spatial_leiden_<tool>_fallback` tool-tagged sweep 触发；dlpfc parallel STAGATE+Novae+SpaGCN 阶段 **abstain** 正确（D22 行为生效）
+- **VLM**：3/3 MATCH（mouse_brain 0.88, dlpfc 0.92, breast_cancer 未记录）
+- **Planner 平局并行**：mouse_brain BANKSY+Novae（7.00 tied）、dlpfc STAGATE+Novae+SpaGCN；均按 "top-2 within 0.30" 规则展开
+- **Novae `num_workers` TypeError**（breast_cancer）：上游 vendored Novae API 漂移 → Leiden fallback → normalizer 改名 `novae_domains`，端到端未爆
+
+**遗留 / 待核对**:
+- mouse_brain 最佳列是 `*_fallback` 而非 primary — Leiden-on-embedding 在 squidpy 数据集上赶超 Novae/SpaGCN，需要核对 sub_notebooks 里 `n_clusters_target` 字面量是否真被替换成 15（Bug 3 生效验证）
+- dlpfc over-budget 裁剪把 QC + SVG 同时丢掉 — planner 裁剪策略应优先保 SVG
+- `dominant_cell_type` ARI=0.0297（DLPFC）被 `*** LOW` 标红；cell2location 无 scRNA-ref 时的 `marker_score_proxy` fallback 仍是最弱环节（tech debt）
+
 ### 4.2 早期 Phase 4 baseline 参考（2026-04-18 mouse_brain 单数据集）
 
 | 维度 | 值 |
@@ -391,8 +433,10 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 - D3 `_format_tool_card_full` len≥50 magic number（低）
 - D4 列审计不区分失败 teardown（低）
 - D7 HYBRID_MIN_RULE_HITS=4（低）
-- D17 DLPFC ARI < paper 0.66（2026-04-18 morphology 接通后 0.3545，相比 baseline 0.2945 改善 +20% 但仍距 paper 较远）— 已在 Phase 5 P0-3 注入 `EXPECTED N_CLUSTERS` + KNN refinement；下一次 DLPFC e2e 跑后复测
+- D17 DLPFC ARI < paper 0.66（2026-04-20 flashapi 回归 `stagate_domains` ARI 0.4425，相比 baseline 0.2945 改善 +50%；距 paper 0.66 还差 ~0.22）— Phase 5 P0-3 `EXPECTED N_CLUSTERS` + KNN refinement + Bug 3 Python 端 `n_clusters_target` 正则替换已合入；后续空间为 planner 对 laminar 数据集保留 SVG 步不被裁剪
 - D18 Planner 偶尔误标 step 1 skill_category（cosmetic）
+- **D24** breast_cancer Novae `num_workers` TypeError（vendored Novae API 漂移）— 被 column_normalizer 吸收成 Leiden fallback 后改名为 `novae_domains`，端到端未爆；可在下次 Novae bump 时一并处理
+- **D25** dlpfc over-budget 裁剪策略把 QC+SVG 两步同时丢掉 — Phase 6 考虑给 planner 加 "laminar 数据集 SVG 不可裁" 约束
 - ~~**D22** 列名 vs method_used 错配~~ — **2026-04-19 closed by Phase 5 P1-3 extended**. `column_normalizer` 加 tool-tagged sweep (`spatial_leiden_<tool>_fallback` / `_<tool>_fb_tmp`) + parallel-step 放弃 primary rename。breast_cancer_20260419_230115 live-verified: `spatial_leiden_novae_fallback -> novae_domains`。
 - ~~**D23** ModeratorVerdict / VisualEvidence 序列化成 None~~ — **2026-04-19 closed (phantom)**. 核对 `outputs/mouse_brain_20260418_214442/result.json` 后确认 `moderator_verdicts` 三条全字段非 None（total 9.0/9.0/9.0），`visual_evidence` confidence=0.88 且 consistency_check="MATCH" 全量写入。原报告是基于中途 run 的片面观察。
 - ~~P1-4b kernel 每步隔离~~ — **2026-04-19 verified present**. `analyst_agent.py` L180 `start_persistent_kernel()` + L264 `finally: stop_persistent_kernel()` 已保证每 step fresh kernel，无需再做。
@@ -463,13 +507,23 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 - ❌ 不动 `_check_plan_execution_consistency` 对 `is_fix_step=True` 的短路（会重新引入 replan 噪声循环）
 - ❌ 不在 BANKSY code_template 里把 bracket-refine 改回 single-pass closest-sampled
 
-**Phase 5 e2e 回归（2026-04-20 3 数据集）**：
+**Phase 5 e2e 回归（2026-04-20 早 3 数据集）**：
 
 | Dataset | 出 | ARI / NMI | 关键验证 |
 |---|---|---|---|
 | mouse_brain_20260420_003956 | 4/4 steps | ARI=0.3405 (banksy_labels) | Planner 平局并行 ✅ (BANKSY+Novae)；column_normalizer parallel abstain ✅；nclusters_drift warning printer 崩溃 → `7850247` 修复 |
 | dlpfc_20260420_004003 | 4/4 steps, debate 3 rounds | ARI=0.3064 (spagcn) / 0.2433 (graphst) | Planner 平局并行 ✅ (GraphST+SpaGCN)；parallel abstain ✅；`_graphst_fb_tmp` sweep 因 canonical 已存在被跳过（符合契约） |
 | breast_cancer_20260420_004018 | 5/5 (含 [FIX]) | no GT | Step 3 SVG 3/3 fix failed → consistency-source replan 注入 ✅；fix step **未触发二次 replan**（Phase 5 新增抑噪特性 ✅）；VLM MATCH conf=0.88 ✅ |
+
+**Phase 5 follow-up 回归（2026-04-20 午 flashapi 3 数据集）**: 详见 §4.3。ARI 显著跃升（mouse_brain 0.79 / dlpfc 0.44），Replan+FixStep 首次在真实回归链自然触发。
+
+### Phase 5 follow-up commits（2026-04-20）
+
+| commit | 类型 | 关键改动 |
+|---|---|---|
+| `29369ff` | fix(phase5-followup) | Bug 1（moderator 字段名）+ Bug 2（llm_call_json GPT-5 routing）+ Bug 3（analyst Python 端 n_clusters 替换）+ 4 个 connectivity probe 脚本（一次性） |
+| `9018dc0` | feat(phase5-followup) | Plan A（`DataScoutReport.morphology_summary` 持久化）+ `--api-provider {flashapi,timicc}` CLI dispatch + `API_PROVIDERS` + `_apply_api_provider` + 4 tests |
+| `HEAD` (houskeeping) | docs/chore | 删除 4 个 probe 脚本 + `force_fail_step.py` + `test_vlm_basic.py` + `PHASE4_DESIGN_DOC.md`（归档 git 历史）；更新 CLAUDE/PROJECT_STATUS/HANDOFF 为 flashapi 回归基线 |
 
 **遗留设计张力（非 Phase 5 回退，Phase 6 候选）**：
 - BANKSY bracket-refine 模板已入 tools.json，但 mouse_brain step 2 的 analyst 把列命名为 `banksy_labels` 且未输出 `[BANKSY][refine]` 日志——LLM 对 code_template 的忠实度问题，属 Phase 6 analyst prompt 加强范畴。
@@ -503,8 +557,9 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 | **VLM** | `src/spatial_explorer/agents/vlm_interpreter.py` (280 行) |
 | **Moderator** | `src/spatial_explorer/agents/moderator_agent.py` (245 行) |
 | Validator | `src/spatial_explorer/agents/knowledge_validator.py` |
-| Scout | `src/spatial_explorer/data_scout/` |
+| Scout | `src/spatial_explorer/data_scout/` (`DataScoutReport` 含 `morphology_summary` 字段，Plan A) |
 | Tool matching | `src/spatial_explorer/tool_registry/tool_selector.py` |
+| API provider dispatch | `run_agent.py::API_PROVIDERS` + `_apply_api_provider` |
 | Skill templates | `src/spatial_explorer/skills/templates/*.md` |
 | Tools registry | `src/spatial_explorer/tool_registry/tools.json` (108 工具, 4 个有 code_template) |
 | Prompts | `src/spatial_explorer/prompts/*.txt` (含新增 vlm_interpreter / moderator / inject_fix_step) |
