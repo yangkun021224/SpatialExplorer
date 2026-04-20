@@ -14,6 +14,7 @@ Usage:
 """
 import argparse
 import datetime
+import io
 import json
 import os
 import sys
@@ -25,6 +26,99 @@ warnings.filterwarnings("ignore")
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+class _Tee:
+    """Mirror writes to the original stream and a log file.
+
+    Never-raise contract: any file-handle failure silently degrades to
+    original-stream-only, so the pipeline is not blocked by logging.
+    """
+
+    def __init__(self, original, log_fh):
+        self._orig = original
+        self._log = log_fh
+
+    def write(self, s):
+        try:
+            self._orig.write(s)
+        except Exception:
+            pass
+        try:
+            if self._log is not None and not self._log.closed:
+                self._log.write(s)
+        except Exception:
+            pass
+        return len(s) if isinstance(s, str) else 0
+
+    def flush(self):
+        for h in (self._orig, self._log):
+            try:
+                if h is not None and not getattr(h, "closed", False):
+                    h.flush()
+            except Exception:
+                pass
+
+    def isatty(self):
+        try:
+            return self._orig.isatty()
+        except Exception:
+            return False
+
+    def __getattr__(self, name):
+        return getattr(self._orig, name)
+
+
+def _install_run_log(output_dir: str):
+    """Redirect stdout/stderr to `{output_dir}/run_log.txt` (plus console).
+
+    Returns a restore callback; caller must invoke it in a finally block.
+    Fails open: on any IO error, returns a no-op restore and leaves streams
+    untouched.
+    """
+    log_path = os.path.join(output_dir, "run_log.txt")
+    try:
+        log_fh = open(log_path, "w", encoding="utf-8", buffering=1)
+    except Exception as e:
+        print(f"[run-log] disabled — could not open {log_path}: {e}")
+        return lambda: None, None
+
+    header = (
+        f"# SpatialExplorer run log\n"
+        f"# started: {datetime.datetime.now().isoformat(timespec='seconds')}\n"
+        f"# argv:    {' '.join(sys.argv)}\n"
+        f"# cwd:     {os.getcwd()}\n"
+        f"{'=' * 70}\n"
+    )
+    try:
+        log_fh.write(header)
+        log_fh.flush()
+    except Exception:
+        pass
+
+    orig_stdout, orig_stderr = sys.stdout, sys.stderr
+    sys.stdout = _Tee(orig_stdout, log_fh)
+    sys.stderr = _Tee(orig_stderr, log_fh)
+
+    def _restore():
+        try:
+            sys.stdout.flush()
+            sys.stderr.flush()
+        except Exception:
+            pass
+        sys.stdout = orig_stdout
+        sys.stderr = orig_stderr
+        try:
+            log_fh.write(
+                f"\n{'=' * 70}\n"
+                f"# ended: {datetime.datetime.now().isoformat(timespec='seconds')}\n"
+            )
+            log_fh.flush()
+            log_fh.close()
+        except Exception:
+            pass
+
+    return _restore, log_path
 
 # ── Path setup ──────────────────────────────────────────────────
 for p in [str(PROJECT_ROOT / "src"), str(PROJECT_ROOT / "vendored")]:
@@ -640,6 +734,18 @@ def main():
     for subdir in ["figures", "sub_notebooks", "data", "csv"]:
         os.makedirs(os.path.join(output_dir, subdir), exist_ok=True)
 
+    # Install run log (Tee stdout/stderr → output_dir/run_log.txt)
+    _restore_log, _log_path = _install_run_log(output_dir)
+    if _log_path:
+        print(f"[run-log] capturing run to {_log_path}")
+
+    try:
+        return _main_body(args, ds, output_dir)
+    finally:
+        _restore_log()
+
+
+def _main_body(args, ds, output_dir):
     print("=" * 70)
     print("  Orchestrator-Based Spatial Agent")
     print(f"  Dataset:      {args.dataset}")
