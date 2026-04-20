@@ -49,3 +49,6 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+markers = [
+    "integration: system-level tests using real tools.json / synthetic adata / mock LLM (may take several seconds each)",
+]
