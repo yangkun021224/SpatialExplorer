@@ -527,6 +527,32 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 | `7dd215d` | fix(vlm) | `VisualEvidence.confidence` 改 `Optional[float]`；parse 失败返回 None，区分 VLM 低置信；修复 P0-1 VLM→replan 被误抑制 |
 | `HEAD` (cleanup) | chore | GPT-5 全量下线：删除 `gpt5_client.py` / `test_gpt5_client.py`；`llm_utils` 砍 `agent=` 路由；planner/moderator 砍 `agent=` kwargs；`run_agent` 删除 `--api-provider` / `API_PROVIDERS` / `_apply_api_provider` / `OPENAI_*` setup / timicc；简化为 `_apply_api_config` 单 provider materialize `FLASHAPI_* → ANTHROPIC_*`；docs 同步 |
 
+### Phase 5.x 补丁集 commits（2026-04-20，HEAD = `78c0877`）
+
+承 `phase5-regression-2026-04-20` tag 之后的设计债补丁，目标在 Phase 6 前收敛 integration 测试层与 accessor 扩展点。
+
+| commit | 任务 | 关键改动 |
+|---|---|---|
+| `09fed66` | P5X-5-a | 新增 `src/spatial_explorer/agents/column_naming.py` 暴露 `AGENT_COLUMN_TOKENS` frozenset（`banksy/graphst/mclust/novae/sedr/spagcn/stagate/stlearn`）作为**唯一**命名数据源 |
+| `fcc8f40` | P5X-5-b | `column_normalizer._KNOWN_DOMAIN_TOOLS` + `run_agent._AGENT_PATTERNS` 改从 `AGENT_COLUMN_TOKENS` 派生；去重后 `_AGENT_PATTERNS` 19 entries |
+| `9d6b83a` | P5X-2-a | `DataProfile.morans_computation_status` 字段（4 枚举 ok/failed_import/failed_timeout/failed_unknown）+ profiler 失败分支填充；JSON 向后兼容（新字段 optional） |
+| `4ec8be8` | P5X-2-b | `TopologyClassifier._build_user_prompt` 对 `failed_*` 状态输出 `## WARNING: Moran's I computation FAILED` 段，让 LLM 显式忽略全 0 Moran 值 |
+| `7208c78` | P5X-1 | `tissue_aware/image_accessors/{base,visium,__init__}.py` — `HEImageAccessor` ABC + `VisiumAccessor` + `extract_he_png` registry router；`summary.py` 改调 router，`_extract_hires_png` 废弃 |
+| `d03abc2` | P5X-4-a | `tests/integration/` scaffolding：`conftest.py` 自动打 integration 标记 + session-scoped `synthetic_adata_small` (1500×150) + `_MockLLMSequence` factory；`pyproject.toml` 注册 marker |
+| `ef674e1` | P5X-4-b | `test_scout_pipeline.py` — 真 Profiler + 真 ToolSelector + mocked classifier LLM 的 3 场景 |
+| `115b640` | P5X-4-c | `test_orchestrator_debate.py` — 脚本化 `_MockPlanner/_MockAnalyst/_MockModerator` 覆盖 approve-early-stop / force_revise → converge / scout_report=None 三分支 |
+| `d3bdcf5` | P5X-4-d | `test_notebook_build.py`（真 `nbformat.validate` + base64 PNG 校验）+ `test_tools_json_schema.py`（6 个 forgiving schema 校验，允许 Phase 6 Q1-2 扩 104→180+ 工具） |
+| `78c0877` | docs(5x-4) | CLAUDE.md 测试规则章增补 unit vs integration 层调用 recipe（full / unit-only / integration-only 三条命令） |
+
+**永不抛异常家族新成员**（Phase 5.x 扩员 — 加入 Phase 4 四家族）：
+
+- `VisiumAccessor.can_handle` — 畸形 `uns["spatial"]` → `False`
+- `VisiumAccessor.extract_png` — 非 3D / PIL 错 / tempfile 错 → `None`
+- `extract_he_png` router — 某个 accessor 抛异常 → 跳过继续下一个，全部失败 → `None`
+- （Phase 6 Q0-1 占位：`XeniumAccessor` / `StereoSeqAccessor` / `MerfishAccessor` — 3 个 skip 测试已就位）
+
+**验收**：`pytest tests/ --ignore=tests/test_orchestrator_real.py` = **239 passed + 3 skipped / 183s**；integration 层 16 tests / 43.5s（60s 预算内）；10 项深度自验（恶意输入/identity/schema/锁定常量/文档一致性/...）全绿。待 e2e 3 数据集回归通过后打 `phase5.x-complete` tag。
+
 **遗留设计张力（非 Phase 5 回退，Phase 6 候选）**：
 - BANKSY bracket-refine 模板已入 tools.json，但 mouse_brain step 2 的 analyst 把列命名为 `banksy_labels` 且未输出 `[BANKSY][refine]` 日志——LLM 对 code_template 的忠实度问题，属 Phase 6 analyst prompt 加强范畴。
 - 平局并行是正确 A/B 行为，但选出两个次优候选会拉低 ARI（mouse_brain 0.34 vs Phase 4 single-BANKSY 0.49）。Phase 6 可考虑在 parallel step 结束后加"best-of 投票"。

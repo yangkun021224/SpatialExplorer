@@ -22,9 +22,9 @@
 
 ## 当前状态（详见 PROJECT_STATUS.md）
 
-最新 tag: **`phase5-regression-2026-04-20`** @ HEAD（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44 通过）
+最新 tag: **`phase5-regression-2026-04-20`** @ `7dd215d`（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44 通过）
 前序 tag: `phase5-complete` @ `7850247`（Phase 5 主合入快照）
-当前 HEAD: **`7dd215d`** — `fix(vlm): distinguish parse-failed vs low-confidence in VLM confidence field`（继续落地 GPT-5 全量下线 + 单 provider 收敛）
+当前 HEAD: **`78c0877`** — `docs(5x-4): document integration-test layer in CLAUDE.md`（Phase 5.x 补丁集 P5X-1/2/4/5 合入 + integration 测试层落地；待打 `phase5.x-complete` tag 等用户 e2e 回归通过）
 
 **API 路由（2026-04-20 晚 single provider）**：全流程只跑 `claude-sonnet-4-6` via flashapi。`.env.local` 支持 flat (`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL`) 或 prefixed (`FLASHAPI_*`)；启动时 `run_agent._apply_api_config` 物化到 `ANTHROPIC_*`。GPT-5 dedicated routing / `--api-provider` CLI / `gpt5_client.py` / `PLANNER_MODEL` / `MODERATOR_MODEL` / timicc provider 已全量移除。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
@@ -73,6 +73,18 @@
 | Fix-step consistency 抑噪 | ✅ code in (commit `7dd55df`) | `orchestrator._check_plan_execution_consistency` 对 `is_fix_step=True` 短路 |
 | Planner 平局并行 tie-breaker | ✅ code in (commit `7dd55df`) | planner system prompt 加 "top-2 within 0.30 → parallel" |
 
+### Phase 5.x 补丁集（2026-04-20，commits `09fed66..78c0877`）
+
+| 任务 | 状态 | 主要文件 / commit |
+|---|---|---|
+| P5X-1 HEImageAccessor 协议 + VisiumAccessor | ✅ done (commit `7208c78`) | `src/spatial_explorer/tissue_aware/image_accessors/{base,visium,__init__}.py`；`summary.py` 改用 `extract_he_png` router；`test_image_accessors.py` 14 pass + 3 Phase 6 skip |
+| P5X-2 Moran's I 失败状态透出 | ✅ done (commits `9d6b83a` + `4ec8be8`) | `DataProfile.morans_computation_status` ∈ {ok, failed_import, failed_timeout, failed_unknown}；`topology_classifier._build_user_prompt` 对 failed 状态走 `## WARNING` 分支 |
+| P5X-3 multi-endpoint fallback | ⏸ 延后 | flashapi 未抖动就不做 |
+| P5X-4 integration 测试层 | ✅ done (commits `d03abc2..78c0877`) | `tests/integration/` 4 文件 16 tests：scout pipeline / orchestrator debate / notebook build / tools.json schema；pytest 自动 `integration` 标记；session-scoped synthetic adata (1500×150) |
+| P5X-5 AGENT_COLUMN_TOKENS 单源 | ✅ done (commits `09fed66` + `fcc8f40`) | `agents/column_naming.py` 导出 frozenset；`column_normalizer._KNOWN_DOMAIN_TOOLS` / `run_agent._AGENT_PATTERNS` 均从此派生；`_AGENT_PATTERNS` 去重 |
+
+**测试体量**：242 collected（226 unit + 16 integration；3 Phase 6 Q0-1 skip 占位），`pytest tests/ --ignore=tests/test_orchestrator_real.py` = **239 passed + 3 skipped / 183s**；integration 层 43.5s（60s 预算内）。
+
 ## 架构锁定（不可回退，详见 PROJECT_STATUS.md §7）
 
 - 不改 vendored/cellvoyager/
@@ -81,6 +93,7 @@
 - 不回退"算法 + LLM 协作选工具"（Phase 3 core novelty）
 - 不删 GraphST/banksy/novae/SpaGCN 白名单
 - **Phase 4 新加锁**: 不动 VLM/Moderator/inject_fix_step/`get_morphology_summary` 四者的永不抛异常契约；不动 `MAX_FIX_STEPS_PER_RUN=2` / `MODERATOR_EARLY_STOP_THRESHOLD=9.0` / `MODERATOR_FORCE_REVISE_THRESHOLD=4.0`；不动 `_VLM_SKILL_CATEGORIES` 白名单；不把 `morphology_summary=None` 默认值改成必传
+- **Phase 5.x 新加锁**: `AGENT_COLUMN_TOKENS` 是 agent-created column 命名 token 的**单一数据源**（`column_normalizer._KNOWN_DOMAIN_TOOLS` / `run_agent._AGENT_PATTERNS` 都从它派生 —— 不要 inline 字符串列表）；`HEImageAccessor` 永不抛异常契约扩员（`VisiumAccessor.can_handle/extract_png` + `extract_he_png` router 必须对任何畸形输入返回 `False/None`）；`DataProfile.morans_computation_status` 4 枚举值锁定，删任一项或改 schema 要同步 `topology_classifier._build_user_prompt` 的分支
 
 ## 生产运行命令
 
