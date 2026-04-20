@@ -178,3 +178,56 @@ def test_profiler_morans_I_computed_or_fallback():
     profile = DataProfiler().profile(adata)
     assert isinstance(profile.morans_I_top20_mean, float)
     assert isinstance(profile.morans_I_top5_genes, dict)
+
+
+# ─── Phase 5.x P5X-2: Moran's I computation status diagnostics ───────────────
+
+
+def test_profiler_morans_status_ok_on_normal_data():
+    """Normal synthetic spatial data should yield status='ok'."""
+    adata = make_mock_adata(n_obs=500, n_vars=200)
+    profile = DataProfiler().profile(adata)
+    assert profile.morans_computation_status == "ok"
+
+
+def test_profiler_morans_status_failed_unknown_on_missing_spatial(recwarn):
+    """Missing obsm['spatial'] triggers KeyError inside the squidpy path
+    → status='failed_unknown', zeros populated, empty top5 dict."""
+    adata = make_mock_adata()
+    del adata.obsm["spatial"]
+    profile = DataProfiler().profile(adata)
+    assert profile.morans_computation_status == "failed_unknown"
+    assert profile.morans_I_top20_mean == 0.0
+    assert profile.morans_I_top5_genes == {}
+
+
+def test_profiler_morans_status_failed_import(monkeypatch):
+    """If squidpy import fails, status must be 'failed_import'."""
+    import builtins
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "squidpy":
+            raise ImportError("mocked: squidpy unavailable")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+
+    from spatial_explorer.data_scout.data_profiler import _compute_spatial_signal_top20
+
+    adata = make_mock_adata()
+    mean, mx, mn, top5, status = _compute_spatial_signal_top20(adata)
+    assert status == "failed_import"
+    assert mean == mx == mn == 0.0
+    assert top5 == {}
+
+
+def test_profiler_morans_status_default_backward_compat():
+    """DataProfile constructed without passing the new field must default to 'ok'."""
+    p = DataProfile(
+        n_obs=100, n_vars=50, zero_ratio=0.9, median_umi=100.0,
+        spatial_bbox_width=1000, spatial_bbox_height=1000, spot_density=0.0001,
+        platform_guess="visium", platform_confidence="high",
+        morans_I_top20_mean=0.3, morans_I_top20_max=0.5, morans_I_top20_min=0.1,
+    )
+    assert p.morans_computation_status == "ok"

@@ -87,29 +87,27 @@ def _guess_platform(n_obs: int, bbox_w: float, bbox_h: float) -> tuple[str, str]
 
 def _compute_spatial_signal_top20(
     adata: "ad.AnnData",
-) -> tuple[float, float, float, dict[str, float]]:
+) -> tuple[float, float, float, dict[str, float], str]:
     """Compute Moran's I and return the top 20 by spatial signal strength.
 
     Strategy:
     1. Pick 200 HVG by dispersion (broad candidate pool)
     2. Compute Moran's I for all 200 genes
     3. Sort by Moran's I descending, take top 20
-    4. Return (mean, max, min, top5_dict) of those top 20
+    4. Return (mean, max, min, top5_dict, status) of those top 20
 
-    This differs from naive "Moran's I on top 20 HVG by dispersion" because
-    dispersion rewards expression variance, not spatial structure. A gene can
-    be highly variable but spatially flat (e.g., ISG15 in DLPFC). Real
-    layer-specific or region-specific markers get ranked by Moran's I itself.
-
-    Returns zeros if computation fails (caller can distinguish via gene dict
-    being empty).
+    The status string (Phase 5.x P5X-2) lets the TopologyClassifier
+    distinguish "genuinely aspatial dataset" (status='ok' + zeros) from
+    "computation failed" (status starts with 'failed_') so downstream
+    inference can fall back to scale/platform/species hints instead of
+    referencing a fabricated zero Moran's I.
     """
     try:
         import scanpy as sc
         import squidpy as sq
     except ImportError:
         warnings.warn("scanpy/squidpy not available, skipping Moran's I")
-        return 0.0, 0.0, 0.0, {}
+        return 0.0, 0.0, 0.0, {}, "failed_import"
 
     try:
         adata_copy = adata.copy()
@@ -137,7 +135,7 @@ def _compute_spatial_signal_top20(
             candidate_genes = hvg_genes[:200].tolist()
 
         if not candidate_genes:
-            return 0.0, 0.0, 0.0, {}
+            return 0.0, 0.0, 0.0, {}, "ok"
 
         if "spatial_connectivities" not in adata_copy.obsp:
             sq.gr.spatial_neighbors(adata_copy, coord_type="generic")
@@ -152,26 +150,26 @@ def _compute_spatial_signal_top20(
 
         moranI_df = adata_copy.uns["moranI"]
         if "I" not in moranI_df.columns:
-            return 0.0, 0.0, 0.0, {}
+            return 0.0, 0.0, 0.0, {}, "ok"
 
         I_series = moranI_df["I"].dropna().sort_values(ascending=False)
         top20 = I_series.head(20)
 
         if len(top20) == 0:
-            return 0.0, 0.0, 0.0, {}
+            return 0.0, 0.0, 0.0, {}, "ok"
 
         mean_I = float(top20.mean())
         max_I = float(top20.max())
         min_I = float(top20.min())
         top5_dict = {str(k): float(v) for k, v in top20.head(5).items()}
 
-        return mean_I, max_I, min_I, top5_dict
+        return mean_I, max_I, min_I, top5_dict, "ok"
 
     except Exception as e:  # noqa: BLE001 — profiler must not break on bad data
         warnings.warn(
             f"Spatial signal computation failed: {type(e).__name__}: {e}"
         )
-        return 0.0, 0.0, 0.0, {}
+        return 0.0, 0.0, 0.0, {}, "failed_unknown"
 
 
 class DataProfiler:
@@ -230,7 +228,9 @@ class DataProfiler:
             gt_series = adata.obs[ground_truth_col]
             gt_n_classes = int(gt_series.dropna().nunique())
 
-        moran_mean, moran_max, moran_min, top5 = _compute_spatial_signal_top20(adata)
+        moran_mean, moran_max, moran_min, top5, moran_status = (
+            _compute_spatial_signal_top20(adata)
+        )
 
         scale = bin_scale(n_obs)
         sparsity = bin_sparsity(zero_ratio)
@@ -249,6 +249,7 @@ class DataProfiler:
             morans_I_top20_max=moran_max,
             morans_I_top20_min=moran_min,
             morans_I_top5_genes=top5,
+            morans_computation_status=moran_status,
             has_he_image=has_he_image,
             has_reference_scrna=has_reference_scrna,
             has_ground_truth=has_gt,

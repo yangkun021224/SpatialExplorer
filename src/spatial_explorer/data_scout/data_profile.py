@@ -32,6 +32,14 @@ class DataProfile:
     morans_I_top20_max: float
     morans_I_top20_min: float
     morans_I_top5_genes: dict[str, float] = field(default_factory=dict)
+    # Phase 5.x P5X-2: diagnostic status for Moran's I computation.
+    # - "ok": computed successfully (values may still be zero on genuinely
+    #   aspatial datasets — distinguish by whether top5 dict is populated)
+    # - "failed_import": scanpy/squidpy unavailable
+    # - "failed_timeout": computation exceeded a timeout budget (reserved;
+    #   squidpy lacks native timeout support so currently unused)
+    # - "failed_unknown": other exception (empty obsm, sparse-matrix OOM, etc.)
+    morans_computation_status: str = "ok"
 
     has_he_image: bool = False
     has_reference_scrna: bool = False
