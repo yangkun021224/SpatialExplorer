@@ -26,6 +26,12 @@ class VisiumAccessor(HEImageAccessor):
     name = "visium"
 
     def can_handle(self, adata: "ad.AnnData") -> bool:
+        """Detect Visium-shape H&E payload in ``adata.uns["spatial"][*]["images"]``.
+
+        This method will never raise: any malformed / missing / non-dict ``uns``
+        returns ``False`` on any failure instead of propagating the exception.
+        Callers rely on this to chain multiple accessors in ``extract_he_png``.
+        """
         try:
             spatial = adata.uns.get("spatial")
             if not spatial:
@@ -44,6 +50,15 @@ class VisiumAccessor(HEImageAccessor):
         tmp_dir: Optional[str] = None,
         dataset_name: str = "",
     ) -> Optional[str]:
+        """Write the H&E tile to a temp PNG and return its path.
+
+        Prefers ``hires``; falls back to ``lowres``. Converts float arrays
+        (expected range 0..1) to uint8 RGB via ``np.clip * 255``.
+
+        Never-raise contract: returns ``None`` on any failure (missing payload,
+        non-3D array, PIL errors, tempfile errors) so the router in
+        ``extract_he_png`` can fall through to the next accessor.
+        """
         try:
             spatial = adata.uns.get("spatial")
             if not spatial:
