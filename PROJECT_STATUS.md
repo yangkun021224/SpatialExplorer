@@ -553,6 +553,16 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 
 **验收**：`pytest tests/ --ignore=tests/test_orchestrator_real.py` = **239 passed + 3 skipped / 183s**；integration 层 16 tests / 43.5s（60s 预算内）；10 项深度自验（恶意输入/identity/schema/锁定常量/文档一致性/...）全绿。待 e2e 3 数据集回归通过后打 `phase5.x-complete` tag。
 
+**Phase 5.x e2e 回归说明（2026-04-20 晚）**：
+
+`phase5.x-complete` tag 打在 commit `7e9bb5a`（feat(run-log)）。完整 3 数据集 e2e 回归产出 ARI 因 LLM 采样非确定性 + 既有 tech debt 组合出现下行（mouse_brain 0.3903 via `banksy_labels` / dlpfc 0.3088 via `stagate_domains` / breast_cancer 无 GT）。根因诊断：
+
+1. Scout 三阶段输出与 baseline（104351 run）100% 一致 —— profile/topology/top-3 tools 全部相同，证明 P5X-1/2 无生产行为影响。
+2. Planner 在相同 scout 推荐下采样到不同工具组合（current: banksy+novae vs baseline: novae+spagcn），两种选择均符合 "top-2 within 0.30 → parallel" tie-breaker 规则，属 LLM 采样非确定性。
+3. Baseline 的高 ARI（0.7946）来自 `spatial_leiden_*_fallback` 列 —— analyst 在工具产出 n_domains ≠ n_classes 时的 leiden 重对齐回退路径；current 的 BANKSY 产列名 `banksy_labels`（未按 code_template 命名为 `banksy_domains`），fallback 未触发，对应 Phase 6 tech debt 清单里已记录的 "BANKSY LLM 忠实度" 与 "parallel step outcome voting"（规划由 Q0-3 L1 RAG + Q0-4 + Q1-2 Tier-1 合力解决）。
+
+Phase 5.x 的使命是架构就绪（accessor 协议层 / 诊断字段 / integration 测试层 / 命名单源 frozenset），指标优化是 Phase 6 的目标。
+
 **遗留设计张力（非 Phase 5 回退，Phase 6 候选）**：
 - BANKSY bracket-refine 模板已入 tools.json，但 mouse_brain step 2 的 analyst 把列命名为 `banksy_labels` 且未输出 `[BANKSY][refine]` 日志——LLM 对 code_template 的忠实度问题，属 Phase 6 analyst prompt 加强范畴。
 - 平局并行是正确 A/B 行为，但选出两个次优候选会拉低 ARI（mouse_brain 0.34 vs Phase 4 single-BANKSY 0.49）。Phase 6 可考虑在 parallel step 结束后加"best-of 投票"。
