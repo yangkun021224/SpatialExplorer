@@ -393,7 +393,7 @@ class PlannerAgent:
         ]
 
         try:
-            result = llm_call_json(messages, max_tokens=2000, agent="planner")
+            result = llm_call_json(messages, max_tokens=2000)
             steps = result.get("steps", result if isinstance(result, list) else [])
             if not steps:
                 return self._fallback_plan(user_goal)
@@ -474,7 +474,7 @@ class PlannerAgent:
         ]
 
         try:
-            result = llm_call_json(messages, max_tokens=2000, agent="planner")
+            result = llm_call_json(messages, max_tokens=2000)
             steps = result.get("steps", result if isinstance(result, list) else [])
             return steps if steps else plan
         except Exception as e:
@@ -552,7 +552,6 @@ class PlannerAgent:
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=400,
                 temperature=0,
-                agent="planner",  # P1-2
             )
         except Exception:
             return None

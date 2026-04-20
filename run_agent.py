@@ -40,68 +40,38 @@ if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
 os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
 
-# ── API provider dispatch (--api-provider flag, 2026-04-20) ─────
-# Two upstream gateways: flashapi (primary) and timicc (secondary
-# fallback). Both host claude-sonnet-4-6 AND gpt-5.4 under different
-# base URLs. Per-provider keys live in .env.local behind
-# <PROVIDER>_ANTHROPIC_AUTH_TOKEN and <PROVIDER>_OPENAI_API_KEY so the
-# CLI flag can select one without editing the dotenv.
-API_PROVIDERS = {
-    "flashapi": {
-        "key_prefix": "FLASHAPI",
-        "anthropic_base_url": "https://ai.flashapi.top",
-        "openai_base_url": "https://ai.flashapi.top/v1",
-        "anthropic_model": "claude-sonnet-4-6",
-    },
-    "timicc": {
-        "key_prefix": "TIMICC",
-        "anthropic_base_url": "https://timicc.com",
-        "openai_base_url": "https://timicc.com",
-        "anthropic_model": "claude-sonnet-4-6",
-    },
-}
+# ── API config (single-provider: flashapi Claude Sonnet 4.6) ────
+# Entire pipeline (planner / moderator / analyst / VLM / interpreter /
+# validator) runs on one upstream — claude-sonnet-4-6 via the flashapi
+# proxy. `.env.local` supports either the flat form
+# (ANTHROPIC_AUTH_TOKEN / ANTHROPIC_BASE_URL / ANTHROPIC_MODEL) or the
+# prefixed form (FLASHAPI_*); the prefixed form wins if both are set.
+_FLASHAPI_DEFAULT_BASE = "https://ai.flashapi.top"
+_FLASHAPI_DEFAULT_MODEL = "claude-sonnet-4-6"
 
 
-def _apply_api_provider(name: str) -> None:
-    """Materialize ANTHROPIC_* / OPENAI_* env vars from the chosen provider.
-
-    Reads per-provider prefixed keys from the environment (e.g.
-    ``FLASHAPI_ANTHROPIC_AUTH_TOKEN``, ``TIMICC_OPENAI_API_KEY``) and
-    copies them onto the unprefixed vars that ``llm_utils`` and
-    ``gpt5_client`` consume. If a prefixed var is missing, the
-    unprefixed var already set by ``load_dotenv`` is left alone — users
-    with an older flat ``.env.local`` still work until they migrate.
-    """
-    cfg = API_PROVIDERS[name]
-    pfx = cfg["key_prefix"]
-
+def _apply_api_config() -> None:
+    """Materialize ANTHROPIC_* env vars from FLASHAPI_* if prefixed keys exist."""
     anth_key = (
-        os.environ.get(f"{pfx}_ANTHROPIC_AUTH_TOKEN")
-        or os.environ.get(f"{pfx}_ANTHROPIC_API_KEY")
+        os.environ.get("FLASHAPI_ANTHROPIC_AUTH_TOKEN")
+        or os.environ.get("FLASHAPI_ANTHROPIC_API_KEY")
     )
     if anth_key:
         os.environ["ANTHROPIC_AUTH_TOKEN"] = anth_key
         os.environ["ANTHROPIC_API_KEY"] = anth_key
     os.environ["ANTHROPIC_BASE_URL"] = os.environ.get(
-        f"{pfx}_ANTHROPIC_BASE_URL", cfg["anthropic_base_url"]
+        "FLASHAPI_ANTHROPIC_BASE_URL",
+        os.environ.get("ANTHROPIC_BASE_URL", _FLASHAPI_DEFAULT_BASE),
     )
     os.environ["ANTHROPIC_MODEL"] = os.environ.get(
-        f"{pfx}_ANTHROPIC_MODEL", cfg["anthropic_model"]
+        "FLASHAPI_ANTHROPIC_MODEL",
+        os.environ.get("ANTHROPIC_MODEL", _FLASHAPI_DEFAULT_MODEL),
     )
 
-    oai_key = os.environ.get(f"{pfx}_OPENAI_API_KEY")
-    if oai_key:
-        os.environ["OPENAI_API_KEY"] = oai_key
-    os.environ["OPENAI_API_BASE"] = os.environ.get(
-        f"{pfx}_OPENAI_API_BASE", cfg["openai_base_url"]
-    )
-
-    anth_state = "set" if anth_key else "(using existing .env.local value)"
-    oai_state = "set" if oai_key else "(using existing .env.local value)"
+    state = "set" if anth_key else "(using existing .env.local value)"
     print(
-        f"[--api-provider] active={name} "
-        f"anthropic_base={os.environ['ANTHROPIC_BASE_URL']} key={anth_state} | "
-        f"openai_base={os.environ['OPENAI_API_BASE']} key={oai_state}"
+        f"[api-config] anthropic_base={os.environ['ANTHROPIC_BASE_URL']} "
+        f"model={os.environ['ANTHROPIC_MODEL']} key={state}"
     )
 
 # ── R_HOME auto-detect for rpy2 (mclust path) ────────────────────
@@ -651,20 +621,8 @@ def main():
              "Planner reverts to Phase 2 LLM-only tool selection. "
              "Escape hatch for debugging scout-induced issues.",
     )
-    parser.add_argument(
-        "--api-provider",
-        choices=list(API_PROVIDERS.keys()),
-        default="flashapi",
-        help=(
-            "Upstream API gateway. 'flashapi' (default, primary) hosts both "
-            "claude-sonnet-4-6 and gpt-5.4 at ai.flashapi.top; 'timicc' "
-            "(secondary) hosts both at timicc.com. Per-provider keys live "
-            "in .env.local as <PROVIDER>_ANTHROPIC_AUTH_TOKEN and "
-            "<PROVIDER>_OPENAI_API_KEY."
-        ),
-    )
     args = parser.parse_args()
-    _apply_api_provider(args.api_provider)
+    _apply_api_config()
 
     ds = DATASETS[args.dataset]
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -679,7 +637,6 @@ def main():
     print("  Orchestrator-Based Spatial Agent")
     print(f"  Dataset:      {args.dataset}")
     print(f"  Goal:         {args.user_goal[:80]}")
-    print(f"  API provider: {args.api_provider}")
     print(f"  Model:        {os.environ.get('ANTHROPIC_MODEL')}")
     print(f"  Output:       {output_dir}")
     print(f"  Debate:       max {args.max_debate_rounds} rounds")

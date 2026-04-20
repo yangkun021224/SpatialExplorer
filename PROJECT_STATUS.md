@@ -1,7 +1,7 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-20 (Phase 5 follow-up 合入 + flashapi 3 数据集回归 ARI 0.79 / 0.44，tag `phase5-regression-2026-04-20` 已打)
-**Current HEAD**: `9018dc0` — `feat(phase5-followup): morphology on DataScoutReport + --api-provider CLI dispatch`
+**Last updated**: 2026-04-20 晚 (GPT-5 全量下线 + 单 provider 收敛 —— 所有 agent 均走 `claude-sonnet-4-6` via flashapi，一次 API 路径)
+**Current HEAD**: `7dd215d` — `fix(vlm): distinguish parse-failed vs low-confidence in VLM confidence field`（其后跟进 GPT-5 下线 cleanup commit 待落）
 **Latest tag**: `phase5-regression-2026-04-20` @ HEAD（`phase5-complete` @ `7850247` 保留为 Phase 5 主合入快照；`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
 **Target venue**: Nature Methods
 
@@ -348,21 +348,21 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 
 ### 4.3 Phase 5 follow-up flashapi 3 数据集回归（2026-04-20 10:43-11:00）
 
-**Provider**: `--api-provider flashapi`（默认），Anthropic 路径 `https://ai.flashapi.top` + Sonnet 4.6；OpenAI 路径 `https://ai.flashapi.top/v1` + `gpt-5.4`
+**Provider**: flashapi @ `https://ai.flashapi.top`，模型 `claude-sonnet-4-6`（全流程单一 API）
 
-**包含的 follow-up 改动**（commits `29369ff` + `9018dc0`）:
+**包含的 follow-up 改动**（commits `29369ff` + `9018dc0`；部分 `9018dc0` 改动在 2026-04-20 晚被 GPT-5 cleanup 撤销）:
 1. `moderator_agent._format_data_context` 字段名 `n_spots`/`n_genes` → `n_obs`/`n_vars`（带 legacy alias fallback）
-2. `llm_utils.llm_call_json` 补齐 GPT-5 dedicated routing（走 `call_gpt5_json`，不再经 `_extract_json`）
+2. ~~`llm_utils.llm_call_json` 补齐 GPT-5 dedicated routing~~ ❌ 2026-04-20 晚移除：GPT-5 全量下线后，`llm_call_json` 只走 litellm → claude-sonnet-4-6
 3. `analyst_agent.execute_step_direct` Python 端 `n_clusters_target = \d+` 正则替换（从 `domain_context["n_classes"]`）
 4. `DataScoutReport` 新增 `morphology_summary: str | None` 字段（`data_scout_agent.scout` 填充；Plan A）
-5. `run_agent.py --api-provider {flashapi,timicc}` CLI flag + `_apply_api_provider` + `API_PROVIDERS` dict
+5. ~~`run_agent.py --api-provider {flashapi,timicc}` CLI flag + `_apply_api_provider` + `API_PROVIDERS` dict~~ ❌ 2026-04-20 晚移除：单 provider 后简化为 `_apply_api_config` 直接物化 `FLASHAPI_* → ANTHROPIC_*`
 
 **命令**:
 ```powershell
 $env:PYTHONUTF8="1"; $env:PYTHONUNBUFFERED="1"; $env:PYTHONPATH="src;vendored"
-python -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
-python -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
-python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode --api-provider flashapi
+python -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode
+python -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode
+python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
 ```
 
 **输出**:
@@ -492,10 +492,9 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 | P0-1 VLM CONFLICT → replan | 见 Phase 5 系列 commit | `orchestrator.py` replan 分支加 `_fix_trigger_source="vlm_conflict"`（live-triggered on mouse_brain @ conf=0.82）|
 | P0-3 DLPFC n_classes + KNN refinement | `cc750d4` | `analyst_agent._build_direct_prompt` 注入 EXPECTED N_CLUSTERS 与 spatial coherence 段 |
 | P1-1 Moderator DATA CONTEXT | `806feea` | `moderator.txt` + `moderator_agent.score_round(scout_report=)` |
-| P1-2 GPT-5 planner/moderator | 落地 `gpt5_client.py` + `llm_utils.llm_call(agent=)` 路由 | 开关: `PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*`；默认走 flashapi /v1 Responses API |
+| ~~P1-2 GPT-5 planner/moderator~~ | ❌ 2026-04-20 晚 reverted | `gpt5_client.py` / `test_gpt5_client.py` / `llm_utils.llm_call(agent=)` / `PLANNER_MODEL` / `MODERATOR_MODEL` 全量删除 — 用户决策：单 provider / 单 API |
 | P1-3 column_normalizer | `ceaf726` + `7dd55df` 前序 | 新增 `agents/column_normalizer.py`；后续补齐 tool-tagged sweep + parallel abstain |
 | P1-4 D23 关闭 | 文档 | phantom 核对 |
-| API 迁到 timicc | `.env.local`（gitignored）| `ANTHROPIC_BASE_URL=https://timicc.com`，`sk-14dfe494...`；旧 flashapi Sonnet 停用 |
 | BANKSY bracket-refine | `7dd55df` | tools.json BANKSY code_template：coarse sweep 收集全部 + linspace 3 点精修 |
 | Fix-step consistency 抑噪 | `7dd55df` | `_check_plan_execution_consistency` 对 `is_fix_step=True` 短路，跳过 goal-vs-evidence 关键字匹配 |
 | Planner 平局并行 | `7dd55df` | planner system prompt 加 "top-2 within 0.30 → parallel A/B" 规则 |
@@ -521,9 +520,12 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 
 | commit | 类型 | 关键改动 |
 |---|---|---|
-| `29369ff` | fix(phase5-followup) | Bug 1（moderator 字段名）+ Bug 2（llm_call_json GPT-5 routing）+ Bug 3（analyst Python 端 n_clusters 替换）+ 4 个 connectivity probe 脚本（一次性） |
-| `9018dc0` | feat(phase5-followup) | Plan A（`DataScoutReport.morphology_summary` 持久化）+ `--api-provider {flashapi,timicc}` CLI dispatch + `API_PROVIDERS` + `_apply_api_provider` + 4 tests |
-| `HEAD` (houskeeping) | docs/chore | 删除 4 个 probe 脚本 + `force_fail_step.py` + `test_vlm_basic.py` + `PHASE4_DESIGN_DOC.md`（归档 git 历史）；更新 CLAUDE/PROJECT_STATUS/HANDOFF 为 flashapi 回归基线 |
+| `29369ff` | fix(phase5-followup) | Bug 1（moderator 字段名）+ Bug 2（llm_call_json GPT-5 routing，后续 revert）+ Bug 3（analyst Python 端 n_clusters 替换）+ 4 个 connectivity probe 脚本（一次性） |
+| `9018dc0` | feat(phase5-followup) | Plan A（`DataScoutReport.morphology_summary` 持久化）+ `--api-provider` dual provider dispatch（后续 revert） + 4 tests |
+| `108401d` | chore | 删除 4 个 probe 脚本 + `force_fail_step.py` + `test_vlm_basic.py` + `PHASE4_DESIGN_DOC.md`（归档 git 历史）；更新 CLAUDE/PROJECT_STATUS/HANDOFF 为 flashapi 回归基线 |
+| `3ddae19` | feat(datasets) | 新增 `human_heart` + `human_lymph_node` Visium 数据集配置 |
+| `7dd215d` | fix(vlm) | `VisualEvidence.confidence` 改 `Optional[float]`；parse 失败返回 None，区分 VLM 低置信；修复 P0-1 VLM→replan 被误抑制 |
+| `HEAD` (cleanup) | chore | GPT-5 全量下线：删除 `gpt5_client.py` / `test_gpt5_client.py`；`llm_utils` 砍 `agent=` 路由；planner/moderator 砍 `agent=` kwargs；`run_agent` 删除 `--api-provider` / `API_PROVIDERS` / `_apply_api_provider` / `OPENAI_*` setup / timicc；简化为 `_apply_api_config` 单 provider materialize `FLASHAPI_* → ANTHROPIC_*`；docs 同步 |
 
 **遗留设计张力（非 Phase 5 回退，Phase 6 候选）**：
 - BANKSY bracket-refine 模板已入 tools.json，但 mouse_brain step 2 的 analyst 把列命名为 `banksy_labels` 且未输出 `[BANKSY][refine]` 日志——LLM 对 code_template 的忠实度问题，属 Phase 6 analyst prompt 加强范畴。
@@ -559,7 +561,7 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 | Validator | `src/spatial_explorer/agents/knowledge_validator.py` |
 | Scout | `src/spatial_explorer/data_scout/` (`DataScoutReport` 含 `morphology_summary` 字段，Plan A) |
 | Tool matching | `src/spatial_explorer/tool_registry/tool_selector.py` |
-| API provider dispatch | `run_agent.py::API_PROVIDERS` + `_apply_api_provider` |
+| API config (single provider) | `run_agent.py::_apply_api_config` (flashapi + `claude-sonnet-4-6`) |
 | Skill templates | `src/spatial_explorer/skills/templates/*.md` |
 | Tools registry | `src/spatial_explorer/tool_registry/tools.json` (108 工具, 4 个有 code_template) |
 | Prompts | `src/spatial_explorer/prompts/*.txt` (含新增 vlm_interpreter / moderator / inject_fix_step) |

@@ -56,11 +56,12 @@ Target journal: Nature Methods.
 
 ## Key Results (2026-04-20, Phase 5 regression — `phase5-regression-2026-04-20` @ HEAD)
 
-Phase 5 收官回归（flashapi provider）在 Phase 5 6 项设计债修复之上追加了 4 项 follow-up：
+Phase 5 收官回归（flashapi Claude Sonnet 4.6 单 provider）在 Phase 5 6 项设计债修复之上追加了 3 项 follow-up：
 1. **Bug 1**: `moderator_agent._format_data_context` 字段名修正（`n_obs`/`n_vars`，保留 legacy alias）
-2. **Bug 2**: `llm_call_json` 补齐 GPT-5 dedicated routing（走 `call_gpt5_json`，Responses API）
-3. **Bug 3**: `analyst_agent.execute_step_direct` 新增 Python 端 `n_clusters_target` 正则替换（deterministic，从 `domain_context["n_classes"]` 注入）
-4. **Plan A**: `DataScoutReport` 加 `morphology_summary` 字段持久化 + `--api-provider {flashapi,timicc}` CLI dispatch（prefix env vars `FLASHAPI_* / TIMICC_*`）
+2. **Bug 2**: `analyst_agent.execute_step_direct` 新增 Python 端 `n_clusters_target` 正则替换（deterministic，从 `domain_context["n_classes"]` 注入）
+3. **Plan A**: `DataScoutReport` 加 `morphology_summary` 字段持久化
+
+（2026-04-20 晚 cleanup：GPT-5 dedicated routing / `--api-provider {flashapi,timicc}` 双 provider 全量移除 —— 全流程只跑 claude-sonnet-4-6 via flashapi，一次 API 路径。）
 
 **2026-04-20 flashapi 3 数据集回归**（commits `29369ff` + `9018dc0`）:
 
@@ -74,7 +75,7 @@ Phase 5 收官回归（flashapi provider）在 Phase 5 6 项设计债修复之�
 
 ## Key Results (2026-04-20 早, Phase 5 complete — `phase5-complete` @ `7850247`)
 
-Phase 5 在 Phase 4 基础上合入 6 项设计债修复：(1) VLM CONFLICT → replan 闭环；(2) DLPFC n_classes + KNN refinement 注入；(3) Moderator DATA CONTEXT 注入；(4) column_normalizer 补齐 tool-tagged sweep + parallel abstain（D22 closed）；(5) BANKSY bracket-refine；(6) fix-step consistency 抑噪 + planner 平局并行 tie-breaker。API 路由支持 flashapi（primary）与 timicc（secondary）双 provider 动态切换（`--api-provider`）。
+Phase 5 在 Phase 4 基础上合入 6 项设计债修复：(1) VLM CONFLICT → replan 闭环；(2) DLPFC n_classes + KNN refinement 注入；(3) Moderator DATA CONTEXT 注入；(4) column_normalizer 补齐 tool-tagged sweep + parallel abstain（D22 closed）；(5) BANKSY bracket-refine；(6) fix-step consistency 抑噪 + planner 平局并行 tie-breaker。
 
 ## Key Results (2026-04-18, Phase 4 complete — `phase4-complete` @ `97458d5`)
 
@@ -171,8 +172,8 @@ VLM / Moderator are **lazy-initialized** in `Orchestrator.__init__` and degrade 
 ## Important conventions
 
 - All API calls go through litellm; never import anthropic or openai directly in new code
-- `.env.local` holds secrets with per-provider prefix convention (`FLASHAPI_*` / `TIMICC_*`) + flat fallback (`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL` / `OPENAI_API_KEY`); never commit it
-- `run_agent.py --api-provider {flashapi,timicc}` materializes the chosen provider's keys into `ANTHROPIC_*` / `OPENAI_*` at startup (default `flashapi`)
+- Single-provider API: entire pipeline (planner/moderator/analyst/VLM/interpreter/validator) runs on `claude-sonnet-4-6` via the flashapi proxy
+- `.env.local` supports either flat vars (`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL`) or prefixed form (`FLASHAPI_*`); `run_agent._apply_api_config` materializes the prefixed form onto `ANTHROPIC_*` at startup. Never commit `.env.local`
 - ANTHROPIC_AUTH_TOKEN is mapped to ANTHROPIC_API_KEY at startup (multiple entry points do this)
 - Use `PYTHONUTF8=1` when running on Windows to avoid GBK encoding errors with emoji
 - prompt templates are `.txt` files with `{variable}` placeholders, loaded via `open().read().format()`
@@ -187,7 +188,7 @@ VLM / Moderator are **lazy-initialized** in `Orchestrator.__init__` and degrade 
 cd <project_root>
 $env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
 
-# Mouse Brain (with ground truth ARI) — default provider flashapi
+# Mouse Brain (with ground truth ARI)
 python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode
 
 # DLPFC
@@ -195,9 +196,6 @@ python -u run_agent.py --dataset dlpfc --max-steps 4 --fast-mode --direct-mode
 
 # Breast Cancer
 python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
-
-# Switch to timicc provider
-python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode --api-provider timicc
 
 # End-to-end test (mouse brain, writes to outputs/ + tests/results/)
 python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mode

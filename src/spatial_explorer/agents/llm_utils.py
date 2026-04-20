@@ -56,29 +56,8 @@ def llm_call(
     max_tokens: int = 2000,
     temperature: float = 0,
     system: str | None = None,
-    agent: str | None = None,
 ) -> str:
-    """Call LLM via litellm and return the response text.
-
-    When ``agent`` is provided and the corresponding ``<AGENT>_MODEL``
-    env var opts into GPT-5 (Phase 5 P1-2), the call is routed through
-    ``gpt5_client.call_gpt5`` (OpenAI Responses API). Otherwise the
-    call goes through litellm with ANTHROPIC_* env vars.
-    """
-    if agent:
-        try:
-            from spatial_explorer.agents.gpt5_client import (
-                is_gpt5_enabled, call_gpt5,
-            )
-            if is_gpt5_enabled(agent):
-                return call_gpt5(
-                    messages,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                )
-        except ImportError:
-            pass  # gpt5_client or openai SDK missing → fall through
-
+    """Call LLM via litellm and return the response text."""
     import litellm
     litellm.drop_params = True
 
@@ -105,31 +84,12 @@ def llm_call_json(
     messages: list[dict],
     max_tokens: int = 2000,
     temperature: float = 0,
-    agent: str | None = None,
 ) -> dict:
     """Call LLM and parse the response as JSON.
 
     Strips markdown code fences and extracts the JSON object.
-    When ``agent`` opts into GPT-5 (Phase 5 P1-2), routes directly
-    through ``gpt5_client.call_gpt5_json`` rather than the generic
-    ``llm_call`` path; behaviour is identical but the dedicated JSON
-    entry point stays live (not dead code).
     """
-    if agent:
-        try:
-            from spatial_explorer.agents.gpt5_client import (
-                is_gpt5_enabled, call_gpt5_json,
-            )
-            if is_gpt5_enabled(agent):
-                return call_gpt5_json(
-                    messages,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                )
-        except ImportError:
-            pass  # gpt5_client or openai SDK missing → fall through
-
-    text = llm_call(messages, max_tokens, temperature, agent=agent)
+    text = llm_call(messages, max_tokens, temperature)
     return _extract_json(text)
 
 

@@ -24,9 +24,9 @@
 
 最新 tag: **`phase5-regression-2026-04-20`** @ HEAD（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44 通过）
 前序 tag: `phase5-complete` @ `7850247`（Phase 5 主合入快照）
-当前 HEAD: **`9018dc0`** — `feat(phase5-followup): morphology on DataScoutReport + --api-provider CLI dispatch`
+当前 HEAD: **`7dd215d`** — `fix(vlm): distinguish parse-failed vs low-confidence in VLM confidence field`（继续落地 GPT-5 全量下线 + 单 provider 收敛）
 
-**API 路由（2026-04-20 双 provider）**：`run_agent.py --api-provider {flashapi,timicc}`（默认 `flashapi`）。`.env.local` 按前缀 `FLASHAPI_* / TIMICC_*` 提供 `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_BASE_URL`；启动时由 `_apply_api_provider` 物化到 `ANTHROPIC_*` / `OPENAI_*`。flat `.env.local.example` 依然兼容（回落）。两个 provider 均同时支持 Claude Sonnet 4.6 + GPT-5.4（`PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*` 启用 Responses API 路由）。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
+**API 路由（2026-04-20 晚 single provider）**：全流程只跑 `claude-sonnet-4-6` via flashapi。`.env.local` 支持 flat (`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL`) 或 prefixed (`FLASHAPI_*`)；启动时 `run_agent._apply_api_config` 物化到 `ANTHROPIC_*`。GPT-5 dedicated routing / `--api-provider` CLI / `gpt5_client.py` / `PLANNER_MODEL` / `MODERATOR_MODEL` / timicc provider 已全量移除。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
 ### Phase 4 已完成模块
 
@@ -66,7 +66,7 @@
 | P1-1 Moderator DATA CONTEXT | ✅ done (commit `806feea`) | `moderator.txt` + `moderator_agent`，test +4 |
 | P1-3 column_normalizer | ✅ done (commit `ceaf726`) | `agents/column_normalizer.py`，test +9 |
 | P0-2 force_fail_step e2e 采集 | ✅ script 落地 | `scripts/force_fail_step.py` |
-| P1-2 GPT-5 planner/moderator | ✅ code done, awaiting live e2e | `gpt5_client.py` + `llm_utils.llm_call(agent=)` 路由；默认 `gpt-5-codex` @ `https://timicc.com` (Responses API, `wire_api=responses`); 开关: `PLANNER_MODEL=gpt-5*` / `MODERATOR_MODEL=gpt-5*`. test +17. 联调: `$env:MODERATOR_MODEL = "gpt-5-codex"; python -u run_agent.py --dataset mouse_brain ...` |
+| ~~P1-2 GPT-5 planner/moderator~~ | ❌ removed (2026-04-20 晚) | `gpt5_client.py` / `test_gpt5_client.py` 删除；`llm_utils.llm_call(agent=)` 路由砍掉；planner/moderator 只走 litellm → claude-sonnet-4-6。用户决策：全流程单 API |
 | P1-4 D23 文档关闭 | ✅ done | PROJECT_STATUS.md §6 / HANDOFF.md |
 | D22 normalizer 扩展 (tool-tagged sweep + parallel abstain) | ✅ done (commit 之前) + 212/212 tests | `column_normalizer.py` `_resolve_tool_id` 返回 `(tool_id, is_parallel)`；live-verified on breast_cancer_20260419_230115 |
 | BANKSY bracket-refine | ✅ code in (commit `7dd55df`) | tools.json BANKSY code_template 改为 coarse-sweep + linspace 精修 |
