@@ -289,10 +289,16 @@ outputs/{dataset}_{timestamp}/
 
 - 新测试用 mock / synthetic fixture (tmp_path + 合成 tools registry)
 - 不跑真 LLM（那是 validate_*.py 的工作，用户在 PowerShell 执行）
-- 不读真 tools.json（除非 sanity check 验证加载成功）
+- Unit 层（`tests/test_*.py`）：不读真 tools.json（除非 sanity check 验证加载成功）
+- Integration 层（Phase 5.x P5X-4 加入，位于 `tests/integration/`）：允许读真 `tools.json` + 真 `nbformat` + 真 `DataProfiler`，但仍禁止真 LLM；每个用例自动打 `@pytest.mark.integration` 标签
 - pytest 运行命令（napari 插件冲突需要禁用）:
 ```bash
+  # 全量（unit + integration）
   PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -v
+  # 只跑快速 unit 层（排除 integration）
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -m "not integration" -v
+  # 只跑 integration
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/integration/ -v
 ```
 
 ### 验证脚本规则
