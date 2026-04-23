@@ -136,10 +136,18 @@ class ToolSelector:
         if len(rule_hits) >= self.HYBRID_MIN_RULE_HITS:
             return rule_hits
 
-        # Otherwise, supplement with LLM-selected tools
-        print(
-            f"  [ToolSelector/hybrid] rule mode yielded {len(rule_hits)} hit(s), "
-            f"< {self.HYBRID_MIN_RULE_HITS}; falling back to LLM selection"
+        # Otherwise, supplement with LLM-selected tools.
+        # Print only the FIRST fallback per process so the logs are readable.
+        # Subsequent calls bump a counter shown in the summary.
+        if not getattr(ToolSelector, "_hybrid_fallback_announced", False):
+            print(
+                f"  [ToolSelector/hybrid] rule mode yielded {len(rule_hits)} hit(s) "
+                f"(< {self.HYBRID_MIN_RULE_HITS}); falling back to LLM selection "
+                f"(further fallbacks suppressed)"
+            )
+            ToolSelector._hybrid_fallback_announced = True
+        ToolSelector._hybrid_fallback_count = (
+            getattr(ToolSelector, "_hybrid_fallback_count", 0) + 1
         )
         llm_hits = self._llm_select(task, top_k, category_filter)
 

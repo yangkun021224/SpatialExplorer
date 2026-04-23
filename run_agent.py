@@ -253,6 +253,18 @@ DATASETS = {
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS,
     },
+    "mouse_brain_posterior": {
+        "h5ad_path": "data/datasets/mouse_brain_posterior/V1_Mouse_Brain_Sagittal_Posterior_filtered_feature_bc_matrix.h5",
+        "tissue_context": "Mouse brain sagittal section (posterior), including cerebellum, midbrain, and hippocampus",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium mouse brain sagittal posterior section. "
+            "Contains cerebellum, midbrain, thalamus, and hippocampus. "
+            "No cell-type ground truth annotations."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
+    },
     "human_heart": {
         "h5ad_path": "data/datasets/human_heart/V1_Human_Heart_filtered_feature_bc_matrix.h5",
         "tissue_context": (
@@ -295,6 +307,47 @@ DATASETS = {
 }
 
 
+_DATASET_PLATFORM = {
+    "mouse_brain":           "visium",
+    "dlpfc":                 "visium",
+    "breast_cancer":         "visium",
+    "mouse_brain_anterior":  "visium",
+    "mouse_brain_posterior": "visium",
+    "human_heart":           "visium",
+    "human_lymph_node":      "visium",
+}
+
+
+def _resolve_data_path(dataset_name: str, relpath: str) -> Path:
+    """Resolve a DATASETS relative path against the current on-disk layout.
+
+    Tries new layout (data/datasets/<platform>/<rest>) first, then falls back
+    to legacy flat layout (data/datasets/<rest>). Returns the first existing
+    path; if neither exists, returns the new-layout path so downstream error
+    messages point to the canonical expected location.
+
+    WSL2 migration note (2026-04-22): dataset directory was reorganized from
+    flat data/datasets/<name>/ into platform-grouped data/datasets/<platform>/<name>/.
+    This helper provides transparent compatibility with both layouts.
+    """
+    rel = Path(relpath)
+    parts = rel.parts
+    if len(parts) >= 2 and parts[0] == "data" and parts[1] == "datasets":
+        tail = Path(*parts[2:])
+    else:
+        tail = rel
+
+    platform = _DATASET_PLATFORM.get(dataset_name, "visium")
+    new_path = PROJECT_ROOT / "data" / "datasets" / platform / tail
+    old_path = PROJECT_ROOT / "data" / "datasets" / tail
+
+    if new_path.exists():
+        return new_path
+    if old_path.exists():
+        return old_path
+    return new_path
+
+
 def _load_data(dataset_name: str, clean_obs: bool = True):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
@@ -313,7 +366,7 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
     if dataset_name == "mouse_brain":
         import squidpy as sq
 
-        cache_path = PROJECT_ROOT / "data" / "datasets" / "mouse_brain_squidpy.h5ad"
+        cache_path = _resolve_data_path("mouse_brain", "data/datasets/mouse_brain_squidpy.h5ad")
         if cache_path.exists():
             print(f"  Loading cached: {cache_path}")
             adata = sc.read_h5ad(str(cache_path))
@@ -325,7 +378,7 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
             print(f"  Cached to: {cache_path}")
         h5ad_path = str(cache_path)
     else:
-        h5ad_path = str(PROJECT_ROOT / ds["h5ad_path"])
+        h5ad_path = str(_resolve_data_path(dataset_name, ds["h5ad_path"]))
         # Try h5ad first (some datasets use .h5 extension for h5ad files),
         # fall back to 10x Visium format
         try:
@@ -342,7 +395,7 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
     if layer_map_path:
         import pandas as pd
 
-        layer_map_full = PROJECT_ROOT / layer_map_path
+        layer_map_full = _resolve_data_path(dataset_name, layer_map_path)
         if layer_map_full.exists():
             df_layer = pd.read_csv(
                 str(layer_map_full), sep="\t", header=None,

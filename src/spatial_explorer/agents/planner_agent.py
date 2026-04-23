@@ -750,9 +750,15 @@ class PlannerAgent:
             "- You MAY still propose a different tool if you have a "
             "scientific reason, but you MUST justify the deviation in "
             "your step's rationale field.",
-            "- For DLPFC (layered topology), GraphST has the highest "
-            "published benchmark (DLPFC_ARI=0.66); prefer it over STAGATE "
-            "unless scout explicitly deprioritizes it.",
+            "- When scout's top 2-3 tools in a category are within ≤ 0.5 "
+            "score of each other, RUN THEM IN PARALLEL (list all in "
+            "selected_tools) and let downstream ARI/benchmark select the "
+            "best — this is strictly safer than picking one blindly.",
+            "- For DLPFC (layered topology), GraphST / STAGATE / Novae all "
+            "score near-identically in scout; **run all three in parallel**. "
+            "Empirically on sample 151673, STAGATE produces the highest ARI "
+            "(~0.44), but individual samples vary — parallel execution is "
+            "the robust choice.",
             "- For mouse_brain (discrete_patches), BANKSY and Novae are "
             "empirically equivalent (score 7.00); either is acceptable.",
             "",

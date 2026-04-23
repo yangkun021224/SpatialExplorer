@@ -39,6 +39,9 @@ class StepResult:
     consistency_issues: list = field(default_factory=list)
     visual_evidence: dict | None = None  # VLM cross-modal check (Task 4.2-c)
     fix_trigger_source: str = ""  # P0-1: "" / "failed" / "consistency" / "vlm_conflict" / combinations
+    # Additive (2026-04-23): tool-tagging for downstream audit / reproducibility
+    skill_category: str = ""
+    selected_tools: list = field(default_factory=list)
 
 
 @dataclass
@@ -107,6 +110,8 @@ class AnalysisReport:
                 {
                     "scale_name": sr.scale_name,
                     "skill_name": sr.skill_name,
+                    "skill_category": sr.skill_category,
+                    "selected_tools": sr.selected_tools,
                     "status": sr.status,
                     "findings": sr.findings[:500],
                     "interpretation": sr.interpretation[:500],
@@ -175,6 +180,27 @@ class Orchestrator:
         self.analyst = analyst
         self.interpreter = interpreter
         self.validator = validator
+        # Pull tunable thresholds from CONFIG (2026-04-23): class defaults
+        # above remain as safe fallbacks if CONFIG is unavailable.
+        try:
+            from spatial_explorer.config import CONFIG as _CFG
+            self.MAX_FIX_STEPS_PER_RUN = _CFG.retry.max_fix_steps_per_run
+            self.MAX_VLM_TRIGGERED_REPLANS_PER_RUN = (
+                _CFG.retry.max_vlm_triggered_replans_per_run
+            )
+            self.VLM_CONFLICT_CONFIDENCE_THRESHOLD = (
+                _CFG.moderator.vlm_conflict_min_confidence
+            )
+            # Propagate Jupyter exec retry cap into the analyst's executor
+            # (analyst_agent reads executor.max_fix_attempts at runtime).
+            try:
+                self.analyst.executor.max_fix_attempts = (
+                    _CFG.retry.jupyter_execution_max_attempts
+                )
+            except Exception:
+                pass
+        except Exception:
+            pass  # class-level defaults are used
         # VLM is best-effort; lazily import so non-VLM users don't need litellm
         if vlm is None:
             try:
@@ -534,6 +560,8 @@ class Orchestrator:
                 scale_name=step.scale_name,
                 skill_name=step.skill_name,
                 status="failed",
+                skill_category=getattr(step, "skill_category", ""),
+                selected_tools=list(getattr(step, "selected_tools", []) or []),
             )
 
             # Snapshot figures dir BEFORE step so we can detect what this step produced
@@ -571,6 +599,7 @@ class Orchestrator:
                 # only touch columns the step actually added (prevents
                 # it from hijacking the GT `cluster` column, etc.).
                 canonical_col: str | None = None
+                pre_cols: list | None = None
                 if h5ad_path_for_audit:
                     try:
                         from spatial_explorer.agents.column_normalizer import (
@@ -588,6 +617,95 @@ class Orchestrator:
                         )
                     except Exception as e:
                         print(f"  [ColumnNormalizer] skipped: {type(e).__name__}: {e}")
+
+                # NEW (2026-04-23): Tool-fidelity retry loop.
+                # Detect the "LLM wrapped tool call in try/except, silently
+                # fell back to leiden" pattern.  When detected, re-invoke
+                # execute_step_direct with an error-context hint so sonnet
+                # can fix the real tool call.  Retries up to
+                # CONFIG.retry.tool_call_max_attempts.  Non-blocking:
+                # exceptions in this block never fail the outer step.
+                if h5ad_path_for_audit and direct_mode and step.selected_tools:
+                    try:
+                        from spatial_explorer.config import CONFIG as _CFG
+                        from spatial_explorer.agents.tool_fidelity import (
+                            detect_silent_failures,
+                            format_retry_hint,
+                        )
+                        if (_CFG.fidelity.detect_silent_tool_failure
+                                and _CFG.retry.tool_call_max_attempts > 0):
+                            _orig_pctx = step.prompt_context
+                            for _att in range(1, _CFG.retry.tool_call_max_attempts + 1):
+                                _failed = detect_silent_failures(
+                                    h5ad_path_for_audit,
+                                    step.selected_tools,
+                                    stdout_findings=sr.findings or "",
+                                    detect_shadow_copies=_CFG.fidelity.detect_shadow_copies,
+                                )
+                                if not _failed:
+                                    break
+                                _names = [f["tool_id"] for f in _failed]
+                                print(
+                                    f"  [ToolFidelity] silent failure in "
+                                    f"{_names}; retry {_att}/"
+                                    f"{_CFG.retry.tool_call_max_attempts}"
+                                )
+                                step.prompt_context = (
+                                    _orig_pctx + "\n\n" + format_retry_hint(_failed)
+                                )
+                                try:
+                                    _new_out = self.analyst.execute_step_direct(
+                                        step, past_analyses, analysis_idx=idx,
+                                        domain_context=domain_context,
+                                    )
+                                    sr.findings = (sr.findings or "") + (
+                                        f"\n\n[ToolFidelity retry {_att}]\n" + _new_out
+                                    )
+                                except Exception as _rerr:
+                                    print(
+                                        f"  [ToolFidelity] retry {_att} raised: "
+                                        f"{type(_rerr).__name__}: {_rerr}"
+                                    )
+                                # Re-normalize canonical names after retry
+                                try:
+                                    normalize_domain_columns(
+                                        h5ad_path_for_audit, step,
+                                        expected_n_classes=domain_context.get("n_classes"),
+                                        existing_columns=pre_cols,
+                                    )
+                                except Exception:
+                                    pass
+                            step.prompt_context = _orig_pctx
+                            # Final state: did we recover?
+                            _final = detect_silent_failures(
+                                h5ad_path_for_audit, step.selected_tools,
+                                stdout_findings=sr.findings or "",
+                                detect_shadow_copies=_CFG.fidelity.detect_shadow_copies,
+                            )
+                            if _final:
+                                _fnames = [f["tool_id"] for f in _final]
+                                if _CFG.fidelity.accept_fallback_after_retry:
+                                    print(
+                                        f"  [ToolFidelity] accepted fallback "
+                                        f"for {_fnames} (budget exhausted)"
+                                    )
+                                    for f in _final:
+                                        sr.consistency_issues.append(
+                                            f"silent_tool_failure: {f['tool_id']} fell "
+                                            f"back to leiden ({f['detection']})"
+                                        )
+                                else:
+                                    sr.status = "failed"
+                                    sr.error = (
+                                        f"silent_tool_failure: tools {_fnames} "
+                                        f"fell back to leiden after "
+                                        f"{_CFG.retry.tool_call_max_attempts} retries"
+                                    )
+                    except Exception as _e:
+                        print(
+                            f"  [ToolFidelity] checker skipped: "
+                            f"{type(_e).__name__}: {_e}"
+                        )
 
                 # Audit: snapshot after step and compute diff
                 if h5ad_path_for_audit and audit_before is not None:
@@ -993,10 +1111,16 @@ class Orchestrator:
                 vc, conf = "", None
             # Conservative: a None confidence (parse failed / missing) must NOT
             # trigger replan — we only replan on a VLM-self-reported high conf.
+            # Read threshold from CONFIG, fall back to class-level default.
+            try:
+                from spatial_explorer.config import CONFIG as _CFG
+                _vlm_conf_thresh = _CFG.moderator.vlm_conflict_min_confidence
+            except Exception:
+                _vlm_conf_thresh = cls.VLM_CONFLICT_CONFIDENCE_THRESHOLD
             if (
                 vc == "CONFLICT"
                 and conf is not None
-                and conf >= cls.VLM_CONFLICT_CONFIDENCE_THRESHOLD
+                and conf >= _vlm_conf_thresh
             ):
                 parts.append("vlm_conflict")
         return "+".join(parts)

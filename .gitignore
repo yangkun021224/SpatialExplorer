@@ -46,3 +46,6 @@ venv/
 
 # Agent execution logs
 logs/
+
+# WSL2 local activation helper (path-specific, not for repo)
+.wsl_activate.sh

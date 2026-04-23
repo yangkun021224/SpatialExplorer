@@ -52,7 +52,7 @@ class DataScoutAgent:
         classifier: TopologyClassifier | None = None,
         selector: ToolSelector | None = None,
         categories: tuple[str, ...] = DEFAULT_SCOUT_CATEGORIES,
-        top_k_per_category: int = 3,
+        top_k_per_category: int = 5,
     ):
         """Initialize scout with optional dependency injection for testing.
 
@@ -61,7 +61,10 @@ class DataScoutAgent:
             classifier: TopologyClassifier. Default: new TopologyClassifier().
             selector: ToolSelector for matching. Default: new ToolSelector().
             categories: Tool categories to query. Default: only spatial_domain_detection.
-            top_k_per_category: How many top tools per category. Default 3.
+            top_k_per_category: How many top tools per category. Default 5
+                (bumped from 3 on 2026-04-23: top-3 truncation filtered STAGATE
+                out of planner visibility on DLPFC because of benchmark
+                tiebreaker; 5 gives planner the full front of the Pareto).
         """
         self._profiler = profiler if profiler is not None else DataProfiler()
         self._classifier = classifier if classifier is not None else TopologyClassifier()
