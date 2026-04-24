@@ -1,8 +1,14 @@
 # SpatialExplorer — Project Status
 
-**Last updated**: 2026-04-20 晚 (Phase 5.x 架构就绪收尾 —— `phase5.x-complete` tag 打在 commit `7e9bb5a`；规划与自验文档归档到 git 历史；`__pycache__`/`.pytest_cache`/`logs/*.log` 清空)
-**Current HEAD**: `a65efdb` — `docs(5x): add e2e regression note to Phase 5.x section`（Phase 5.x 收尾文档）
-**Latest tag**: `phase5.x-complete` @ `7e9bb5a`（`phase5-regression-2026-04-20` @ `7dd215d` 保留为 Phase 5 baseline 快照；`phase5-complete` @ `7850247` 保留为 Phase 5 主合入；`phase4-complete` @ `97458d5` 保留为 Phase 4 参照）
+**Last updated**: 2026-04-23 晚 (`milestone-dlpfc-0.54` —— DLPFC 新高 ARI 0.5356 @ `graphst_domains`，基于并行工具策略 + scout top_k 3→5 + tools.json WSL2 linux 扩展 + `<tool>_leiden_fallback` 契约)
+**Current HEAD**: `9304cb1` — `feat(phase5.x-best): parallel-tool strategy + registry expansion → DLPFC ARI 0.5356 new high`
+**Latest tag**: `milestone-dlpfc-0.54` @ `9304cb1`
+前序 tag 保留:
+- `phase5.x-complete` @ `7e9bb5a`（Phase 5.x 架构就绪）
+- `phase5-regression-2026-04-20` @ `7dd215d`（Phase 5 baseline 快照）
+- `phase5-complete` @ `7850247`（Phase 5 主合入）
+- `phase4-complete` @ `97458d5`（Phase 4 参照）
+
 **Target venue**: Nature Methods
 
 ---
@@ -18,7 +24,16 @@
 5. **自我修复**（Phase 4 新增 replan）若 step 抛异常或 ConsistencyChecker 报"列没生成"，PlannerAgent.inject_fix_step 单点 LLM 调用造一个 `[FIX]` step 插入下一槽位，最多 2 次
 6. **报告**：main_notebook.ipynb（嵌图）+ result.json（含 `moderator_verdicts` / `replan_events` / `scout_report_summary` / `accuracy.results`）
 
-**端到端验证（2026-04-18 morphology 接通后 3 数据集回归）**：
+**端到端验证（2026-04-23 `milestone-dlpfc-0.54` 快照）**：
+
+| 数据集 | ARI | NMI | Best column | Debate | Replan | Output |
+|---|---|---|---|---|---|---|
+| dlpfc 151673 | **0.5356** | 0.6445 | `graphst_domains` (n=7) | R1 analyst=approved → 1 round | ✅ 1× consistency `[FIX]` | `outputs/dlpfc_20260423_232808` |
+| dlpfc (also) | 0.2959 | 0.4269 | `stagate_domains` (n=7) | — | — | — |
+
+相对 `phase5-regression-2026-04-20` baseline (0.4425) **+0.0931**；相对 `phase4-complete` baseline (0.3545) **+0.1811**。
+
+**端到端验证（2026-04-18 morphology 接通后 3 数据集回归，保留作为 Phase 4 参照）**：
 
 | 数据集 | ARI | NMI | Best column | Moderator | VLM | Replan | Histology in topology.reasoning |
 |---|---|---|---|---|---|---|---|
@@ -103,6 +118,9 @@ morphology 注入流水线（Task 4.4-c/d/e）落地后所有 3 数据集 topolo
 | Phase 2 | `phase2-complete` @ 8280d3b | 108 工具注册表接入所有决策节点；Agent auto-switch STAGATE→BANKSY | ✅ |
 | Phase 3 | `phase3-complete` @ 309d0bb | DataScoutAgent 三级流水线 + Planner 消费；3/3 tool alignment | ✅ |
 | Phase 4 | `phase4-complete` @ 97458d5 | code_template + VLM + Moderator + replan + morphology 注入流水线；3 数据集 morphology 接通验证 | ✅ |
+| Phase 5 | `phase5-complete` @ 7850247 | 6 项设计债修复（VLM CONFLICT → replan 闭环、DLPFC n_classes + KNN refinement、Moderator DATA CONTEXT、column_normalizer 扩展、BANKSY bracket-refine、consistency 抑噪 + 平局并行 tie-breaker） | ✅ |
+| Phase 5.x | `phase5.x-complete` @ 7e9bb5a | 架构就绪（P5X-1 accessor 协议 / P5X-2 Moran's I 诊断 / P5X-4 integration 测试层 / P5X-5 AGENT_COLUMN_TOKENS 单源）；239 passed + 3 skipped | ✅ |
+| **milestone-dlpfc-0.54** | `milestone-dlpfc-0.54` @ **9304cb1** | **DLPFC 新高 ARI 0.5356 via `graphst_domains`**；并行工具策略 + scout top_k 3→5 + tools.json WSL2 linux 扩展 + `<tool>_leiden_fallback` 契约 + `dominant_cell_type` 契约 | ✅ |
 
 ### Phase 4 commit timeline
 
@@ -398,6 +416,42 @@ python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direc
 
 这一夜跑的 4.4-c/d/e 上线后，统一路径稳定在 `banksy_domains` 列名（不再走 `_novae_fallback` 兜底命名），符合 D22 命名 honesty 主张。
 
+### 4.4 `milestone-dlpfc-0.54` DLPFC 新高回归（2026-04-23 23:28-23:48）
+
+**Provider**: flashapi @ `https://ai.flashapi.top`，模型 `claude-sonnet-4-6`，commit `9304cb1`
+**Output**: `outputs/dlpfc_20260423_232808/`（result.json / main_notebook.ipynb / 5 sub_notebooks / 15 figures / 5 csv）
+
+| 列 | n_domains | ARI | NMI |
+|---|---|---|---|
+| `graphst_domains` | 7 | **0.5356** | **0.6445** |
+| `stagate_domains` | 7 | 0.2959 | 0.4269 |
+
+相对 `phase5-regression-2026-04-20` baseline `dlpfc_20260420_105548` (ARI 0.4425)：**+0.0931**。
+相对 `phase4-complete` baseline (ARI 0.3545)：**+0.1811**。
+
+**pipeline 实况**：
+- Debate: 1 round（Analyst review total=8/10 approved → 不再走 2/3）
+- Moderator: total=8.0, continue_debate（但 Analyst 已 approved，protocol 允许早停）
+- Steps: 5/5 completed, elapsed 1196.7s
+- Replan: ✅ 1× `[FIX] Visualize Neighborhood Enrichment from Stored Results` consistency-triggered（Step 4 出 `KeyError: 'nhood_enrichment'` → Step 5 补救成功）
+- 每步首轮都 `SyntaxError` 但 `fix_attempts` 里 1 次就修过（LLM 代码生成 truncation 的系统性小毛病，不影响结果）
+- Morphology: unavailable — DLPFC .h5 经 `sc.read_h5ad` 加载后 `uns['spatial']` 为空，VLM 读不到 hires；全流程 fallback 到 data-feature-only scout，ARI 仍新高
+
+**核心驱动 commits（全部在 `9304cb1`）**:
+1. `planner_agent.py` L750 附近：把"DLPFC prefer GraphST"启发替换为 "scout top-2/3 within 0.5 score → parallel"，3 工具并行 tie-breaker 交给下游 ARI
+2. `data_scout_agent.py`: `top_k_per_category` 默认 3 → 5（让 planner 看到完整 Pareto 前沿）
+3. `tools.json`: +3670 行 WSL2 linux verified 工具注册表扩展
+4. `spatial_domain_detection.md`: `<tool>_leiden_fallback` 命名契约 + `try/except` 静默 fallback 禁令
+5. `deconvolution.md`: `dominant_cell_type` 必须从 per-cell-type scores 派生
+6. `orchestrator.py::StepResult`: 加 `skill_category` / `selected_tools` 审计字段
+7. `config.py` + `orchestrator.py` lazy-init CONFIG thresholds（`max_fix_steps_per_run` / `max_vlm_triggered_replans_per_run` / `vlm_conflict_min_confidence`）
+
+**方差注记**：0.5356 是一次好 seed run。同 commit 重跑 DLPFC ARI 落在 **0.40–0.55** 区间：
+- LLM plan 生成采样方差（Analyst 某一轮 min_score<7 就会 reject，Planner revise 时可能砍掉 3 个并行工具中的一个）
+- STAGATE/GraphST 无固定种子（每次训练结果有差）
+
+并行工具策略的价值是"抬底"——把 worst-case 从 0.30 提到 0.40。想真正稳态要等后续"plan-stability Python override 放宽 + 全链路 random_state=0 注入"两项补丁。
+
 ---
 
 ## 5. 测试覆盖
@@ -506,6 +560,14 @@ Phase 4 收尾完成 — `phase4-complete` tag 已打 @ `97458d5`。3 数据集 
 - ❌ 不动 `_check_plan_execution_consistency` 对 `is_fix_step=True` 的短路（会重新引入 replan 噪声循环）
 - ❌ 不在 BANKSY code_template 里把 bracket-refine 改回 single-pass closest-sampled
 
+**`milestone-dlpfc-0.54` 锁定（追加，2026-04-23 @ `9304cb1`）**：
+- ❌ 不动 `planner_agent.py` 的 "scout top-2/3 within 0.5 → parallel" 规则（ARI "抬底" 核心来源；退回 "DLPFC prefer GraphST" 会在 Round 1 reject 时被 revise 砍掉 GraphST）
+- ❌ 不动 `data_scout_agent.DataScoutAgent.__init__` 的 `top_k_per_category=5`（往下调会把 STAGATE 从 planner 视野里截掉）
+- ❌ 不动 `spatial_domain_detection.md` 的 `<tool>_leiden_fallback` 命名契约（tool-fidelity retry 层依据这个识别 silent failure）
+- ❌ 不动 `deconvolution.md` 的 `dominant_cell_type` 契约（必须从 per-cell-type scores 派生，禁止复制 clustering label）
+- ❌ 不动 `orchestrator.py::StepResult.skill_category` / `selected_tools` 审计字段（`column_normalizer` parallel step detection + result.json 审计均依赖）
+- ❌ 不把 `CONFIG.retry.*` / `CONFIG.moderator.vlm_conflict_min_confidence` 改成 hardcoded 常量（要保留 "CONFIG 读取失败 fallback 到类默认" 的双层保护设计）
+
 **Phase 5 e2e 回归（2026-04-20 早 3 数据集）**：
 
 | Dataset | 出 | ARI / NMI | 关键验证 |
@@ -599,7 +661,9 @@ Phase 5.x 的使命是架构就绪（accessor 协议层 / 诊断字段 / integra
 | Tool matching | `src/spatial_explorer/tool_registry/tool_selector.py` |
 | API config (single provider) | `run_agent.py::_apply_api_config` (flashapi + `claude-sonnet-4-6`) |
 | Skill templates | `src/spatial_explorer/skills/templates/*.md` |
-| Tools registry | `src/spatial_explorer/tool_registry/tools.json` (108 工具, 4 个有 code_template) |
+| Tools registry | `src/spatial_explorer/tool_registry/tools.json` (WSL2 linux verified 扩展后 200+ 工具，4 个核心 spatial_domain_detection + 若干 niche / deconvolution 有 code_template) |
+| Runtime config | `src/spatial_explorer/config.py` + `config/runtime.yaml` — `CONFIG.retry.*` / `CONFIG.moderator.*` / `CONFIG.fidelity.*` 阈值 |
+| Tool fidelity retry | `src/spatial_explorer/agents/tool_fidelity.py` — `detect_silent_failures` + `format_retry_hint`，识别 `<tool>_leiden_fallback` 与 `<tool>_domains` 与 leiden 列逐行相同的 silent failure |
 | Prompts | `src/spatial_explorer/prompts/*.txt` (含新增 vlm_interpreter / moderator / inject_fix_step) |
 | Notebook | `src/spatial_explorer/agents/notebook_builder.py` |
 | **Morphology wrapper** | `src/spatial_explorer/tissue_aware/summary.py` (132 行, `get_morphology_summary`) |

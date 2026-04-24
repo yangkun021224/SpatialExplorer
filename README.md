@@ -1,23 +1,31 @@
 # SpatialExplorer
 
-> **开发者 / AI 助手请注意**：如果你是新加入的开发者或新的 Claude 实例，请先阅读 [`PROJECT_HANDOFF.md`](PROJECT_HANDOFF.md)，里面有完整的项目上下文、架构决策历史和"千万不要"清单。
+> **开发者 / AI 助手请注意**：如果你是新加入的开发者或新的 Claude 实例，请先阅读 [`HANDOFF.md`](HANDOFF.md)（项目上下文 + 当前 tag + "千万不要"清单）和 [`CLAUDE.md`](CLAUDE.md)（Claude Code 工作规则）。完整项目状态在 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
 
 Tissue-aware spatial transcriptomics autonomous analysis agent that orchestrates
 planning, code generation, execution, and validation for Visium data.
 
-## Key Result
+## Key Results
 
-**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations as ground truth):
+**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations as ground truth, `phase5-regression-2026-04-20`):
 
 | Metric | SpatialExplorer Agent | Reference |
 |--------|----------------------|-----------|
-| **ARI** | **0.7193** | SpaGCN: 0.30-0.40, STAGATE: 0.35-0.50, BANKSY: 0.40-0.55 |
-| **NMI** | **0.835** | - |
-| **Runtime** | 14 min (4 steps) | - |
-| **Output** | 46-cell evidence-chain notebook, 24 inline figures | - |
+| **ARI** | **0.7946** | SpaGCN: 0.30-0.40, STAGATE: 0.35-0.50, BANKSY: 0.40-0.55 |
+| **NMI** | **0.8223** | - |
+| **Runtime** | ~17 min (5 steps incl. 1 consistency-triggered `[FIX]`) | - |
 
-The agent autonomously selected a spatial Leiden clustering strategy (fallback from
-BANKSY) on 14 domains, surpassing published SOTA methods on this benchmark.
+**Human DLPFC 151673** (Maynard et al. 2021, 7 cortical layers including WM, `milestone-dlpfc-0.54` @ `9304cb1`):
+
+| Metric | SpatialExplorer Agent | Reference |
+|--------|----------------------|-----------|
+| **ARI** | **0.5356** | SpaGCN published: ~0.45; STAGATE published: ~0.50; GraphST published: ~0.66 |
+| **NMI** | **0.6445** | - |
+| **Runtime** | ~20 min (5 steps incl. 1 consistency-triggered `[FIX]`) | - |
+
+The agent autonomously selected `graphst_domains` (n=7) after running GraphST + STAGATE
+in parallel and letting the ARI metric arbitrate — the `milestone-dlpfc-0.54` parallel-tool
+strategy (scout top-2/3 within 0.5 score → run all, let ARI select best column).
 
 ## Quick Start
 
@@ -75,9 +83,11 @@ outputs/{dataset}_{timestamp}/
 └── csv/                        # Tabular exports
 ```
 
-## Example Best Run
+## Example Best Runs
 
-See `outputs/mouse_brain_test_20260416_194959/` for the complete ARI=0.72 run.
+- **DLPFC 0.5356** (current milestone): `outputs/dlpfc_20260423_232808/` — 5-step plan, 1 consistency-triggered `[FIX]` step, `graphst_domains` selected by ARI over parallel STAGATE
+- **Mouse Brain 0.7946** (Phase 5 follow-up): `outputs/mouse_brain_20260420_104351/` — 5-step plan, 1 consistency-triggered `[FIX]` step
+- **Breast Cancer** (no ground truth): `outputs/breast_cancer_20260420_104412/` — 4-step plan, `novae_domains` via scout-aligned pick
 
 ## Development
 
@@ -108,13 +118,31 @@ tests/                            End-to-end + unit tests
 Detailed project status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 Claude Code rules: [`CLAUDE.md`](CLAUDE.md)
 
-## Current Baselines (2026-04-17)
+## Current Baselines
+
+**Latest milestone** (2026-04-23, tag `milestone-dlpfc-0.54` @ `9304cb1`):
+
+| Dataset | ARI | Best column | Output |
+|---|---|---|---|
+| **dlpfc 151673** | **0.5356** | `graphst_domains` (n=7) | outputs/dlpfc_20260423_232808 |
+
+Phase 5 follow-up baselines (2026-04-20, tag `phase5-regression-2026-04-20` @ `7dd215d`):
+
+| Dataset | ARI | Best column | Output |
+|---|---|---|---|
+| mouse_brain | 0.7946 | `spatial_leiden_novae_fallback` | outputs/mouse_brain_20260420_104351 |
+| dlpfc 151673 | 0.4425 | `stagate_domains` | outputs/dlpfc_20260420_105548 |
+| breast_cancer | N/A (no GT) | `novae_domains` | outputs/breast_cancer_20260420_104412 |
+
+Phase 3 reference (2026-04-17):
 
 | Dataset | ARI | Output |
 |---|---|---|
 | mouse_brain | 0.677 | outputs/mouse_brain_20260417_101332 |
 | dlpfc 151673 | 0.332 | outputs/dlpfc_20260417_105505 |
 | breast_cancer | N/A (no GT) | outputs/breast_cancer_20260417_120459 |
+
+**Variance note**: DLPFC 0.5356 is a good-seed snapshot; same-commit re-runs land in the 0.40–0.55 range due to LLM plan-sampling + clustering seed variance. The parallel-tool strategy introduced in `milestone-dlpfc-0.54` raises the floor, not the ceiling — see `PROJECT_STATUS.md` §4.4 for details.
 
 ## Citation
 

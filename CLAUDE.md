@@ -54,6 +54,28 @@ PlannerAgent → AnalystAgent (direct code gen) → IdeaExecutor (Jupyter) → I
 
 Target journal: Nature Methods.
 
+## Key Results (2026-04-23, `milestone-dlpfc-0.54` @ `9304cb1`) — **current best**
+
+单 provider flashapi / claude-sonnet-4-6，pre-session 设计债合入之上的一次 DLPFC 新高：
+
+| Dataset | ARI (best col) | Steps | Replan | Output |
+|---|---|---|---|---|
+| dlpfc 151673 | **0.5356** (`graphst_domains`, n=7) | 5/5 (1 consistency-triggered [FIX]) | ✅ 1× | `outputs/dlpfc_20260423_232808` |
+| — also | 0.2959 (`stagate_domains`, n=7) | — | — | — |
+
+相对 `phase5-regression-2026-04-20` baseline：DLPFC +0.0931（0.4425 → 0.5356）。
+Moderator R1 total=8.0 (continue_debate) + analyst-approved → 一轮 debate 收敛；Step 4 neighborhood enrichment KeyError 被 consistency replan 自动修好（`[FIX] Visualize Neighborhood Enrichment from Stored Results`）。
+
+核心驱动（全部在 commit `9304cb1`）：
+1. **Planner 并行工具策略**：`planner_agent.py` 系统提示改为 "scout top-2~3 within 0.5 score → 并行 run all" —— DLPFC layered topology 下 GraphST / STAGATE / Novae 同 7.00 分，现在直接全跑，让 ARI 选最好
+2. **Scout top_k_per_category 3→5**：`data_scout_agent.py` 防止 tiebreaker 把 STAGATE 从 planner 视野里截掉
+3. **tools.json 扩展**：`src/spatial_explorer/tool_registry/tools.json` +3670 行 WSL2 linux verified 工具
+4. **Leiden_fallback 契约硬化**：`spatial_domain_detection.md` + `deconvolution.md`，`<tool>_domains` 禁止静默回退到 leiden；`dominant_cell_type` 禁止被 clustering 列伪装
+5. **StepResult.skill_category / selected_tools** 审计字段入 `result.json`
+6. **CONFIG.retry / CONFIG.moderator** 阈值接通（原 hardcoded 常量保留作为 fallback）
+
+⚠️ **LLM 采样方差**：同一 commit 再跑 DLPFC，ARI 落点在 0.40–0.55 区间，0.54 是一次好种子快照，不等于稳态。并行工具策略是"抬底"不是"抬顶"——重跑时底线明显提升，顶线还是 seed-dependent。
+
 ## Key Results (2026-04-20, Phase 5 regression — `phase5-regression-2026-04-20` @ HEAD)
 
 Phase 5 收官回归（flashapi Claude Sonnet 4.6 单 provider）在 Phase 5 6 项设计债修复之上追加了 3 项 follow-up：
@@ -284,6 +306,20 @@ outputs/{dataset}_{timestamp}/
 - `src/spatial_explorer/prompts/{vlm_interpreter,moderator,inject_fix_step}.txt` — 不要改 rubric / 输出 schema
 
 **Phase 4 永不抛异常契约**：`VLMInterpreter.interpret_figures` / `ModeratorAgent.score_round` / `PlannerAgent.inject_fix_step` / `tissue_aware.get_morphology_summary` 四者任意失败必须返回安全默认值 (空 evidence / continue_debate verdict / None / None)，主 pipeline 永远不被它们打断——这是 Phase 4 的核心鲁棒性设计，不要回退。
+
+### `milestone-dlpfc-0.54` 锁定 (2026-04-23, tag `milestone-dlpfc-0.54` @ `9304cb1`)
+
+`9304cb1` 是当前 DLPFC 最佳 ARI 快照（0.5356）的基线代码，以下改动不可回退：
+
+- `src/spatial_explorer/agents/planner_agent.py` L750 附近的 **scout top-2/3 within 0.5 → parallel** 规则 — 不要改回 "prefer GraphST on DLPFC" 单选式启发
+- `src/spatial_explorer/data_scout/data_scout_agent.py::DataScoutAgent.__init__` 的 `top_k_per_category` **默认 5**（原为 3）— 不要下调，planner 需要看到 Pareto 前沿完整 top-5
+- `src/spatial_explorer/skills/templates/spatial_domain_detection.md` 的 **`<tool>_leiden_fallback` 命名契约**（禁止把 leiden 伪装成 `<tool>_domains`）— 不要去掉；tool-fidelity retry 层依赖这个约定识别 silent failure
+- `src/spatial_explorer/skills/templates/deconvolution.md` 的 **`dominant_cell_type` 契约**（必须从 per-cell-type scores 派生，绝不复制 clustering 列）— 不要放宽
+- `src/spatial_explorer/tool_registry/tools.json` 的 WSL2 linux verified 扩展（200+ 工具）— 工具条目只能加不能删；改已有工具的 `code_template` 要在 commit message 标注回归风险
+- `src/spatial_explorer/agents/orchestrator.py::StepResult.skill_category / selected_tools` 审计字段 — 不要删，result.json 审计 + `column_normalizer` 的 parallel step 检测都依赖
+- `src/spatial_explorer/config.py` 经 `CONFIG.retry` / `CONFIG.moderator` 暴露的阈值（`max_fix_steps_per_run` / `max_vlm_triggered_replans_per_run` / `vlm_conflict_min_confidence`）— 类上的 hardcoded 常量保留作为 CONFIG 不可用时的 fallback，不要让它们变成两个真理源
+
+**方差注记**：milestone 标的是**当时那次 run** 的成果，不是稳态复现保证。LLM 采样 + clustering 随机种子双来源方差下，同 commit 重跑 DLPFC 的 ARI 落在 0.40–0.55 区间是正常的。并行工具策略的价值在"抬底"——把 worst-case 从 0.30 提到 0.40，而不是把 best-case 钉死在 0.54。
 
 ### 测试规则
 

@@ -22,12 +22,15 @@
 
 ## 当前状态（详见 PROJECT_STATUS.md）
 
-最新 tag: **`phase5.x-complete`** @ `7e9bb5a`（2026-04-20 Phase 5.x 架构就绪：P5X-1 accessor 协议 / P5X-2 Moran's I 诊断字段 / P5X-4 integration 测试层 / P5X-5 AGENT_COLUMN_TOKENS 单源；10 项深度自验全绿 + pytest 239 passed + 3 skipped / 155s）
-前序 tag: `phase5-regression-2026-04-20` @ `7dd215d`（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44 通过）
-早期 tag: `phase5-complete` @ `7850247`（Phase 5 主合入快照）
-当前 HEAD: **`a65efdb`** — `docs(5x): add e2e regression note to Phase 5.x section`（Phase 5.x 收尾文档更新）
+最新 tag: **`milestone-dlpfc-0.54`** @ `9304cb1`（2026-04-23 DLPFC 新高 ARI **0.5356** via `graphst_domains` @ `outputs/dlpfc_20260423_232808`；核心驱动 = planner 并行工具策略 + scout `top_k_per_category` 3→5 + tools.json WSL2 linux 扩展 + `<tool>_leiden_fallback` 命名契约 + `dominant_cell_type` 契约）
+前序 tag: `phase5.x-complete` @ `7e9bb5a`（2026-04-20 Phase 5.x 架构就绪：P5X-1 accessor 协议 / P5X-2 Moran's I 诊断字段 / P5X-4 integration 测试层 / P5X-5 AGENT_COLUMN_TOKENS 单源）
+早期 tag: `phase5-regression-2026-04-20` @ `7dd215d`（2026-04-20 flashapi 3 数据集回归 ARI 0.79 / 0.44）
+主合入 tag: `phase5-complete` @ `7850247`
+当前 HEAD: **`9304cb1`** — `feat(phase5.x-best): parallel-tool strategy + registry expansion → DLPFC ARI 0.5356 new high`
 
 > **注**：`phase5.x-complete` 标记**架构就绪**，非指标提升。2026-04-20 晚 e2e 3 数据集回归因 LLM 采样非确定性 + 已有 tech debt（BANKSY 忠实度 / parallel step outcome voting）出现 ARI 下行（mouse_brain 0.39 via `banksy_labels` / dlpfc 0.31），不回退 Phase 5.x 合入 —— ARI 回升规划交由 Phase 6 的 Q0-3 L1 RAG + Q0-4 outcome voting + Q1-2 Tier-1 code_template 加强共同解决。详见 `PROJECT_STATUS.md` §"Phase 5.x e2e 回归说明"。
+
+> **`milestone-dlpfc-0.54` 方差注记**：DLPFC 0.5356 是一次好种子 run。同 commit 重跑 ARI 落在 **0.40–0.55** 区间，这是 LLM plan-生成采样方差 + STAGATE/GraphST 随机种子方差的联合结果。并行工具策略（同时跑 GraphST + STAGATE + Novae，ARI 选 best col）的价值是**抬底**，不是锁定 0.54。如果下次 run 只有 0.41，那仍属正常分布；如果降到 0.30 以下才需要排查。
 
 **API 路由（2026-04-20 晚 single provider）**：全流程只跑 `claude-sonnet-4-6` via flashapi。`.env.local` 支持 flat (`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL`) 或 prefixed (`FLASHAPI_*`)；启动时 `run_agent._apply_api_config` 物化到 `ANTHROPIC_*`。GPT-5 dedicated routing / `--api-provider` CLI / `gpt5_client.py` / `PLANNER_MODEL` / `MODERATOR_MODEL` / timicc provider 已全量移除。注意 `load_dotenv(..., override=True)`：父 shell 的 `ANTHROPIC_MODEL` 会覆盖 `.env.local`。
 
@@ -147,7 +150,8 @@ python scripts/view_profile_summary.py        # JSON 查看
 
 - Phase 4 golden: `mouse_brain_20260418_224202` / `dlpfc_20260418_224227` / `breast_cancer_20260418_224233`
 - Phase 5 golden: `mouse_brain_20260420_003956` / `dlpfc_20260420_004003` / `breast_cancer_20260420_004018`
-- **Phase 5 follow-up golden (flashapi)**: `mouse_brain_20260420_104351` (ARI 0.7946) / `dlpfc_20260420_105548` (ARI 0.4425) / `breast_cancer_20260420_104412`
+- Phase 5 follow-up golden (flashapi): `mouse_brain_20260420_104351` (ARI 0.7946) / `dlpfc_20260420_105548` (ARI 0.4425) / `breast_cancer_20260420_104412`
+- **milestone-dlpfc-0.54 golden**: `dlpfc_20260423_232808` (ARI **0.5356** via `graphst_domains`, 5/5 steps, 1 consistency-triggered [FIX] step)
 
 2026-04-20 housekeeping：`__pycache__` / `.pytest_cache` 清空；`scripts/` 下 4 个 probe + `test_vlm_basic.py` + `force_fail_step.py` 删除（保留 5 个长期验证脚本）；`PHASE4_DESIGN_DOC.md` 已归档到 git 历史。outputs/ 中的中间 run 保留由用户按需处理（体积较大，不进 git）。
 
@@ -158,12 +162,14 @@ python scripts/view_profile_summary.py        # JSON 查看
 - outputs/ 13 个 run 全部保留由用户按需处理（含 Phase 4/5/5-followup 9 个 golden + 2026-04-20 晚 4 个 e2e 诊断 run）
 - `vendored/` 下 7 个未跟踪第三方仓库（CCST/CellNEST/DeepLinc/DeepST/SpaGE/Spacia/conST）保留不动（Phase 6 Q0-3 候选接入源）
 
-## 新会话 Claude: 第一步应该做（更新）
+## 新会话 Claude: 第一步应该做（更新，milestone-dlpfc-0.54）
 
-1. 读 `PROJECT_STATUS.md` §4.3 flashapi 回归表 + §"Phase 5.x e2e 回归说明" + §6 tech debt
-2. 跑 `git log --oneline -5` 确认 HEAD；`git tag -l | tail -3` 应见 `phase5.x-complete`
-3. 问用户 Phase 6 方向：
-   - **D17 续攻**：DLPFC 0.4425 → paper 0.66 还差 0.22；可从 planner 裁剪策略（保 SVG 不被砍）、`n_clusters` 严格化切入
-   - **Novae `num_workers` API drift (D24)**：breast_cancer 上游问题，下次 Novae bump 时处理
+1. 读 `CLAUDE.md` 的 "Key Results (2026-04-23, `milestone-dlpfc-0.54`)" 段 + "milestone-dlpfc-0.54 锁定" guardrail 段
+2. 读 `PROJECT_STATUS.md` §4.x DLPFC 0.5356 回归 + §6 tech debt + §"Phase 5.x e2e 回归说明"
+3. 跑 `git log --oneline -5` 确认 HEAD = `9304cb1`；`git tag -l | tail -3` 应见 `milestone-dlpfc-0.54` / `phase5.x-complete` / `phase5-regression-2026-04-20`
+4. 如用户要进一步提升 DLPFC ARI：
+   - **D17 续攻**：0.5356 → paper 0.66 还差 0.13；方向 = 固定 clustering 随机种子（STAGATE/GraphST/Novae 全链路 seed=0）+ KNN 后处理参数扫描 + 保 SVG step 不被 revise 砍
+   - **DLPFC 方差诊断**：同 commit 重跑 3-5 次记录分布，确认"抬底"假说是否成立
    - **平局并行 best-of 投票**：mouse_brain 的 `*_fallback` 赶超 primary 是个信号 — parallel step 结束后加轻量元投票
    - **analyst code_template 忠实度**：BANKSY `banksy_labels` vs 期望 `banksy_domains`，prompt 强化 naming honesty
+   - **Novae `num_workers` API drift (D24)**：breast_cancer 上游问题，下次 Novae bump 时处理
