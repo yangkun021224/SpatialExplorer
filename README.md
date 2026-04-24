@@ -1,148 +1,153 @@
 # SpatialExplorer
 
-> **开发者 / AI 助手请注意**：如果你是新加入的开发者或新的 Claude 实例，请先阅读 [`HANDOFF.md`](HANDOFF.md)（项目上下文 + 当前 tag + "千万不要"清单）和 [`CLAUDE.md`](CLAUDE.md)（Claude Code 工作规则）。完整项目状态在 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
+> Tissue-aware, autonomous analysis agent for 10x Visium spatial transcriptomics. Input: an `.h5ad` (or `.h5`); output: an evidence-grounded Jupyter notebook + `result.json` with ARI/NMI. No human in the loop.
 
-Tissue-aware spatial transcriptomics autonomous analysis agent that orchestrates
-planning, code generation, execution, and validation for Visium data.
+Target journal: **Nature Methods**.
 
-## Key Results
+## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`)
 
-**Mouse Brain Visium** (squidpy built-in, 2688 spots, 15 manual annotations as ground truth, `phase5-regression-2026-04-20`):
+| Dataset | ARI | NMI | Best column | Output |
+|---|---|---|---|---|
+| Human DLPFC 151673 | **0.5356** | 0.6445 | `graphst_domains` (n=7) | `outputs/dlpfc_20260423_232808/` |
+| Mouse Brain (Visium H&E) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |
+| Human Breast Cancer | N/A (no GT) | N/A | `novae_domains` | `outputs/breast_cancer_20260420_104412/` |
 
-| Metric | SpatialExplorer Agent | Reference |
-|--------|----------------------|-----------|
-| **ARI** | **0.7946** | SpaGCN: 0.30-0.40, STAGATE: 0.35-0.50, BANKSY: 0.40-0.55 |
-| **NMI** | **0.8223** | - |
-| **Runtime** | ~17 min (5 steps incl. 1 consistency-triggered `[FIX]`) | - |
+Variance note: same commit re-runs land in a window (DLPFC 0.40–0.55) because LLM plan sampling + STAGATE/GraphST random seeds both vary. The parallel-tool strategy (run scout top-2/3 side by side, let ARI pick) raises the floor, not the ceiling.
 
-**Human DLPFC 151673** (Maynard et al. 2021, 7 cortical layers including WM, `milestone-dlpfc-0.54` @ `9304cb1`):
+## How it works (one picture)
 
-| Metric | SpatialExplorer Agent | Reference |
-|--------|----------------------|-----------|
-| **ARI** | **0.5356** | SpaGCN published: ~0.45; STAGATE published: ~0.50; GraphST published: ~0.66 |
-| **NMI** | **0.6445** | - |
-| **Runtime** | ~20 min (5 steps incl. 1 consistency-triggered `[FIX]`) | - |
-
-The agent autonomously selected `graphst_domains` (n=7) after running GraphST + STAGATE
-in parallel and letting the ARI metric arbitrate — the `milestone-dlpfc-0.54` parallel-tool
-strategy (scout top-2/3 within 0.5 score → run all, let ARI select best column).
-
-## Quick Start
-
-```powershell
-# Setup
-cd SpatialExplorer_Standalone
-cp .env.local.example .env.local
-# Edit .env.local to set ANTHROPIC_API_KEY (or compatible proxy)
-
-# Run on mouse_brain (with ground truth ARI)
-$env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
-python -u run_agent.py --dataset mouse_brain --max-steps 4 --fast-mode --direct-mode
-
-# Or run the end-to-end test
-python -u tests/test_orchestrator_real.py --max-steps 4 --fast-mode --direct-mode
+```
+h5ad → _load_data → DataScoutAgent
+                    │   profile + topology + scout_report (top-k tools per category)
+                    │
+                    ▼
+            PlannerAgent ──┐
+                           ├─ debate (max 3 rounds)
+            AnalystAgent ──┤
+                           ├─ ModeratorAgent (rubric, early stop / force revise)
+                           ▼
+                   approved plan
+                           │
+               ┌───────────┴───────────┐
+               ▼                       │
+    for step in plan.steps:            │
+       AnalystAgent.execute_step_direct      # one LLM call → code → Jupyter kernel
+       InterpreterAgent                      # text findings
+       VLMInterpreter (if figure-bearing)    # independent H&E / PNG read
+       KnowledgeValidator                    # [CONFIRMED] / [EVIDENCE_MISSING]
+       if step failed or evidence missing:   # up to 2× per run
+           PlannerAgent.inject_fix_step → plan.insert(idx+1, fix)
+               │
+               ▼
+     NotebookBuilder → main_notebook.ipynb + result.json (ARI/NMI)
 ```
 
-## Supported Datasets
+Six agents, all LLM-mediated through `litellm` → flashapi proxy → `claude-sonnet-4-6`. VLM and Moderator are lazy-initialized and degrade to no-op on failure; the main pipeline never blocks on them.
 
-Located in `data/datasets/`:
+## Repository layout
 
-| Dataset | Tissue | Species | Ground Truth |
-|---------|--------|---------|--------------|
-| `mouse_brain` | Full sagittal brain | Mouse | 15 manual annotations |
-| `mouse_brain_anterior` | Sagittal anterior | Mouse | None |
-| `mouse_brain_posterior` | Sagittal posterior | Mouse | None |
-| `dlpfc` | DLPFC | Human | None (Maynard labels separate) |
-| `breast_cancer` | Invasive ductal carcinoma | Human | None |
+```
+run_agent.py                       CLI entry: python -u run_agent.py --dataset <name>
 
-## Architecture
+src/spatial_explorer/
+  agents/                          # The six agents + supporting machinery
+    orchestrator.py                # pipeline coordinator, replan logic, report building
+    planner_agent.py               # LLM plan generation + inject_fix_step
+    analyst_agent.py               # execute_step_direct: code gen + Jupyter kernel
+    moderator_agent.py             # third-party rubric scorer (break Planner-Analyst collusion)
+    vlm_interpreter.py             # cross-modal PNG reader (H&E / spatial plots)
+    interpreter_agent.py           # text-findings interpreter
+    knowledge_validator.py         # evidence grounding check
+    column_normalizer.py           # rename <tool>_labels → <tool>_domains; detect silent leiden fallback
+    column_naming.py               # AGENT_COLUMN_TOKENS — single source of truth for tool names
+    tool_fidelity.py               # detect silent tool failures + retry hint
+    notebook_builder.py            # assemble main_notebook.ipynb with embedded figures
+    llm_utils.py                   # _completion_with_retry / llm_call / llm_call_json
 
-Direct mode (production pipeline):
+  data_scout/                      # Algorithmic pre-planner (runs before LLM debate)
+    data_profiler.py               # 23-field DataProfile from adata (Moran's I, sparsity, ...)
+    topology_classifier.py         # layered / discrete_patches / mixed / ...
+    scout_report.py                # DataScoutReport persistence
+    data_scout_agent.py            # scout() orchestration; top_k_per_category=5
+    tool_match.py / topology_result.py / data_profile.py
 
-1. **PlannerAgent** - generates 3-4 step plan via LLM debate
-2. **AnalystAgent.execute_step_direct()** - generates code strictly from step.goal (single LLM call, no free exploration)
-3. **IdeaExecutor** - runs code in persistent Jupyter kernel with auto-fix loop (up to 4 retries)
-4. **InterpreterAgent** - evidence-grounded interpretation of code outputs
-5. **KnowledgeValidator** - labels findings as [CONFIRMED] / [EVIDENCE_MISSING] / [NOT_RUN]
-6. **Orchestrator** - coordinates pipeline, embeds images, builds main notebook, computes ARI/NMI
+  tissue_aware/                    # H&E morphology pipeline
+    summary.py                     # get_morphology_summary — never-raise contract
+    morphology_analyzer.py         # TissueMorphologyAnalyzer (VLM-backed)
+    image_accessors/               # Platform-specific H&E extraction (VisiumAccessor today)
+    spatial_planner.py / spatial_validator.py / region_mapper.py / utils.py
 
-## Output Structure
+  tool_registry/
+    tools.json                     # ~200+ WSL2 linux-verified tools with code_template
+    tool_selector.py               # hybrid rule + LLM selection
+    tool_match.py                  # match_by_data_features + tie-breakers
 
-Every run creates `outputs/{dataset}_{timestamp}/`:
+  skills/                          # Skill templates injected into analyst prompt
+    templates/spatial_domain_detection.md
+    templates/deconvolution.md
+    templates/cell_type_annotation.md  ... (20 skills total)
+
+  prompts/                         # Prompt templates (.txt, loaded with .format())
+    moderator.txt / vlm_interpreter.txt / inject_fix_step.txt
+    coding_guidelines.txt / coding_system_prompt.txt / ...
+
+  benchmark/                       # Offline evaluation harness
+  bridges/                         # R/Python bridges for non-Python tools
+  config.py                        # CONFIG singleton read from config/runtime.yaml
+  knowledge/                       # Reserved for Phase 6 RAG
+
+config/runtime.yaml                # Tunable thresholds: retry / moderator / fidelity
+
+tests/                             # 17 unit + 4 integration files
+  integration/                     # real ToolSelector / nbformat; still mock LLM
+  test_orchestrator_real.py        # e2e harness (NOT pytest; runs a full pipeline)
+
+vendored/cellvoyager/              # Forked CellVoyager (IdeaExecutor + HypothesisGenerator)
+
+data/datasets/<platform>/<name>/   # Input data (WSL2 layout: visium/, visium_hd/, ...)
+outputs/<dataset>_<timestamp>/     # Per-run artifacts (main_notebook.ipynb, result.json, ...)
+evaluation/                        # Ground truth labels (dlpfc_ground_truth.json)
+docs/                              # Migration notes, audit reports
+```
+
+## Quick start
+
+```powershell
+cd F:\Resource\SpatialExplorer_Standalone
+cp .env.local.example .env.local     # edit to set flashapi credentials
+
+$env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
+python -u run_agent.py --dataset dlpfc --max-steps 4 --fast-mode --direct-mode
+```
+
+Supported datasets (see `run_agent.py::DATASETS`):
+
+| Name | Platform | Ground truth |
+|---|---|---|
+| `mouse_brain` | squidpy Visium H&E | 15 manual annotations |
+| `mouse_brain_anterior` / `mouse_brain_posterior` | 10x Visium | — |
+| `dlpfc` | 10x Visium | 7 cortical layers (Maynard barcode map) |
+| `breast_cancer` | 10x Visium | — |
+
+## Output layout
 
 ```
 outputs/{dataset}_{timestamp}/
-├── main_notebook.ipynb         # Complete evidence-chain notebook
-├── result.json                 # Run metadata + accuracy
-├── data/
-│   └── adata_cache.h5ad        # AnnData with agent-created columns
-├── sub_notebooks/              # One notebook per step
-│   ├── step1_*.ipynb
-│   └── ...
-├── figures/                    # PNG exports
-└── csv/                        # Tabular exports
+├── main_notebook.ipynb          # evidence-chain notebook with embedded figures
+├── result.json                  # metadata + accuracy (ARI/NMI per agent column)
+├── run_log.txt                  # teed stdout/stderr from the run
+├── scout_report.json            # DataScout artifact
+├── data/adata_cache.h5ad        # adata after the agent wrote its columns
+├── sub_notebooks/stepN_*.ipynb
+├── figures/*.png
+└── csv/*.csv
 ```
 
-## Example Best Runs
+## Reading order for a new session
 
-- **DLPFC 0.5356** (current milestone): `outputs/dlpfc_20260423_232808/` — 5-step plan, 1 consistency-triggered `[FIX]` step, `graphst_domains` selected by ARI over parallel STAGATE
-- **Mouse Brain 0.7946** (Phase 5 follow-up): `outputs/mouse_brain_20260420_104351/` — 5-step plan, 1 consistency-triggered `[FIX]` step
-- **Breast Cancer** (no ground truth): `outputs/breast_cancer_20260420_104412/` — 4-step plan, `novae_domains` via scout-aligned pick
-
-## Development
-
-- Core agents: `src/spatial_explorer/agents/`
-- Skill templates: `src/spatial_explorer/skills/templates/`
-- End-to-end test: `tests/test_orchestrator_real.py`
-- Unit tests: `tests/test_notebook_builder.py`
-- Detailed project doc: `docs/PROJECT_DOC.md`
-
-## Project Structure
-
-```
-run_agent.py                      CLI entry point (orchestrator-based)
-src/spatial_explorer/agents/      Multi-agent system (planner, analyst, interpreter, validator, orchestrator)
-src/spatial_explorer/skills/      Skill templates for spatial analysis categories
-src/spatial_explorer/tissue_aware/ Tissue morphology module (VLM + spatial planner)
-vendored/cellvoyager/             Modified CellVoyager agent (IdeaExecutor, HypothesisGenerator)
-data/datasets/                    Visium datasets
-outputs/                          Experiment results
-evaluation/                       Ground truth data
-tests/                            End-to-end + unit tests
-```
-
----
-
-## Developer Entry Points
-
-Detailed project status: [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
-Claude Code rules: [`CLAUDE.md`](CLAUDE.md)
-
-## Current Baselines
-
-**Latest milestone** (2026-04-23, tag `milestone-dlpfc-0.54` @ `9304cb1`):
-
-| Dataset | ARI | Best column | Output |
-|---|---|---|---|
-| **dlpfc 151673** | **0.5356** | `graphst_domains` (n=7) | outputs/dlpfc_20260423_232808 |
-
-Phase 5 follow-up baselines (2026-04-20, tag `phase5-regression-2026-04-20` @ `7dd215d`):
-
-| Dataset | ARI | Best column | Output |
-|---|---|---|---|
-| mouse_brain | 0.7946 | `spatial_leiden_novae_fallback` | outputs/mouse_brain_20260420_104351 |
-| dlpfc 151673 | 0.4425 | `stagate_domains` | outputs/dlpfc_20260420_105548 |
-| breast_cancer | N/A (no GT) | `novae_domains` | outputs/breast_cancer_20260420_104412 |
-
-Phase 3 reference (2026-04-17):
-
-| Dataset | ARI | Output |
-|---|---|---|
-| mouse_brain | 0.677 | outputs/mouse_brain_20260417_101332 |
-| dlpfc 151673 | 0.332 | outputs/dlpfc_20260417_105505 |
-| breast_cancer | N/A (no GT) | outputs/breast_cancer_20260417_120459 |
-
-**Variance note**: DLPFC 0.5356 is a good-seed snapshot; same-commit re-runs land in the 0.40–0.55 range due to LLM plan-sampling + clustering seed variance. The parallel-tool strategy introduced in `milestone-dlpfc-0.54` raises the floor, not the ceiling — see `PROJECT_STATUS.md` §4.4 for details.
+1. [`HANDOFF.md`](HANDOFF.md) — current tag, workflow, what to read next
+2. [`CLAUDE.md`](CLAUDE.md) — Claude Code working rules + Key Results
+3. [`PROJECT_STATUS.md`](PROJECT_STATUS.md) — full architecture, stable modules, runtime details
 
 ## Citation
 
