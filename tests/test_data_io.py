@@ -146,3 +146,206 @@ class TestBaseLoaderContract:
         loader._inject_metadata(adata, meta)
         assert adata.uns["spatial_metadata"]["platform"] == "dummy"
         assert adata.uns["spatial_metadata"]["coord_unit"] == "um"
+
+
+# ─── Per-loader detect_format tests ──────────────────────────────────
+
+
+class TestVisiumLoaderDetect:
+    def test_dir_with_h5_and_spatial(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_loader import VisiumLoader
+        (tmp_path / "matrix.h5").touch()
+        (tmp_path / "spatial").mkdir()
+        assert VisiumLoader().detect_format(tmp_path) is True
+
+    def test_h5ad_file_directly(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_loader import VisiumLoader
+        f = tmp_path / "data.h5ad"
+        f.touch()
+        assert VisiumLoader().detect_format(f) is True
+
+    def test_empty_dir_false(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_loader import VisiumLoader
+        assert VisiumLoader().detect_format(tmp_path) is False
+
+
+class TestVisiumHDLoaderDetect:
+    def test_binned_outputs_present(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_hd_loader import VisiumHDLoader
+        (tmp_path / "binned_outputs" / "square_008um").mkdir(parents=True)
+        assert VisiumHDLoader().detect_format(tmp_path) is True
+
+    def test_no_binned_outputs(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_hd_loader import VisiumHDLoader
+        (tmp_path / "spatial").mkdir()
+        assert VisiumHDLoader().detect_format(tmp_path) is False
+
+    def test_wrong_bin_name(self, tmp_path):
+        from spatial_explorer.data_io.loaders.visium_hd_loader import VisiumHDLoader
+        (tmp_path / "binned_outputs" / "square_050um").mkdir(parents=True)
+        assert VisiumHDLoader().detect_format(tmp_path) is False
+
+
+class TestXeniumLoaderDetect:
+    def test_both_files_present(self, tmp_path):
+        from spatial_explorer.data_io.loaders.xenium_loader import XeniumLoader
+        (tmp_path / "cell_feature_matrix.h5").touch()
+        (tmp_path / "cells.parquet").touch()
+        assert XeniumLoader().detect_format(tmp_path) is True
+
+    def test_missing_cells_parquet(self, tmp_path):
+        from spatial_explorer.data_io.loaders.xenium_loader import XeniumLoader
+        (tmp_path / "cell_feature_matrix.h5").touch()
+        assert XeniumLoader().detect_format(tmp_path) is False
+
+    def test_missing_matrix(self, tmp_path):
+        from spatial_explorer.data_io.loaders.xenium_loader import XeniumLoader
+        (tmp_path / "cells.parquet").touch()
+        assert XeniumLoader().detect_format(tmp_path) is False
+
+
+class TestMERFISHLoaderDetect:
+    def test_csv_with_centroid_columns(self, tmp_path):
+        from spatial_explorer.data_io.loaders.merfish_loader import MERFISHLoader
+        csv = tmp_path / "cells.csv"
+        csv.write_text(
+            "Cell_ID,Centroid_X,Centroid_Y,Cell_class,GeneA\n"
+            "c1,100.0,200.0,Astrocyte,5\n",
+            encoding="utf-8",
+        )
+        assert MERFISHLoader().detect_format(tmp_path) is True
+
+    def test_csv_without_centroids(self, tmp_path):
+        from spatial_explorer.data_io.loaders.merfish_loader import MERFISHLoader
+        csv = tmp_path / "data.csv"
+        csv.write_text("Cell_ID,X,Y,Gene\nc1,1,2,3\n", encoding="utf-8")
+        assert MERFISHLoader().detect_format(tmp_path) is False
+
+    def test_empty_dir(self, tmp_path):
+        from spatial_explorer.data_io.loaders.merfish_loader import MERFISHLoader
+        assert MERFISHLoader().detect_format(tmp_path) is False
+
+
+class TestSlideSeqLoaderDetect:
+    def test_expression_gz_present(self, tmp_path):
+        from spatial_explorer.data_io.loaders.slide_seq_loader import SlideSeqLoader
+        (tmp_path / "Puck_200115_08.digital_expression.txt.gz").touch()
+        assert SlideSeqLoader().detect_format(tmp_path) is True
+
+    def test_no_gz_file(self, tmp_path):
+        from spatial_explorer.data_io.loaders.slide_seq_loader import SlideSeqLoader
+        (tmp_path / "expression.csv").touch()
+        assert SlideSeqLoader().detect_format(tmp_path) is False
+
+
+class TestStereoSeqLoaderDetect:
+    def test_mosta_h5ad(self, tmp_path):
+        from spatial_explorer.data_io.loaders.stereo_seq_loader import StereoSeqLoader
+        (tmp_path / "E16.5_E1S3.MOSTA.h5ad").touch()
+        assert StereoSeqLoader().detect_format(tmp_path) is True
+
+    def test_small_h5ad_no_keyword(self, tmp_path):
+        from spatial_explorer.data_io.loaders.stereo_seq_loader import StereoSeqLoader
+        f = tmp_path / "small.h5ad"
+        f.write_bytes(b"x" * 100)  # tiny file, no keyword
+        assert StereoSeqLoader().detect_format(tmp_path) is False
+
+    def test_non_h5ad_file(self, tmp_path):
+        from spatial_explorer.data_io.loaders.stereo_seq_loader import StereoSeqLoader
+        (tmp_path / "data.csv").touch()
+        assert StereoSeqLoader().detect_format(tmp_path) is False
+
+
+class TestCosMxLoaderDetect:
+    def test_flat_dir_with_exprmat(self, tmp_path):
+        from spatial_explorer.data_io.loaders.cosmx_loader import CosMxLoader
+        sub = tmp_path / "Lung5_Rep1-Flat_files_and_images"
+        sub.mkdir()
+        (sub / "Lung5_Rep1_exprMat_file.csv").touch()
+        assert CosMxLoader().detect_format(tmp_path) is True
+
+    def test_direct_exprmat(self, tmp_path):
+        from spatial_explorer.data_io.loaders.cosmx_loader import CosMxLoader
+        (tmp_path / "Sample_exprMat_file.csv").touch()
+        assert CosMxLoader().detect_format(tmp_path) is True
+
+    def test_no_exprmat(self, tmp_path):
+        from spatial_explorer.data_io.loaders.cosmx_loader import CosMxLoader
+        (tmp_path / "metadata.csv").touch()
+        assert CosMxLoader().detect_format(tmp_path) is False
+
+
+# ─── Platform info contract tests ────────────────────────────────────
+
+
+class TestPlatformInfoContract:
+    """Verify all loaders return platform_info with required keys."""
+
+    REQUIRED_KEYS = {"platform", "default_resolution_um", "supports_multi_resolution",
+                     "typical_n_genes", "typical_n_cells_range"}
+
+    def test_all_loaders_have_required_keys(self):
+        registry = _build_registry()
+        for loader in registry:
+            info = loader.platform_info()
+            missing = self.REQUIRED_KEYS - set(info.keys())
+            assert not missing, (
+                f"{loader.name} platform_info missing keys: {missing}"
+            )
+
+
+# ─── Factory registry priority tests ─────────────────────────────────
+
+
+class TestFactoryPriority:
+    """Verify auto-detection priority ordering."""
+
+    def test_registry_order(self):
+        registry = _build_registry()
+        names = [l.name for l in registry]
+        # Xenium must come before Visium (both have .h5 files)
+        assert names.index("xenium") < names.index("visium")
+        # Visium HD must come before Visium (both have spatial/ dirs)
+        assert names.index("visium_hd") < names.index("visium")
+        # Visium is always last (most generic fallback)
+        assert names[-1] == "visium"
+
+    def test_all_7_loaders_present(self):
+        registry = _build_registry()
+        names = {l.name for l in registry}
+        expected = {"visium", "visium_hd", "xenium", "merfish",
+                    "slide_seq", "stereo_seq", "cosmx"}
+        assert names == expected
+
+    def test_xenium_detected_over_visium(self, tmp_path):
+        """Xenium dir has .h5 file — should NOT be detected as Visium."""
+        from spatial_explorer.data_io.loaders.xenium_loader import XeniumLoader
+        from spatial_explorer.data_io.loaders.visium_loader import VisiumLoader
+        (tmp_path / "cell_feature_matrix.h5").touch()
+        (tmp_path / "cells.parquet").touch()
+        assert XeniumLoader().detect_format(tmp_path) is True
+        # Visium would also detect .h5 — but Xenium is checked first in registry
+
+
+# ─── SpatialMetadata contract validation ─────────────────────────────
+
+
+class TestSpatialMetadataContract:
+    """Verify SpatialMetadata fields are valid for all platforms."""
+
+    VALID_PLATFORMS = {"visium", "visium_hd", "xenium", "merfish",
+                      "slide_seq", "stereo_seq", "cosmx"}
+
+    def test_all_platforms_covered(self):
+        registry = _build_registry()
+        for loader in registry:
+            info = loader.platform_info()
+            assert info["platform"] in self.VALID_PLATFORMS
+
+    def test_resolution_positive(self):
+        registry = _build_registry()
+        for loader in registry:
+            info = loader.platform_info()
+            assert info["default_resolution_um"] > 0, (
+                f"{loader.name} has non-positive resolution"
+            )
