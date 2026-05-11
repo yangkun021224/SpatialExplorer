@@ -217,6 +217,15 @@ class DataProfiler:
 
         platform_guess, platform_conf = _guess_platform(n_obs, bbox_w, bbox_h)
 
+        # Phase 6 Q0-1: prefer loader-provided platform from spatial_metadata
+        spatial_meta = adata.uns.get("spatial_metadata") if hasattr(adata, "uns") else None
+        if isinstance(spatial_meta, dict) and spatial_meta.get("platform"):
+            platform_guess = spatial_meta["platform"]
+            platform_conf = "definitive"
+            # Also read has_he from spatial_metadata if available
+            if "has_he" in spatial_meta:
+                has_he_image = bool(spatial_meta["has_he"])
+
         species_guess, species_conf = _guess_species(list(adata.var_names))
 
         has_gt = False

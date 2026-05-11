@@ -1063,11 +1063,15 @@ def _main_body(args, ds, output_dir):
     # Consumers: TopologyClassifier (Task 4.4-d), PlannerAgent
     # (Task 4.4-e) via scout_report + orchestrator.run threading.
     print("\n[Morphology] Extracting H&E morphology summary...")
+    _has_he = True  # default for Visium
+    _spatial_meta = adata.uns.get("spatial_metadata")
+    if isinstance(_spatial_meta, dict) and "has_he" in _spatial_meta:
+        _has_he = bool(_spatial_meta["has_he"])
     morphology_summary = get_morphology_summary(
         adata=adata,
         dataset_name=args.dataset,
         tissue_context=ds["tissue_context"],
-        has_he_image=True,
+        has_he_image=_has_he,
         paper_summary=ds["paper_summary"],
     )
     if morphology_summary:
@@ -1093,7 +1097,7 @@ def _main_body(args, ds, output_dir):
                 adata=adata,
                 dataset_name=args.dataset,
                 ground_truth_col=gt_col,
-                has_he_image=True,           # all current datasets are Visium w/ H&E
+                has_he_image=_has_he,
                 has_reference_scrna=False,   # none have companion scRNA reference
                 morphology_summary=morphology_summary,
             )
