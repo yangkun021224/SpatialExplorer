@@ -304,6 +304,182 @@ DATASETS = {
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS,
     },
+    # ── Phase 6 Q0-1: multi-platform datasets ────────────────────
+    "visium_hd_mouse_brain_ff": {
+        "h5ad_path": None,  # data_io loader reads from directory
+        "data_path": "data/datasets/visium_hd/mouse_brain_ff",
+        "platform": "visium_hd",
+        "tissue_context": "Mouse brain fresh frozen (Visium HD, 8μm bins)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium HD mouse brain fresh-frozen demonstration dataset. "
+            "Multi-resolution binned outputs (2/8/16μm). This entry uses the "
+            "8μm bin by default for memory/resolution balance. "
+            "Contains cortex, hippocampus, thalamus, and fiber tracts."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS + ["in_tissue"],
+        "loader_kwargs": {"bin_size_um": 8},
+    },
+    "visium_hd_mouse_brain_ffpe": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/visium_hd/mouse_brain_ffpe",
+        "platform": "visium_hd",
+        "tissue_context": "Mouse brain FFPE (Visium HD, 8μm bins)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium HD mouse brain FFPE demonstration dataset. "
+            "Multi-resolution binned outputs (2/8/16μm) at 8μm default. "
+            "FFPE preservation preserves tissue architecture for domain detection."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS + ["in_tissue"],
+        "loader_kwargs": {"bin_size_um": 8},
+    },
+    "xenium_breast_idc": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/breast_cancer_idc",
+        "platform": "xenium",
+        "tissue_context": "Human invasive ductal carcinoma (Xenium, single-cell, 300-gene panel)",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "10x Xenium human breast cancer (IDC) demonstration dataset. "
+            "Single-cell resolution targeted 300-gene panel. Contains tumor, "
+            "stroma, immune infiltrate, and normal ductal regions. "
+            "Includes H&E image (OME-TIFF) and cell/nucleus boundaries."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS + [
+            "x_centroid", "y_centroid", "transcript_counts",
+            "control_probe_counts", "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_breast_ilc": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/breast_cancer_ilc",
+        "platform": "xenium",
+        "tissue_context": "Human invasive lobular carcinoma (Xenium, single-cell)",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "10x Xenium human breast cancer (ILC) demonstration dataset. "
+            "Single-cell resolution targeted 300-gene panel. ILC typically shows "
+            "diffuse growth pattern distinct from IDC's mass-forming architecture."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS + [
+            "x_centroid", "y_centroid", "transcript_counts",
+            "control_probe_counts", "cell_area", "nucleus_area",
+        ],
+    },
+    "merfish_hypothalamic": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/merfish/moffitt_hypothalamic_preoptic",
+        "platform": "merfish",
+        "tissue_context": "Mouse hypothalamic preoptic region (MERFISH, ~162 genes)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Moffitt et al. 2018 Science. MERFISH of mouse hypothalamic preoptic "
+            "region across multiple animals/conditions. ~162 genes + 5 blank "
+            "controls. Ground truth: Cell_class (Astrocyte/Inhibitory/Excitatory/"
+            "etc.) and Neuron_cluster_ID (fine-grained neuronal subtypes)."
+        ),
+        "ground_truth_col": "Cell_class",
+        "native_obs_cols": [
+            "Cell_ID", "Animal_ID", "Animal_sex", "Behavior", "Bregma",
+            "Centroid_X", "Centroid_Y", "Cell_class", "Neuron_cluster_ID",
+        ],
+    },
+    "slide_seq_hippocampus": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/slide_seq_v2/hippocampus_puck_200115_08",
+        "platform": "slide_seq",
+        "tissue_context": "Mouse hippocampus (Slide-seq v2, 10μm beads)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Stickels et al. 2021 Nature Biotechnology. Slide-seq v2 mouse "
+            "hippocampus puck with 53k beads at ~10μm resolution. RCTD cell-type "
+            "deconvolution available (celltype_1/celltype_2)."
+        ),
+        "ground_truth_col": "celltype_1",
+        "native_obs_cols": ["spot_class", "celltype_1", "celltype_2"],
+    },
+    "slide_seq_olfactory_bulb": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/slide_seq_v2/olfactory_bulb_puck_200127_15",
+        "platform": "slide_seq",
+        "tissue_context": "Mouse olfactory bulb (Slide-seq v2, 10μm beads)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Slide-seq v2 mouse olfactory bulb puck. Layered laminar organization "
+            "(glomerular, external plexiform, mitral, granule cell layers)."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": [],
+    },
+    "slide_seq_somatosensory": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/slide_seq_v2/somatosensory_cortex_puck_200306_03",
+        "platform": "slide_seq",
+        "tissue_context": "Mouse somatosensory cortex (Slide-seq v2)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Slide-seq v2 mouse somatosensory cortex puck. Cortical laminar "
+            "structure (L1-L6 + WM)."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": [],
+    },
+    "stereo_seq_mosta": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/stereo_seq/mosta_e16_5_e1s3",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E16.5 sagittal section (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Chen et al. 2022 Cell. MOSTA E16.5 mouse embryo sagittal section via "
+            "Stereo-seq DNB at 0.5μm resolution. Subsampled to 100k cells by "
+            "default to control memory. Contains all major embryonic organ "
+            "systems (brain, heart, liver, spinal cord, limb bud, etc.)."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation", "region", "timepoint"],
+        "loader_kwargs": {"subsample_n": 100000},
+    },
+    "cosmx_lung5_rep1": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/cosmx/nsclc_lung5_rep1",
+        "platform": "cosmx",
+        "tissue_context": "Human NSCLC (CosMx SMI, Lung5 replicate 1, 980 genes)",
+        "tissue_type": "lung",
+        "paper_summary": (
+            "NanoString CosMx SMI NSCLC demonstration dataset (Lung5, replicate 1). "
+            "Single-cell resolution with 980-gene panel. Includes DAPI + antibody "
+            "composite images across 32 FOVs. Contains tumor, stroma, and "
+            "immune infiltrate."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": [
+            "fov", "cell_ID", "Area", "AspectRatio",
+            "CenterX_global_px", "CenterY_global_px",
+        ],
+    },
+    "cosmx_lung5_rep2": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/cosmx/nsclc_lung5_rep2",
+        "platform": "cosmx",
+        "tissue_context": "Human NSCLC (CosMx SMI, Lung5 replicate 2)",
+        "tissue_type": "lung",
+        "paper_summary": (
+            "NanoString CosMx SMI NSCLC demonstration dataset (Lung5, replicate 2). "
+            "Technical replicate of Lung5 rep1 — useful for cohort / replicate "
+            "reproducibility analysis."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": [
+            "fov", "cell_ID", "Area", "AspectRatio",
+            "CenterX_global_px", "CenterY_global_px",
+        ],
+    },
 }
 
 
@@ -315,6 +491,18 @@ _DATASET_PLATFORM = {
     "mouse_brain_posterior": "visium",
     "human_heart":           "visium",
     "human_lymph_node":      "visium",
+    # Phase 6 Q0-1 multi-platform datasets
+    "visium_hd_mouse_brain_ff":   "visium_hd",
+    "visium_hd_mouse_brain_ffpe": "visium_hd",
+    "xenium_breast_idc":          "xenium",
+    "xenium_breast_ilc":          "xenium",
+    "merfish_hypothalamic":       "merfish",
+    "slide_seq_hippocampus":      "slide_seq",
+    "slide_seq_olfactory_bulb":   "slide_seq",
+    "slide_seq_somatosensory":    "slide_seq",
+    "stereo_seq_mosta":           "stereo_seq",
+    "cosmx_lung5_rep1":           "cosmx",
+    "cosmx_lung5_rep2":           "cosmx",
 }
 
 
@@ -348,11 +536,17 @@ def _resolve_data_path(dataset_name: str, relpath: str) -> Path:
     return new_path
 
 
-def _load_data(dataset_name: str, clean_obs: bool = True):
+def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None = None):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
     For mouse_brain, downloads via squidpy, saves as .h5ad, and returns
     the path. For others, returns the configured h5ad_path.
+
+    Phase 6 Q0-1: non-Visium platforms (``ds["platform"] != "visium"``) are
+    dispatched to ``spatial_explorer.data_io.load_dataset`` which returns a
+    normalized AnnData with ``adata.uns["spatial_metadata"]`` populated.
+    Visium baselines continue to use the original sc.read_h5ad / read_visium
+    path to preserve byte-identical behavior.
 
     If *clean_obs* is True (default), drops obs columns that are not in the
     dataset's ``native_obs_cols`` whitelist — this prevents residual columns
@@ -362,8 +556,20 @@ def _load_data(dataset_name: str, clean_obs: bool = True):
     import scanpy as sc
 
     ds = DATASETS[dataset_name]
+    ds_platform = platform or ds.get("platform", _DATASET_PLATFORM.get(dataset_name, "visium"))
 
-    if dataset_name == "mouse_brain":
+    # ── Phase 6 Q0-1: non-Visium dispatch ───────────────────────────
+    if ds_platform and ds_platform != "visium" and ds.get("data_path"):
+        from spatial_explorer.data_io import load_dataset
+
+        data_path = _resolve_data_path(dataset_name, ds["data_path"])
+        loader_kwargs = ds.get("loader_kwargs", {}) or {}
+        print(f"  [_load_data] dispatching to data_io.load_dataset(platform={ds_platform})")
+        adata = load_dataset(data_path, platform=ds_platform, **loader_kwargs)
+        # No h5ad_path yet — will be populated after writing cached adata
+        h5ad_path = str(data_path)
+
+    elif dataset_name == "mouse_brain":
         import squidpy as sq
 
         cache_path = _resolve_data_path("mouse_brain", "data/datasets/mouse_brain_squidpy.h5ad")
@@ -770,6 +976,19 @@ def main():
                         help="Drop non-native obs columns before run to prevent "
                              "residual pollution (default: True, use --no-clean-obs to disable)")
     parser.add_argument(
+        "--platform",
+        choices=[
+            "auto", "visium", "visium_hd", "xenium", "merfish",
+            "slide_seq", "stereo_seq", "cosmx",
+        ],
+        default="auto",
+        help=(
+            "Override the platform loader for --dataset. 'auto' (default) "
+            "uses DATASETS[name]['platform']. Explicit values bypass the "
+            "DATASETS mapping and dispatch directly to data_io.load_dataset."
+        ),
+    )
+    parser.add_argument(
         "--no-scout", action="store_true",
         help="Disable DataScoutAgent (Phase 3). "
              "Planner reverts to Phase 2 LLM-only tool selection. "
@@ -802,6 +1021,11 @@ def _main_body(args, ds, output_dir):
     print("=" * 70)
     print("  Orchestrator-Based Spatial Agent")
     print(f"  Dataset:      {args.dataset}")
+    _ds_platform = DATASETS[args.dataset].get("platform") or _DATASET_PLATFORM.get(args.dataset, "visium")
+    _platform_disp = getattr(args, "platform", "auto")
+    if _platform_disp == "auto":
+        _platform_disp = f"{_ds_platform} (auto)"
+    print(f"  Platform:     {_platform_disp}")
     print(f"  Goal:         {args.user_goal[:80]}")
     print(f"  Model:        {os.environ.get('ANTHROPIC_MODEL')}")
     print(f"  Output:       {output_dir}")
@@ -816,7 +1040,11 @@ def _main_body(args, ds, output_dir):
     # ── 1. Load data ────────────────────────────────────────────
     print("\n[1/4] Loading data...")
     t0 = time.time()
-    h5ad_path, adata_summary, adata, gt_col = _load_data(args.dataset, clean_obs=args.clean_obs)
+    platform_arg = getattr(args, "platform", "auto")
+    platform_override = None if platform_arg == "auto" else platform_arg
+    h5ad_path, adata_summary, adata, gt_col = _load_data(
+        args.dataset, clean_obs=args.clean_obs, platform=platform_override,
+    )
     print(f"  Loaded: {adata.n_obs} spots x {adata.n_vars} genes in {time.time()-t0:.1f}s")
     print(f"  Summary:\n{adata_summary[:300]}")
     original_cols: set[str] = set(adata.obs.columns)  # snapshot before the run
