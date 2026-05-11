@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     import anndata as ad
 
 
-DEFAULT_BIN_SIZE_UM = 8
+DEFAULT_BIN_SIZE_UM = 16
 SUPPORTED_BIN_SIZES = (2, 8, 16)
 
 

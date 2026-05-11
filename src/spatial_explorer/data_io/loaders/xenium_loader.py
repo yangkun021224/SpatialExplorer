@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 
 XENIUM_EFFECTIVE_RESOLUTION_UM = 1.0  # Single-cell resolution
+XENIUM_DEFAULT_SUBSAMPLE_N = 200_000  # Keep memory under ~4GB on 13GB RAM machines
 
 
 class XeniumLoader(BaseLoader):
@@ -45,16 +46,19 @@ class XeniumLoader(BaseLoader):
         except Exception:
             return False
 
-    def load(self, path: Path, **kwargs) -> "ad.AnnData":
+    def load(self, path: Path, *, subsample_n: int | None = XENIUM_DEFAULT_SUBSAMPLE_N, **kwargs) -> "ad.AnnData":
         """Load Xenium data from cell_feature_matrix.h5 + cells.parquet.
 
         Args:
             path: Path to Xenium dataset directory.
+            subsample_n: Max cells to load. Default 200k to control memory.
+                None = load all (may need >16GB RAM for large datasets).
             **kwargs: Ignored.
 
         Returns:
             AnnData with obsm['spatial'] in microns and spatial_metadata.
         """
+        import numpy as np
         import scanpy as sc
 
         path = Path(path)
@@ -74,6 +78,17 @@ class XeniumLoader(BaseLoader):
         cells_df = self._load_cells(cells_parquet)
         if cells_df is not None:
             self._merge_cells(adata, cells_df)
+
+        # Subsample if dataset is too large for available RAM
+        if subsample_n is not None and adata.n_obs > subsample_n:
+            print(
+                f"  [XeniumLoader] subsampling {subsample_n}/{adata.n_obs} "
+                f"cells to control memory"
+            )
+            rng = np.random.default_rng(42)
+            idx = rng.choice(adata.n_obs, subsample_n, replace=False)
+            idx.sort()
+            adata = adata[idx].copy()
 
         # Coordinates are already in microns — ensure float64 shape
         ensure_float64_coords(adata)

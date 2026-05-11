@@ -66,14 +66,9 @@ class SlideSeqLoader(BaseLoader):
             )
         expr_file = expr_files[0]
 
-        # Load expression matrix — file is genes × beads (transposed)
-        expr_df = pd.read_csv(expr_file, sep="\t", index_col=0, compression="gzip")
-        # Transpose to beads × genes (standard AnnData orientation)
-        expr_df = expr_df.T
-        bead_barcodes = expr_df.index.astype(str).tolist()
-        gene_names = expr_df.columns.astype(str).tolist()
-
-        X = sparse.csr_matrix(expr_df.to_numpy(dtype=np.float32))
+        # Load expression matrix — file is genes × beads (transposed).
+        # Use chunked sparse construction to avoid dense 5GB+ DataFrame.
+        gene_names, bead_barcodes, X = self._load_expression_sparse(expr_file)
 
         # Load bead coordinates — file format varies between pucks
         coords_df = self._load_bead_coords(path)
@@ -126,6 +121,74 @@ class SlideSeqLoader(BaseLoader):
         return ensure_float64_coords(adata)
 
     # ─── Internal helpers ─────────────────────────────────────────
+
+    @staticmethod
+    def _load_expression_sparse(expr_file: Path):
+        """Load genes×beads TSV into a transposed sparse CSR matrix.
+
+        Reads line-by-line to avoid materializing the full dense matrix
+        in memory. Peak memory: ~2× the final sparse matrix size instead
+        of the full dense 5GB+ DataFrame.
+
+        Returns:
+            (gene_names: list[str], bead_barcodes: list[str], X: csr_matrix)
+            where X is (n_beads, n_genes) sparse float32.
+        """
+        import gzip
+        import numpy as np
+        from scipy import sparse
+
+        rows_data = []  # list of (gene_idx, [(bead_idx, value), ...])
+        bead_barcodes = None
+        gene_names = []
+
+        with gzip.open(str(expr_file), "rt", encoding="utf-8") as f:
+            header = f.readline().rstrip("\n").split("\t")
+            bead_barcodes = header[1:]  # first column is GENE name
+            n_beads = len(bead_barcodes)
+
+            for gene_idx, line in enumerate(f):
+                parts = line.rstrip("\n").split("\t")
+                gene_names.append(parts[0])
+                # Only store non-zero entries
+                row_entries = []
+                for bead_idx, val_str in enumerate(parts[1:]):
+                    if val_str and val_str != "0" and val_str != "0.0":
+                        try:
+                            v = float(val_str)
+                            if v != 0.0:
+                                row_entries.append((bead_idx, v))
+                        except ValueError:
+                            pass
+                rows_data.append(row_entries)
+
+        n_genes = len(gene_names)
+
+        # Build COO data for the TRANSPOSED matrix (beads × genes)
+        total_nnz = sum(len(r) for r in rows_data)
+        row_idx = np.empty(total_nnz, dtype=np.int32)
+        col_idx = np.empty(total_nnz, dtype=np.int32)
+        data = np.empty(total_nnz, dtype=np.float32)
+
+        pos = 0
+        for gene_i, entries in enumerate(rows_data):
+            for bead_i, val in entries:
+                row_idx[pos] = bead_i   # transposed: bead is row
+                col_idx[pos] = gene_i   # transposed: gene is col
+                data[pos] = val
+                pos += 1
+
+        X = sparse.csr_matrix(
+            (data, (row_idx, col_idx)),
+            shape=(n_beads, n_genes),
+            dtype=np.float32,
+        )
+
+        print(
+            f"  [SlideSeqLoader] Loaded {n_genes} genes × {n_beads} beads "
+            f"(nnz={X.nnz}, density={X.nnz / (n_genes * n_beads):.4f})"
+        )
+        return gene_names, bead_barcodes, X
 
     @staticmethod
     def _load_bead_coords(path: Path):

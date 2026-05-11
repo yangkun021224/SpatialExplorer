@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 
 MERFISH_EFFECTIVE_RESOLUTION_UM = 1.0  # Single-cell resolution
+MERFISH_DEFAULT_SUBSAMPLE_N = 200_000  # 1M cells → 200k for 13GB RAM machines
 
 # Known metadata column names in Moffitt-style MERFISH CSVs
 _METADATA_COLS = frozenset({
@@ -56,11 +57,13 @@ class MERFISHLoader(BaseLoader):
         except Exception:
             return False
 
-    def load(self, path: Path, **kwargs) -> "ad.AnnData":
+    def load(self, path: Path, *, subsample_n: int | None = MERFISH_DEFAULT_SUBSAMPLE_N, **kwargs) -> "ad.AnnData":
         """Load MERFISH data from a single CSV.
 
         Args:
             path: Path to MERFISH dataset directory or a .csv file directly.
+            subsample_n: Max cells to load. Default 200k to control memory
+                on 13GB RAM machines. None = load all (~1M cells).
             **kwargs: Ignored.
 
         Returns:
@@ -87,6 +90,14 @@ class MERFISHLoader(BaseLoader):
             csv_file = path
 
         df = pd.read_csv(csv_file)
+
+        # Subsample if too large
+        if subsample_n is not None and len(df) > subsample_n:
+            print(
+                f"  [MERFISHLoader] subsampling {subsample_n}/{len(df)} "
+                f"cells to control memory"
+            )
+            df = df.sample(n=subsample_n, random_state=42).reset_index(drop=True)
 
         # Split metadata and expression columns
         meta_cols, gene_cols = self._split_columns(df.columns.tolist())

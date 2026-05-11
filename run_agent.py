@@ -309,32 +309,32 @@ DATASETS = {
         "h5ad_path": None,  # data_io loader reads from directory
         "data_path": "data/datasets/visium_hd/mouse_brain_ff",
         "platform": "visium_hd",
-        "tissue_context": "Mouse brain fresh frozen (Visium HD, 8μm bins)",
+        "tissue_context": "Mouse brain fresh frozen (Visium HD, 16μm bins)",
         "tissue_type": "brain",
         "paper_summary": (
             "10x Visium HD mouse brain fresh-frozen demonstration dataset. "
             "Multi-resolution binned outputs (2/8/16μm). This entry uses the "
-            "8μm bin by default for memory/resolution balance. "
+            "16μm bin by default for memory efficiency (~60k bins). "
             "Contains cortex, hippocampus, thalamus, and fiber tracts."
         ),
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS + ["in_tissue"],
-        "loader_kwargs": {"bin_size_um": 8},
+        "loader_kwargs": {"bin_size_um": 16},
     },
     "visium_hd_mouse_brain_ffpe": {
         "h5ad_path": None,
         "data_path": "data/datasets/visium_hd/mouse_brain_ffpe",
         "platform": "visium_hd",
-        "tissue_context": "Mouse brain FFPE (Visium HD, 8μm bins)",
+        "tissue_context": "Mouse brain FFPE (Visium HD, 16μm bins)",
         "tissue_type": "brain",
         "paper_summary": (
             "10x Visium HD mouse brain FFPE demonstration dataset. "
-            "Multi-resolution binned outputs (2/8/16μm) at 8μm default. "
+            "Multi-resolution binned outputs (2/8/16μm) at 16μm default. "
             "FFPE preservation preserves tissue architecture for domain detection."
         ),
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS + ["in_tissue"],
-        "loader_kwargs": {"bin_size_um": 8},
+        "loader_kwargs": {"bin_size_um": 16},
     },
     "xenium_breast_idc": {
         "h5ad_path": None,
@@ -353,6 +353,7 @@ DATASETS = {
             "x_centroid", "y_centroid", "transcript_counts",
             "control_probe_counts", "cell_area", "nucleus_area",
         ],
+        "loader_kwargs": {"subsample_n": 200000},
     },
     "xenium_breast_ilc": {
         "h5ad_path": None,
@@ -370,6 +371,7 @@ DATASETS = {
             "x_centroid", "y_centroid", "transcript_counts",
             "control_probe_counts", "cell_area", "nucleus_area",
         ],
+        "loader_kwargs": {"subsample_n": 200000},
     },
     "merfish_hypothalamic": {
         "h5ad_path": None,
@@ -388,6 +390,7 @@ DATASETS = {
             "Cell_ID", "Animal_ID", "Animal_sex", "Behavior", "Bregma",
             "Centroid_X", "Centroid_Y", "Cell_class", "Neuron_cluster_ID",
         ],
+        "loader_kwargs": {"subsample_n": 200000},
     },
     "slide_seq_hippocampus": {
         "h5ad_path": None,
