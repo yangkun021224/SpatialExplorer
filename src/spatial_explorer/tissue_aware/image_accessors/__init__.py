@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING, Optional
 
 from spatial_explorer.tissue_aware.image_accessors.base import HEImageAccessor
 from spatial_explorer.tissue_aware.image_accessors.visium import VisiumAccessor
+from spatial_explorer.tissue_aware.image_accessors.xenium import XeniumAccessor
 
 if TYPE_CHECKING:
     import anndata as ad
 
 
 _ACCESSOR_REGISTRY: list[HEImageAccessor] = [
+    XeniumAccessor(),
     VisiumAccessor(),
 ]
 
@@ -57,5 +59,6 @@ def extract_he_png(
 __all__ = [
     "HEImageAccessor",
     "VisiumAccessor",
+    "XeniumAccessor",
     "extract_he_png",
 ]
