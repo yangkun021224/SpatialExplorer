@@ -139,8 +139,13 @@ class XeniumLoader(BaseLoader):
         cells.parquet columns (Xenium v1/v2):
             cell_id, x_centroid, y_centroid, transcript_counts,
             control_probe_counts, cell_area, nucleus_area, ...
+
+        Uses pandas reindex for vectorized alignment — preserves numeric
+        dtypes (critical for h5ad serialization) and avoids per-row Python
+        loops over 500k+ cells.
         """
         import numpy as np
+        import pandas as pd
 
         # Find the cell id column (varies between Xenium versions)
         id_col = None
@@ -149,45 +154,36 @@ class XeniumLoader(BaseLoader):
                 id_col = cand
                 break
 
+        # Pick x/y column names
+        x_col = "x_centroid" if "x_centroid" in cells_df.columns else "x"
+        y_col = "y_centroid" if "y_centroid" in cells_df.columns else "y"
+        has_xy = x_col in cells_df.columns and y_col in cells_df.columns
+
         if id_col is None:
-            # No matching id column; just align by row order if lengths match
+            # No matching id column — align by row order if lengths match
             if len(cells_df) == adata.n_obs:
-                x = cells_df.get("x_centroid", cells_df.get("x"))
-                y = cells_df.get("y_centroid", cells_df.get("y"))
-                if x is not None and y is not None:
+                if has_xy:
                     adata.obsm["spatial"] = np.column_stack([
-                        np.asarray(x, dtype=np.float64),
-                        np.asarray(y, dtype=np.float64),
+                        cells_df[x_col].to_numpy(dtype=np.float64),
+                        cells_df[y_col].to_numpy(dtype=np.float64),
                     ])
-                # Attach other columns as obs metadata
                 for col in cells_df.columns:
-                    if col not in ("x_centroid", "y_centroid", "x", "y"):
+                    if col not in (x_col, y_col):
                         adata.obs[col] = cells_df[col].values
             return
 
-        # Build lookup from cell_id → row index in adata
+        # Vectorized alignment via pandas reindex (preserves dtypes)
         cells_df = cells_df.copy()
         cells_df[id_col] = cells_df[id_col].astype(str)
-        adata_ids = [str(x) for x in adata.obs_names]
-        id_to_idx = {cid: i for i, cid in enumerate(adata_ids)}
+        cells_df = cells_df.set_index(id_col)
+        aligned = cells_df.reindex(adata.obs_names.astype(str))
 
-        n_obs = adata.n_obs
-        coords = np.full((n_obs, 2), np.nan, dtype=np.float64)
+        if has_xy:
+            adata.obsm["spatial"] = np.column_stack([
+                aligned[x_col].to_numpy(dtype=np.float64),
+                aligned[y_col].to_numpy(dtype=np.float64),
+            ])
 
-        x_col = "x_centroid" if "x_centroid" in cells_df.columns else "x"
-        y_col = "y_centroid" if "y_centroid" in cells_df.columns else "y"
-
-        meta_cols = [c for c in cells_df.columns if c not in (id_col, x_col, y_col)]
-        meta_arrays = {c: np.full(n_obs, np.nan, dtype=object) for c in meta_cols}
-
-        for _, row in cells_df.iterrows():
-            idx = id_to_idx.get(row[id_col])
-            if idx is None:
-                continue
-            coords[idx] = [float(row[x_col]), float(row[y_col])]
-            for c in meta_cols:
-                meta_arrays[c][idx] = row[c]
-
-        adata.obsm["spatial"] = coords
-        for c in meta_cols:
-            adata.obs[c] = meta_arrays[c]
+        meta_cols = [c for c in aligned.columns if c not in (x_col, y_col)]
+        for col in meta_cols:
+            adata.obs[col] = aligned[col].values

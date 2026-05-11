@@ -172,34 +172,26 @@ class VisiumHDLoader(BaseLoader):
 
         tissue_positions.parquet columns: barcode, in_tissue, array_row,
         array_col, pxl_row_in_fullres, pxl_col_in_fullres
+
+        Uses vectorized pandas reindex — critical at 250k+ bins.
         """
         import numpy as np
 
         if "barcode" in coords_df.columns:
             coords_df = coords_df.set_index("barcode")
 
-        barcode_to_idx = {bc: i for i, bc in enumerate(adata.obs_names)}
-        n_obs = adata.n_obs
-        coords = np.full((n_obs, 2), np.nan, dtype=np.float64)
+        aligned = coords_df.reindex(adata.obs_names.astype(str))
 
-        for bc, row in coords_df.iterrows():
-            idx = barcode_to_idx.get(bc)
-            if idx is None:
-                continue
-            x = row.get("pxl_col_in_fullres", row.get("pxl_col", np.nan))
-            y = row.get("pxl_row_in_fullres", row.get("pxl_row", np.nan))
-            coords[idx] = [float(x), float(y)]
+        x_col = "pxl_col_in_fullres" if "pxl_col_in_fullres" in aligned.columns else "pxl_col"
+        y_col = "pxl_row_in_fullres" if "pxl_row_in_fullres" in aligned.columns else "pxl_row"
 
-        adata.obsm["spatial"] = coords
+        adata.obsm["spatial"] = np.column_stack([
+            aligned[x_col].to_numpy(dtype=np.float64),
+            aligned[y_col].to_numpy(dtype=np.float64),
+        ])
 
-        # Attach in_tissue flag if available
-        if "in_tissue" in coords_df.columns:
-            in_tissue = np.zeros(n_obs, dtype=bool)
-            for bc, row in coords_df.iterrows():
-                idx = barcode_to_idx.get(bc)
-                if idx is not None:
-                    in_tissue[idx] = bool(row["in_tissue"])
-            adata.obs["in_tissue"] = in_tissue
+        if "in_tissue" in aligned.columns:
+            adata.obs["in_tissue"] = aligned["in_tissue"].fillna(False).astype(bool).values
 
     @staticmethod
     def _get_microns_per_pixel(bin_dir: Path) -> float | None:

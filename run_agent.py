@@ -536,6 +536,42 @@ def _resolve_data_path(dataset_name: str, relpath: str) -> Path:
     return new_path
 
 
+def _sanitize_obs_for_h5ad(adata) -> None:
+    """Convert non-serializable obs columns to h5ad-safe dtypes in place.
+
+    anndata.write_h5ad fails on obs columns with mixed-type object dtypes
+    (from Xenium/MERFISH metadata that may contain NaN alongside numbers).
+    This helper:
+    - Converts object-dtype columns to string (categorical if low-cardinality).
+    - Leaves numeric/bool/categorical columns untouched.
+    - Never-raises: on any failure, drops the offending column with a warning.
+    """
+    import pandas as pd
+
+    for col in list(adata.obs.columns):
+        try:
+            s = adata.obs[col]
+            if s.dtype == object:
+                # Try numeric coercion first
+                coerced = pd.to_numeric(s, errors="coerce")
+                if coerced.notna().sum() >= 0.5 * len(coerced):
+                    adata.obs[col] = coerced
+                    continue
+                # Otherwise stringify + categorical if low cardinality
+                str_vals = s.astype(str)
+                n_unique = str_vals.nunique(dropna=False)
+                if n_unique <= max(128, int(0.1 * len(str_vals))):
+                    adata.obs[col] = pd.Categorical(str_vals)
+                else:
+                    adata.obs[col] = str_vals
+        except Exception as e:
+            print(f"  [sanitize_obs] dropped obs['{col}'] ({type(e).__name__}: {e})")
+            try:
+                del adata.obs[col]
+            except Exception:
+                pass
+
+
 def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None = None):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
@@ -1053,6 +1089,7 @@ def _main_body(args, ds, output_dir):
     # This avoids sc.read_visium() failures when .h5 files are actually h5ad format
     # (e.g. DLPFC 151673 whose .h5 contains AnnData groups, not 10x matrix).
     cached_h5ad = os.path.join(output_dir, "data", "adata_cache.h5ad")
+    _sanitize_obs_for_h5ad(adata)
     adata.write_h5ad(cached_h5ad)
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad  # all downstream code uses this path
