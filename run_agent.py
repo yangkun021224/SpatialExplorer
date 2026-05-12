@@ -601,9 +601,34 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
     # ── Phase 6 Q0-1: non-Visium dispatch ───────────────────────────
     if ds_platform and ds_platform != "visium" and ds.get("data_path"):
         from spatial_explorer.data_io import load_dataset
+        from spatial_explorer.data_io.hardware_budget import HardwareBudget
 
         data_path = _resolve_data_path(dataset_name, ds["data_path"])
         loader_kwargs = ds.get("loader_kwargs", {}) or {}
+
+        # Hardware-aware subsample: override static subsample_n if hardware allows more
+        try:
+            budget = HardwareBudget.detect()
+            print(f"  {budget.summary()}")
+            dynamic_n = budget.safe_subsample_n(
+                n_obs=loader_kwargs.get("_hint_n_obs", 500000),
+                n_vars=loader_kwargs.get("_hint_n_vars", 20000),
+                platform=ds_platform,
+            )
+            hw_recommended = budget.get_subsample_n(ds_platform)
+            # Use the more permissive of: hardware recommendation vs static config
+            static_n = loader_kwargs.get("subsample_n")
+            if hw_recommended is None and static_n is not None:
+                # Hardware says no limit needed — remove static subsample
+                print(f"  [HardwareBudget] Hardware sufficient — removing subsample_n={static_n}")
+                loader_kwargs.pop("subsample_n", None)
+            elif hw_recommended is not None and (static_n is None or hw_recommended < static_n):
+                # Hardware says limit needed — apply hardware recommendation
+                loader_kwargs["subsample_n"] = hw_recommended
+                print(f"  [HardwareBudget] Limiting subsample_n={hw_recommended} (RAM constraint)")
+        except Exception as _hw_err:
+            print(f"  [HardwareBudget] detection failed ({_hw_err}), using static config")
+
         print(f"  [_load_data] dispatching to data_io.load_dataset(platform={ds_platform})")
         adata = load_dataset(data_path, platform=ds_platform, **loader_kwargs)
         # No h5ad_path yet — will be populated after writing cached adata
