@@ -663,6 +663,7 @@ class Orchestrator:
                                     _new_out = self.analyst.execute_step_direct(
                                         step, past_analyses, analysis_idx=idx,
                                         domain_context=domain_context,
+                                        platform_context=platform_context,
                                     )
                                     sr.findings = (sr.findings or "") + (
                                         f"\n\n[ToolFidelity retry {_att}]\n" + _new_out

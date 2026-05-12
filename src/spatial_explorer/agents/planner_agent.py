@@ -471,6 +471,7 @@ class PlannerAgent:
                 f"## Current Plan\n{plan_text}\n\n"
                 f"## Reviewer Feedback\n{feedback_text}\n\n"
                 f"{scout_section}"
+                f"{self._format_platform_context(platform_context)}"
                 "Revise the plan to address the reviewer's concerns. "
                 "Return ONLY the JSON object."
             )},
