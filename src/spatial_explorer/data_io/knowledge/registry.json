@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "description": "Platform-to-template/spec index for DataAnalystAgent knowledge base",
+  "platforms": {
+    "visium": {
+      "template": "templates/visium_load.py",
+      "spec": "specs/visium.md",
+      "variants": []
+    },
+    "visium_hd": {
+      "template": "templates/visium_hd_load.py",
+      "spec": "specs/visium_hd.md",
+      "variants": []
+    },
+    "xenium": {
+      "template": "templates/xenium_load.py",
+      "spec": "specs/xenium.md",
+      "variants": []
+    },
+    "merfish": {
+      "template": "templates/merfish_load.py",
+      "spec": "specs/merfish.md",
+      "variants": []
+    },
+    "slide_seq": {
+      "template": "templates/slide_seq_load.py",
+      "spec": "specs/slide_seq_v2.md",
+      "variants": []
+    },
+    "stereo_seq": {
+      "template": "templates/stereo_seq_load.py",
+      "spec": "specs/stereo_seq.md",
+      "variants": []
+    },
+    "cosmx": {
+      "template": "templates/cosmx_load.py",
+      "spec": "specs/cosmx.md",
+      "variants": []
+    }
+  }
+}
