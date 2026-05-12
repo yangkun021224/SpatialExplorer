@@ -440,13 +440,12 @@ DATASETS = {
         "tissue_type": "embryo",
         "paper_summary": (
             "Chen et al. 2022 Cell. MOSTA E16.5 mouse embryo sagittal section via "
-            "Stereo-seq DNB at 0.5μm resolution. Subsampled to 100k cells by "
-            "default to control memory. Contains all major embryonic organ "
-            "systems (brain, heart, liver, spinal cord, limb bud, etc.)."
+            "Stereo-seq. 155,741 cells × 28,579 genes. Pre-processed h5ad with "
+            "annotation column (23 organ/tissue categories). Contains brain, heart, "
+            "liver, lung, kidney, bone, cartilage, muscle, and other organ systems."
         ),
         "ground_truth_col": "annotation",
-        "native_obs_cols": ["annotation", "region", "timepoint"],
-        "loader_kwargs": {"subsample_n": 100000},
+        "native_obs_cols": ["annotation"],
     },
     "cosmx_lung5_rep1": {
         "h5ad_path": None,

@@ -194,13 +194,15 @@ class SlideSeqLoader(BaseLoader):
     def _load_bead_coords(path: Path):
         """Load bead coordinates. Handles two known formats:
 
-        Format A (bead_locations.csv, used in hippocampus puck):
-            barcodes\txcoord\tycoord   (NOTE: tab-separated despite .csv extension)
-            ACGT,888.95,3219.5         (actual rows use comma)
+        Format A (hippocampus): MIXED DELIMITER
+            Header: TAB-separated → "barcodes\\txcoord\\tycoord"
+            Data:   COMMA-separated → "AACGTCATAATCGT,888.95,3219.5"
+            Cols:   barcode, xcoord, ycoord (barcode first, no index)
 
-        Format B (coords.csv, used in somatosensory puck):
-            ,xcoord,ycoord,barcode     (standard CSV with index column)
-            0,3959.6,3688.6,CGCCGGTTCTCCCG
+        Format B (olfactory_bulb, somatosensory): standard CSV
+            Header: ",xcoord,ycoord,barcode"
+            Data:   "0,10.298,3031.2,TTTTTTTTTTTTTT"
+            Cols:   index, xcoord, ycoord, barcode (barcode last, has index)
         """
         import pandas as pd
 
@@ -217,21 +219,20 @@ class SlideSeqLoader(BaseLoader):
 
         coords_file = candidates[0]
 
-        # Peek at first line to detect delimiter
+        # Read first TWO lines to detect format
         with open(coords_file, "r", encoding="utf-8") as f:
-            first = f.readline()
+            header_line = f.readline().rstrip("\n")
+            data_line = f.readline().rstrip("\n")
 
-        if "\t" in first:
-            # Tab-separated header but may have comma-separated rows
-            # (Moffitt-style hippocampus file). Try tab first, then comma.
-            try:
-                df = pd.read_csv(coords_file, sep="\t")
-                if df.shape[1] == 1:
-                    raise ValueError("Tab parse gave single column")
-            except Exception:
-                df = pd.read_csv(coords_file, sep=",")
+        # Format A: header has TAB but data has COMMA (hippocampus)
+        if "\t" in header_line and "," in data_line and "\t" not in data_line:
+            df = pd.read_csv(
+                coords_file, skiprows=1, header=None,
+                names=["barcode", "xcoord", "ycoord"],
+            )
         else:
-            df = pd.read_csv(coords_file)
+            # Format B: standard CSV (may have index column)
+            df = pd.read_csv(coords_file, index_col=0)
 
         return df
 

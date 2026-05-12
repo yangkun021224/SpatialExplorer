@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     import anndata as ad
 
 
-STEREOSEQ_RESOLUTION_UM = 0.5
-DEFAULT_SUBSAMPLE_N = 100_000
+STEREOSEQ_RESOLUTION_UM = 25.0  # Approximate: ~26μm per coordinate unit in MOSTA h5ad
+DEFAULT_SUBSAMPLE_N = None  # No subsample needed (MOSTA E16.5 has only 155k cells)
 _SUBSAMPLE_SEED = 42
 
 
@@ -67,16 +67,17 @@ class StereoSeqLoader(BaseLoader):
         path: Path,
         *,
         subsample_n: int | None = DEFAULT_SUBSAMPLE_N,
-        coord_scale: float = STEREOSEQ_RESOLUTION_UM,
+        coord_scale: float = 1.0,
         **kwargs,
     ) -> "ad.AnnData":
         """Load Stereo-seq h5ad with optional subsampling.
 
         Args:
             path: Path to .h5ad file or directory containing one.
-            subsample_n: Max cells to load. None = load all (may OOM on
-                multi-GB files). Default 100_000.
-            coord_scale: Multiplier to convert native coord units to microns.
+            subsample_n: Max cells to load. None (default) = load all.
+                Set to e.g. 100_000 for very large datasets (>500k cells).
+            coord_scale: Multiplier for coordinates. Default 1.0 (no scaling).
+                MOSTA h5ad coordinates are already in scaled spatial units.
                 Default 0.5 (Stereo-seq native unit is 0.5μm).
             **kwargs: Ignored.
 
