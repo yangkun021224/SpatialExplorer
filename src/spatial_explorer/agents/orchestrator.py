@@ -355,6 +355,7 @@ class Orchestrator:
         direct_mode: bool = False,
         scout_report=None,
         morphology_summary: str | None = None,
+        platform_context=None,
     ) -> AnalysisReport:
         """Run the full analysis pipeline.
 

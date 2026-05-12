@@ -1096,6 +1096,35 @@ def _main_body(args, ds, output_dir):
     print(f"  Cached adata to: {cached_h5ad}")
     h5ad_path = cached_h5ad  # all downstream code uses this path
 
+    # ── Phase 6: DataAnalystAgent (non-Visium platforms) ──────────────
+    # Validates loaded adata and fixes issues via LLM + Jupyter kernel.
+    # Skipped for Visium (already stable). Produces PlatformContext for
+    # downstream Planner/Analyst prompt injection.
+    platform_context = None
+    _ds_platform = ds.get("platform") or _DATASET_PLATFORM.get(args.dataset, "visium")
+    if _ds_platform != "visium":
+        print("\n[DataAnalyst] Running data validation agent...")
+        try:
+            from spatial_explorer.agents.data_analyst_agent import DataAnalystAgent
+            _da_agent = DataAnalystAgent(
+                h5ad_path=h5ad_path,
+                output_dir=output_dir,
+                platform=_ds_platform,
+                data_path=_resolve_data_path(args.dataset, ds.get("data_path", "")),
+            )
+            adata, platform_context = _da_agent.run(adata, ground_truth_col=gt_col)
+            if platform_context.validation_status == "fixed":
+                _sanitize_obs_for_h5ad(adata)
+                adata.write_h5ad(cached_h5ad)
+                print(f"  [DataAnalyst] Re-cached fixed adata to: {cached_h5ad}")
+            print(f"  [DataAnalyst] Status: {platform_context.validation_status}")
+        except Exception as _da_err:
+            print(f"  [DataAnalyst] WARNING: agent failed ({type(_da_err).__name__}: "
+                  f"{_da_err}), continuing without it")
+            platform_context = None
+    else:
+        print("\n[DataAnalyst] Skipped (Visium platform — already stable)")
+
     # ── Phase 4 Task 4.4-c: Morphology summary (H&E VLM) ───────────
     # Best-effort VLM read of adata.uns["spatial"] hires image.
     # Returns None on any failure — main pipeline never blocks.
@@ -1175,6 +1204,7 @@ def _main_body(args, ds, output_dir):
         direct_mode=args.direct_mode,
         scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
         morphology_summary=morphology_summary,  # Task 4.4-c: morphology plumbing
+        platform_context=platform_context,  # Phase 6: DataAnalystAgent output
     )
     elapsed = time.time() - t0
     print(f"\n  Pipeline completed in {elapsed:.1f}s")
