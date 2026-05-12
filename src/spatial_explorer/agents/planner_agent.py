@@ -287,6 +287,7 @@ class PlannerAgent:
         tissue_type: str = "",
         scout_report=None,
         morphology_summary: str | None = None,
+        platform_context=None,
     ) -> list[dict]:
         """Generate an analysis plan using LLM reasoning.
 
@@ -382,6 +383,7 @@ class PlannerAgent:
                 f"## Available Skills\n{skills_desc}\n\n"
                 f"## Available Tools (top categories)\n{tools_desc}\n\n"
                 f"{scout_section}"
+                f"{self._format_platform_context(platform_context)}"
                 "Generate a concise plan of 3-4 steps maximum, each focused and actionable. "
                 "Do NOT include a separate 'report generation' step — "
                 "the executed notebook IS the report. "
@@ -410,6 +412,7 @@ class PlannerAgent:
         data_summary: str,
         scout_report=None,
         morphology_summary: str | None = None,
+        platform_context=None,
     ) -> list[dict]:
         """Revise a plan based on Analyst review feedback.
 
@@ -765,6 +768,21 @@ class PlannerAgent:
         ])
 
         return "\n".join(lines)
+
+    @staticmethod
+    def _format_platform_context(platform_context) -> str:
+        """Format PlatformContext as a prompt section for plan generation.
+
+        Returns empty string if platform_context is None (Visium datasets).
+        """
+        if platform_context is None:
+            return ""
+        try:
+            if hasattr(platform_context, "to_prompt_section"):
+                return platform_context.to_prompt_section() + "\n\n"
+            return ""
+        except Exception:
+            return ""
 
     def _fallback_plan(self, user_goal: str) -> list[dict]:
         """Generate a fallback plan from predefined templates."""

@@ -228,6 +228,7 @@ class Orchestrator:
         max_rounds: int = 3,
         scout_report=None,
         morphology_summary: str | None = None,
+        platform_context=None,
     ) -> tuple[list[dict], list[DebateRound], list[dict]]:
         """Run Planner↔Analyst debate to produce an approved plan.
 
@@ -265,6 +266,7 @@ class Orchestrator:
                     user_goal, data_summary, tissue_type,
                     scout_report=scout_report,
                     morphology_summary=morphology_summary,
+                    platform_context=platform_context,
                 )
             else:
                 print("  [Planner] Revising plan based on feedback...")
@@ -272,6 +274,7 @@ class Orchestrator:
                     plan, review, user_goal, data_summary,
                     scout_report=scout_report,
                     morphology_summary=morphology_summary,
+                    platform_context=platform_context,
                 )
 
             print(f"  [Planner] Plan has {len(plan)} steps:")
@@ -417,6 +420,7 @@ class Orchestrator:
                 user_goal, adata_summary, tissue_type,
                 scout_report=scout_report,
                 morphology_summary=morphology_summary,
+                platform_context=platform_context,
             )
             report.debate_history = debate_history
             report.moderator_verdicts = moderator_verdicts
@@ -581,6 +585,7 @@ class Orchestrator:
                     step_findings = self.analyst.execute_step_direct(
                         step, past_analyses, analysis_idx=idx,
                         domain_context=domain_context,
+                        platform_context=platform_context,
                     )
                     sr.findings = step_findings
                     past_analyses = past_analyses + f"\n{step_findings}"

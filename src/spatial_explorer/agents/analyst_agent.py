@@ -126,6 +126,7 @@ class AnalystAgent:
         past_analyses: str,
         analysis_idx: int = 0,
         domain_context: dict | None = None,
+        platform_context=None,
     ) -> str:
         """Execute an analysis step by directly generating and running code.
 
@@ -149,7 +150,7 @@ class AnalystAgent:
         executor = self.executor
 
         # 1. Build strict code-generation prompt
-        prompt = self._build_direct_prompt(step, past_analyses, domain_context)
+        prompt = self._build_direct_prompt(step, past_analyses, domain_context, platform_context)
 
         # 2. Call LLM to generate code
         print(f"  [Direct] Generating code for: {step.scale_goal[:80]}...")
@@ -290,6 +291,7 @@ class AnalystAgent:
     def _build_direct_prompt(
         self, step: AnalysisStep, past_analyses: str,
         domain_context: dict | None = None,
+        platform_context=None,
     ) -> str:
         """Build a strict code-generation prompt focused entirely on step.goal."""
         adata_summary = self.hypothesis_generator.adata_summary
@@ -597,6 +599,15 @@ class AnalystAgent:
             prompt += (
                 f"- Example: sc.tl.rank_genes_groups(adata, groupby='{latest}')\n"
             )
+
+        # Platform-specific notes (from DataAnalystAgent)
+        if platform_context is not None and hasattr(platform_context, "platform_notes"):
+            notes = platform_context.platform_notes
+            if notes:
+                prompt += "\n## PLATFORM-SPECIFIC RULES (from DataAnalystAgent)\n"
+                for note in notes:
+                    prompt += f"- {note}\n"
+                prompt += "\n"
 
         if skill_guidance:
             prompt += f"\n## Skill guidance\n{skill_guidance}\n"
