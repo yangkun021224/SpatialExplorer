@@ -43,11 +43,13 @@ class SlideSeqLoader(BaseLoader):
         except Exception:
             return False
 
-    def load(self, path: Path, **kwargs) -> "ad.AnnData":
+    def load(self, path: Path, *, subsample_n: int | None = None, **kwargs) -> "ad.AnnData":
         """Load Slide-seq v2 data.
 
         Args:
             path: Path to Slide-seq dataset directory.
+            subsample_n: Max beads to keep after loading. None = keep all.
+                Set to 30000 for 13GB RAM machines running Novae/BANKSY.
             **kwargs: Ignored.
 
         Returns:
@@ -92,6 +94,13 @@ class SlideSeqLoader(BaseLoader):
         )
         adata.obsm["spatial"] = coords
         ensure_float64_coords(adata)
+
+        # Subsample if requested (for memory safety on 13GB RAM machines)
+        if subsample_n is not None and adata.n_obs > subsample_n:
+            rng = np.random.default_rng(42)
+            idx = np.sort(rng.choice(adata.n_obs, subsample_n, replace=False))
+            adata = adata[idx].copy()
+            print(f"  [SlideSeqLoader] Subsampled {subsample_n}/{len(bead_barcodes)} beads")
 
         self._inject_metadata(adata, SpatialMetadata(
             platform="slide_seq",

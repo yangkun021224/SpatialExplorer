@@ -396,15 +396,17 @@ DATASETS = {
         "h5ad_path": None,
         "data_path": "data/datasets/slide_seq_v2/hippocampus_puck_200115_08",
         "platform": "slide_seq",
-        "tissue_context": "Mouse hippocampus (Slide-seq v2, 10μm beads)",
+        "tissue_context": "Mouse hippocampus (Slide-seq v2, 10μm beads, subsampled to 30k)",
         "tissue_type": "brain",
         "paper_summary": (
             "Stickels et al. 2021 Nature Biotechnology. Slide-seq v2 mouse "
-            "hippocampus puck with 53k beads at ~10μm resolution. RCTD cell-type "
-            "deconvolution available (celltype_1/celltype_2)."
+            "hippocampus puck with 53k beads at ~10μm resolution. Subsampled to "
+            "30k beads for memory safety (Novae/BANKSY need ~4GB each). "
+            "RCTD cell-type deconvolution available (celltype_1/celltype_2)."
         ),
         "ground_truth_col": "celltype_1",
         "native_obs_cols": ["spot_class", "celltype_1", "celltype_2"],
+        "loader_kwargs": {"subsample_n": 30000},
     },
     "slide_seq_olfactory_bulb": {
         "h5ad_path": None,
