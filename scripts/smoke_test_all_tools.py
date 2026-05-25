@@ -165,6 +165,15 @@ def _test_python_import(tool_id: str, stmt: str, timeout: float = 30.0) -> dict:
         if pp_rel:
             extra_pp = str(_REPO / pp_rel)
         stmt = override_stmt
+
+    # In Docker, always add /workspace/src for spatial_explorer module
+    if Path("/.dockerenv").exists() or os.getenv("DOCKER_CONTAINER"):
+        src_path = "/workspace/src"
+        if extra_pp:
+            extra_pp = f"{extra_pp}{os.pathsep}{src_path}"
+        else:
+            extra_pp = src_path
+
     if extra_pp:
         env["PYTHONPATH"] = (extra_pp + os.pathsep + env["PYTHONPATH"]) if env.get("PYTHONPATH") else extra_pp
     code = f"import sys, warnings; warnings.filterwarnings('ignore')\n{stmt}\nprint('OK')"

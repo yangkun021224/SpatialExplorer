@@ -36,6 +36,8 @@ declare -A IMAGE_METHODS=(
 # whole pip tail). For main, no filter — test everything.
 declare -A IMAGE_FILTER=(
     [cellcharter]="cellcharter"
+    [modern_pyg]="deepst|sedr|staligner"
+    [legacy_pyg]="ccst|const|spaceflow"
     [mender]="mender"
     [nicheformer]="nicheformer"
     [celloracle]="celloracle"
