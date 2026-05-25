@@ -1,0 +1,130 @@
+# Main image — the "spatial-explorer" venv: ~100 tools.
+#
+# Covers everything that runs against the primary Python 3.11 environment:
+#   - Original 4 spatial-domain runners (GraphST / STAGATE / BANKSY / Novae)
+#   - 64 pip tools, 13 GitHub-installed tools (commit-pinned via main_requirements.txt)
+#   - 7 vendored Python tools (CCST / CellNEST / DeepLinc / DeepST / Spacia / SpaGE / MENDER source)
+#   - 10 local_weights WSI foundation models (UNI2-h / Virchow2 / Hibou-L / ...)
+#     NOTE: model weights are NOT baked in (~26 GB). They are mounted at /workspace/tools/
+#   - 1 binary tool (baysor — installed separately if needed)
+#   - 1 rust_cargo tool (proseg — installed separately if needed)
+#
+# Build (from repo root):
+#   docker build -f baselines/docker/Dockerfile.main \
+#       -t spatialexplorer/baselines-main:latest .
+#
+# Run smoke test inside:
+#   docker run --rm -v "$PWD":/workspace \
+#       spatialexplorer/baselines-main:latest \
+#       python scripts/smoke_test_all_tools.py \
+#           --methods pip,github,vendored,local_weights,binary,rust_cargo
+#
+# Run a baseline:
+#   docker run --rm --gpus all -v "$PWD":/workspace \
+#       spatialexplorer/baselines-main:latest \
+#       python baselines/runners/graphst_runner.py \
+#         --dataset dlpfc_151673 --seed 42 --out /workspace/outputs/baselines/...
+
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04 AS main
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PYTHONUTF8=1 \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg \
+    QT_QPA_PLATFORM=offscreen \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# System deps: includes everything needed by the various spatial libraries
+# (libgdal for raster, libgl1 for cv2/scanpy plotting, build-essential for
+#  source-built wheels like leidenalg/python-igraph, libxml2 for some R-bridges)
+RUN sed -i 's|http://archive.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && sed -i 's|http://security.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git git-lfs \
+    build-essential \
+    libgl1 libglib2.0-0 libxrender1 libxext6 libsm6 \
+    libgdal-dev libxml2-dev libxslt1-dev \
+    libcairo2-dev pkg-config \
+    libhdf5-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# CN PyPI mirror — without this the 690-package `uv pip install -r req.txt`
+# below takes hours from CN egress. UV_INDEX_URL also matches because uv
+# respects it; PIP_INDEX_URL keeps pip-fallback paths fast too. Step 1's
+# explicit --index-url for PyTorch CDN still wins over these env vars.
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn \
+    UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    UV_HTTP_TIMEOUT=600
+
+# uv (faster pip; matches host venv tooling)
+# CN egress can't reach astral.sh / GitHub release-assets reliably; ship the
+# binary tarball with the repo and extract instead of curl|sh.
+ARG UV_VERSION=0.11.7
+COPY baselines/tools_src/uv-x86_64-unknown-linux-gnu.tar.gz /tmp/uv.tar.gz
+RUN tar -xzf /tmp/uv.tar.gz -C /tmp \
+    && mv /tmp/uv-x86_64-unknown-linux-gnu/uv  /usr/local/bin/uv \
+    && mv /tmp/uv-x86_64-unknown-linux-gnu/uvx /usr/local/bin/uvx \
+    && chmod +x /usr/local/bin/uv /usr/local/bin/uvx \
+    && rm -rf /tmp/uv.tar.gz /tmp/uv-x86_64-unknown-linux-gnu
+
+# Python 3.11 venv at /opt/spatial-explorer (matches host layout)
+RUN uv python install 3.11.15 \
+    && uv venv --python 3.11.15 /opt/spatial-explorer
+
+ENV PATH=/opt/spatial-explorer/bin:$PATH \
+    VIRTUAL_ENV=/opt/spatial-explorer
+
+# Step 1: Install PyTorch + CUDA wheels FIRST so torch-geometric companions
+# (torch-scatter / torch-sparse) can build against the right ABI.
+RUN uv pip install --index-url https://download.pytorch.org/whl/cu121 \
+        torch==2.3.1 torchvision==0.18.1 torchaudio==2.3.1 \
+    && uv pip install \
+        torch-scatter torch-sparse torch-cluster torch-spline-conv \
+        -f https://data.pyg.org/whl/torch-2.3.1+cu121.html \
+    && uv pip install torch-geometric
+
+# Step 2: Vendored Python sources (no install — they live on PYTHONPATH via the
+# bridge layer). Copying the source ahead of pip means changes to vendored/
+# don't bust the pip layer cache.
+COPY vendored/ /opt/vendored/
+
+# Step 3: Install runtime shims for scipy.misc.derivative and other deprecated APIs
+COPY baselines/envs/_spatial_explorer_shims.py /opt/spatial-explorer/lib/python3.11/site-packages/_spatial_explorer_shims.py
+COPY baselines/envs/_spatial_explorer_shims.pth /opt/spatial-explorer/lib/python3.11/site-packages/_spatial_explorer_shims.pth
+
+# Step 4: Bulk-install the 690-package requirements snapshot.
+# This is the long step (~15 min on a fast network); locked to the exact
+# versions on the host venv on 2026-05-23.
+COPY baselines/envs/main_requirements.txt /tmp/main_requirements.txt
+# Strip the editable -e and the git+ entries; the editable points at the repo
+# (mounted at /workspace) and the git+ entries are installed separately so a
+# transient GitHub outage doesn't poison the whole layer.
+#
+# Frozen snapshot strategy: --no-deps because every transitive dep is already
+# pinned in main_requirements.txt; uv's resolver is strict and rejects
+# resolvable-by-pip mixes like bento-tools<2.1 vs shapely==2.1.2.
+# Build prereqs (numpy / Cython / setuptools / wheel / pybind11) go first so
+# source-only packages like somoclu can build under --no-build-isolation.
+RUN uv pip install --no-deps numpy==2.4.4 Cython==3.2.4 pybind11==3.0.4 setuptools wheel \
+    && grep -v "^-e " /tmp/main_requirements.txt \
+        | grep -v "@ git+" \
+        > /tmp/req_pypi.txt \
+    && grep "@ git+" /tmp/main_requirements.txt > /tmp/req_git.txt || true \
+    && uv pip install --no-deps --no-build-isolation -r /tmp/req_pypi.txt \
+    && uv pip install --no-deps --no-build-isolation -r /tmp/req_git.txt \
+    && rm /tmp/main_requirements.txt /tmp/req_pypi.txt /tmp/req_git.txt
+
+# Step 5: Project sources mounted at /workspace at runtime; install in
+# editable mode via the runtime entrypoint so the in-repo bridge modules
+# resolve.
+ENV PYTHONPATH=/opt/vendored:/workspace/src \
+    SPATIAL_EXPLORER_REPO=/workspace
+
+WORKDIR /workspace
+
+# No ENTRYPOINT — caller picks runner / smoke test / interactive shell.
+CMD ["python", "-c", "import torch; print(f'torch={torch.__version__} cuda={torch.cuda.is_available()}')"]
