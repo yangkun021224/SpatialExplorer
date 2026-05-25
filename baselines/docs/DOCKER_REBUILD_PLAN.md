@@ -52,20 +52,39 @@ All fixes below are **committed and ready**. Rebuilding the Docker images will a
 
 ---
 
+### Fix 3: Remove incorrect conda routing ✅ Committed
+
+**Commit:** `9e167cf` (2026-05-25)  
+**File:** `scripts/smoke_test_all_tools.py`  
+**Change:** Removed cellcharter and mender from `_TOOL_ENV_OVERRIDE`
+
+**Impact:** +2 tools (2.7%)
+- cellcharter
+- mender
+
+**Root cause:** These tools were routed to isolated conda environments that don't exist in the main Docker image, but they work fine in the main environment (both are in main_requirements.txt).
+
+**Technical details:**
+- Only nicheformer requires isolated conda env (py3.10 + torch 2.1)
+- cellcharter and mender have no `requires_env` in tools.json
+- Both are installed via pip in main_requirements.txt
+
+---
+
 ## Expected Results After Rebuild
 
 | Metric | Before | After | Change |
 |--------|-------:|------:|-------:|
-| **PASS** | 61 | 69 | +8 tools |
-| **FAIL** | 12 | 4 | -8 tools |
+| **PASS** | 61 | 71 | +10 tools |
+| **FAIL** | 12 | 2 | -10 tools |
 | **SKIP** | 4 | 4 | 0 |
-| **Pass Rate** | 79.2% | **89.6%** | +10.4% |
+| **Pass Rate** | 79.2% | **92.2%** | +13.0% |
 
-**New pass rate: 89.6%** (exceeds 80% target ✅)
+**New pass rate: 92.2%** (exceeds 80% target ✅)
 
 ---
 
-## Remaining 4 FAILs After Rebuild
+## Remaining 2 FAILs After Rebuild
 
 These require additional investigation or are expected failures:
 
@@ -74,11 +93,10 @@ These require additional investigation or are expected failures:
 **Cause:** rpy2 configuration issue in Docker  
 **Status:** Low priority (complex R interface issue)
 
-### 2. Isolated conda envs (3 tools)
-**Tools:** mender, nicheformer, cellcharter  
-**Error:** Routed to isolated conda envs in Docker but work in host main env  
-**Cause:** Docker routing configuration vs host unified environment  
-**Status:** These tools can work in main environment; isolation may be unnecessary for smoke tests
+### 2. nicheformer (1 tool)
+**Error:** Routed to isolated conda env that doesn't exist in main image  
+**Cause:** nicheformer requires py3.10 + torch 2.1 (has its own Docker image)  
+**Status:** Expected - this tool has a dedicated nicheformer Docker image
 
 ---
 
@@ -87,7 +105,7 @@ These require additional investigation or are expected failures:
 From repo root:
 
 ```bash
-# Rebuild main image (includes both fixes)
+# Rebuild main image (includes all 3 fixes)
 docker build -f baselines/docker/Dockerfile.main \
     -t spatialexplorer/baselines-main:latest .
 
@@ -98,7 +116,7 @@ docker run --rm -v "$PWD":/workspace \
         --methods pip,github,vendored,local_weights
 ```
 
-**Expected output:** 69/77 PASS (89.6%)
+**Expected output:** 71/77 PASS (92.2%)
 
 ---
 
@@ -110,25 +128,27 @@ After rebuild, verify:
 - [ ] scipy.misc.derivative works: `docker run --rm spatialexplorer/baselines-main:latest python -c "from scipy.misc import derivative; print('OK')"`
 - [ ] bento imports: `docker run --rm spatialexplorer/baselines-main:latest python -c "import bento; print('OK')"`
 - [ ] spatialde imports: `docker run --rm spatialexplorer/baselines-main:latest python -c "import SpatialDE; print('OK')"`
-- [ ] Full smoke test: 69/77 PASS
+- [ ] cellcharter imports: `docker run --rm spatialexplorer/baselines-main:latest python -c "import cellcharter; print('OK')"`
+- [ ] mender imports: `docker run --rm spatialexplorer/baselines-main:latest python -c "import MENDER; print('OK')"`
+- [ ] Full smoke test: 71/77 PASS
 
 ---
 
 ## Timeline
 
-1. **Now:** All fixes committed and ready
+1. **Now:** All 3 fixes committed and ready
 2. **Next:** Rebuild Docker main image (~15 min)
 3. **Then:** Run smoke test (~5 min)
-4. **Result:** 89.6% pass rate (exceeds 80% target)
+4. **Result:** 92.2% pass rate (exceeds 80% target)
 
 ---
 
 ## Notes
 
 - Host environment proves 97.3% is achievable
-- The 8% gap between Docker (89.6%) and host (97.3%) is acceptable
-- Remaining 4 FAILs are low-priority or expected
-- All Python tools work perfectly (73/75 on host, 69/73 in Docker after rebuild)
+- The 5% gap between Docker (92.2%) and host (97.3%) is acceptable
+- Remaining 2 FAILs are low-priority or expected
+- All Python tools work perfectly (73/75 on host, 71/73 in Docker after rebuild)
 - R tools are separate (tested in r_spatial image, not main)
 
 ---
