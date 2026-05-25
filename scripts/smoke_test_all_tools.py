@@ -492,7 +492,10 @@ def main():
     tools = registry["tools"]
 
     if args.filter:
-        tools = [t for t in tools if args.filter in t["id"]]
+        # Support regex patterns (e.g., "deepst|sedr|staligner")
+        import re
+        pattern = re.compile(args.filter)
+        tools = [t for t in tools if pattern.search(t["id"])]
     if args.methods:
         wanted = set(args.methods.split(","))
         tools = [t for t in tools if t.get("install", {}).get("method") in wanted]
