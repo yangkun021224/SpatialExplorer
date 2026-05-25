@@ -22,16 +22,10 @@ COPY baselines/envs/scenicplus.yml /tmp/env.yml
 RUN mamba env create -f /tmp/env.yml && rm /tmp/env.yml
 
 # scenicplus/pycistopic/pycistarget are not reachable via git+ on CN→GitHub;
-# download source tarballs with 5-min timeout, then install --no-deps.
-RUN curl -fsSL --connect-timeout 60 --max-time 300 \
-        https://github.com/aertslab/pycistopic/archive/refs/tags/v1.0.2.tar.gz \
-        -o /tmp/pycistopic.tar.gz \
-    && curl -fsSL --connect-timeout 60 --max-time 300 \
-        https://github.com/aertslab/scenicplus/archive/refs/tags/v1.0.0.tar.gz \
-        -o /tmp/scenicplus.tar.gz \
-    && curl -fsSL --connect-timeout 60 --max-time 300 \
-        https://github.com/aertslab/pycistarget/archive/refs/tags/v1.1.tar.gz \
-        -o /tmp/pycistarget.tar.gz
+# install from pre-staged source tarballs (downloaded by host).
+COPY baselines/envs/gh_tarball_cache/pycisTopic-1.0.2.tar.gz /tmp/pycistopic.tar.gz
+COPY baselines/envs/gh_tarball_cache/scenicplus-1.0.0.tar.gz /tmp/scenicplus.tar.gz
+COPY baselines/envs/gh_tarball_cache/pycistarget-1.1.tar.gz /tmp/pycistarget.tar.gz
 
 RUN conda run -n scenicplus_env pip install --no-deps \
         /tmp/pycistopic.tar.gz \
