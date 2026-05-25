@@ -1,0 +1,54 @@
+{
+  "tested_at": "2026-05-25T03:25:41",
+  "tools_json": "/workspace/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 3,
+  "results": [
+    {
+      "id": "spaceflow",
+      "category": "spatial_domain_detection",
+      "install_method": "pip",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/opt/miniforge3/envs/legacy_pyg/bin/python",
+      "pythonpath": "/workspace/baselines/tools_src/SpaceFlow-master:/workspace/src",
+      "import_statement": "import SpaceFlow",
+      "elapsed_sec": 0.08
+    },
+    {
+      "id": "ccst",
+      "category": "spatial_domain_detection",
+      "install_method": "vendored",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "OSError: libtorch_cuda_cu.so: cannot open shared object file: No such file or directory",
+      "interpreter": "/opt/miniforge3/envs/legacy_pyg/bin/python",
+      "attempts": 4,
+      "prior_failures": [
+        "OSError: libtorch_cuda_cu.so: cannot open shared object file: No such file or directory",
+        "OSError: libtorch_cuda_cu.so: cannot open shared object file: No such file or directory",
+        "OSError: libtorch_cuda_cu.so: cannot open shared object file: No such file or directory",
+        "OSError: libtorch_cuda_cu.so: cannot open shared object file: No such file or directory"
+      ],
+      "import_statement": "from CCST import CCST",
+      "elapsed_sec": 19.8
+    },
+    {
+      "id": "const",
+      "category": "spatial_domain_detection",
+      "install_method": "vendored",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "OSError: Could not find/load shared object file",
+      "interpreter": "/opt/miniforge3/envs/legacy_pyg/bin/python",
+      "attempts": 4,
+      "prior_failures": [
+        "OSError: Could not find/load shared object file",
+        "OSError: Could not find/load shared object file",
+        "OSError: Could not find/load shared object file",
+        "OSError: Could not find/load shared object file"
+      ],
+      "import_statement": "import conST",
+      "elapsed_sec": 19.9
+    }
+  ]
+}

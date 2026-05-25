@@ -1,0 +1,47 @@
+{
+  "tested_at": "2026-05-25T03:25:21",
+  "tools_json": "/workspace/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 3,
+  "results": [
+    {
+      "id": "sedr",
+      "category": "spatial_domain_detection",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/opt/miniforge3/envs/modern_pyg/bin/python",
+      "pythonpath": "/workspace/baselines/tools_src/SEDR-master:/workspace/src",
+      "import_statement": "import SEDR",
+      "elapsed_sec": 2.71
+    },
+    {
+      "id": "staligner",
+      "category": "batch_correction",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "ModuleNotFoundError: No module named 'annoy'",
+      "interpreter": "/opt/miniforge3/envs/modern_pyg/bin/python",
+      "attempts": 4,
+      "prior_failures": [
+        "ModuleNotFoundError: No module named 'annoy'",
+        "ModuleNotFoundError: No module named 'annoy'",
+        "ModuleNotFoundError: No module named 'annoy'",
+        "ModuleNotFoundError: No module named 'annoy'"
+      ],
+      "import_statement": "import STAligner",
+      "elapsed_sec": 17.05
+    },
+    {
+      "id": "deepst",
+      "category": "spatial_domain_detection",
+      "install_method": "vendored",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/opt/miniforge3/envs/modern_pyg/bin/python",
+      "pythonpath": "/workspace/vendored/DeepST:/workspace/src",
+      "import_statement": "from DeepST import DeepST",
+      "elapsed_sec": 3.17
+    }
+  ]
+}

@@ -34,7 +34,7 @@ attrs==26.1.0
 autodocsumm==0.2.10
 autograd-minimize==0.2.3
 Babel==2.12.1
-bayestme @ git+https://github.com/tansey-lab/bayestme.git@cbc894a89330ef0323f604714150143f22d0f554
+# bayestme @ git+https://github.com/tansey-lab/bayestme.git@cbc894a89330ef0323f604714150143f22d0f554  # DISABLED: git clone timeout (network issue)
 bbknn==1.6.0
 beautifulsoup4==4.14.3
 bento-tools==2.1.4.post2
@@ -83,7 +83,7 @@ cycler==0.12.1
 cyclopts==5.0.0a6
 Cython==3.2.4
 cytoolz==1.1.0
-cytospace @ git+https://github.com/digitalcytometry/cytospace.git@bb7fe12ab4466ef5e38dcac4c3ece07012060d60
+# cytospace @ git+https://github.com/digitalcytometry/cytospace.git@bb7fe12ab4466ef5e38dcac4c3ece07012060d60  # Temporarily disabled due to git clone timeout
 dask==2024.11.1
 dask-expr==1.1.18
 dask-image==2025.11.0
@@ -93,7 +93,7 @@ datatable==1.1.0
 debugpy==1.8.20
 decorator==5.2.1
 decoupler==2.1.6
-DeepTalk_ST @ git+https://github.com/JiangBioLab/DeepTalk.git@a6994d1efb745b1332c4a9faa8a2f44cac01150a
+# DeepTalk_ST @ git+https://github.com/JiangBioLab/DeepTalk.git@a6994d1efb745b1332c4a9faa8a2f44cac01150a  # Temporarily disabled due to git clone timeout
 defusedxml==0.7.1
 Deprecated==1.3.1
 deprecation==2.1.0
@@ -417,7 +417,7 @@ progressbar2==4.5.0
 prometheus_client==0.25.0
 prompt_toolkit==3.0.52
 propcache==0.4.1
-PROST @ git+https://github.com/Tang-Lab-super/PROST.git@c4b8834d45c75d04c4a2e4506e78ef75fef533dc
+# PROST @ git+https://github.com/Tang-Lab-super/PROST.git@c4b8834d45c75d04c4a2e4506e78ef75fef533dc  # DISABLED: git clone timeout (network issue)
 protobuf==7.34.1
 psutil==7.2.2
 psycopg2-binary==2.9.12
