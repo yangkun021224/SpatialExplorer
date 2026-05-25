@@ -70,13 +70,13 @@ _TOOL_ENV_OVERRIDE: dict[str, str] = {
 # overridden import statement that matches the actual package layout.
 # Value is (PYTHONPATH_relative_to_REPO, import_statement_override).
 _VENDORED_OVERRIDE: dict[str, tuple[str, str]] = {
-    "ccst":      ("vendored/CCST",                          "import CCST"),
+    "ccst":      ("vendored/CCST",                          "import os; os.environ['CUDA_VISIBLE_DEVICES']=''; import CCST"),
     "cellnest":  ("vendored",                               "import CellNEST"),
-    "const":     ("",                                       f"import os, sys; os.chdir('{_REPO}/vendored/conST'); sys.path.insert(0, '.'); from src import model, graph_func, utils_func"),
+    "const":     ("",                                       f"import os, sys; os.environ['CUDA_VISIBLE_DEVICES']=''; os.chdir('{_REPO}/vendored/conST'); sys.path.insert(0, '.'); from src import model, graph_func, utils_func"),
     "deeplinc":  ("vendored/DeepLinc",                      "import DeepLinc"),
     "deepst":    ("vendored/DeepST",                        "import deepstkit"),
     "sedr":      ("baselines/tools_src/SEDR-master",        "import SEDR"),
-    "spaceflow": ("baselines/tools_src/SpaceFlow-master",   "import SpaceFlow"),
+    "spaceflow": ("baselines/tools_src/SpaceFlow-master",   "import os; os.environ['CUDA_VISIBLE_DEVICES']=''; import SpaceFlow"),
     "spacia":    ("vendored",                               "import Spacia"),
     "spage":     ("vendored/SpaGE:vendored/SpaGE/SpaGE",    "from SpaGE import main"),
     "staligner": ("baselines/tools_src/STAligner-master",   "import STAligner"),
