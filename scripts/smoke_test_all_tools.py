@@ -396,12 +396,19 @@ def _test_isolated_uv_venv(tool_id: str) -> dict:
             return {"status": "SKIP",
                     "reason": f"conda env not provisioned: {env_name} (deferred)",
                     "env": env_name}
+
+        # In Docker, use /workspace/src; on host, use _REPO/src
+        if Path("/.dockerenv").exists() or os.getenv("DOCKER_CONTAINER"):
+            pythonpath = "/workspace/src"
+        else:
+            pythonpath = str(_REPO / "src")
+
         try:
             proc = subprocess.run(
                 [_VENV_PY, "-c",
                  f"import {bridge_mod}; print('BRIDGE_OK')"],
                 capture_output=True, text=True, timeout=30,
-                env={**os.environ, "PYTHONPATH": str(_REPO)},
+                env={**os.environ, "PYTHONPATH": pythonpath},
             )
         except subprocess.TimeoutExpired:
             return {"status": "FAIL", "reason": "bridge import timeout"}
