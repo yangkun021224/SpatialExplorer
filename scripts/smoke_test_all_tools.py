@@ -60,10 +60,9 @@ else:
 _CONDA_PY = lambda env: f"{_CONDA_BASE}/envs/{env}/bin/python"
 
 _TOOL_ENV_OVERRIDE: dict[str, str] = {
-    # baseline-standalone tools live in isolated conda envs:
-    "cellcharter":  "conda:cellcharter_env",
-    "mender":       "conda:mender_env",
-    "nicheformer":  "conda:nicheformer_env",  # if present in registry
+    # Only nicheformer requires isolated conda env (py3.10 + torch 2.1)
+    # cellcharter and mender work in main env (both in main_requirements.txt)
+    "nicheformer":  "conda:nicheformer_env",
 }
 
 # Vendored tools need PYTHONPATH pointing at their source dir, and an
