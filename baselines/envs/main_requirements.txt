@@ -511,7 +511,7 @@ s3fs==2026.3.0
 s_gd2==1.8.1
 safetensors==0.8.0rc0
 sainsc==0.3.1
-scanit @ git+https://github.com/zcang/SCAN-IT.git@ebf38949eea9348cd1791f392789a8a8c0ae1e47
+# scanit @ git+https://github.com/zcang/SCAN-IT.git  # Disabled: git clone timeout@ebf38949eea9348cd1791f392789a8a8c0ae1e47  # Disabled: git clone timeout
 scanorama==1.7.4
 scanpy==1.11.5
 scFates==1.2.4
@@ -527,7 +527,7 @@ scvelo==0.3.4
 scverse-misc==0.0.3
 scvi-tools==1.4.2
 seaborn==0.13.2
-SEDR @ git+https://github.com/JinmiaoChenLab/SEDR.git@ef4836059a4ea49be3bf7c67008a44ffc16a2a0e
+# SEDR @ git+https://github.com/JinmiaoChenLab/SEDR.git@ef4836059a4ea49be3bf7c67008a44ffc16a2a0e  # DISABLED: HTTP/2 framing layer error (git clone failed)
 segment-anything==1.0
 segregation==2.5.4
 selenium==4.43.0
@@ -588,7 +588,7 @@ sprod @ git+https://github.com/yunguan-wang/SPROD.git@d3c117cfceee5ebb3ff8a621f3
 squidpy==1.8.1
 stack-data==0.6.3
 STAGATE_pyG @ git+https://github.com/QIFEIDKN/STAGATE_pyG.git@ae1158ca8cf1eb6bb8ee198298552d44c9ac21db
-STalign @ git+https://github.com/JEFworks-Lab/STalign.git@b2068edc98974efa54537eca194736e177bbe11d
+# STalign @ git+https://github.com/JEFworks-Lab/STalign.git@b2068edc98974efa54537eca194736e177bbe11d  # Disabled: git clone timeout
 STAligner @ git+https://github.com/zhanglabtools/STAligner.git@7ccad579186bf9b7af6792cc8c4624ad6580ecb8
 stardist==0.9.2
 Starfysh==1.2.0
