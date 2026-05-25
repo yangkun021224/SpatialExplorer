@@ -46,12 +46,12 @@ sys.path.insert(0, str(_REPO))
 # Most pip/github/vendored Python tools live in spatial-explorer (main venv).
 # A small set are isolated in conda envs (the 12-tool standalone set).
 #
-# Auto-detect Docker container vs host:
-#   - Host: /home/indulge/envs/spatial-explorer + /home/indulge/miniforge3
-#   - Docker: /opt/miniforge3 (no separate venv, main env is the container)
+# Auto-detect environment:
+#   - Docker: use sys.executable (smoke_in_docker.sh already activated the right env)
+#   - Host: explicit paths
 if Path("/.dockerenv").exists() or os.getenv("DOCKER_CONTAINER"):
-    # Inside Docker container
-    _VENV_PY = "/opt/miniforge3/bin/python"
+    # Inside Docker: trust the interpreter that's running this script
+    _VENV_PY = sys.executable
     _CONDA_BASE = "/opt/miniforge3"
 else:
     # On host
