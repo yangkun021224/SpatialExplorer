@@ -27,6 +27,11 @@ COPY baselines/envs/gh_tarball_cache/pycisTopic-1.0.2.tar.gz /tmp/pycistopic.tar
 COPY baselines/envs/gh_tarball_cache/scenicplus-1.0.0.tar.gz /tmp/scenicplus.tar.gz
 COPY baselines/envs/gh_tarball_cache/pycistarget-1.1.tar.gz /tmp/pycistarget.tar.gz
 
+# Set pretend versions for setuptools-scm (tarballs lack .git metadata)
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PYCISTOPIC=1.0.2 \
+    SETUPTOOLS_SCM_PRETEND_VERSION_FOR_SCENICPLUS=1.0.0 \
+    SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PYCISTARGET=1.1
+
 RUN conda run -n scenicplus_env pip install --no-deps \
         /tmp/pycistopic.tar.gz \
         /tmp/scenicplus.tar.gz \
