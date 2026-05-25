@@ -62,12 +62,6 @@ _CONDA_PY = lambda env: f"{_CONDA_BASE}/envs/{env}/bin/python"
 _TOOL_ENV_OVERRIDE: dict[str, str] = {
     # baseline-standalone tools live in isolated conda envs:
     "cellcharter":  "conda:cellcharter_env",
-    "deepst":       "conda:modern_pyg",
-    "sedr":         "conda:modern_pyg",
-    "staligner":    "conda:modern_pyg",
-    "ccst":         "conda:legacy_pyg",
-    "const":        "conda:legacy_pyg",
-    "spaceflow":    "conda:legacy_pyg",
     "mender":       "conda:mender_env",
     "nicheformer":  "conda:nicheformer_env",  # if present in registry
 }
@@ -76,14 +70,17 @@ _TOOL_ENV_OVERRIDE: dict[str, str] = {
 # overridden import statement that matches the actual package layout.
 # Value is (PYTHONPATH_relative_to_REPO, import_statement_override).
 _VENDORED_OVERRIDE: dict[str, tuple[str, str]] = {
-    "ccst":     ("vendored/CCST",                          "import CCST"),
-    "cellnest": ("vendored",                               "import CellNEST"),
-    "const":    ("",                                       f"import os, sys; os.chdir('{_REPO}/vendored/conST'); sys.path.insert(0, '.'); from src import model, graph_func, utils_func"),
-    "deeplinc": ("vendored/DeepLinc",                      "import DeepLinc"),
-    "deepst":   ("vendored/DeepST",                        "import deepstkit"),
-    "spacia":   ("vendored",                               "import Spacia"),
-    "spage":    ("vendored/SpaGE:vendored/SpaGE/SpaGE",    "from SpaGE import main"),
-    "mender":   ("",                                       "import MENDER"),
+    "ccst":      ("vendored/CCST",                          "import CCST"),
+    "cellnest":  ("vendored",                               "import CellNEST"),
+    "const":     ("",                                       f"import os, sys; os.chdir('{_REPO}/vendored/conST'); sys.path.insert(0, '.'); from src import model, graph_func, utils_func"),
+    "deeplinc":  ("vendored/DeepLinc",                      "import DeepLinc"),
+    "deepst":    ("vendored/DeepST",                        "import deepstkit"),
+    "sedr":      ("baselines/tools_src/SEDR-master",        "import SEDR"),
+    "spaceflow": ("baselines/tools_src/SpaceFlow-master",   "import SpaceFlow"),
+    "spacia":    ("vendored",                               "import Spacia"),
+    "spage":     ("vendored/SpaGE:vendored/SpaGE/SpaGE",    "from SpaGE import main"),
+    "staligner": ("baselines/tools_src/STAligner-master",   "import STAligner"),
+    "mender":    ("",                                       "import MENDER"),
 }
 
 
