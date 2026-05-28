@@ -60,9 +60,11 @@ else:
 _CONDA_PY = lambda env: f"{_CONDA_BASE}/envs/{env}/bin/python"
 
 _TOOL_ENV_OVERRIDE: dict[str, str] = {
-    # Only nicheformer requires isolated conda env (py3.10 + torch 2.1)
-    # cellcharter and mender work in main env (both in main_requirements.txt)
+    # nicheformer requires isolated conda env (py3.10 + torch 2.1)
     "nicheformer":  "conda:nicheformer_env",
+    # MENDER package is installed only in mender_env (not in main_requirements.txt)
+    "mender":       "conda:mender_env",
+    # cellcharter works in main env (anndata>=0.11 + squidpy upgrade landed earlier)
 }
 
 # Vendored tools need PYTHONPATH pointing at their source dir, and an
@@ -436,7 +438,7 @@ def test_one_tool(tool: dict) -> dict:
         url = _extract_api_url(tool)
         if not url:
             result.update({"status": "SKIP", "reason": "no URL in import_statement"})
-        elif tid in _KNOWN_GEOBLOCKED:
+        elif tid in _KNOWN_GEOBLOCKED and not os.getenv("SMOKE_NO_GEOBLOCK_SKIP"):
             result.update({"status": "SKIP",
                            "reason": "geo-blocked from CN (re-test on unblocked network)",
                            "url": url})

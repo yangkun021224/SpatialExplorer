@@ -214,7 +214,7 @@ DATASETS = {
         ] + _BASE_QC_COLS,
     },
     "dlpfc": {
-        "h5ad_path": "data/datasets/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/datasets/visium/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
         "tissue_context": (
             "Human dorsolateral prefrontal cortex (DLPFC), "
             "containing cortical layers 1-6 and white matter"
@@ -227,8 +227,45 @@ DATASETS = {
         ),
         "ground_truth_col": "ground_truth_layer",
         "native_obs_cols": _BASE_QC_COLS + ["ground_truth_layer"],
-        "layer_map_tsv": "data/datasets/dlpfc_151673/barcode_level_layer_map.tsv",
+        "layer_map_tsv": "data/datasets/visium/dlpfc_151673/barcode_level_layer_map.tsv",
         "layer_map_sample_id": 151673,
+    },
+    # ── LIBD DLPFC HumanPilot 12-slice cohort (Maynard 2021) ──────
+    # 3 individuals × 4 slices. GT col: layer_guess_reordered → injected
+    # as ground_truth_layer from the shared cohort barcode→layer TSV.
+    # Br5292 (151507-510) / Br5595 (151669-672) / Br8100 (151673-676).
+    # n_clusters is NOT read here — scout derives it; literature: Br5595
+    # slices show 5 layers (L1/L2 sparse), the rest show 7.
+    **{
+        f"dlpfc_{sid}": {
+            "h5ad_path": (
+                f"data/datasets/visium/dlpfc_cohort/{sid}/"
+                f"{sid}_filtered_feature_bc_matrix.h5"
+            ),
+            "tissue_context": (
+                "Human dorsolateral prefrontal cortex (DLPFC), "
+                "containing cortical layers 1-6 and white matter"
+            ),
+            "tissue_type": "brain",
+            "paper_summary": (
+                "Maynard et al. 2021 Nature Neuroscience. 10x Visium DLPFC. "
+                "6 cortical layers + white matter. Known layer markers: "
+                "MBP/PLP1 (WM), CUX2/LAMP5 (L2/3), RORB (L4), BCL11B (L5), "
+                "TBR1 (L6)."
+            ),
+            "ground_truth_col": "ground_truth_layer",
+            "native_obs_cols": _BASE_QC_COLS + ["ground_truth_layer"],
+            "layer_map_tsv": (
+                "data/datasets/visium/dlpfc_cohort/"
+                "barcode_level_layer_map.tsv"
+            ),
+            "layer_map_sample_id": int(sid),
+        }
+        for sid in (
+            "151507", "151508", "151509", "151510",
+            "151669", "151670", "151671", "151672",
+            "151673", "151674", "151675", "151676",
+        )
     },
     "breast_cancer": {
         "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
@@ -435,19 +472,207 @@ DATASETS = {
         "native_obs_cols": [],
     },
     "stereo_seq_mosta": {
-        "h5ad_path": None,
-        "data_path": "data/datasets/stereo_seq/mosta_e16_5_e1s3",
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e16.5/E16.5_E1S1.MOSTA.h5ad",
         "platform": "stereo_seq",
-        "tissue_context": "Mouse embryo E16.5 sagittal section (Stereo-seq, MOSTA)",
+        "tissue_context": "Mouse embryo E16.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
         "tissue_type": "embryo",
         "paper_summary": (
-            "Chen et al. 2022 Cell. MOSTA E16.5 mouse embryo sagittal section via "
-            "Stereo-seq. 155,741 cells × 28,579 genes. Pre-processed h5ad with "
-            "annotation column (23 organ/tissue categories). Contains brain, heart, "
-            "liver, lung, kidney, bone, cartilage, muscle, and other organ systems."
+            "Chen et al. 2022 Cell. MOSTA E16.5 mouse embryo sagittal section E1S1 via "
+            "Stereo-seq (bin50). Pre-processed h5ad with `annotation` column (23 organ/tissue "
+            "categories). Used as the canonical late-embryo MOSTA reference by GraphST 2023 "
+            "and Novae 2024."
         ),
         "ground_truth_col": "annotation",
         "native_obs_cols": ["annotation"],
+    },
+    "mosta_e9.5": {
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e9.5/E9.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E9.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Chen et al. 2022 Cell. MOSTA E9.5 mouse embryo sagittal section E1S1 via "
+            "Stereo-seq (bin50). Early organogenesis stage; ~12 organ/tissue categories in "
+            "`annotation`."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    },
+    "mosta_e14.5": {
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e14.5/E14.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E14.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Chen et al. 2022 Cell. MOSTA E14.5 mouse embryo sagittal section E1S1 via "
+            "Stereo-seq (bin50). Mid-gestation stage; intermediate organ complexity."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    },
+    "mosta_e16.5": {
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e16.5/E16.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E16.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Alias of `stereo_seq_mosta` — late-gestation MOSTA reference, 23 organ "
+            "categories in `annotation`."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    },
+    # ── MOSTA Embryo E11.5 (Hu2024 GB Dataset 6, 100% same as Hu's MOSTA) ──
+    # 30,124 bins × 26,854 genes, 19 organ annotations.
+    # Paper pairing: Hu et al. 2024 Genome Biology Dataset 6 (E11.5+E12.5).
+    "mosta_e11.5": {
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e11.5/E11.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E11.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Chen et al. 2022 Cell. MOSTA E11.5 mouse embryo sagittal section E1S1 via "
+            "Stereo-seq (bin50). Early organogenesis stage; 19 organ annotations in "
+            "`adata.obs['annotation']`. Same dataset as Hu et al. 2024 GB Dataset 6 — "
+            "STAGATE ranked #1 in Hu Fig 2k boxplot (ARI ~0.42)."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    },
+    # ── MOSTA Embryo E12.5 (Hu2024 GB Dataset 6, 100% same as Hu's MOSTA) ──
+    # 51,365 bins × 27,810 genes, 23 organ annotations.
+    "mosta_e12.5": {
+        "h5ad_path": "data/datasets/stereo_seq/mosta_e12.5/E12.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E12.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Chen et al. 2022 Cell. MOSTA E12.5 mouse embryo sagittal section E1S1 via "
+            "Stereo-seq (bin50). Mid-gestation; 23 organ annotations. Same dataset as "
+            "Hu et al. 2024 GB Dataset 6 — STAGATE #1 in Fig S3 boxplot (ARI ~0.42); "
+            "ADEPT/SpaGCN/SEDR/conST N/A on E12.5 due to memory (51k bins)."
+        ),
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    },
+    # ── Xenium V1 Mouse Brain MultiSection 1 (10x official, same as Salas ms_brain_multisection1) ──
+    # 162,033 cells × 248 genes. Paper pairing: Salas et al. 2025 Nat Methods Fig 5h.
+    # GT: 10x's official gene_expression_graphclust (unsupervised, 50 clusters).
+    # NOTE: For Salas-paper-exact GT (Allen Brain Atlas P56 manual), need SVG polygon
+    # registration which is complex — using 10x graphclust as practical baseline.
+    "xenium_v1_mouse_brain_section_1": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/mouse_brain_section_1/outs",
+        "platform": "xenium",
+        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 1)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 1). "
+            "162,033 cells × 248 genes. Benchmarked by Salas et al. 2025 Nat Methods Fig 5h "
+            "with 7 domain-ID methods (Binning/BANKSY/Neighbor/SPACEL/STAGATE/SpaGCN/deepST) — "
+            "Salas used Allen Brain Atlas P56 manual annotation. Here we use 10x's "
+            "gene_expression_graphclust (50 unsupervised clusters) as practical GT."
+        ),
+        "ground_truth_col": "ground_truth_cluster",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_graphclust.csv",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "cell_id", "x_centroid", "y_centroid",
+            "transcript_counts", "control_probe_counts", "control_codeword_counts",
+            "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_v1_mouse_brain_section_2": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/mouse_brain_section_2/outs",
+        "platform": "xenium",
+        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 2)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 2). "
+            "154,654 cells × 248 genes. Technical replicate of MS1 (= Salas "
+            "ms_brain_multisection2)."
+        ),
+        "ground_truth_col": "ground_truth_cluster",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_graphclust.csv",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "cell_id", "x_centroid", "y_centroid",
+            "transcript_counts", "control_probe_counts", "control_codeword_counts",
+            "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_v1_mouse_brain_section_3": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/mouse_brain_section_3/outs",
+        "platform": "xenium",
+        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 3)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 3). "
+            "158,047 cells × 248 genes. Technical replicate of MS1 (= Salas "
+            "ms_brain_multisection3)."
+        ),
+        "ground_truth_col": "ground_truth_cluster",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_graphclust.csv",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "cell_id", "x_centroid", "y_centroid",
+            "transcript_counts", "control_probe_counts", "control_codeword_counts",
+            "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_janesick_breast_rep1": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/janesick_breast_rep1/outs",
+        "platform": "xenium",
+        "tissue_context": "Human breast cancer FFPE (Xenium, Janesick et al. 2023 Rep1)",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "Janesick et al. 2023 (10x Genomics). Xenium FFPE Human Breast Cancer Rep1, "
+            "313-gene panel, single-cell resolution. Bundle contains transcripts.parquet, "
+            "cells.parquet, cell_feature_matrix.h5, segmentation masks, plus paired H&E "
+            "(`he_image.ome.tif`). Used as benchmark by BANKSY 2024, Novae 2024, sopa 2024."
+        ),
+        "ground_truth_col": "ground_truth_cell_type",
+        "cell_type_csv": "data/datasets/xenium/janesick_breast_rep1/cell_type_annotations_supervised.csv",
+        "cell_type_csv_unsup": "data/datasets/xenium/janesick_breast_rep1/cell_type_annotations_unsupervised.csv",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "cell_id", "x_centroid", "y_centroid",
+            "transcript_counts", "control_probe_counts", "control_codeword_counts",
+            "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_janesick_breast_rep2": {
+        "h5ad_path": None,
+        "data_path": "data/datasets/xenium/janesick_breast_rep2/outs",
+        "platform": "xenium",
+        "tissue_context": "Human breast cancer FFPE (Xenium, Janesick et al. 2023 Rep2)",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "Janesick et al. 2023 (10x Genomics). Xenium FFPE Human Breast Cancer Rep2 — "
+            "technical replicate of Rep1 for reproducibility analysis."
+        ),
+        "ground_truth_col": "ground_truth_cell_type",
+        "cell_type_csv": "data/datasets/xenium/janesick_breast_rep2/cell_type_annotations_supervised.csv",
+        "cell_type_csv_unsup": "data/datasets/xenium/janesick_breast_rep2/cell_type_annotations_unsupervised.csv",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "cell_id", "x_centroid", "y_centroid",
+            "transcript_counts", "control_probe_counts", "control_codeword_counts",
+            "cell_area", "nucleus_area",
+        ],
+    },
+    "xenium_janesick_visium_paired": {
+        "h5ad_path": "data/datasets/xenium/janesick_visium_paired/filtered_feature_bc_matrix.h5",
+        "data_path": "data/datasets/xenium/janesick_visium_paired",
+        "platform": "visium",
+        "tissue_context": "Human breast cancer FFPE (CytAssist Visium, paired with Xenium Janesick Rep1)",
+        "tissue_type": "breast",
+        "paper_summary": (
+            "10x Genomics CytAssist FFPE Human Breast Cancer (Visium v2.0.0). Same donor / "
+            "section as Janesick Xenium Rep1, enabling spot-vs-cell cross-platform comparison. "
+            "Filtered feature-barcode h5 + spatial/ + tissue_image.tif."
+        ),
+        "ground_truth_col": "ground_truth_cell_type",
+        "cell_type_csv": "data/datasets/xenium/janesick_visium_paired/spot_annotations.csv",
+        "native_obs_cols": _BASE_QC_COLS,
     },
     "cosmx_lung5_rep1": {
         "h5ad_path": None,
@@ -490,6 +715,14 @@ DATASETS = {
 _DATASET_PLATFORM = {
     "mouse_brain":           "visium",
     "dlpfc":                 "visium",
+    **{
+        f"dlpfc_{sid}": "visium"
+        for sid in (
+            "151507", "151508", "151509", "151510",
+            "151669", "151670", "151671", "151672",
+            "151673", "151674", "151675", "151676",
+        )
+    },
     "breast_cancer":         "visium",
     "mouse_brain_anterior":  "visium",
     "mouse_brain_posterior": "visium",
@@ -505,6 +738,17 @@ _DATASET_PLATFORM = {
     "slide_seq_olfactory_bulb":   "slide_seq",
     "slide_seq_somatosensory":    "slide_seq",
     "stereo_seq_mosta":           "stereo_seq",
+    "mosta_e9.5":                 "stereo_seq",
+    "mosta_e14.5":                "stereo_seq",
+    "mosta_e16.5":                "stereo_seq",
+    "mosta_e11.5":                "stereo_seq",
+    "mosta_e12.5":                "stereo_seq",
+    "xenium_v1_mouse_brain_section_1": "xenium",
+    "xenium_v1_mouse_brain_section_2": "xenium",
+    "xenium_v1_mouse_brain_section_3": "xenium",
+    "xenium_janesick_breast_rep1":   "xenium",
+    "xenium_janesick_breast_rep2":   "xenium",
+    "xenium_janesick_visium_paired": "visium",
     "cosmx_lung5_rep1":           "cosmx",
     "cosmx_lung5_rep2":           "cosmx",
 }
@@ -688,6 +932,44 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
             print(f"  [_load_data] WARNING: layer_map_tsv path does not exist: "
                   f"{layer_map_full}")
 
+    # ── Inject cell-type ground truth if cell_type_csv configured ──
+    # Used by Xenium Janesick Rep1/Rep2 (single-cell) and the paired Visium
+    # CytAssist slide. CSV must contain a `Barcode` column (matches
+    # adata.obs_names) and a label column — prefer `Annotation` (human-readable)
+    # over `Cluster` (numeric ID). Both are present in the Visium paired CSV;
+    # Xenium supervised CSVs ship with only `Cluster` (already human-readable
+    # cell-type names from Janesick 2023 Cell_Barcode_Type_Matrices.xlsx).
+    cell_type_csv_path = ds.get("cell_type_csv")
+    if cell_type_csv_path:
+        import pandas as pd
+
+        csv_full = _resolve_data_path(dataset_name, cell_type_csv_path)
+        if csv_full.exists():
+            df_ct = pd.read_csv(str(csv_full))
+            bc_col = "Barcode" if "Barcode" in df_ct.columns else df_ct.columns[0]
+            if "Annotation" in df_ct.columns:
+                label_col = "Annotation"
+            elif "Cluster" in df_ct.columns:
+                label_col = "Cluster"
+            else:
+                label_col = df_ct.columns[-1]
+            mapping = dict(zip(df_ct[bc_col].astype(str),
+                               df_ct[label_col].astype(str)))
+            mapped = adata.obs_names.astype(str).to_series().map(mapping)
+            n_mapped = int(mapped.notna().sum())
+            n_total = len(adata)
+            target_col = ds.get("ground_truth_col", "ground_truth_cell_type")
+            adata.obs[target_col] = pd.Categorical(mapped.values)
+            print(
+                f"  [_load_data] Injected {target_col} from {csv_full.name} "
+                f"(label_col={label_col!r}): "
+                f"{n_mapped}/{n_total} cells mapped "
+                f"({100*n_mapped/max(n_total,1):.1f}%)"
+            )
+        else:
+            print(f"  [_load_data] WARNING: cell_type_csv path does not exist: "
+                  f"{csv_full}")
+
     # ── Obs column cleaning (prevent residual pollution) ───────
     if clean_obs:
         whitelist = set(ds.get("native_obs_cols", _BASE_QC_COLS))
@@ -846,7 +1128,7 @@ def _get_discrete_count(series) -> int | None:
 
     Returns:
         int   — unique-value count for categorical / integer / object dtypes.
-        None  — for float dtypes or columns with > 30 unique values (not domains).
+        None  — for float dtypes or columns with > 100 unique values (not domains).
     """
     import numpy as np
 
@@ -858,7 +1140,10 @@ def _get_discrete_count(series) -> int | None:
             return None
         if np.issubdtype(series.dtype, np.integer) or series.dtype == object:
             n = series.nunique()
-            return n if n <= 30 else None
+            # Upper bound raised 30→100: Xenium-class datasets routinely produce
+            # 40-80 leiden clusters from default-resolution Leiden, still a valid
+            # ARI/NMI candidate against e.g. 20-class cell-type GT.
+            return n if n <= 100 else None
 
     return None
 
@@ -866,30 +1151,34 @@ def _get_discrete_count(series) -> int | None:
 def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
     """Return True only for agent-produced categorical domain columns.
 
-    If *original_cols* is provided (columns that existed before the run),
-    any NEW categorical column with 3-30 categories is candidate.
-    Without *original_cols*, require the column name to match an agent pattern.
-    Exclusion patterns always take priority over agent patterns.
+    Priority order when *original_cols* is provided:
+      1. n_cats out of range → False
+      2. col is NEW (not in original_cols) → True (regardless of name) —
+         this captures honest fallbacks the agent named e.g. 'leiden' or
+         'spatial_leiden' on platforms where those didn't pre-exist.
+      3. col is pre-existing → False (untouched annotation).
+
+    Without *original_cols*, fall back to name-pattern matching with
+    exclusions.
     """
     col_lower = col.lower()
 
-    # Hard exclusions — always False
-    if col in _EXCLUDED_COLS:
+    # Category count guard (3..100, matches _get_discrete_count)
+    if not (3 <= n_cats <= 100):
         return False
 
-    # Category count guard: 3–30 is the sensible range for spatial domains
-    if not (3 <= n_cats <= 30):
-        return False
-
-    # If we know which columns existed before the run, trust the diff
+    # If we know which columns existed before the run, trust the diff.
+    # An agent-NEW column counts as agent output even if its name matches
+    # _EXCLUDED_COLS — the platform didn't have that column, so the agent
+    # produced it as a fallback / clustering result.
     if original_cols is not None:
         return col not in original_cols
 
-    # Exclusion patterns take priority (e.g. 'ground_truth_domains' → False)
+    # No original_cols → name-pattern fallback (legacy path)
+    if col in _EXCLUDED_COLS:
+        return False
     if any(p in col_lower for p in _EXCLUDED_PATTERNS):
         return False
-
-    # Then require a known agent-output pattern
     return any(p in col_lower for p in _AGENT_PATTERNS)
 
 
@@ -1007,25 +1296,30 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
     return results
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Run Orchestrator-based Spatial Agent")
-    parser.add_argument("--dataset", choices=list(DATASETS.keys()), default="mouse_brain")
-    parser.add_argument(
+def _add_run_args(p: "argparse.ArgumentParser") -> None:
+    """Attach all 'run' subcommand flags to ``p``.
+
+    Factored out so the same flag set is shared between the explicit ``run``
+    subparser and the top-level parser used when no subcommand is given
+    (backward compatibility with the pre-subparser CLI).
+    """
+    p.add_argument("--dataset", choices=list(DATASETS.keys()), default="mouse_brain")
+    p.add_argument(
         "--user-goal",
         default="Analyze spatial domain structure, cell type composition, "
                 "and key spatially variable genes in this Visium dataset",
     )
-    parser.add_argument("--output-dir", default=None)
-    parser.add_argument("--max-debate-rounds", type=int, default=3)
-    parser.add_argument("--max-iterations", type=int, default=3,
-                        help="Max code generation iterations per step")
-    parser.add_argument("--max-steps", type=int, default=4,
-                        help="Max analysis steps in the plan (default 4)")
-    parser.add_argument("--fast-mode", action="store_true",
-                        help="Reduce max_fix_attempts from 5 to 3 for speed")
-    parser.add_argument("--direct-mode", action="store_true",
-                        help="Bypass HypothesisGenerator; generate code directly from plan goals")
-    parser.add_argument(
+    p.add_argument("--output-dir", default=None)
+    p.add_argument("--max-debate-rounds", type=int, default=3)
+    p.add_argument("--max-iterations", type=int, default=3,
+                    help="Max code generation iterations per step")
+    p.add_argument("--max-steps", type=int, default=4,
+                    help="Max analysis steps in the plan (default 4)")
+    p.add_argument("--fast-mode", action="store_true",
+                    help="Reduce max_fix_attempts from 5 to 3 for speed")
+    p.add_argument("--direct-mode", action="store_true",
+                    help="Bypass HypothesisGenerator; generate code directly from plan goals")
+    p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
         default="hybrid",
@@ -1036,11 +1330,11 @@ def main():
             "'hybrid' = rule first, LLM fallback if rule hits < 4 (default, recommended)."
         ),
     )
-    parser.add_argument("--clean-obs", action=argparse.BooleanOptionalAction,
-                        default=True,
-                        help="Drop non-native obs columns before run to prevent "
-                             "residual pollution (default: True, use --no-clean-obs to disable)")
-    parser.add_argument(
+    p.add_argument("--clean-obs", action=argparse.BooleanOptionalAction,
+                    default=True,
+                    help="Drop non-native obs columns before run to prevent "
+                         "residual pollution (default: True, use --no-clean-obs to disable)")
+    p.add_argument(
         "--platform",
         choices=[
             "auto", "visium", "visium_hd", "xenium", "merfish",
@@ -1053,13 +1347,16 @@ def main():
             "DATASETS mapping and dispatch directly to data_io.load_dataset."
         ),
     )
-    parser.add_argument(
+    p.add_argument(
         "--no-scout", action="store_true",
         help="Disable DataScoutAgent (Phase 3). "
              "Planner reverts to Phase 2 LLM-only tool selection. "
              "Escape hatch for debugging scout-induced issues.",
     )
-    args = parser.parse_args()
+
+
+def _run_command(args) -> bool:
+    """Execute a single pipeline run (the historical default behaviour)."""
     _apply_api_config()
 
     ds = DATASETS[args.dataset]
@@ -1067,11 +1364,9 @@ def main():
     output_dir = args.output_dir or str(
         PROJECT_ROOT / "outputs" / f"{args.dataset}_{ts}"
     )
-    # Create standardised subdirectory structure
     for subdir in ["figures", "sub_notebooks", "data", "csv"]:
         os.makedirs(os.path.join(output_dir, subdir), exist_ok=True)
 
-    # Install run log (Tee stdout/stderr → output_dir/run_log.txt)
     _restore_log, _log_path = _install_run_log(output_dir)
     if _log_path:
         print(f"[run-log] capturing run to {_log_path}")
@@ -1080,6 +1375,116 @@ def main():
         return _main_body(args, ds, output_dir)
     finally:
         _restore_log()
+
+
+def _bless_command(args) -> bool:
+    """Bless K candidate runs and select the best (Stage 4)."""
+    _apply_api_config()
+    from spatial_explorer.reproducibility.bless import bless_dataset
+    return bless_dataset(args)
+
+
+def _replay_command(args) -> bool:
+    """Replay a blessed golden notebook (Stage 5)."""
+    _apply_api_config()
+    from spatial_explorer.reproducibility.replay import replay_dataset
+    return replay_dataset(args)
+
+
+def _eval_command(args) -> bool:
+    """Run K_eval=N independent runs for benchmark statistics (Stage 7)."""
+    _apply_api_config()
+    from spatial_explorer.reproducibility.eval_harness import run_eval
+    return run_eval(args)
+
+
+def _build_top_parser() -> "argparse.ArgumentParser":
+    parser = argparse.ArgumentParser(
+        description="SpatialExplorer — autonomous spatial transcriptomics agent",
+    )
+    subparsers = parser.add_subparsers(dest="command", metavar="<command>")
+
+    # `run` subcommand (the historical default).
+    p_run = subparsers.add_parser(
+        "run",
+        help="Run a single analysis pipeline (default).",
+        description="Run the full multi-agent pipeline once.",
+    )
+    _add_run_args(p_run)
+
+    # `bless` — see Nature Methods plan §4.6.
+    p_bless = subparsers.add_parser(
+        "bless",
+        help="Run K candidates, select best, write golden_meta.json.",
+        description="Generate K_bless candidate runs and bless the best by score.",
+    )
+    _add_run_args(p_bless)
+    p_bless.add_argument(
+        "--k", type=int, default=None,
+        help="Number of candidate runs (default: CONFIG.reproducibility.k_bless = 4).",
+    )
+    p_bless.add_argument(
+        "--parallel", type=int, default=None,
+        help="Override adaptive parallelism. 1 = strictly serial.",
+    )
+    p_bless.add_argument(
+        "--allow-regenerate", action="store_true",
+        help="Overwrite an existing golden without confirmation.",
+    )
+
+    # `replay` — see Nature Methods plan §4.6.
+    p_replay = subparsers.add_parser(
+        "replay",
+        help="Replay a blessed golden notebook (strict by default).",
+    )
+    p_replay.add_argument("--dataset", choices=list(DATASETS.keys()), required=True)
+    p_replay.add_argument(
+        "--strict", action="store_true",
+        help="Halt on any cell failure or fingerprint mismatch (default behaviour).",
+    )
+    p_replay.add_argument(
+        "--allow-regenerate", action="store_true",
+        help="On cell failure invoke the Repair Agent (Stage 6).",
+    )
+    p_replay.add_argument("--output-dir", default=None,
+        help="Override the replay snapshot location.")
+
+    # `eval` — see Nature Methods plan §6.3.
+    p_eval = subparsers.add_parser(
+        "eval",
+        help="Run K_eval=N independent runs for benchmark statistics.",
+    )
+    _add_run_args(p_eval)
+    p_eval.add_argument(
+        "--k", type=int, default=None,
+        help="Number of independent runs (default: CONFIG.reproducibility.k_eval = 30).",
+    )
+    p_eval.add_argument(
+        "--no-resume", action="store_true",
+        help="Disable checkpoint resume (default: resume from .state.json).",
+    )
+
+    # Backward compat: also accept all run flags on the top-level parser. When
+    # no subcommand is given (the historical invocation), we route to `run`.
+    _add_run_args(parser)
+
+    return parser
+
+
+def main():
+    parser = _build_top_parser()
+    args = parser.parse_args()
+
+    command = getattr(args, "command", None) or "run"
+    if command == "run":
+        return _run_command(args)
+    if command == "bless":
+        return _bless_command(args)
+    if command == "replay":
+        return _replay_command(args)
+    if command == "eval":
+        return _eval_command(args)
+    parser.error(f"unknown command: {command}")
 
 
 def _main_body(args, ds, output_dir):
