@@ -557,9 +557,9 @@ DATASETS = {
     },
     # ── Xenium V1 Mouse Brain MultiSection 1 (10x official, same as Salas ms_brain_multisection1) ──
     # 162,033 cells × 248 genes. Paper pairing: Salas et al. 2025 Nat Methods Fig 5h.
-    # GT: 10x's official gene_expression_graphclust (unsupervised, 50 clusters).
-    # NOTE: For Salas-paper-exact GT (Allen Brain Atlas P56 manual), need SVG polygon
-    # registration which is complex — using 10x graphclust as practical baseline.
+    # GT: Salas's Allen Brain Atlas P56 manual annotation (Nature Methods standard).
+    # ~24,626 cells (15.2%) labeled with 17 brain regions; rest = "Unlabeled".
+    # ARI/NMI computed only on labeled cells (Salas convention).
     "xenium_v1_mouse_brain_section_1": {
         "h5ad_path": None,
         "data_path": "data/datasets/xenium/mouse_brain_section_1/outs",
@@ -569,12 +569,12 @@ DATASETS = {
         "paper_summary": (
             "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 1). "
             "162,033 cells × 248 genes. Benchmarked by Salas et al. 2025 Nat Methods Fig 5h "
-            "with 7 domain-ID methods (Binning/BANKSY/Neighbor/SPACEL/STAGATE/SpaGCN/deepST) — "
-            "Salas used Allen Brain Atlas P56 manual annotation. Here we use 10x's "
-            "gene_expression_graphclust (50 unsupervised clusters) as practical GT."
+            "with 7 domain-ID methods (Binning/BANKSY/Neighbor/SPACEL/STAGATE/SpaGCN/deepST). "
+            "GT = Salas's Allen Brain Atlas P56 manual annotation (24,626 cells / 17 regions), "
+            "extracted from SpatiaLabels_Xenium_new_rep1.csv via KDTree NN matching."
         ),
-        "ground_truth_col": "ground_truth_cluster",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_graphclust.csv",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_salas.csv",
         "native_obs_cols": _BASE_QC_COLS + [
             "cell_id", "x_centroid", "y_centroid",
             "transcript_counts", "control_probe_counts", "control_codeword_counts",
@@ -590,10 +590,11 @@ DATASETS = {
         "paper_summary": (
             "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 2). "
             "154,654 cells × 248 genes. Technical replicate of MS1 (= Salas "
-            "ms_brain_multisection2)."
+            "ms_brain_multisection2). GT = Salas Allen Brain Atlas P56 manual "
+            "(24,454 cells / 17 regions)."
         ),
-        "ground_truth_col": "ground_truth_cluster",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_graphclust.csv",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_salas.csv",
         "native_obs_cols": _BASE_QC_COLS + [
             "cell_id", "x_centroid", "y_centroid",
             "transcript_counts", "control_probe_counts", "control_codeword_counts",
@@ -609,10 +610,11 @@ DATASETS = {
         "paper_summary": (
             "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 3). "
             "158,047 cells × 248 genes. Technical replicate of MS1 (= Salas "
-            "ms_brain_multisection3)."
+            "ms_brain_multisection3). GT = Salas Allen Brain Atlas P56 manual "
+            "(24,512 cells / 16 regions)."
         ),
-        "ground_truth_col": "ground_truth_cluster",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_graphclust.csv",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_salas.csv",
         "native_obs_cols": _BASE_QC_COLS + [
             "cell_id", "x_centroid", "y_centroid",
             "transcript_counts", "control_probe_counts", "control_codeword_counts",
