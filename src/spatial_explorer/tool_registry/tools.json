@@ -5510,7 +5510,7 @@
           "any"
         ],
         "ground_truth_benchmark": {
-          "DLPFC_151673_ARI": 0.4866
+          "DLPFC_151673_ARI": 0.3668
         },
         "paradigm": "gcn_adversarial",
         "metadata_confidence": "verified"
