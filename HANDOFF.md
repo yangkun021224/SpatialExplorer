@@ -13,7 +13,8 @@ Independent of `/mnt/f/MetricImprover` (separate project — do not touch it fro
 ## Current state (2026-05-29)
 
 - **Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
-- **HEAD**: `e0dc5c4` — `fix(tools): correct SPACEL DLPFC benchmark` (many commits ahead of tag: 4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas)
+- **HEAD**: `adac4f1` — `docs(handoff): refresh project state and archive history`
+- **Code baseline before docs refresh**: `e0dc5c4` — `fix(tools): correct SPACEL DLPFC benchmark` (4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas)
 - **Best agent numbers**: DLPFC 151673 agent ARI **0.5356** (`graphst_domains`), Mouse Brain 0.7946 (legacy)
 - **Bless golden** (2026-05-22): DLPFC `outputs/golden/dlpfc/` — ARI **0.5240** / NMI 0.6189, replay strict-pass × 3
 - **API**: single provider — `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`)

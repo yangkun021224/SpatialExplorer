@@ -29,6 +29,16 @@ data/spatial/dlpfc/*.h5ad
 data/anndata/
 *.tif
 
+# Large local assets / caches (backed up outside git)
+tools/
+baselines/envs/gh_tarball_cache/
+baselines/envs/bioc_data_cache/
+baselines/envs/locks/
+baselines/logs/
+docs/papers/_text/
+docs/papers/benchmark/supplementary/*.zip
+docs/papers/benchmark/supplementary/*_source/
+
 # Experiment outputs (generated, too large for git)
 outputs/
 results/full_execution/

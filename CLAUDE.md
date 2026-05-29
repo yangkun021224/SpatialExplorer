@@ -20,7 +20,7 @@ SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analys
 
 ## Current best (2026-05-29)
 
-Tag `milestone-dlpfc-0.54` @ `eb5d656`; current `git HEAD = e0dc5c4` (many commits ahead — 4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas). Single-provider `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`; do not hard-code the provider in code — only the env file knows).
+Tag `milestone-dlpfc-0.54` @ `eb5d656`; current `git HEAD = adac4f1` (docs refresh). Code baseline before that docs refresh: `e0dc5c4` — 4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas. Single-provider `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`; do not hard-code the provider in code — only the env file knows).
 
 | Dataset | ARI | Best column | Output |
 |---|---|---|---|

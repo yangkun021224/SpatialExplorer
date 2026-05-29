@@ -10,7 +10,7 @@ The goal is **autonomous multi-platform analysis capability**, not topping a lea
 
 This project is independent of `/mnt/f/MetricImprover` (a separate project).
 
-## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`; HEAD `e0dc5c4`)
+## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`; HEAD `adac4f1`; code baseline `e0dc5c4`)
 
 | Dataset / Build | ARI | NMI | Best column | Output |
 |---|---|---|---|---|
