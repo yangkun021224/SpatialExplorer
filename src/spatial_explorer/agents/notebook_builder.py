@@ -70,16 +70,49 @@ class NotebookBuilder:
                 )
         self._nb.cells.append(cell)
 
-    def add_setup_cell(self, data_path: str = "") -> None:
-        """Add a standard setup cell with common imports.
+    def add_setup_cell(self, data_path: str = "", seed: int = 42) -> None:
+        """Add a standard setup cell with common imports + deterministic seeding.
 
         If *data_path* is provided, adds ``adata = sc.read(data_path)``.
+
+        Global seeding (``random``, ``numpy``, optionally ``torch`` /
+        ``tensorflow``) and ``PYTHONHASHSEED`` / ``CUBLAS_WORKSPACE_CONFIG``
+        are written BEFORE any heavy import so strict-replay reruns of
+        stochastic algorithms (GraphST, STAGATE, BANKSY, …) reproduce
+        bit-exactly. ``CUBLAS_WORKSPACE_CONFIG`` must be set before
+        torch loads CUDA — that is why env vars come first.
         """
         lines = [
+            "import os",
+            f"os.environ.setdefault('PYTHONHASHSEED', '{seed}')",
+            "os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')",
+            "",
             "import warnings",
             "warnings.filterwarnings('ignore')",
             "",
+            "import random",
+            f"random.seed({seed})",
             "import numpy as np",
+            f"np.random.seed({seed})",
+            "try:",
+            "    import torch",
+            f"    torch.manual_seed({seed})",
+            "    if torch.cuda.is_available():",
+            f"        torch.cuda.manual_seed_all({seed})",
+            "    torch.backends.cudnn.deterministic = True",
+            "    torch.backends.cudnn.benchmark = False",
+            "    try:",
+            "        torch.use_deterministic_algorithms(True, warn_only=True)",
+            "    except (AttributeError, RuntimeError):",
+            "        pass",
+            "except ImportError:",
+            "    pass",
+            "try:",
+            "    import tensorflow as tf",
+            f"    tf.random.set_seed({seed})",
+            "except ImportError:",
+            "    pass",
+            "",
             "import pandas as pd",
             "import scanpy as sc",
             "import squidpy as sq",
@@ -88,10 +121,13 @@ class NotebookBuilder:
             "import matplotlib.pyplot as plt",
         ]
         if data_path:
+            # Embed an explicit h5ad load so the notebook is self-contained on
+            # replay. The agent run keeps adata in persistent kernel state, but
+            # a fresh kernel needs an explicit read.
             lines += [
                 "",
-                f"adata = sc.read('{data_path}')",
-                "print(f'Loaded: {{adata.n_obs}} spots x {{adata.n_vars}} genes')",
+                f"adata = sc.read_h5ad(r'{data_path}')",
+                "print(f'Loaded: {adata.n_obs} spots x {adata.n_vars} genes')",
             ]
         self.add_code("\n".join(lines))
 

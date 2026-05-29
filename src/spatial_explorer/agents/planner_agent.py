@@ -572,6 +572,28 @@ class PlannerAgent:
                 self.skill_manager.extract_tools_from_skill(skill) + tools
             ))
 
+        # Tool-fidelity backstop: if the LLM dropped real tools from the
+        # original step, force them back. The inject_fix_step.txt prompt
+        # forbids this but we don't trust prompt compliance for the
+        # reproducibility guarantee.
+        _REAL_TOOL_TOKENS = {
+            "graphst", "stagate", "banksy", "novae",
+            "spagcn", "bayesspace",
+        }
+        if failed_step.skill_category == skill_cat:
+            orig_real = [
+                t for t in (failed_step.selected_tools or [])
+                if str(t).strip().lower() in _REAL_TOOL_TOKENS
+            ]
+            if orig_real:
+                kept = {str(t).strip().lower() for t in tools}
+                missing = [t for t in orig_real
+                           if str(t).strip().lower() not in kept]
+                if missing:
+                    print(f"  [REPLAN] tool-fidelity backstop: restoring "
+                          f"{missing} into fix-step tools")
+                    tools = list(dict.fromkeys(orig_real + tools))
+
         return AnalysisStep(
             scale_name=f"[FIX] {raw['name']}"[:80],
             scale_goal=raw.get("goal", ""),

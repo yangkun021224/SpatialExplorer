@@ -16,38 +16,134 @@ def _get_model() -> str:
 
 
 _RETRYABLE_KEYWORDS = (
-    "524", "timeout", "context canceled", "model_not_found",
-    "no available channel", "rate_limit", "overloaded",
-    "service_unavailable", "connection", "internal_server_error",
+    # HTTP 5xx
+    "500", "502", "503", "504", "524",
+    "internal_server_error", "bad_gateway", "badgateway",
+    "service_unavailable", "gateway_timeout", "gatewaytimeout",
+    # Cloudflare / Anthropic-specific
+    "overloaded", "rate_limit", "no available channel",
+    "model_not_found", "context canceled",
+    # litellm exception class name fragments
+    "apiconnection", "api_connection", "connectionerror",
+    "internalservererror", "bad_response_status",
+    # Generic transport
+    "connection", "timeout", "timed out", "reset by peer",
+    "remote disconnected", "max retries exceeded",
+)
+
+# Provider-side bot / client detection. Same upstream model behind a different
+# proxy will accept the request, so these MUST fail over to the next provider —
+# but retrying the SAME provider is pointless, so they never trigger a backoff
+# cycle (see _completion_with_retry). A common shape is a 400 BadRequestError
+# whose body says the client looks non-standard (Chinese-proxy gateways).
+_FAILOVER_ONLY_KEYWORDS = (
+    "客户端存在异常",      # "abnormal client detected"
+    "标准 claude code",    # "use the standard Claude Code client"
+    "client error",
 )
 
 
-def _completion_with_retry(max_retries: int = 2, backoff: int = 30,
-                           **kwargs):
-    """Call litellm.completion with retry on transient API errors.
+def _load_provider_pool() -> list[dict]:
+    """Build the ordered API-provider pool from SE_API_<n>_BASE/_KEY env vars.
 
-    Retries on 5xx / timeout / proxy errors.  Does NOT retry on 4xx
-    (bad request, auth).
+    Providers are numbered 1..N in .env.local. ``SE_API_PROVIDER_START``
+    (0-based) rotates the pool so each parallel run can start on a different
+    provider while still being able to fail over to all the others.
+
+    Returns a list of ``{"base", "key", "label"}`` dicts. Falls back to a
+    single provider built from ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY when no
+    SE_API_* pool is configured (preserves legacy single-provider behaviour).
+    """
+    pool: list[dict] = []
+    i = 1
+    while True:
+        base = os.getenv(f"SE_API_{i}_BASE")
+        key = os.getenv(f"SE_API_{i}_KEY")
+        if not base or not key:
+            break
+        pool.append({"base": base, "key": key, "label": base})
+        i += 1
+
+    if not pool:
+        base = os.getenv("ANTHROPIC_BASE_URL")
+        key = os.getenv("ANTHROPIC_API_KEY")
+        if base and key:
+            pool.append({"base": base, "key": key, "label": base})
+        return pool
+
+    # Rotate so different processes start on different providers.
+    try:
+        start = int(os.getenv("SE_API_PROVIDER_START", "0")) % len(pool)
+    except ValueError:
+        start = 0
+    if start:
+        pool = pool[start:] + pool[:start]
+    return pool
+
+
+def _completion_with_retry(max_retries: int = 4, backoff: int = 30,
+                           **kwargs):
+    """Call litellm.completion with multi-provider failover + retry.
+
+    On a transient error (5xx / proxy / connection / timeout) the call
+    immediately fails over to the NEXT provider in the pool (no wait). Only
+    after every provider in the pool has failed within a cycle do we back off
+    (30s, 60s, …) and start another cycle, up to *max_retries* cycles. Does
+    NOT retry/fail-over on 4xx (bad request, auth) — those re-raise at once.
+
+    The provider pool comes from SE_API_<n>_BASE/_KEY (see _load_provider_pool).
+    Any api_base/api_key the caller passed in kwargs is overridden per attempt.
     """
     import litellm
 
+    pool = _load_provider_pool()
+    # Strip caller-supplied creds; we inject per-provider below.
+    kwargs.pop("api_base", None)
+    kwargs.pop("api_key", None)
+
+    if not pool:
+        # No provider configured anywhere — let litellm read its own env.
+        return litellm.completion(**kwargs)
+
     last_err: Exception | None = None
-    for attempt in range(max_retries + 1):
-        try:
-            return litellm.completion(**kwargs)
-        except Exception as e:
-            last_err = e
-            err_str = str(e).lower()
-            is_retryable = any(kw in err_str for kw in _RETRYABLE_KEYWORDS)
-            if not is_retryable or attempt == max_retries:
-                raise
-            wait = backoff * (attempt + 1)  # 30s, 60s
-            print(
-                f"  [Retry] Transient API error, waiting {wait}s "
-                f"before retry {attempt + 1}/{max_retries}: "
-                f"{type(e).__name__}"
-            )
-            time.sleep(wait)
+    for cycle in range(max_retries + 1):
+        cycle_had_retryable = False  # did any provider give a wait-worthy error?
+        for p_idx, provider in enumerate(pool):
+            call_kwargs = dict(kwargs)
+            call_kwargs["api_base"] = provider["base"]
+            call_kwargs["api_key"] = provider["key"]
+            try:
+                return litellm.completion(**call_kwargs)
+            except Exception as e:
+                last_err = e
+                err_str = (str(e) + " " + type(e).__name__).lower()
+                is_failover_only = any(kw in err_str for kw in _FAILOVER_ONLY_KEYWORDS)
+                is_retryable = any(kw in err_str for kw in _RETRYABLE_KEYWORDS)
+                if not (is_failover_only or is_retryable):
+                    raise  # genuine 4xx / auth — don't waste other providers
+                if not is_failover_only:
+                    cycle_had_retryable = True
+                kind = "bot-detect" if is_failover_only else type(e).__name__
+                more_providers = p_idx < len(pool) - 1
+                if more_providers:
+                    nxt = pool[p_idx + 1]["label"]
+                    print(
+                        f"  [Failover] {provider['label']} failed "
+                        f"({kind}: {str(e)[:70]}) → trying {nxt}"
+                    )
+                    continue  # immediate failover, no wait
+                # End of pool this cycle. Only back off if some provider gave a
+                # transient (recoverable) error — pure bot-detection won't heal
+                # by waiting, so re-raise instead of sleeping pointlessly.
+                if cycle == max_retries or not cycle_had_retryable:
+                    raise
+                wait = backoff * (cycle + 1)  # 30s, 60s, 90s, 120s
+                print(
+                    f"  [Retry] All {len(pool)} providers failed, waiting {wait}s "
+                    f"before cycle {cycle + 1}/{max_retries}: "
+                    f"{type(e).__name__}: {str(e)[:80]}"
+                )
+                time.sleep(wait)
     raise last_err  # type: ignore[misc]
 
 

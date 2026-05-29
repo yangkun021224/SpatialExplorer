@@ -240,20 +240,116 @@ class AnalystAgent:
                 else:
                     print(f"  [Direct] All {max_fixes} fix attempts failed")
 
-            # 6. Safety-net: persist adata to h5ad (even if agent forgot)
+            # 6. Safety-net: persist adata to h5ad atomically.
+            # Write to <ADATA_PATH>.tmp, verify, then os.replace() onto
+            # ADATA_PATH. Avoids leaving a truncated/0-byte h5ad behind on
+            # WSL drvfs/large datasets — that wedges every downstream step's
+            # setup cell with "Unable to synchronously open file (file
+            # signature not found)" cascading failure.
+
+            # 6a. Auto-leiden safeguard (spatial_domain_detection only):
+            # if the step's code completed but did NOT add any agent
+            # cluster column to adata.obs (3..100 categories, NEW vs
+            # _ORIGINAL_COLS), run leiden ourselves and write
+            # 'spatial_leiden_auto_fallback'. Downstream DE/pathway can
+            # use it instead of falling back to the GT label.
+            _safeguard_code = ""
+            if (
+                getattr(step, "skill_category", "") == "spatial_domain_detection"
+            ):
+                _safeguard_code = (
+                    "# Auto-leiden safeguard — system-level guarantee that a\n"
+                    "# spatial_domain_detection step ALWAYS leaves a usable\n"
+                    "# cluster column on adata.obs (so downstream DE/pathway\n"
+                    "# does not have to fall back to a GT label).\n"
+                    "_new_cols_check = [c for c in adata.obs.columns "
+                    "if c not in _ORIGINAL_COLS]\n"
+                    "_has_cluster = False\n"
+                    "for _c in _new_cols_check:\n"
+                    "    _s = adata.obs[_c]\n"
+                    "    if hasattr(_s, 'cat'):\n"
+                    "        _n = len(_s.cat.categories)\n"
+                    "    else:\n"
+                    "        try:\n"
+                    "            _n = int(_s.nunique())\n"
+                    "        except Exception:\n"
+                    "            continue\n"
+                    "    if 3 <= _n <= 100:\n"
+                    "        _has_cluster = True\n"
+                    "        break\n"
+                    "if not _has_cluster:\n"
+                    "    print('SAFEGUARD: spatial_domain step produced no "
+                    "agent cluster column (3..100 cats); running auto-leiden')\n"
+                    "    import scanpy as _sc_sg\n"
+                    "    try:\n"
+                    "        import squidpy as _sq_sg\n"
+                    "    except ImportError:\n"
+                    "        _sq_sg = None\n"
+                    "    if 'X_pca' not in adata.obsm:\n"
+                    "        _sc_sg.tl.pca(adata, n_comps=50, random_state=42)\n"
+                    "    if 'neighbors' not in adata.uns:\n"
+                    "        _sc_sg.pp.neighbors(adata, use_rep='X_pca', "
+                    "n_neighbors=15, random_state=42)\n"
+                    "    _sc_sg.tl.leiden(adata, resolution=0.5, "
+                    "key_added='spatial_leiden_auto_fallback', random_state=42, "
+                    "flavor='igraph', n_iterations=2, directed=False)\n"
+                    "    adata.obs['spatial_leiden_auto_fallback'] = "
+                    "adata.obs['spatial_leiden_auto_fallback'].astype('category')\n"
+                    "    print(f'SAFEGUARD: wrote spatial_leiden_auto_fallback "
+                    "(n_categories={adata.obs[\"spatial_leiden_auto_fallback\"]"
+                    ".nunique()})')\n"
+                    "else:\n"
+                    "    _dom_cols = [c for c in _new_cols_check "
+                    "if hasattr(adata.obs[c], 'cat') and "
+                    "3 <= len(adata.obs[c].cat.categories) <= 100]\n"
+                    "    print(f'SAFEGUARD: ok - agent cluster column(s) "
+                    "present: {_dom_cols}')\n"
+                )
+                nb.cells.append(nbf.v4.new_code_cell(_safeguard_code))
+                _sg_ok, _sg_err, nb = executor.run_last_cell(nb)
+                if _sg_ok:
+                    print("  [Safeguard] auto-leiden check executed")
+                else:
+                    print(f"  [Safeguard] failed (non-fatal): {_sg_err}")
+
             _persist_code = (
-                "try:\n"
-                "    adata.write_h5ad(ADATA_PATH)\n"
+                "import os as _os\n"
+                "import scanpy as _sc\n"
+                "_tmp_path = ADATA_PATH + '.tmp'\n"
+                "_persist_ok = False\n"
+                "_persist_err = None\n"
+                "for _attempt in (1, 2, 3):\n"
+                "    try:\n"
+                "        adata.write_h5ad(_tmp_path)\n"
+                "        # Verify: open it back and confirm shape matches.\n"
+                "        _verify = _sc.read_h5ad(_tmp_path)\n"
+                "        assert _verify.n_obs == adata.n_obs, "
+                "f'verify obs count mismatch {_verify.n_obs} != {adata.n_obs}'\n"
+                "        assert _verify.n_vars == adata.n_vars, "
+                "f'verify var count mismatch {_verify.n_vars} != {adata.n_vars}'\n"
+                "        del _verify\n"
+                "        _os.replace(_tmp_path, ADATA_PATH)\n"
+                "        _persist_ok = True\n"
+                "        break\n"
+                "    except Exception as _e:\n"
+                "        _persist_err = _e\n"
+                "        try:\n"
+                "            if _os.path.exists(_tmp_path):\n"
+                "                _os.remove(_tmp_path)\n"
+                "        except Exception:\n"
+                "            pass\n"
+                "        print(f'PERSIST_RETRY {_attempt}/3: {type(_e).__name__}: {_e}')\n"
+                "if _persist_ok:\n"
                 "    _new_cols = [c for c in adata.obs.columns "
                 "if c not in _ORIGINAL_COLS]\n"
                 "    for _c in _new_cols:\n"
                 "        _nu = adata.obs[_c].nunique()\n"
-                "        if hasattr(adata.obs[_c], 'cat') or _nu <= 30:\n"
+                "        if hasattr(adata.obs[_c], 'cat') or _nu <= 100:\n"
                 "            print(f'PERSISTED_COLUMN: {_c}')\n"
                 "    print(f'PERSIST_OK: wrote {len(_new_cols)} new "
                 "column(s) to {ADATA_PATH}')\n"
-                "except Exception as _e:\n"
-                "    print(f'PERSIST_FAILED: {_e}')\n"
+                "else:\n"
+                "    print(f'PERSIST_FAILED after 3 attempts: {_persist_err}')\n"
             )
             nb.cells.append(nbf.v4.new_code_cell(_persist_code))
             _p_ok, _p_err, nb = executor.run_last_cell(nb)
@@ -404,6 +500,106 @@ class AnalystAgent:
             f"Leiden on a spatial neighbor graph (sq.gr.spatial_neighbors + "
             f"sc.tl.leiden) and name the output column 'spatial_leiden'.\n"
             f"\n"
+        )
+
+        # Stage-2 (reproducibility) hard gate: when a spatial-domain step
+        # selects a real tool (GraphST / STAGATE / Novae / SpaGCN / BANKSY
+        # / BayesSpace), the orchestrator validates AFTER execution that
+        # the canonical ``<tool>_domains`` column exists. If it doesn't,
+        # a fix-step is injected. Tell the model this up front so it
+        # does NOT silently swallow tool errors.
+        _REAL_DOMAIN_TOOLS_PROMPT = {
+            "graphst", "stagate", "banksy", "novae", "spagcn", "bayesspace",
+        }
+        _selected_lower = {
+            str(t).lower().strip()
+            for t in (getattr(step, "selected_tools", []) or [])
+        }
+        _real_selected = sorted(_selected_lower & _REAL_DOMAIN_TOOLS_PROMPT)
+        if (
+            getattr(step, "skill_category", "") == "spatial_domain_detection"
+            and _real_selected
+        ):
+            _names = ", ".join(t.upper() for t in _real_selected)
+            _canon = ", ".join(f"`{t}_domains`" for t in _real_selected)
+            prompt += (
+                f"## REAL TOOL REQUIREMENT [HARD GATE — reproducibility]\n"
+                f"This step's selected tools include real spatial-domain "
+                f"algorithms: {_names}.\n"
+                f"\n"
+                f"You MUST actually call the real library and emit its "
+                f"canonical output column. The orchestrator runs a hard "
+                f"post-execution validator that requires AT LEAST ONE of "
+                f"these columns to exist in adata.obs: {_canon}.\n"
+                f"\n"
+                f"If the validator does not see any of those canonical "
+                f"columns, a [FIX] step is injected and the run is flagged. "
+                f"Concretely:\n"
+                f"- You MUST `import` the real library at the top of your "
+                f"code block (e.g. `import GraphST`, `from STAGATE_pyG "
+                f"import ...`, `import novae`, `from BANKSY_py import ...`).\n"
+                f"- You MUST attempt the real algorithm path (not a "
+                f"try/except whose `except` skips straight to leiden).\n"
+                f"- It is FORBIDDEN to set adata.obs['<tool>_domains'] from "
+                f"any output of sc.tl.leiden / KMeans / AgglomerativeClustering — "
+                f"those go in a `<tool>_leiden_fallback` column ONLY.\n"
+                f"- If, despite your best effort, the real tool genuinely "
+                f"cannot run (e.g. CUDA OOM, weights download failed), you "
+                f"may write `<tool>_leiden_fallback`. But do NOT also write "
+                f"`<tool>_domains`. The shadow-copy pattern is detected and "
+                f"will trigger the hard gate.\n"
+                f"- Print `REAL_TOOL_IMPORTED: <tool>` near the top of your "
+                f"code (right after the import). Print "
+                f"`REAL_TOOL_RAN: <tool>` after the `.fit()` / `.train()` "
+                f"call succeeds. These markers are scanned by the "
+                f"reproducibility scoring function.\n"
+                f"\n"
+            )
+
+        prompt += (
+            f"## DETERMINISTIC SEED REQUIREMENT [HARD GATE — reproducibility]\n"
+            f"The setup cell at the top of this notebook has already set "
+            f"`random.seed(42)`, `np.random.seed(42)`, `torch.manual_seed(42)`, "
+            f"`torch.backends.cudnn.deterministic = True`, and the "
+            f"`PYTHONHASHSEED`/`CUBLAS_WORKSPACE_CONFIG` env vars. You MUST "
+            f"NOT overwrite these globals.\n"
+            f"\n"
+            f"Many stochastic algorithms re-seed internally and ignore the "
+            f"global RNG state. You MUST pass an explicit seed kwarg to "
+            f"every such call so that strict replay reproduces results "
+            f"bit-exactly:\n"
+            f"- `sc.tl.leiden(adata, random_state=42, ...)`\n"
+            f"- `sc.tl.louvain(adata, random_state=42, ...)`\n"
+            f"- `sc.tl.umap(adata, random_state=42, ...)`\n"
+            f"- `sc.tl.tsne(adata, random_state=42, ...)`\n"
+            f"- `sc.pp.pca(adata, random_state=42, ...)`\n"
+            f"- `sc.pp.neighbors(adata, random_state=42, ...)`\n"
+            f"- `sklearn.cluster.KMeans(..., random_state=42)`\n"
+            f"- `sklearn.cluster.AgglomerativeClustering(...)`  # deterministic, no seed needed\n"
+            f"- `sklearn.cluster.SpectralClustering(..., random_state=42)`\n"
+            f"- `GraphST.GraphST(adata, random_seed=42, ...)`  # GraphST's kwarg is `random_seed`\n"
+            f"- `STAGATE_pyG.train_STAGATE(adata, random_seed=42, ...)`  # STAGATE uses `random_seed`\n"
+            f"- `Banksy_py.banksy.run_banksy(..., seed=42)`  # BANKSY uses `seed`\n"
+            f"- `bayes_spaceR.cluster(..., seed=42)`  # if using BayesSpace\n"
+            f"- For any other library: read its docstring and pass whatever "
+            f"named seed argument it exposes (`seed=`, `random_seed=`, "
+            f"`random_state=`).\n"
+            f"\n"
+            f"FORBIDDEN: calling these without a seed kwarg — even though "
+            f"the global RNG is seeded, GraphST/STAGATE/BANKSY all re-seed "
+            f"with `time.time()` or similar by default, causing replay drift.\n"
+            f"\n"
+            f"FORBIDDEN: using ANY seed value other than `42`. Do NOT use "
+            f"`random_state=1234`, `seed=0`, `random_state=None`, "
+            f"`np.random.RandomState(...)`, or any other literal — strict "
+            f"replay verifies the seed kwarg matches across runs, and a "
+            f"different value (even if individually deterministic) defeats "
+            f"the bless→replay invariant. The literal `42` MUST appear in "
+            f"every seed kwarg.\n"
+            f"\n"
+        )
+
+        prompt += (
             f"## PERSISTENCE REQUIREMENT (MANDATORY)\n"
             f"1. Every new column written to adata.obs MUST be converted to "
             f"categorical dtype immediately:\n"
@@ -492,6 +688,76 @@ class AnalystAgent:
             f"'<tool>_domains' when <tool> never ran is NOT OK.\n"
             f"\n"
         )
+
+        # P0-DE/Pathway HARD GATE — ban GT-label as groupby for DE/pathway calls.
+        # Without this, when the prior spatial-domain step fails to produce a
+        # <tool>_domains column, LLMs commonly fall back to groupby='annotation'
+        # (the GT label), which makes the pathway result trivially circular and
+        # invalidates the metric. Emit a copy-pasteable auto-leiden snippet so
+        # the agent has a clear non-GT escape route.
+        _GT_GROUPBY_GATE_CATEGORIES = {
+            "differential_expression",
+            "pathway_enrichment",
+        }
+        if step.skill_category in _GT_GROUPBY_GATE_CATEGORIES:
+            prompt += (
+                f"## GROUPBY HARD GATE — FORBIDDEN to use ground-truth labels\n"
+                f"The `groupby=` argument of `sc.tl.rank_genes_groups()` and any\n"
+                f"equivalent DE / marker / pathway-grouping call MUST NEVER be a\n"
+                f"column whose name contains any of these tokens:\n"
+                f"  ground_truth, annotation, manual, _gt, gt_, cell_type\n"
+                f"\n"
+                f"Computing markers from the GT label and then evaluating them\n"
+                f"against the GT is circular — the metric is invalid and the\n"
+                f"step output will be flagged.\n"
+                f"\n"
+                f"Pick the FIRST allowed cluster column that exists in\n"
+                f"adata.obs (priority order):\n"
+                f"  graphst_domains > stagate_domains > banksy_domains >\n"
+                f"  novae_domains > spagcn_domains > bayesspace_domains >\n"
+                f"  best_domains > <tool>_leiden_fallback >\n"
+                f"  spatial_leiden_auto_fallback > leiden_for_de\n"
+                f"\n"
+                f"If NONE exist, RUN leiden first (NEVER fall back to GT):\n"
+                f"```python\n"
+                f"import scanpy as sc\n"
+                f"_AGENT_CLUSTER_PRIORITY = [\n"
+                f"    'graphst_domains', 'stagate_domains', 'banksy_domains',\n"
+                f"    'novae_domains', 'spagcn_domains', 'bayesspace_domains',\n"
+                f"    'best_domains', 'spatial_leiden_auto_fallback', 'leiden_for_de',\n"
+                f"]\n"
+                f"_FORBIDDEN = ('ground_truth', 'annotation', 'manual',\n"
+                f"              '_gt', 'gt_', 'cell_type')\n"
+                f"\n"
+                f"groupby_col = None\n"
+                f"for _c in _AGENT_CLUSTER_PRIORITY:\n"
+                f"    if _c in adata.obs.columns:\n"
+                f"        groupby_col = _c\n"
+                f"        break\n"
+                f"if groupby_col is None:\n"
+                f"    for _c in adata.obs.columns:\n"
+                f"        if _c.endswith('_leiden_fallback') and not any(\n"
+                f"            f in _c.lower() for f in _FORBIDDEN):\n"
+                f"            groupby_col = _c\n"
+                f"            break\n"
+                f"if groupby_col is None:\n"
+                f"    if 'neighbors' not in adata.uns:\n"
+                f"        sc.pp.neighbors(adata, n_neighbors=15, random_state=42)\n"
+                f"    sc.tl.leiden(adata, resolution=0.5,\n"
+                f"                 key_added='leiden_for_de', random_state=42,\n"
+                f"                 flavor='igraph', n_iterations=2, directed=False)\n"
+                f"    groupby_col = 'leiden_for_de'\n"
+                f"\n"
+                f"assert not any(f in groupby_col.lower() for f in _FORBIDDEN), \\\n"
+                f"    f'FORBIDDEN groupby col: {{groupby_col}}'\n"
+                f"print(f'DE_GROUPBY: {{groupby_col}} '\n"
+                f"      f'(n_groups={{adata.obs[groupby_col].nunique()}})')\n"
+                f"\n"
+                f"sc.tl.rank_genes_groups(adata, groupby=groupby_col,\n"
+                f"                        method='wilcoxon')\n"
+                f"```\n"
+                f"\n"
+            )
 
         # P0-3: KNN majority-voting refinement. Only emit for categories where
         # per-spot labels are produced — preserves prompt length for other steps.

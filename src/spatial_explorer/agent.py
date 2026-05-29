@@ -107,7 +107,11 @@ class _LiteLLMCompletions:
         expects_json = "response_format" in kwargs
         # litellm.drop_params will strip response_format for Anthropic models
 
-        resp = litellm.completion(**kwargs)
+        # Route through the shared retry wrapper so VLM / legacy callers
+        # absorb 5xx / connection errors instead of bubbling them up as
+        # step failures (which would trigger fix-step substitution).
+        from spatial_explorer.agents.llm_utils import _completion_with_retry
+        resp = _completion_with_retry(**kwargs)
 
         # Post-process response content
         raw = resp.choices[0].message.content if resp.choices else None

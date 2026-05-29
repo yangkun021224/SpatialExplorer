@@ -1,0 +1,79 @@
+# SpatialExplorer — unified runtime configuration
+#
+# Load order (later wins):
+#   1. dataclass defaults in src/spatial_explorer/config.py
+#   2. this YAML file
+#   3. environment variables (SE_* prefix and ANTHROPIC_* legacy)
+#   4. explicit code-side overrides via CONFIG.retry.xxx = ...
+#
+# Hot-reload a running session:  from spatial_explorer.config import reload_config; reload_config()
+# ----------------------------------------------------------------------------
+
+api:
+  # base_url + auth token are read from ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN
+  # in .env.local — do NOT put secrets here (this file is committed).
+  model: claude-sonnet-4-6
+  timeout_sec: 30
+  transient_retry_max: 2    # 524 / timeout / overloaded retry count in llm_utils
+
+retry:
+  # [Direct] Fix attempt N/M — for uncaught Python exceptions during notebook execution.
+  jupyter_execution_max_attempts: 3
+
+  # NEW (2026-04-23) — tool-fidelity retry.
+  # When a tool is wrapped in try/except and silently falls back to leiden,
+  # ask sonnet to analyze the error and rewrite the tool call. Set to 0 to
+  # disable (legacy behavior).
+  tool_call_max_attempts: 3
+
+  # Total inject_fix_step budget across an entire run.
+  max_fix_steps_per_run: 2
+
+  # Subset of the above — how many fix steps may be triggered by VLM CONFLICT.
+  max_vlm_triggered_replans_per_run: 1
+
+fidelity:
+  # Master switch for the silent-tool-failure detector. When false, the
+  # pipeline behaves exactly as pre-2026-04-23.
+  detect_silent_tool_failure: true
+
+  # After tool_call_max_attempts exhausted, accept the leiden fallback
+  # gracefully (don't fail the step). The fallback column name will be
+  # preserved (`<tool>_leiden_fallback`) so ARI evaluation is honest.
+  accept_fallback_after_retry: true
+
+  # Whether to treat byte-identical copies (`banksy_domains` == `banksy_leiden_fallback`)
+  # as silent failures. True = catch the "copy fallback into canonical name" pattern.
+  detect_shadow_copies: true
+
+moderator:
+  early_stop_threshold: 9.0
+  force_revise_threshold: 4.0
+  vlm_conflict_min_confidence: 0.75
+
+# Bless / Replay / Eval workflow.
+# Anchors the Nature Methods submission reproducibility guarantees. See
+# docs/SpatialExplorer_NatureMethods_Plan_2026-05-21.docx §4 for rationale.
+#
+# IMPORTANT: score_weight_* values are pre-registered on 2026-06-30 (OSF).
+# Any change after that date must be disclosed in the paper's Methods section.
+reproducibility:
+  # K_bless = independent runs at deployment time; best by score becomes golden.
+  k_bless: 4
+  # K_eval = independent runs for benchmark statistics (mean ± std, n=30).
+  k_eval: 30
+  # Hard cap on concurrent runs. Actual K = min(K_target, K_by_gpu, K_by_ram, max_parallel).
+  max_parallel: 4
+  # Per-run resource budget (used by the adaptive parallelism formula).
+  gpu_mem_per_run_gb: 6.0
+  ram_per_run_gb: 10.0
+  # Gate E: golden expires after this many days. 0 = never expire.
+  golden_max_age_days: 180
+  # Default replay mode. False enables --allow-regenerate without explicit flag.
+  replay_strict_default: true
+  # Pre-registered scoring weights. Sum should equal 1.0.
+  score_weight_ari: 0.50
+  score_weight_nmi: 0.20
+  score_weight_real_tool: 0.15
+  score_weight_fix_count: 0.10
+  score_weight_step_completion: 0.05

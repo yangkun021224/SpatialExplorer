@@ -97,7 +97,7 @@ class _FakeAnalyst:
         self._last_analysis = {"first_step_code": ""}
 
     def execute_step_direct(self, step, past_analyses, analysis_idx=0,
-                            domain_context=None):
+                            domain_context=None, **kwargs):
         self.calls.append(step.scale_name)
         outcome = self.outcomes.pop(0) if self.outcomes else "ok"
         if outcome == "raise":

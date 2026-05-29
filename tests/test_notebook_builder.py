@@ -57,7 +57,7 @@ def test_basic_creation():
 
 
 def test_setup_cell():
-    """add_setup_cell() produces a code cell with standard imports."""
+    """add_setup_cell() produces a code cell with standard imports + seeds."""
     nb = NotebookBuilder()
     nb.add_setup_cell()
 
@@ -73,7 +73,60 @@ def test_setup_cell():
         assert "import squidpy" in src
         assert "import numpy" in src
 
+        # Reproducibility: deterministic seeding must be present so that
+        # strict replay reproduces stochastic results bit-exactly.
+        assert "random.seed(42)" in src
+        assert "np.random.seed(42)" in src
+        assert "torch.manual_seed(42)" in src
+        assert "PYTHONHASHSEED" in src
+        assert "CUBLAS_WORKSPACE_CONFIG" in src
+        assert "cudnn.deterministic" in src
+        # Stronger torch determinism (catches STAGATE GAT non-determinism).
+        # warn_only=True so a missing deterministic alt warns instead of crashing.
+        assert "use_deterministic_algorithms(True, warn_only=True)" in src
+
     print("PASSED: test_setup_cell")
+
+
+def test_setup_cell_custom_seed():
+    """add_setup_cell(seed=7) threads the seed value into every seed call."""
+    nb = NotebookBuilder()
+    nb.add_setup_cell(seed=7)
+
+    with tempfile.TemporaryDirectory() as td:
+        path = nb.save(os.path.join(td, "seed7.ipynb"))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        src = _src(data["cells"][0])
+        assert "random.seed(7)" in src
+        assert "np.random.seed(7)" in src
+        assert "torch.manual_seed(7)" in src
+        assert "PYTHONHASHSEED', '7'" in src
+
+    print("PASSED: test_setup_cell_custom_seed")
+
+
+def test_setup_cell_env_vars_before_torch():
+    """CUBLAS_WORKSPACE_CONFIG / PYTHONHASHSEED must be set BEFORE torch loads.
+
+    Otherwise CUDA grabs a non-deterministic workspace at import time and
+    later torch.use_deterministic_algorithms calls fail with RuntimeError.
+    """
+    nb = NotebookBuilder()
+    nb.add_setup_cell()
+    with tempfile.TemporaryDirectory() as td:
+        path = nb.save(os.path.join(td, "env_first.ipynb"))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        src = _src(data["cells"][0])
+    env_idx = src.find("CUBLAS_WORKSPACE_CONFIG")
+    torch_idx = src.find("import torch")
+    assert env_idx != -1 and torch_idx != -1, "expected both lines present"
+    assert env_idx < torch_idx, (
+        f"CUBLAS_WORKSPACE_CONFIG ({env_idx}) must appear before "
+        f"`import torch` ({torch_idx}) for CUDA determinism"
+    )
+    print("PASSED: test_setup_cell_env_vars_before_torch")
 
 
 def test_setup_cell_with_data():
@@ -273,6 +326,8 @@ def test_embed_images_missing_notebook():
 if __name__ == "__main__":
     test_basic_creation()
     test_setup_cell()
+    test_setup_cell_custom_seed()
+    test_setup_cell_env_vars_before_torch()
     test_setup_cell_with_data()
     test_empty_notebook()
     test_save_failure_returns_empty()
@@ -282,4 +337,4 @@ if __name__ == "__main__":
     test_image_cell_missing_file()
     test_embed_images_from_notebook()
     test_embed_images_missing_notebook()
-    print(f"\nAll {11} NotebookBuilder tests PASSED")
+    print(f"\nAll {13} NotebookBuilder tests PASSED")

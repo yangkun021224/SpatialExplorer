@@ -59,32 +59,38 @@ sc.tl.leiden(adata, key_added='graphst_domains', resolution=0.5)
 ```
 
 ### Novae (zero-shot, pre-trained)
-**CRITICAL — Novae API requires 2 prerequisites before `.fit()` / `.compute_representations()`:**
-1. `novae.spatial_neighbors(adata)` — builds the `novae_sid` column Novae needs internally
-2. If coordinates are in pixels (Visium), set `novae.settings.scale_to_microns = 0.2125` (or your scale)
+**🚨 CRITICAL — Novae 1.0.x API has TWO non-negotiable prerequisites BEFORE any `Novae(...)`, `.fit()`, `.compute_representations()`, or `.assign_domains()` call. Skipping them raises `AssertionError: Column 'novae_sid' not found`.**
 
+**STEP 0 (REQUIRED FIRST — do this before importing the model):**
 ```python
 import novae
-# Prerequisite: build novae's spatial neighbor graph
+# Build novae's internal spatial-neighbor graph. This populates
+# adata.obs['novae_sid'] which every later Novae call REQUIRES.
 novae.spatial_neighbors(adata)
+# For pixel-unit coordinates (e.g. Visium), also set the micron scale:
+# novae.settings.scale_to_microns = 0.2125
+```
 
-# Option A — zero-shot with pretrained weights (fastest, no fitting)
+**STEP 1 — USE ZERO-SHOT ONLY. Fine-tuning is forbidden in this pipeline: on >50k cells it takes 40+ minutes on CPU and adds no measurable quality vs the pretrained checkpoint.**
+
+```python
+# REQUIRED — zero-shot path. Do NOT call .fit() — it is unsupported here.
 model = novae.Novae.from_pretrained("MICS-Lab/novae-human-0")
 model.compute_representations(adata, zero_shot=True)
 model.assign_domains(adata, n_domains=n_clusters_target, key_added='novae_domains')
 
-# Option B — fine-tune on this dataset (slower, usually not needed)
-# model = novae.Novae(adata)
-# model.fit()                       # ← will error if spatial_neighbors wasn't called first
-# model.compute_representations()
-# model.assign_domains(n_domains=n_clusters_target, key_added='novae_domains')
+# Verify the column landed in adata.obs — the orchestrator hard-checks this.
+assert 'novae_domains' in adata.obs.columns, "novae_domains was not written to adata.obs"
+print(f"PRODUCED_COLUMN: adata.obs['novae_domains'] (n_categories={adata.obs['novae_domains'].nunique()})")
 ```
 
-**DO NOT** wrap this whole block in `try / except` with a leiden fallback that
-also writes `adata.obs['novae_domains']`. If Novae fails, let the exception
-propagate — the orchestrator's tool-fidelity layer will retry with the error
-context, or accept an honest `novae_leiden_fallback` column name after retries
-are exhausted.
+**FORBIDDEN PATTERNS** (these caused real failures in prior runs):
+- ❌ Calling `novae.Novae(adata)` without first running `novae.spatial_neighbors(adata)` → AssertionError
+- ❌ Calling `model.fit()` — fine-tuning is unsupported in this pipeline (40+ min on CPU, no quality gain). Use only `from_pretrained` + `compute_representations(zero_shot=True)`.
+- ❌ Wrapping the entire block in `try/except` that silently falls back to leiden and writes the result to `adata.obs['novae_domains']` — that pretends Novae ran when it did not.
+- ❌ Computing `model.predict(...)` or storing labels in a local variable WITHOUT assigning `adata.obs['novae_domains'] = ...`. The orchestrator validates by reading the saved h5ad — labels not on `adata.obs` are lost.
+
+If Novae fails after the zero-shot path is attempted correctly, write the fallback to `adata.obs['novae_leiden_fallback']` (NEVER to `novae_domains`).
 
 ### BANKSY (Python port)
 ```python

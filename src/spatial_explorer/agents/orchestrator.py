@@ -516,7 +516,11 @@ class Orchestrator:
                 f"**Goal:** {user_goal or plan_type}\n\n"
                 f"**Plan type:** {report.plan_type}"
             )
-            nb.add_setup_cell()
+            # Embed the cached adata path so the saved notebook is self-
+            # contained — replay re-executes from a cold kernel and the
+            # first step cell otherwise references ``adata`` without ever
+            # loading it (the live run relied on persistent-kernel state).
+            nb.add_setup_cell(data_path=h5ad_path_for_audit or "")
 
             # Debate record
             if report.debate_history:
@@ -714,6 +718,51 @@ class Orchestrator:
                             f"{type(_e).__name__}: {_e}"
                         )
 
+                # Stage-2 (reproducibility) hard gate.
+                # After the soft retry loop has run, verify that any
+                # spatial_domain_detection step which selected a REAL
+                # tool (GraphST / STAGATE / Novae / SpaGCN / BANKSY /
+                # BayesSpace) produced its canonical <tool>_domains
+                # column. If not, append to consistency_issues so the
+                # standard inject_fix_step path fires at the end of
+                # this step. This complements the existing soft
+                # detect_silent_failures retry: that one accepts a
+                # fallback gracefully; this one escalates when NO
+                # canonical column ever materialized.
+                if (
+                    h5ad_path_for_audit
+                    and direct_mode
+                    and getattr(step, "skill_category", "") == "spatial_domain_detection"
+                    and step.selected_tools
+                ):
+                    try:
+                        from spatial_explorer.agents.tool_fidelity import (
+                            validate_spatial_domain_step,
+                        )
+                        _vr = validate_spatial_domain_step(
+                            step,
+                            h5ad_path_for_audit,
+                            pre_step_columns=pre_cols,
+                        )
+                        if _vr.severity == "hard_failure":
+                            for _msg in _vr.issues:
+                                sr.consistency_issues.append(_msg)
+                            print(
+                                f"  [ToolFidelity-Hard] {_vr.issues[0] if _vr.issues else 'hard failure'}"
+                            )
+                        elif _vr.severity == "soft_warning":
+                            for _msg in _vr.issues:
+                                sr.consistency_issues.append(_msg)
+                            print(
+                                f"  [ToolFidelity-Hard] soft warning: "
+                                f"{_vr.issues[0] if _vr.issues else ''}"
+                            )
+                    except Exception as _hv_e:
+                        print(
+                            f"  [ToolFidelity-Hard] validator skipped: "
+                            f"{type(_hv_e).__name__}: {_hv_e}"
+                        )
+
                 # Audit: snapshot after step and compute diff
                 if h5ad_path_for_audit and audit_before is not None:
                     audit_after = self._snapshot_adata_columns(h5ad_path_for_audit)
@@ -795,13 +844,19 @@ class Orchestrator:
                 except Exception as e:
                     sr.validation = {"error": str(e)}
 
-                # Consistency check — verify plan promises were delivered
+                # Consistency check — verify plan promises were delivered.
+                # IMPORTANT: extend, do not assign — `sr.consistency_issues`
+                # already carries any hard-failure messages appended earlier
+                # by validate_spatial_domain_step (lines ~742-759). An
+                # assignment here would silently overwrite those, breaking
+                # the Stage-2 hard gate's link to inject_fix_step.
                 try:
-                    sr.consistency_issues = self._check_plan_execution_consistency(
+                    new_issues = self._check_plan_execution_consistency(
                         step, sr.findings
-                    )
-                    if sr.consistency_issues:
-                        for issue in sr.consistency_issues:
+                    ) or []
+                    if new_issues:
+                        sr.consistency_issues.extend(new_issues)
+                        for issue in new_issues:
                             print(f"  [WARN] {issue}")
                 except Exception:
                     pass

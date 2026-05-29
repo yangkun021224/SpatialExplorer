@@ -183,6 +183,60 @@ def test_spatial_coherence_block_absent_for_svg_category():
     assert "SPATIAL COHERENCE REFINEMENT" not in prompt
 
 
+def test_deterministic_seed_block_always_present():
+    """Reproducibility: every direct prompt must include the seed requirement.
+
+    Bit-exact strict replay depends on the analyst threading explicit seeds
+    into every stochastic call. The setup cell seeds the global RNG, but
+    GraphST / STAGATE / BANKSY re-seed internally — so the prompt names
+    each library's seed kwarg.
+    """
+    agent = _make_agent_for_prompt()
+    step = _make_step()
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    assert "DETERMINISTIC SEED REQUIREMENT" in prompt
+    # Per-API seed kwargs are spelled out so the LLM can't guess wrong.
+    for needle in (
+        "sc.tl.leiden(adata, random_state=42",
+        "sklearn.cluster.KMeans(..., random_state=42)",
+        "GraphST.GraphST(adata, random_seed=42",
+        "STAGATE_pyG.train_STAGATE(adata, random_seed=42",
+        "run_banksy(..., seed=42)",
+    ):
+        assert needle in prompt, f"missing seed guidance: {needle!r}"
+
+
+def test_seed_value_42_is_mandatory():
+    """Replay drift root cause: LLM picked random_state=1234 for BANKSY leiden.
+
+    The prompt now forbids any seed value other than 42 because strict
+    replay verifies the seed kwarg matches across runs.
+    """
+    agent = _make_agent_for_prompt()
+    step = _make_step()
+    prompt = agent._build_direct_prompt(step, past_analyses="")
+    assert "FORBIDDEN: using ANY seed value other than `42`" in prompt
+    assert "random_state=1234" in prompt  # named as a forbidden example
+    assert "literal `42` MUST appear in every seed kwarg" in prompt
+
+
+def test_seed_block_present_for_non_spatial_categories():
+    """Seed requirement applies to every step, not only spatial_domain_detection.
+
+    QC / SVG / cell-type annotation also have stochastic substeps
+    (sc.pp.pca, sc.tl.umap) whose output drift breaks replay just as
+    badly as a GraphST seed drift.
+    """
+    agent = _make_agent_for_prompt()
+    for category in ("quality_control", "spatial_variable_genes",
+                     "cell_type_annotation"):
+        step = _make_step(category=category, tools=["scanpy"])
+        prompt = agent._build_direct_prompt(step, past_analyses="")
+        assert "DETERMINISTIC SEED REQUIREMENT" in prompt, (
+            f"seed block missing for category={category}"
+        )
+
+
 def test_real_graphst_from_registry():
     """Real tools.json → graphst card exhibits full paper-accurate guidance."""
     registry_path = (

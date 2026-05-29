@@ -39,11 +39,36 @@ markdown fences, no commentary.
 - If the failure was an empty/missing column, the fix step's goal
   must be to PRODUCE that column (do not re-run the entire failed
   analysis).
-- If the failure was a runtime error in a tool, the fix step should
-  use a DIFFERENT tool from the same skill_category, not retry the
-  same one.
 - Do NOT add steps that were already in the plan — check
   remaining_plan_text first.
+
+### Tool fidelity (HARD constraints — never violate)
+
+These rules override every preference above:
+
+1. **Real-tool preservation.** If the failed step's `selected tools`
+   contained ANY of: `graphst`, `stagate`, `banksy`, `novae`,
+   `spagcn`, `bayesspace` — the fix step's `tools` list MUST keep
+   those same real tools. You may add a fallback tool, but you MUST
+   NOT remove the original real tool, even if it raised. We retry
+   the real tool; we do not silently substitute it with leiden /
+   KMeans / Agglomerative / Louvain.
+
+2. **Transient vs permanent failures.** Inspect `failure_reason`:
+   - If it mentions any of: `APIConnectionError`, `BadGateway`,
+     `Cloudflare`, `5xx`, `502`, `503`, `504`, `524`, `timeout`,
+     `rate_limit`, `overloaded`, `CUDA out of memory`, `OOM` — the
+     failure is **transient**. The fix step MUST retry the SAME
+     tools from the failed step (you may shrink batch size or
+     adjust device, but the tools list stays identical).
+   - Only when the failure is **permanent** (e.g. `ImportError`,
+     deprecated API, hard incompatibility) may you propose an
+     additional tool. The original real tool must still appear in
+     the tools list.
+
+3. **No protected-hyperparameter changes.** Never propose changes
+   to `n_clusters`, `n_top_genes`, `n_pcs`, `n_neighbors`, or
+   `resolution` away from the original step's values.
 
 ## Respond with EXACTLY this JSON
 
