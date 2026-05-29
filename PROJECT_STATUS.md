@@ -1,19 +1,21 @@
 # PROJECT_STATUS — SpatialExplorer
 
-**Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
-**HEAD**: `eb5d656` — `docs(milestone-dlpfc-0.54): update CLAUDE/PROJECT_STATUS/HANDOFF/README`
-**Target venue**: Nature Methods
-**Status**: production pipeline stable. DLPFC best ARI **0.5356**. Mouse Brain best ARI **0.7946**.
+> **Positioning (updated 2026-05-27):** SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent** (Visium / Xenium / Stereo-seq) — input platform data, auto-select tools, output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating autonomous-analysis capability — **NOT** beating SOTA / published-paper numbers. Older "beat all baselines / Nature Methods headline ARI" language throughout this file is historical context; the live goal is multi-platform breadth + autonomy. **Immediate priority:** run all three platforms end-to-end first, then (optionally) tune. Independent of `/mnt/f/MetricImprover`.
 
-For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`.
+**Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
+**HEAD** (2026-05-29): `e0dc5c4` — `fix(tools): correct SPACEL DLPFC benchmark`. Recent commits since tag: 4 new SDD tools integrated (ADEPT/BASS/Spatial-MGCN/SPACEL), 5 new datasets registered (Xenium MS1/2/3 + MOSTA E11.5/E12.5), Xenium GT upgraded to Salas Allen Brain Atlas P56.
+**Target venue**: Nature Methods (historical aim — current positioning prioritizes multi-platform breadth over headline metric; see positioning note above)
+**Status**: production pipeline stable. DLPFC agent-best ARI **0.5356**, Mouse Brain (legacy) **0.7946**, DLPFC seeded bless golden **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
+
+For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`. For authoritative dataset+baseline matrix: `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
 ---
 
 ## 1. What the system does
 
-10x Visium autonomous analysis agent. Given an `.h5ad` (or a Visium `.h5` + `spatial/` sidecar), it produces a complete Jupyter notebook + `result.json` with per-column ARI/NMI. Six LLM-mediated agents coordinate plan debate, code generation, replan, and cross-modal validation. No human in the loop.
+Autonomous multi-platform spatial-transcriptomics analysis agent. Given a supported Visium / Xenium / Stereo-seq dataset, it produces a complete Jupyter notebook + `result.json` with per-column ARI/NMI. Six LLM-mediated agents coordinate plan debate, code generation, replan, and cross-modal validation. No human in the loop.
 
-**Current benchmarks (single-provider `claude-sonnet-4-6` via flashapi)**:
+**Current benchmarks (single-provider `claude-sonnet-4-6` via the `.env.local` proxy)**:
 
 | Dataset | ARI | NMI | Best column | Output |
 |---|---|---|---|---|
@@ -187,7 +189,7 @@ Forked CellVoyager with three patched files:
 | `execution/legacy.py` | `_LiteLLMClientShim` + `_fix_json_placeholders` + `_extract_json` + 5× retry + `%matplotlib inline` |
 
 ### `tests/` (17 unit + 4 integration)
-All mock the LLM. Unit tests (`tests/test_*.py`) don't read `tools.json`. Integration tests (`tests/integration/`) use the real `ToolSelector` + `nbformat` + synthetic adata fixture. `test_orchestrator_real.py` is a PowerShell e2e harness (not pytest).
+All mock the LLM. Unit tests (`tests/test_*.py`) don't read `tools.json`. Integration tests (`tests/integration/`) use the real `ToolSelector` + `nbformat` + synthetic adata fixture. `test_orchestrator_real.py` is an end-to-end harness invoked directly with `pytest` (or `python -m pytest tests/test_orchestrator_real.py -v`) inside the WSL venv — historically described as "PowerShell e2e harness" but that's stale; run it from WSL like everything else.
 
 ### Output layout
 ```
@@ -336,61 +338,75 @@ Analyst Round 1 score=8 with one criterion=6 → rejected → Planner revises �
 
 ## 7. Running
 
-### Typical
-```powershell
-cd F:\Resource\SpatialExplorer_Standalone
-$env:PYTHONUTF8="1"; $env:PYTHONUNBUFFERED="1"; $env:PYTHONPATH="src;vendored"
-python -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode
-python -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode
-python -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
+### Typical (WSL Linux — Claude Code runs this itself via `Bash`)
+```bash
+cd /mnt/f/Resource/SpatialExplorer_Standalone
+export PYTHONUTF8=1 PYTHONUNBUFFERED=1 PYTHONPATH=src:vendored
+export QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg
+PY=/home/indulge/envs/spatial-explorer/bin/python
+
+# back-compat default run
+$PY -u run_agent.py --dataset dlpfc         --max-steps 4 --fast-mode --direct-mode
+$PY -u run_agent.py --dataset mouse_brain   --max-steps 4 --fast-mode --direct-mode
+$PY -u run_agent.py --dataset breast_cancer --max-steps 4 --fast-mode --direct-mode
+
+# reproducibility subcommands (Stage 1–8 of the enchanted-sleeping-orbit plan)
+$PY -u run_agent.py bless   --dataset dlpfc --k 4
+$PY -u run_agent.py replay  --dataset dlpfc --strict
+$PY -u run_agent.py eval    --dataset dlpfc --k 30
 ```
+
+Parallel datasets: launch each as a `Bash` background task (`run_in_background=true`). Per-process Jupyter kernels isolate state; only GPU is shared, so cap at `K_by_gpu` (≈ 2 on a 24 GB 4090 for DLPFC, more for lighter datasets).
 
 ### Tests
 ```bash
 # Unit only
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -m "not integration" -v
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:vendored \
+  /home/indulge/envs/spatial-explorer/bin/python -m pytest tests/ -m "not integration" -v
 
 # Full (unit + integration)
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="src;vendored" python -m pytest tests/ -v
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:vendored \
+  /home/indulge/envs/spatial-explorer/bin/python -m pytest tests/ -v
 ```
 
 ### Scout-only (debug)
-```powershell
-python -u run_agent.py --dataset dlpfc --no-scout --max-steps 4 --fast-mode --direct-mode
+```bash
+$PY -u run_agent.py --dataset dlpfc --no-scout --max-steps 4 --fast-mode --direct-mode
 # disables DataScoutAgent; planner falls back to LLM-only tool selection
 ```
+
+> **Windows-side execution is forbidden.** No PowerShell, no cmd, no Windows Python. WSL Linux only, `/mnt/f/...` paths, colon `PYTHONPATH=src:vendored`.
 
 ---
 
 ## 8. API configuration
 
-Single provider: `claude-sonnet-4-6` via flashapi. GPT-5 / dual-provider removed 2026-04-20.
+Single provider: `claude-sonnet-4-6` via the proxy configured in `.env.local`. The exact proxy host has rotated more than once — check `ANTHROPIC_BASE_URL` in the live `.env.local` for the current target, never hard-code a provider name. GPT-5 / dual-provider removed 2026-04-20.
 
 **`.env.local`** (git-ignored) supports either form:
 
 ```bash
 # Option A: prefixed (materialized to ANTHROPIC_* by _apply_api_config)
-FLASHAPI_BASE_URL=https://ai.flashapi.top/v1
+FLASHAPI_BASE_URL=<proxy_base_url>
 FLASHAPI_AUTH_TOKEN=sk-...
 FLASHAPI_MODEL=claude-sonnet-4-6
 
-# Option B: flat (used as-is)
-ANTHROPIC_BASE_URL=https://ai.flashapi.top/v1
+# Option B: flat (used as-is — current canonical form)
+ANTHROPIC_BASE_URL=<proxy_base_url>
 ANTHROPIC_AUTH_TOKEN=sk-...
 ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-`ANTHROPIC_AUTH_TOKEN` is also aliased to `ANTHROPIC_API_KEY` at multiple startup points. Parent-shell `ANTHROPIC_MODEL` overrides `.env.local` (it uses `load_dotenv(override=True)`) — clear it first if you switch models.
+`ANTHROPIC_AUTH_TOKEN` is also aliased to `ANTHROPIC_API_KEY` at multiple startup points. Parent-shell `ANTHROPIC_MODEL` overrides `.env.local` (it uses `load_dotenv(override=True)`) — clear it first if you switch models. **Never** edit `~/.bashrc` or `~/.claude/` SECRETS; only `.env.local` in this repo (the Claude Code CLI account is billed separately from the project proxy).
 
 ---
 
-## 9. Workflow
+## 9. Workflow (post-2026-05)
 
-- **User**: runs scripts in PowerShell, pastes logs / run paths back
-- **Claude Code** (VSCode-integrated agent): edits code, `git commit`, reports diff + hash. Does **not** run `run_agent.py` or long-running tests.
-- **Conversational Claude**: reads artifacts (`run_log.txt`, `result.json`, `main_notebook.ipynb`), writes instruction blocks for Claude Code, interprets results.
+- **Claude Code** (this WSL session): edits code, **runs** scripts itself via the `Bash` tool (foreground for quick checks, `run_in_background=true` for long runs / parallel datasets), reads artifacts (`run_log.txt`, `result.json`, `main_notebook.ipynb`), and `git commit`s. Reports include `git diff --stat` + commit hash. Slow downloads > 2 min: surface URL + target path to the user instead of waiting.
+- **User**: supervises, sets priorities, may take over individual runs by saying "我自己跑". Default is now "Claude runs it."
 
-All Claude Code commits follow `<type>(<scope>): <description>`. Reports include `git diff --stat` + commit hash.
+All Claude Code commits follow `<type>(<scope>): <description>`.
 
 ---
 
@@ -398,6 +414,7 @@ All Claude Code commits follow `<type>(<scope>): <description>`. Reports include
 
 | Tag | Commit | Date | Headline |
 |---|---|---|---|
+| (untagged) bless v3 | `29a2a0a` | 2026-05-22 | Seeded golden DLPFC ARI 0.5240 / NMI 0.6189, replay strict-pass × 3 |
 | `milestone-dlpfc-0.54` | `eb5d656` | 2026-04-23 | DLPFC ARI 0.5356 — parallel-tool strategy + registry expansion |
 | `phase5.x-complete` | `7e9bb5a` | 2026-04-20 | Architecture-ready (accessor protocol, integration test layer, AGENT_COLUMN_TOKENS) |
 | `phase5-regression-2026-04-20` | `7dd215d` | 2026-04-20 | Mouse Brain 0.7946 / DLPFC 0.4425 baseline |
@@ -406,3 +423,254 @@ All Claude Code commits follow `<type>(<scope>): <description>`. Reports include
 | `phase3-complete` | `309d0bb` | 2026-04-17 | DataScoutAgent → Planner consumption |
 | `phase2-complete` | `8280d3b` | 2026-04-16 | 108-tool registry, STAGATE→BANKSY auto-switch |
 | `phase1-complete` | `5695c89` | 2026-04-15 | Direct mode + tool-card injection (Mouse Brain 0.677→0.7197) |
+
+---
+
+## 11. Reproducibility architecture
+
+Implemented 2026-05-21 (8 stages in `~/.claude/plans/enchanted-sleeping-orbit.md`). Lives at `src/spatial_explorer/reproducibility/`.
+
+### 11.1 Subcommands
+```bash
+$PY -u run_agent.py bless   --dataset dlpfc --k 4    # K parallel candidates → outputs/golden/<ds>/
+$PY -u run_agent.py replay  --dataset dlpfc --strict # nbclient bit-exact replay
+$PY -u run_agent.py eval    --dataset dlpfc --k 30   # distribution sweep, resumable
+```
+
+### 11.2 Pre-registered scoring formula
+
+```
+score = 0.50·ARI
+      + 0.20·NMI
+      + 0.15·real_tool_ratio    (delivered canonical <tool>_domains / selected real tools)
+      + 0.10·(1 − min(fix_count, 9) / 9)
+      + 0.05·step_completion    (completed_steps / total_steps)
+```
+
+Weights pinned in `CONFIG.reproducibility` (k_bless=4, k_eval=30, weights above, golden_max_age_days=180). Override via env vars `SE_K_BLESS / SE_K_EVAL / SE_MAX_PARALLEL / SE_GPU_MEM_PER_RUN / SE_RAM_PER_RUN / SE_GOLDEN_MAX_AGE_DAYS`.
+
+### 11.3 Six-dimensional replay gate
+
+`reproducibility/replay.py::gate_check(golden_meta, current_h5ad, current_args, golden_max_age_days)` → halts on any failure:
+
+| Gate | Trigger |
+|---|---|
+| data_sha256 | adata h5ad SHA256 mismatch |
+| key_packages | 17 tracked packages (scanpy/anndata/torch/litellm/GraphST/STAGATE/novae/celltypist/…) version mismatch |
+| python_minor | major.minor mismatch |
+| cli_args | gating args (dataset/max_steps/fast_mode/direct_mode/tool_selection_mode/clean_obs/platform/no_scout) mismatch |
+| age_days | exceeds `golden_max_age_days` (default 180) |
+| prior_failures | unresolved entries in `replay_history` |
+
+`--strict` halts on any failure; `--allow-regenerate` invokes Repair Agent.
+
+### 11.4 Repair Agent — three-layer defense
+
+`reproducibility/repair_agent.py::repair_notebook(failing_cell_index, error, traceback, ...)`:
+
+- **L1 (Prompt)** `prompts/repair_agent.txt` — 5 allowed categories: `path_fix / deprecated_api / env_var / device_fallback / import_path`; 4 forbidden: real-tool removal, algorithm substitution, protected-kwarg changes, cell deletion
+- **L2 (AST whitelist)** `reproducibility/ast_diff.py::validate_diff(old, new)` — parses AST, guards `REAL_TOOL_TOKENS = {graphst, stagate, banksy, novae, spagcn, bayesspace}` imports/calls and `PROTECTED_KWARGS = {n_clusters, n_top_genes, n_pcs, n_neighbors, resolution}` literals
+- **L3 (Reviewer LLM)** `prompts/repair_reviewer.txt` — independent LLM reviews (error, old, new, AST signals), returns `{verdict: approve|reject, reason: ...}`
+
+All three must approve; any reject → patch not applied. 35/35 tests pass.
+
+### 11.5 Adaptive parallelism
+
+`reproducibility/bless.py::compute_adaptive_parallelism(k_target, gpu_mem_per_run_gb, ram_per_run_gb, max_parallel)`:
+
+```
+K_actual = max(1, min(K_target, K_by_gpu, K_by_ram, max_parallel))
+```
+
+- `K_by_gpu = free_gpu_gb // gpu_mem_per_run_gb` (default 6 GB/run via `nvidia-smi`)
+- `K_by_ram = free_ram_gb // ram_per_run_gb` (default 10 GB/run via `psutil`)
+
+24 GB RTX 4090 typically yields K=2-3 for DLPFC.
+
+### 11.6 Deterministic seed injection
+
+`agents/notebook_builder.py::add_setup_cell(data_path, seed=42)` writes the FIRST cell of every generated notebook with:
+
+```python
+import os
+os.environ.setdefault('PYTHONHASHSEED', '42')
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+import random; random.seed(42)
+import numpy as np; np.random.seed(42)
+import torch; torch.manual_seed(42); torch.cuda.manual_seed_all(42)
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
+torch.use_deterministic_algorithms(True, warn_only=True)
+adata = sc.read_h5ad(r'<data_path>')
+```
+
+`analyst_agent.py::_build_direct_prompt` adds DETERMINISTIC SEED REQUIREMENT enforcing literal `42` in every seed kwarg across scanpy / sklearn / GraphST / STAGATE_pyG / Banksy_py / TensorFlow.
+
+GraphST is bit-exact across runs. STAGATE / BANKSY drift slightly (PyG scatter + CUDA atomic non-determinism) — accepted as K_eval=30 distribution rather than fought.
+
+### 11.7 161/161 reproducibility tests passing
+
+| File | Tests | Covers |
+|---|---:|---|
+| `tests/test_scoring.py` | 16 | scoring weights, ranking, defensive defaults |
+| `tests/test_bless.py` | 16 | adaptive parallelism, serialize args, score candidates, golden meta |
+| `tests/test_replay.py` | 23 | 6-dim gate, nbclient exec, replay_history |
+| `tests/test_ast_diff.py` | 25 | L2 whitelist; allowed/forbidden categories |
+| `tests/test_repair_agent.py` | 10 | L1+L2+L3 three-layer happy/sad paths |
+| `tests/test_eval_harness.py` | 16 | CSV append, state checkpoint, summary stats |
+| `tests/test_config.py` | 10 | ReproducibilityConfig load, env overrides |
+| `tests/test_tool_fidelity.py` | 14 | hard gate validator, canonical/fallback detection |
+| `tests/test_consistency_issues_preserved.py` | 5 | regression for G2 (`.extend()` vs `=`) |
+| Other | 26 | column normalizer, prompt injection, naming, GT injection, platform gating |
+
+---
+
+## 12. Baselines apparatus (`baselines/`)
+
+Separate **139-tool** reproducibility stack providing **average/typical-tool reference numbers** for comparison — independent of `src/spatial_explorer/`. (Role: show the agent is competitive with a typical tool, not beat SOTA.)
+
+### 12.1 Tool registry
+
+`src/spatial_explorer/tool_registry/tools.json` — **139 tools** across grouped install routes (135 → 139 after 2026-05-29 integration of ADEPT/BASS/Spatial-MGCN/SPACEL):
+
+| Method | Count | Where |
+|---|---:|---|
+| `pip` | 52 | `main` image (spatial-explorer venv) |
+| `R_bioconductor` / `R_cran` / `R_github` | 24 | `r_spatial` image |
+| `api` (REST) | 31 | Not containerized; HTTP HEAD/GET |
+| `vendored` | 6 | `main` image (PYTHONPATH-injected) + `mender` (vendored install) |
+| `local_weights` | 9 | `main` image (volume-mounted from `tools/`, ~26 GB) |
+| `isolated_uv_venv` | 3 | `celloracle` / `scenicplus` / `deepcell` images |
+| `github` | 8 | `main` image |
+| `binary` / `rust_cargo` | 2 | baysor (deferred opt-in) |
+| conda-routed SDD additions | 4 | ADEPT / BASS / Spatial-MGCN / SPACEL via `legacy_pyg` / `r_spatial` |
+
+Pruning history: 191 → 133 (removed 1 dup + 57 deprecated/cold) → 135 (restored nicheformer + spatialpca because they have first-class runners) → 139 (ADEPT/BASS/Spatial-MGCN/SPACEL). Backups: `tools.json.bak_pre_prune_191`, `tools.json.bak_pre_add_missing`.
+
+### 12.2 11-image Docker architecture
+
+```
+baselines/docker/
+├── Dockerfile.base          CUDA 12.1.1 + miniforge3 + TUNA apt + BFSU condarc
+├── Dockerfile.main          spatial-explorer venv (uv pip install from main_requirements.txt 690 pkgs)
+├── Dockerfile.cellcharter   py3.12 + scvi-tools
+├── Dockerfile.modern_pyg    py3.10 + torch 2.1 + PyG 2.4 + cu121 (DeepST / SEDR / STAligner)
+├── Dockerfile.legacy_pyg    py3.8 + torch 1.11 cu102 (CCST / conST / SpaceFlow — CPU forced on sm_89)
+├── Dockerfile.mender        py3.9 CPU-only
+├── Dockerfile.nicheformer   py3.10 + torch 2.5.1
+├── Dockerfile.r_spatial     R 4.3 + Bioc 3.18 + libhdf5-dev + curl-shim for bioc cache
+├── Dockerfile.celloracle    isolated env (existing ~/envs/celloracle_env spec)
+├── Dockerfile.scenicplus    isolated env
+└── Dockerfile.deepcell      isolated env (git+ install for deepcell-tf 0.12.10)
+```
+
+**Build status (2026-05-24)**: ✅ base + mender built. ⏳ Pending: r_spatial / main / nicheformer / legacy_pyg / cellcharter / modern_pyg / celloracle / scenicplus / deepcell. Known failures being fixed: celloracle (velocyto wheel), main (pyqt5-qt5 timeout), nicheformer (pyarrow source build), deepcell (yml fixed, needs restart).
+
+### 12.3 6 conda envs (host-resident, used by Docker as conda env layer)
+
+`/home/indulge/miniforge3/envs/`:
+- `cellcharter_env` (py3.12 + scvi-tools + torchgmm + rpy2)
+- `modern_pyg` (py3.10 + torch 2.1 + PyG 2.4)
+- `legacy_pyg` (py3.8 + torch 1.11 + PyG 2.0)
+- `mender_env` (py3.9, CPU only)
+- `nicheformer_env` (py3.10 + torch 2.5.1)
+- `r_spatial` (R 4.3 + Bioc 3.18 + 24 head packages installed via `r_spatial_postinstall.R`)
+
+### 12.4 Smoke harness
+
+- `scripts/smoke_test_all_tools.py` — connectivity check (retry×3 linear backoff): HTTP for APIs, `python -c "<import>"` for pip/github/vendored, `Rscript -e "library()"` for R, dir-existence for local_weights/binary, bridge module import + env-dir-exists for isolated
+- `scripts/functional_smoke.py` — 26 top-tier tools run on toy 50-spot AnnData via subprocess (PROBE_HEADER seeds + load), captures last "OK" line; **26/26 PASS**
+- `scripts/smoke_in_docker.sh` — runs the harness inside each image, writes `SMOKE_<image>.json`
+
+**Host smoke baseline (2026-05-24)**: 108 PASS / 17 FAIL / 10 SKIP (17 FAIL are R head packages that need Docker's apt libs; 10 SKIP are geo-blocked APIs + deferred baysor + drift commot/cytospace/spatrack).
+
+### 12.5 Independent baseline runners (21 SDD tools, no agent)
+
+`scripts/run_baseline_unified.py` routes each tool to its env:
+
+```python
+TOOL_ROUTES = {
+    # spatial-explorer venv
+    "graphst": ("venv", "scripts/run_baseline.py"),
+    "stagate": ("venv", "scripts/run_baseline.py"),
+    "banksy":  ("venv", "scripts/run_baseline.py"),
+    "novae":   ("venv", "scripts/run_baseline.py"),
+
+    # conda-isolated Python tools
+    "cellcharter": ("conda:cellcharter_env", "baselines/runners/cellcharter_runner.py"),
+    "deepst":      ("conda:modern_pyg", "baselines/runners/deepst_runner.py"),
+    "sedr":        ("conda:modern_pyg", "baselines/runners/sedr_runner.py"),
+    "staligner":   ("conda:modern_pyg", "baselines/runners/staligner_runner.py"),
+    "ccst":        ("conda:legacy_pyg", "baselines/runners/ccst_runner.py"),
+    "const":       ("conda:legacy_pyg", "baselines/runners/const_runner.py"),
+    "spaceflow":   ("conda:legacy_pyg", "baselines/runners/spaceflow_runner.py"),
+    "adept":       ("conda:legacy_pyg", "baselines/runners/adept_runner.py"),
+    "spacel":      ("conda:legacy_pyg", "baselines/runners/spacel_runner.py"),
+    "spatialmgcn": ("conda:legacy_pyg", "baselines/runners/spatialmgcn_runner.py"),
+    "mender":      ("conda:mender_env", "baselines/runners/mender_runner.py"),
+    "nicheformer": ("conda:nicheformer_env", "baselines/runners/nicheformer_runner.py"),
+
+    # R tools
+    "bayesspace":  ("conda:r_spatial", "baselines/runners/r_tool_runner.py --tool bayesspace"),
+    "precast":     ("conda:r_spatial", "baselines/runners/r_tool_runner.py --tool precast"),
+    "spatialpca":  ("conda:r_spatial", "baselines/runners/r_tool_runner.py --tool spatialpca"),
+    "bass":        ("conda:r_spatial", "baselines/runners/bass_runner.py"),
+}
+```
+
+Smoke-verified DLPFC 151673 ARI highlights: ADEPT 0.5845, DeepST 0.5644, BASS 0.5457, SEDR 0.5344, SpatialPCA 0.4859, BayesSpace 0.4592, CellCharter 0.4417, PRECAST 0.4341, Spatial-MGCN 0.4109, SPACEL 0.3668. The 4 newest tools all match expected paper trends and are registered in `tools.json`.
+
+### 12.6 CN mirror strategy
+
+| Layer | Mirror |
+|---|---|
+| Docker registry | daocloud / 163 / Tencent / 1panel.live (`/etc/docker/daemon.json`) |
+| apt | TUNA (`mirrors.tuna.tsinghua.edu.cn`) |
+| conda | BFSU (`mirrors.bfsu.edu.cn/anaconda`) |
+| pip | TUNA (`pypi.tuna.tsinghua.edu.cn`) |
+| CRAN | TUNA |
+| Bioconductor | TUNA (`mirrors.tuna.tsinghua.edu.cn/bioconductor`) |
+| GitHub tarball | User-fetched into `baselines/envs/gh_tarball_cache/` (17 tarballs, 771 MB) |
+| Bioc data | User-fetched into `baselines/envs/bioc_data_cache/`; curl-shim in Dockerfile intercepts |
+
+---
+
+## 13. Datasets — FINAL roster (2026-05-29, 17 main slices + supplementary legacy)
+
+Authoritative document: `SpatialExplorer_FINAL_Datasets_and_Baselines.md` (root) + `data/datasets/DATASETS.md`. All `run_agent.py::DATASETS` + `_DATASET_PLATFORM` mappings up to date. Every spot/cell/gene count cross-checked against paper SI (NAR2025 Table S1 + Hu2024 GB MOESM1 + iMeta2025 SI S1 + Salas2025 SuppTable1).
+
+### 13.1 Visium DLPFC LIBD HumanPilot (Maynard 2021 Nat Neuro) — 12 slices
+
+`dlpfc_151507` … `dlpfc_151676`. GT: `layer_guess_reordered` (L1-L6 + WM, n=7; Br5595 group {151669-672} has n=5). Total 47,329 spots × 33,538 genes. GT injection via `layer_map_tsv` block in `_load_data`.
+
+Paper pairing (all ✅ 100% same cohort): NAR2025 Table S1 + Hu2024 GB Dataset 1 + iMeta2025 SI S1.
+
+Path: `data/datasets/visium/dlpfc_cohort/<sid>/<sid>_filtered_feature_bc_matrix.h5` + `data/datasets/visium/dlpfc_cohort/barcode_level_layer_map.tsv`.
+
+### 13.2 Xenium V1 Mouse Brain MultiSection (10x Genomics, used by Salas2025 Fig 5h) — 3 slices ⭐NEW
+
+`xenium_v1_mouse_brain_section_1/2/3`. Cell counts (cells.csv.gz verified vs Salas SuppTable1): MS1=162,033 / MS2=154,654 / MS3=158,047, each × 248 genes.
+
+GT: **Salas Allen Brain Atlas P56 manual annotation** — extracted from the Xenium_benchmarking repo's `SpatiaLabels_Xenium_new_rep<N>.csv`, KDTree NN matched to our cells with `max_dist=50μm`. Result: ~24.5k cells labeled per slice with 17 anatomical regions (L1-L6, cc, alv, sp1, sp2/3, so, sg, sr, slm, mo, po, …). Rest = "Unlabeled" (Salas only annotated ROI cells = 15% labeled rate, matches their Fig 5h ARI-on-labeled-cells convention).
+
+This is the **exact GT used by Salas 2025 Fig 5h** to benchmark Binning/BANKSY/Neighbor/SPACEL/STAGATE/SpaGCN/deepST.
+
+Path: `data/datasets/xenium/mouse_brain_section_<N>/outs/` (unzipped, ~15GB each) + `ground_truth_salas.csv`. Salas SI in `docs/papers/benchmark/supplementary/Salas_Xenium_per_cell_GT/`.
+
+### 13.3 Stereo-seq MOSTA Embryo (Chen 2022 Cell, same as Hu2024 GB Dataset 6) — 2 slices ⭐NEW
+
+`mosta_e11.5` (30,124 bins × 26,854 genes, **19 organ annotations**) + `mosta_e12.5` (51,365 bins × 27,810 genes, **23 organ annotations**). GT: `adata.obs['annotation']`.
+
+Paper pairing: ✅ Hu2024 GB Dataset 6 (100% same MOSTA URL + same E11.5+E12.5 slices). NAR2025 + iMeta2025 Stereo-seq rows use different Stereo-seq data (axolotl / olfactory bulb / hemi-brain / MOSTA E16.5 cell-bin), so only Hu2024 is paper-faithful comparison.
+
+Path: `data/datasets/stereo_seq/mosta_e11.5/E11.5_E1S1.MOSTA.h5ad` + `mosta_e12.5/E12.5_E1S1.MOSTA.h5ad`.
+
+### 13.4 Supplementary / legacy datasets (still registered, deprioritized)
+
+- `xenium_janesick_breast_rep1/rep2` + `xenium_janesick_visium_paired` (no paper GT for benchmark comparison)
+- `mosta_e9.5` / `mosta_e14.5` / `mosta_e16.5` (Hu2024 uses E11.5+E12.5, not these)
+- `breast_cancer`, `mouse_brain_anterior/posterior`, etc. (legacy demos)
+
+### 13.5 GT injection contract
+
+`run_agent.py::_load_data(dataset, clean_obs=True)` checks `ds.get("cell_type_csv")` or `ds.get("layer_map_tsv")`. If present, joins via barcode→label, writes `adata.obs[ds["ground_truth_col"]]` as `pd.Categorical`. `_BASE_QC_COLS` whitelist preserves QC + spatial obs; `_EXCLUDED_PATTERNS` excludes `ground_truth_*` from agent column scanning (so `_find_accuracy` won't false-positive match the GT).

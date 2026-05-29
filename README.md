@@ -1,18 +1,25 @@
 # SpatialExplorer
 
-> Tissue-aware, autonomous analysis agent for 10x Visium spatial transcriptomics. Input: an `.h5ad` (or `.h5`); output: an evidence-grounded Jupyter notebook + `result.json` with ARI/NMI. No human in the loop.
+> Autonomous, tissue-aware analysis agent for spatial transcriptomics across **three platforms** — Visium (10x), Xenium (single-cell), and Stereo-seq (MOSTA). Input: data in any supported platform format; the agent auto-selects the appropriate tools, runs the analysis, and outputs an evidence-grounded Jupyter notebook + `result.json` with ARI/NMI. No human in the loop.
 
-Target journal: **Nature Methods**.
+## Positioning (updated 2026-05-27)
 
-## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`)
+The goal is **autonomous multi-platform analysis capability**, not topping a leaderboard. We aim to show the agent is **competitive with an average/typical tool** on each platform — proof that the autonomous pipeline produces credible results — **not** to beat SOTA or published-paper headline numbers. Earlier "beat all published baselines / Nature Methods headline ARI" framing in this repo is historical; the `baselines/` apparatus now serves as **average-tool reference points** for comparison.
 
-| Dataset | ARI | NMI | Best column | Output |
+**Current priority:** run **all three platforms end-to-end first** (one dataset each: DLPFC / Xenium MS1 / MOSTA E11.5), get metrics, and confirm the framework runs cleanly across platforms before any single-platform metric optimization.
+
+This project is independent of `/mnt/f/MetricImprover` (a separate project).
+
+## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`; HEAD `e0dc5c4`)
+
+| Dataset / Build | ARI | NMI | Best column | Output |
 |---|---|---|---|---|
-| Human DLPFC 151673 | **0.5356** | 0.6445 | `graphst_domains` (n=7) | `outputs/dlpfc_20260423_232808/` |
-| Mouse Brain (Visium H&E) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |
+| Human DLPFC 151673 (agent best) | **0.5356** | 0.6445 | `graphst_domains` (n=7) | `outputs/dlpfc_20260423_232808/` |
+| Human DLPFC 151673 (seeded bless v3) | **0.5240** | 0.6189 | `graphst_domains` | `outputs/golden/dlpfc/` (replay strict-pass × 3) |
+| Mouse Brain (legacy Visium H&E) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |
 | Human Breast Cancer | N/A (no GT) | N/A | `novae_domains` | `outputs/breast_cancer_20260420_104412/` |
 
-Variance note: same commit re-runs land in a window (DLPFC 0.40–0.55) because LLM plan sampling + STAGATE/GraphST random seeds both vary. The parallel-tool strategy (run scout top-2/3 side by side, let ARI pick) raises the floor, not the ceiling.
+Variance note: same commit re-runs land in a window (DLPFC 0.40–0.55) because LLM plan sampling + STAGATE/GraphST random seeds both vary. The parallel-tool strategy (run scout top-2/3 side by side, let ARI pick) raises the floor; the **`bless` subcommand** + deterministic seed injection give a reproducible golden notebook for paper submission.
 
 ## How it works (one picture)
 
@@ -42,7 +49,7 @@ h5ad → _load_data → DataScoutAgent
      NotebookBuilder → main_notebook.ipynb + result.json (ARI/NMI)
 ```
 
-Six agents, all LLM-mediated through `litellm` → flashapi proxy → `claude-sonnet-4-6`. VLM and Moderator are lazy-initialized and degrade to no-op on failure; the main pipeline never blocks on them.
+Six agents, all LLM-mediated through `litellm` → the proxy configured in `.env.local` (`ANTHROPIC_BASE_URL`) → `claude-sonnet-4-6`. VLM and Moderator are lazy-initialized and degrade to no-op on failure; the main pipeline never blocks on them.
 
 ## Repository layout
 
@@ -110,15 +117,27 @@ evaluation/                        # Ground truth labels (dlpfc_ground_truth.jso
 docs/                              # Migration notes, audit reports
 ```
 
-## Quick start
+## Quick start (WSL Linux)
 
-```powershell
-cd F:\Resource\SpatialExplorer_Standalone
-cp .env.local.example .env.local     # edit to set flashapi credentials
+```bash
+cd /mnt/f/Resource/SpatialExplorer_Standalone
+# create .env.local with ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN
 
-$env:PYTHONUTF8 = "1"; $env:PYTHONUNBUFFERED = "1"; $env:PYTHONPATH = "src;vendored"
-python -u run_agent.py --dataset dlpfc --max-steps 4 --fast-mode --direct-mode
+export PYTHONUTF8=1 PYTHONUNBUFFERED=1 PYTHONPATH=src:vendored
+export QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg
+
+PY=/home/indulge/envs/spatial-explorer/bin/python   # project venv
+
+# default run (back-compat — no subcommand)
+$PY -u run_agent.py --dataset dlpfc --max-steps 4 --fast-mode --direct-mode
+
+# reproducibility subcommands
+$PY -u run_agent.py bless   --dataset dlpfc --k 4    # parallel candidates → outputs/golden/<ds>/
+$PY -u run_agent.py replay  --dataset dlpfc --strict # bit-exact golden replay
+$PY -u run_agent.py eval    --dataset dlpfc --k 30   # distribution sweep (resumable)
 ```
+
+> **WSL Linux only.** No PowerShell / cmd / Windows Python. `PYTHONPATH` uses colon (`src:vendored`), paths are `/mnt/f/...`, credentials live in `.env.local` (never edit `~/.bashrc` or `~/.claude/`).
 
 Supported datasets (see `run_agent.py::DATASETS`):
 
@@ -126,8 +145,24 @@ Supported datasets (see `run_agent.py::DATASETS`):
 |---|---|---|
 | `mouse_brain` | squidpy Visium H&E | 15 manual annotations |
 | `mouse_brain_anterior` / `mouse_brain_posterior` | 10x Visium | — |
-| `dlpfc` | 10x Visium | 7 cortical layers (Maynard barcode map) |
+| `dlpfc` / `dlpfc_151507` … `dlpfc_151676` | 10x Visium (LIBD 12 slices) | 7 cortical layers (Maynard barcode map; Br5595 group has 5) |
+| `xenium_v1_mouse_brain_section_1/2/3` | 10x Xenium (single-cell) | Salas Allen Brain Atlas P56 manual regions; ARI/NMI on labeled cells |
+| `mosta_e11.5` / `mosta_e12.5` | Stereo-seq (MOSTA bin50) | `obs['annotation']` organ labels |
 | `breast_cancer` | 10x Visium | — |
+
+**FINAL 17-slice main roster** (DLPFC×12 + Xenium V1 Mouse Brain MS1/2/3 + MOSTA E11.5/E12.5) spans all three supported platforms. Janesick Xenium and MOSTA E9.5/E14.5/E16.5 remain registered as supplementary legacy datasets, but they are not the main paper-faithful comparison set. See `data/datasets/DATASETS.md` and `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
+
+## Reproducibility & average-tool comparison
+
+Three production subcommands implement bless / replay / eval:
+
+```bash
+$PY -u run_agent.py bless   --dataset dlpfc --k 4    # K candidates → outputs/golden/<ds>/
+$PY -u run_agent.py replay  --dataset dlpfc --strict # nbclient bit-exact replay against golden
+$PY -u run_agent.py eval    --dataset dlpfc --k 30   # distribution sweep, resumable
+```
+
+A 139-tool independent baseline apparatus lives in `baselines/` (6 host conda envs, Dockerfiles, smoke harness, and per-tool runners). It includes 21 spatial-domain-detection tools after adding ADEPT / BASS / Spatial-MGCN / SPACEL on 2026-05-29. Its role is to provide **average/typical-tool reference numbers** per dataset so the agent's output can be shown to be competitive — not to chase SOTA. See `REPRODUCING.md` for the connectivity gate and `docs/history/` for the full project history.
 
 ## Output layout
 
@@ -148,6 +183,8 @@ outputs/{dataset}_{timestamp}/
 1. [`HANDOFF.md`](HANDOFF.md) — current tag, workflow, what to read next
 2. [`CLAUDE.md`](CLAUDE.md) — Claude Code working rules + Key Results
 3. [`PROJECT_STATUS.md`](PROJECT_STATUS.md) — full architecture, stable modules, runtime details
+4. [`docs/history/README.md`](docs/history/README.md) — project history archive (timeline / decisions / gotchas / sessions) — read this if you're a new Claude Code session inheriting the project
+5. [`REPRODUCING.md`](REPRODUCING.md) — 139-tool connectivity gate + 21-tool baseline runner notes
 
 ## Citation
 
