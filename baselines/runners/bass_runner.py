@@ -1,0 +1,100 @@
+#!/usr/bin/env python
+"""BASS baseline runner — orchestrates BASS (R) via subprocess in r_spatial env.
+
+BASS (Li & Zhou 2022 Genome Biol). Bayesian joint cell-type clustering +
+spatial-domain detection. Runs in r_spatial conda env (R 4.3 + SPARK + GIGrvg).
+
+This runner itself runs in ANY python env (it shells out to Rscript). For the
+unified dispatcher it is routed to r_spatial so `conda run -n r_spatial python`
+provides the R toolchain in PATH (needed if R compilation is triggered).
+
+Invoke:
+    conda run -n r_spatial python baselines/runners/bass_runner.py \
+        --dataset dlpfc_151673 --seed 42 --out outputs/baselines/dlpfc_151673/bass
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+
+from _common import runner_main, ensure_raw_counts, _R_ENV_OVERRIDE, _CONDA_BASE
+
+# Default cell-type count per platform (R domains comes from GT/n_clusters).
+# BASS needs BOTH C (cell types, finer) and R (domains, coarser).
+_DEFAULT_C = 20
+
+
+def run(adata, n_clusters: int, seed: int):
+    import numpy as np
+    import pandas as pd
+    import scanpy as sc
+    from scipy.sparse import issparse
+
+    adata_b = ensure_raw_counts(adata)
+    sc.pp.filter_genes(adata_b, min_cells=50)
+
+    # Spatial coords
+    if "spatial" in adata_b.obsm:
+        xy = np.asarray(adata_b.obsm["spatial"], dtype=float)
+    else:
+        for cx, cy in [("x_centroid", "y_centroid"), ("array_row", "array_col")]:
+            if cx in adata_b.obs and cy in adata_b.obs:
+                xy = adata_b.obs[[cx, cy]].to_numpy(dtype=float)
+                break
+        else:
+            raise RuntimeError("BASS: no spatial coords found")
+
+    rscript = _HERE / "bass.R"
+    R_domains = n_clusters
+    C_celltypes = max(_DEFAULT_C, n_clusters + 5)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+        count_tsv = tmp_p / "counts.tsv"
+        coord_tsv = tmp_p / "coords.tsv"
+        out_tsv = tmp_p / "labels.tsv"
+
+        X = adata_b.X
+        X = X.toarray() if issparse(X) else np.asarray(X)
+        # genes x cells
+        genes = [str(g) for g in adata_b.var_names]
+        cells = [str(c) for c in adata_b.obs_names]
+        pd.DataFrame(X.T, index=genes, columns=cells).to_csv(count_tsv, sep="\t")
+        pd.DataFrame(xy, index=cells, columns=["x", "y"]).to_csv(coord_tsv, sep="\t")
+
+        cmd = [
+            f"{_CONDA_BASE}/bin/conda", "run", "-n", "r_spatial",
+            "--no-capture-output", "Rscript", str(rscript),
+            str(count_tsv), str(coord_tsv),
+            str(C_celltypes), str(R_domains), str(seed), str(out_tsv),
+        ]
+        env = {**os.environ, **_R_ENV_OVERRIDE}
+        print(f"[BASS] subprocess: C={C_celltypes} R={R_domains} "
+              f"genes={len(genes)} cells={len(cells)}")
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=7200, env=env)
+        sys.stdout.write(r.stdout)
+        sys.stderr.write(r.stderr)
+        if r.returncode != 0:
+            raise RuntimeError(f"BASS R subprocess failed (rc={r.returncode})")
+
+        labels = pd.read_csv(out_tsv, sep="\t")
+
+    s = labels.set_index("cell")["domain"].astype(str)
+    col = "bass_domains"
+    adata.obs[col] = (
+        s.reindex(adata.obs_names.astype(str)).fillna("unassigned").astype("category").values
+    )
+    return col, "BASS"
+
+
+if __name__ == "__main__":
+    runner_main("bass", run, tool_version="BASS-1.1.0")
