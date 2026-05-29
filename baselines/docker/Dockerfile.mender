@@ -1,0 +1,43 @@
+# MENDER image — CPU only
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    MPLBACKEND=Agg
+
+RUN sed -i 's|http://archive.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && sed -i 's|http://security.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git \
+    build-essential libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG MINIFORGE_VERSION=24.3.0-0
+RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" -o /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p /opt/miniforge3 && rm /tmp/miniforge.sh
+
+ENV PATH=/opt/miniforge3/bin:$PATH
+
+# BFSU mirror for conda — without this mamba env create from CN takes 30+ min.
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'default_channels:' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/main' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/r' \
+    'custom_channels:' \
+    '  conda-forge: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    '  bioconda: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    > /root/.condarc
+
+COPY baselines/envs/mender.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && mamba clean -afy && rm /tmp/env.yml
+
+WORKDIR /workspace
+ENV CONDA_ENV=mender_env
+ENTRYPOINT ["conda", "run", "-n", "mender_env", "--no-capture-output", \
+            "python", "baselines/runners/mender_runner.py"]

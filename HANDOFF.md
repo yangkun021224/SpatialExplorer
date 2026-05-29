@@ -106,9 +106,8 @@ baselines/
 config/runtime.yaml                            CONFIG.retry / moderator / fidelity thresholds
 tests/                                         17 unit + 4 integration files; all mock LLM
 vendored/cellvoyager/                          Forked CellVoyager (IdeaExecutor, HypothesisGenerator)
-data/datasets/<platform>/<name>/               Inputs (visium/ / xenium/ / stereo_seq/)
+data/datasets/<platform>/<name>/               Inputs + GT joins (visium/ / xenium/ / stereo_seq/)
 outputs/<dataset>_<timestamp>/                 Per-run artifacts
-evaluation/                                    Ground-truth JSON (e.g. dlpfc_ground_truth.json)
 docs/                                          Migration + audit + paper PDFs + history
   papers/benchmark/                            4 benchmark paper PDFs + supplementary/
   audit/                                       literature_baselines.csv (leakage-free) + fidelity audit

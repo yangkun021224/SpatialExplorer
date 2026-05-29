@@ -1,0 +1,50 @@
+# Legacy PyG image (CCST, conST, SpaceFlow) — torch 1.11 + PyG 2.0 + cu113
+FROM nvidia/cuda:11.3.1-cudnn8-runtime-ubuntu20.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    MPLBACKEND=Agg \
+    QT_QPA_PLATFORM=offscreen
+
+RUN sed -i 's|http://archive.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && sed -i 's|http://security.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git \
+    build-essential \
+    libgl1 libglib2.0-0 libxrender1 \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG MINIFORGE_VERSION=24.3.0-0
+RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" -o /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p /opt/miniforge3 \
+    && rm /tmp/miniforge.sh
+
+ENV PATH=/opt/miniforge3/bin:$PATH
+
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'default_channels:' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/main' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/r' \
+    'custom_channels:' \
+    '  conda-forge: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    '  bioconda: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    > /root/.condarc
+
+COPY baselines/envs/legacy_pyg.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && \
+    conda run -n legacy_pyg pip install \
+        torch-scatter==2.0.9 torch-sparse==0.6.13 torch-cluster==1.6.0 \
+        torch-spline-conv==1.2.1 \
+        -f https://data.pyg.org/whl/torch-1.11.0+cu113.html && \
+    mamba clean -afy && rm /tmp/env.yml
+
+WORKDIR /workspace
+ENV CONDA_ENV=legacy_pyg
+ENTRYPOINT ["conda", "run", "-n", "legacy_pyg", "--no-capture-output", "python"]

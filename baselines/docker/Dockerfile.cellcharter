@@ -1,0 +1,11 @@
+# CellCharter image
+FROM spatialexplorer/baselines-base:latest
+
+COPY baselines/envs/cellcharter.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && \
+    mamba clean -afy && rm /tmp/env.yml
+
+# Default to running the runner; mount the source tree at /workspace
+ENV CONDA_ENV=cellcharter_env
+ENTRYPOINT ["conda", "run", "-n", "cellcharter_env", "--no-capture-output", \
+            "python", "baselines/runners/cellcharter_runner.py"]

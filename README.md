@@ -113,7 +113,6 @@ vendored/cellvoyager/              # Forked CellVoyager (IdeaExecutor + Hypothes
 
 data/datasets/<platform>/<name>/   # Input data (WSL2 layout: visium/, visium_hd/, ...)
 outputs/<dataset>_<timestamp>/     # Per-run artifacts (main_notebook.ipynb, result.json, ...)
-evaluation/                        # Ground truth labels (dlpfc_ground_truth.json)
 docs/                              # Migration notes, audit reports
 ```
 

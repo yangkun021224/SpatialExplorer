@@ -1,0 +1,26 @@
+* text=auto eol=lf
+
+# 二进制文件不转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.h5 binary
+*.h5ad binary
+*.zarr binary
+*.parquet binary
+*.tif binary
+*.tiff binary
+*.pdf binary
+*.zip binary
+*.tar binary
+*.tar.gz binary
+*.tgz binary
+*.gz binary
+*.pkl binary
+*.npz binary
+*.npy binary
+*.rds binary
+*.rdata binary

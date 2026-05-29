@@ -1,0 +1,111 @@
+# R spatial image — BayesSpace + PRECAST + SpatialPCA + SPARK + DR.SC
+#
+# Build (from repo root):
+#   docker build -f baselines/docker/Dockerfile.r_spatial -t spatialexplorer/baselines-r-spatial:latest .
+#
+# Run (smoke test, mount repo as /workspace):
+#   docker run --rm -v "$PWD":/workspace spatialexplorer/baselines-r-spatial:latest \
+#     --tool bayesspace --dataset dlpfc_151673 --seed 42 \
+#     --out /workspace/outputs/baselines/dlpfc_151673/bayesspace
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 MPLBACKEND=Agg
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git build-essential libglib2.0-0 \
+    libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
+    libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev \
+    libhdf5-dev hdf5-tools \
+    cmake \
+    libabsl-dev \
+    libv8-dev \
+    zlib1g-dev \
+    libcairo2-dev \
+    libudunits2-dev \
+    libgdal-dev libgeos-dev libproj-dev \
+    libsodium-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG MINIFORGE_VERSION=24.3.0-0
+RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" -o /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p /opt/miniforge3 && rm /tmp/miniforge.sh
+
+ENV PATH=/opt/miniforge3/bin:$PATH
+
+# Configure conda to use CN mirrors (BFSU). Matches the host .condarc that
+# the user has been running with — fixes ~30min Bioconductor mirror stalls
+# during `mamba env create`.
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'default_channels:' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/main' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/r' \
+    'custom_channels:' \
+    '  conda-forge: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    '  bioconda: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    > /root/.condarc
+
+# Pre-stage Bioconductor data tarballs that the `bioconductor-*` post-link
+# scripts curl from bioconductor.org. The OSN redirect target
+# (mghp.osn.xsede.org) hangs from CN, so we shim curl to serve these files
+# from the build context. Other curl calls fall through to the real binary.
+COPY baselines/envs/bioc_data_cache/ /opt/bioc_data_cache/
+
+RUN mv /usr/bin/curl /usr/bin/curl.real && \
+    printf '%s\n' \
+      '#!/bin/bash' \
+      '# Shim: serve known Bioconductor data tarballs from /opt/bioc_data_cache' \
+      '# when the post-link script tries to fetch them. Pass everything else' \
+      '# through to the real curl.' \
+      'out=""; url=""' \
+      'for ((i=1; i<=$#; i++)); do' \
+      '  a="${!i}"' \
+      '  if [ "$a" = "-o" ]; then j=$((i+1)); out="${!j}"; fi' \
+      '  case "$a" in https://*|http://*) url="$a";; esac' \
+      'done' \
+      'if [ -n "$url" ] && [ -n "$out" ]; then' \
+      '  fn=$(basename "$url")' \
+      '  cached="/opt/bioc_data_cache/$fn"' \
+      '  if [ -f "$cached" ]; then' \
+      '    echo "[curl-shim] serving $fn from local cache" >&2' \
+      '    cp "$cached" "$out"' \
+      '    exit 0' \
+      '  fi' \
+      'fi' \
+      'exec /usr/bin/curl.real "$@"' \
+      > /usr/bin/curl && chmod +x /usr/bin/curl
+
+# Step 1: create env from yml (~30 min normally, ~10 min with CN mirror)
+COPY baselines/envs/r_spatial.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && mamba clean -afy && rm /tmp/env.yml
+
+# Pre-staged GitHub tarballs (codeload.github.com is 20-200 KB/s from CN;
+# user downloads tarballs manually and drops them here to avoid hours of
+# wait per install_github call). Postinstall.R checks /opt/gh_tarball_cache
+# and uses remotes::install_local on the cached file when present.
+COPY baselines/envs/gh_tarball_cache/ /opt/gh_tarball_cache/
+
+# Step 2: install the 4 R-side packages not on conda (DR.SC, PRECAST,
+# SPARK, SpatialPCA). Forces a clean R_ENVIRON_USER so the user
+# library doesn't pollute conda R's libPaths.
+COPY baselines/envs/r_spatial_postinstall.R /tmp/postinstall.R
+RUN R_ENVIRON_USER=/dev/null GITHUB_PAT="" GITHUB_TOKEN="" \
+    conda run -n r_spatial --no-capture-output Rscript /tmp/postinstall.R \
+    && rm /tmp/postinstall.R
+
+WORKDIR /workspace
+
+# Force every Rscript invocation in this image to ignore ~/.Renviron pollution
+# (defensive — should never happen inside the image since there is no user
+# Renviron, but matches host-runner behavior).
+ENV CONDA_ENV=r_spatial R_ENVIRON_USER=/dev/null
+
+# Caller selects which tool with --tool flag (Python wrapper that dispatches
+# to bayesspace.R / precast.R / spatialpca.R via Rscript subprocess).
+ENTRYPOINT ["conda", "run", "-n", "r_spatial", "--no-capture-output", \
+            "python", "baselines/runners/r_tool_runner.py"]

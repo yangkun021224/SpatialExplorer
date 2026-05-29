@@ -1,0 +1,95 @@
+#!/usr/bin/env python
+"""BANKSY baseline runner — paper-faithful, runs in `spatial-explorer` venv.
+
+initialize_banksy + generate_banksy_matrix (lambda=0.8, max_m=1) + PCA20
++ leiden resolution sweep to land near n_clusters_target.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+
+from _common import runner_main, ensure_log_normalized
+
+
+def run(adata, n_clusters: int, seed: int):
+    import numpy as np
+    import pandas as pd
+    from banksy.initialize_banksy import initialize_banksy
+    from banksy.embed_banksy import generate_banksy_matrix
+    from banksy.run_banksy import pca_umap, run_Leiden_partition
+
+    ensure_log_normalized(adata)
+
+    if "x" not in adata.obs.columns or "y" not in adata.obs.columns:
+        coords = adata.obsm["spatial"]
+        adata.obs["x"] = coords[:, 0]
+        adata.obs["y"] = coords[:, 1]
+
+    coord_keys = ("x", "y", "spatial")
+    banksy_dict = initialize_banksy(
+        adata, coord_keys=coord_keys, num_neighbours=15,
+        nbr_weight_decay="scaled_gaussian", max_m=1,
+        plt_edge_hist=False, plt_nbr_weights=False,
+        plt_agf_angles=False, plt_theta=False,
+    )
+    banksy_dict, mat = generate_banksy_matrix(
+        adata, banksy_dict, lambda_list=[0.8], max_m=1,
+        plot_std=False, save_matrix=False, verbose=False,
+    )
+    print(f"[BANKSY] feature matrix shape: {mat.shape}")
+    pca_umap(banksy_dict, pca_dims=[20], plt_remaining_var=False, add_umap=False)
+
+    def _run_res(res):
+        df, _ = run_Leiden_partition(
+            banksy_dict, resolutions=[res], num_nn=50,
+            num_iterations=-1, partition_seed=seed, match_labels=False,
+        )
+        lab = df.iloc[0]["labels"]
+        arr = np.asarray(lab.dense if hasattr(lab, "dense") else lab)
+        return arr, int(len(np.unique(arr)))
+
+    sweep = []
+    for res in [0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 1.0]:
+        arr, n = _run_res(res)
+        print(f"[BANKSY] res={res}: {n} clusters")
+        sweep.append((res, n, arr))
+        if n == n_clusters:
+            break
+    sweep.sort(key=lambda t: abs(t[1] - n_clusters))
+    best_res, best_n, best_lab = sweep[0]
+
+    if abs(best_n - n_clusters) > 1:
+        below = [t for t in sweep if t[1] < n_clusters]
+        above = [t for t in sweep if t[1] > n_clusters]
+        if below and above:
+            lo = max(below, key=lambda t: t[1])[0]
+            hi = min(above, key=lambda t: t[1])[0]
+            for r in [round(float(x), 4) for x in np.linspace(lo, hi, 5)[1:-1]]:
+                arr, n = _run_res(r)
+                print(f"[BANKSY] refine res={r}: {n} clusters")
+                if abs(n - n_clusters) < abs(best_n - n_clusters):
+                    best_res, best_n, best_lab = r, n, arr
+                if n == n_clusters:
+                    break
+
+    adata.obs["banksy_domains"] = pd.Series(
+        best_lab.astype(str), index=adata.obs_names,
+    ).astype("category")
+    return "banksy_domains", f"BANKSY+leiden(res={best_res})"
+
+
+if __name__ == "__main__":
+    try:
+        import banksy
+        ver = getattr(banksy, "__version__", None)
+    except Exception:
+        ver = None
+    runner_main("banksy", run, tool_version=ver)

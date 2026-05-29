@@ -1,0 +1,40 @@
+# Deepcell (Mesmer) image — cell segmentation
+FROM spatialexplorer/baselines-base:latest
+
+# Override base's BFSU mirror with direct conda-forge official + aggressive retry.
+# CN mirrors hit HTTP 000 CONNECTION FAILED on random packages.
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    'remote_max_retries: 10' \
+    'remote_backoff_factor: 3' \
+    'remote_connect_timeout_secs: 30.0' \
+    'remote_read_timeout_secs: 120.0' \
+    > /root/.condarc
+
+COPY baselines/envs/deepcell.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && rm /tmp/env.yml
+
+# deepcell-toolbox + deepcell-tf are not reachable on the CN→GitHub route;
+# install from pre-staged source tarballs (downloaded by host).
+# --no-deps prevents resolver loops; build isolation is REQUIRED because
+# deepcell-toolbox has a Cython extension (compute_overlap.c) that needs
+# Cython in the build env.
+COPY baselines/envs/gh_tarball_cache/deepcell-toolbox-0.12.1.tar.gz /tmp/deepcell-toolbox.tar.gz
+COPY baselines/envs/gh_tarball_cache/deepcell-tf-0.12.10.tar.gz     /tmp/deepcell-tf.tar.gz
+RUN conda run -n deepcell_env pip install --no-deps \
+        --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        /tmp/deepcell-toolbox.tar.gz \
+        /tmp/deepcell-tf.tar.gz \
+    && rm /tmp/deepcell-toolbox.tar.gz /tmp/deepcell-tf.tar.gz \
+    && mamba clean -afy
+
+ENV CONDA_ENV=deepcell_env
+WORKDIR /workspace
+
+CMD ["conda", "run", "-n", "deepcell_env", "--no-capture-output", \
+     "python", "-c", "import deepcell; print(f'deepcell {deepcell.__version__} OK')"]

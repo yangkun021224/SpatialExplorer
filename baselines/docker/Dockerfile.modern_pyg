@@ -1,0 +1,13 @@
+# Modern PyG image (DeepST, STAligner, SEDR)
+FROM spatialexplorer/baselines-base:latest
+
+COPY baselines/envs/modern_pyg.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && \
+    conda run -n modern_pyg pip install \
+        pyg_lib torch_scatter torch_sparse torch_cluster torch_spline_conv \
+        -f https://data.pyg.org/whl/torch-2.1.0+cu121.html && \
+    mamba clean -afy && rm /tmp/env.yml
+
+ENV CONDA_ENV=modern_pyg
+# Note: caller picks which tool by passing the runner script path
+ENTRYPOINT ["conda", "run", "-n", "modern_pyg", "--no-capture-output", "python"]

@@ -1,0 +1,35 @@
+# Nicheformer env — transformer-based spatial foundation model
+# Tools: Nicheformer (alone, torch >=2.5.1 + numpy 1.26.4 pin)
+# GPU: yes (cu121)
+#
+# Pip step intentionally moved to Dockerfile.nicheformer:
+#   - torch 2.5.1 + lightning + transformers + datasets pulled inside
+#     `mamba env create` triggered a resolver loop (pip rechecks the conda
+#     side, can't see pyarrow/cython, tries to rebuild from sdist, fails).
+#   - The Dockerfile installs them with --no-deps so the conda layer's
+#     numpy/pyarrow/cython are trusted and not re-resolved.
+name: nicheformer_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.10
+  - pip
+  - numpy=1.26.4
+  - pandas
+  - scipy
+  - scikit-learn
+  - anndata
+  - scanpy
+  - matplotlib
+  - seaborn
+  - pyarrow
+  - cython
+  - pyyaml
+  - fsspec
+  - filelock
+  - regex
+  - sympy
+  - networkx
+  - jinja2
+  - tqdm

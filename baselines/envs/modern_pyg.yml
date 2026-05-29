@@ -1,0 +1,41 @@
+# Modern PyG env — torch 2.1 + PyG 2.4 (py3.10)
+# Tools: DeepST, STAligner, SEDR (all happy with modern PyG)
+# GPU: yes (cu121)
+#
+# NOTE: pip --extra-index-url in conda env yml isn't honored.
+# Torch is installed below WITHOUT cu121 wheel; we run a post-install pip command
+# to swap in cu121 torch + install PyG companions:
+#   pip install --upgrade --force-reinstall torch==2.1.0+cu121 torchvision==0.16.0+cu121 torchaudio==2.1.0+cu121 \
+#       --index-url https://download.pytorch.org/whl/cu121
+#   pip install pyg_lib torch_scatter torch_sparse torch_cluster torch_spline_conv \
+#       -f https://data.pyg.org/whl/torch-2.1.0+cu121.html
+name: modern_pyg
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.10
+  - pip
+  - numpy<2.0
+  - scipy
+  - scikit-learn
+  - scikit-image
+  - scikit-misc
+  - pandas
+  - anndata
+  - scanpy
+  - matplotlib
+  - seaborn
+  - tqdm
+  - r-base=4.3
+  - r-mclust
+  - rpy2
+  - igraph
+  - leidenalg
+  - pip:
+    - torch==2.1.0
+    - torchvision==0.16.0
+    - torchaudio==2.1.0
+    - torch-geometric==2.4.0
+    - harmonypy
+    - opencv-python-headless

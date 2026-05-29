@@ -1,0 +1,75 @@
+# Nicheformer image — torch 2.5+, GPU
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 MPLBACKEND=Agg
+
+RUN sed -i 's|http://archive.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && sed -i 's|http://security.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git build-essential libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG MINIFORGE_VERSION=24.3.0-0
+RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" -o /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p /opt/miniforge3 && rm /tmp/miniforge.sh
+
+ENV PATH=/opt/miniforge3/bin:$PATH
+
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    'remote_max_retries: 10' \
+    'remote_backoff_factor: 3' \
+    'remote_connect_timeout_secs: 30.0' \
+    'remote_read_timeout_secs: 120.0' \
+    > /root/.condarc
+
+COPY baselines/envs/nicheformer.yml /tmp/env.yml
+COPY baselines/tools_src/nicheformer-main /opt/nicheformer-src
+
+# Step 1: conda layer (numpy 1.26.4 + pyarrow + cython + sci stack).
+RUN mamba env create -f /tmp/env.yml && rm /tmp/env.yml
+
+# Step 2: heavy pip deps with --no-deps so pip doesn't re-resolve against
+# conda. Resolver loop in the previous yml-pip route stemmed from torch
+# + lightning + transformers + datasets all trying to verify their own
+# transitive trees against the conda layer.
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
+
+# torch wheel from PyTorch CDN (cu121 ABI matches the base image).
+RUN conda run -n nicheformer_env pip install --no-deps --no-build-isolation \
+        --index-url https://download.pytorch.org/whl/cu121 \
+        torch==2.5.1
+
+# lightning + transformers + datasets + einops, --no-deps.
+RUN conda run -n nicheformer_env pip install --no-deps --no-build-isolation \
+        lightning==2.4.0 \
+        pytorch-lightning==2.4.0 \
+        torchmetrics==1.4.2 \
+        lightning-utilities==0.11.6 \
+        transformers==4.45.2 \
+        datasets==3.0.1 \
+        einops==0.8.0 \
+        safetensors==0.4.5 \
+        tokenizers==0.20.0 \
+        huggingface-hub==0.25.1 \
+        dill==0.3.8 \
+        multiprocess==0.70.16 \
+        xxhash==3.5.0 \
+        aiohttp==3.10.10
+
+# Step 3: install nicheformer source --no-deps (but WITH build isolation so
+# hatchling backend can be auto-installed in the build env).
+RUN conda run -n nicheformer_env pip install --no-deps \
+        -e /opt/nicheformer-src \
+    && mamba clean -afy
+
+WORKDIR /workspace
+ENV CONDA_ENV=nicheformer_env
+ENTRYPOINT ["conda", "run", "-n", "nicheformer_env", "--no-capture-output", \
+            "python", "baselines/runners/nicheformer_runner.py"]

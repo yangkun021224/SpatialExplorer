@@ -35,9 +35,21 @@ baselines/envs/gh_tarball_cache/
 baselines/envs/bioc_data_cache/
 baselines/envs/locks/
 baselines/logs/
+baselines/tools_src/
 docs/papers/_text/
+docs/papers/**/*.pdf
+docs/papers/**/*.docx
+docs/papers/**/*.xlsx
 docs/papers/benchmark/supplementary/*.zip
 docs/papers/benchmark/supplementary/*_source/
+figures/
+vendored/CCST/
+vendored/CellNEST/
+vendored/DeepLinc/
+vendored/DeepST/
+vendored/SpaGE/
+vendored/Spacia/
+vendored/conST/
 
 # Experiment outputs (generated, too large for git)
 outputs/

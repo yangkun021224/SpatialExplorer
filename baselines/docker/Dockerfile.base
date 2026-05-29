@@ -1,0 +1,53 @@
+# Shared base for all 6 baselines images. Provides:
+#   - nvidia/cuda runtime
+#   - miniforge3 + mamba
+#   - The SpatialExplorer source tree (read-only, mounted via docker-compose)
+#
+# Per-env images inherit this and bake their conda env via the corresponding yml.
+
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PYTHONUTF8=1 \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg \
+    QT_QPA_PLATFORM=offscreen
+
+# System deps
+RUN sed -i 's|http://archive.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && sed -i 's|http://security.ubuntu.com|http://mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    curl wget ca-certificates bzip2 git \
+    build-essential \
+    libgl1 libglib2.0-0 libxrender1 libxext6 libsm6 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Miniforge3 (provides conda + mamba)
+ARG MINIFORGE_VERSION=24.3.0-0
+RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" -o /tmp/miniforge.sh \
+    && bash /tmp/miniforge.sh -b -p /opt/miniforge3 \
+    && rm /tmp/miniforge.sh
+
+ENV PATH=/opt/miniforge3/bin:$PATH
+
+# BFSU mirror for conda/mamba (CN egress to conda-forge / bioconda is 50-500 KB/s
+# without this; BFSU serves at 5-20 MB/s). Children inherit /root/.condarc via
+# the FROM baselines-base:latest layer.
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'default_channels:' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/main' \
+    '  - https://mirrors.bfsu.edu.cn/anaconda/pkgs/r' \
+    'custom_channels:' \
+    '  conda-forge: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    '  bioconda: https://mirrors.bfsu.edu.cn/anaconda/cloud' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    > /root/.condarc
+
+WORKDIR /workspace

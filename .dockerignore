@@ -1,0 +1,50 @@
+# Large directories not needed inside any baseline image.
+# r_spatial / cellcharter / mender / nicheformer / R-tool images only need
+# baselines/envs/* (env yml + postinstall.R) and at runtime mount /workspace
+# from the host (compose volume). main image needs src/ and baselines/runners/
+# but never these data/weights/outputs trees.
+
+# Datasets (47 GB) — mounted at runtime, not baked
+data/
+data_raw/
+benchmark_data/
+
+# Foundation-model weights (26 GB) — mounted at runtime via tools/
+tools/
+
+# Run outputs and caches — never baked
+outputs/
+.cache/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Vendored source tarballs are still needed for `vendored` install method
+# inside the main image, but DO NOT need to be in the r_spatial / r_tool
+# images. They live in baselines/tools_src/ and are referenced by
+# baselines/runners/. Keep them included (they are ~500 MB), but exclude
+# anything that isn't relevant:
+*.pyc
+*.pyo
+*.so.bak
+*.log
+*.tmp
+*.swp
+*~
+.git/
+.idea/
+.vscode/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Notebooks scratch
+*.ipynb_checkpoints/
+notebooks/scratch/
+
+# Test artifacts
+test_outputs/
+htmlcov/
+.coverage*

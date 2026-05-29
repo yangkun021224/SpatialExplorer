@@ -1,0 +1,225 @@
+# baselines/protocols.yaml — paper-default preprocessing + clustering protocols
+# Source: each method paper's Methods section + NAR2025 Table S2 + GB2024 Additional File 1 Table S2.
+# Goal: lock the protocol BEFORE running any baseline so we replay exactly what each paper reported.
+#
+# Field semantics:
+#   normalize: scanpy.pp.normalize_total target_sum (None = library size only) + log1p
+#   hvg_n: number of HVGs selected via sc.pp.highly_variable_genes (or paper's equivalent)
+#   scale: True if standardize-to-unit-variance after normalization (sc.pp.scale)
+#   n_pcs: PC dimensions used downstream
+#   K_choice: how K (number of clusters) was set
+#   na_handling: how unannotated spots are treated when reporting ARI
+#   refinement: whether the paper applies "label refinement" pass (e.g., GraphST.refine_label)
+#   dlpfc_clustering_alg: paper-specific clustering on top of embedding (mclust / louvain / leiden)
+#   notes: anything specific to the protocol
+
+dataset_defaults:
+  DLPFC:
+    raw_source: spatialLIBD (Maynard 2021); h5_filtered_feature_bc_matrix
+    K_per_sample:
+      sample_1: 7  # 151507-151510
+      sample_2: 5  # 151669-151672 (only L3-L6 + WM)
+      sample_3: 7  # 151673-151676
+    paper_K_uniform: 7  # what STAGATE/GraphST/BayesSpace reported
+    na_policy_canonical: drop_before_ari  # all papers drop NA-layer spots before ARI computation
+    gt_file: data/datasets/visium/dlpfc_cohort/barcode_level_layer_map.tsv
+
+  Xenium_Janesick:
+    raw_source: 10x Genomics datasets portal (Janesick 2023)
+    metric: NOT_ARI  # no per-cell layer GT — use cell-type F1 + pathology Jaccard
+    notes: NAR2025 / GB2024 do not include this dataset
+
+  MOSTA:
+    raw_source: CNGB CNP0001543 (Chen 2022) / mosta.cngb.org
+    bin_resolution: bin50_or_bin100  # confirm per-stage; GB2024 used MOSTA Embryo
+    K_per_stage: heterogeneous  # E9.5 ≠ E14.5 ≠ E16.5 — use authors' annotation as GT
+
+methods:
+
+  GraphST:
+    paper: Long et al. 2023 Nat Commun
+    normalize: library_size_then_log1p
+    scale: true
+    hvg_n: 3000
+    n_pcs: NA  # uses 3000-HVG matrix directly into GNN
+    K_choice: per_paper  # K=7 for DLPFC samples 1,3; K=5 for sample 2
+    na_handling: drop
+    refinement: true  # refine_label() applied per slice
+    dlpfc_clustering_alg: mclust
+    learning_rate: 0.0001
+    train_epochs: 500
+    expected_dlpfc_151673_ari: 0.633  # NAR2025 reported
+    expected_dlpfc_12slice_median: 0.60  # paper reported
+    expected_dlpfc_12slice_mean: 0.552  # NAR2025 reported
+
+  STAGATE:
+    paper: Dong & Zhang 2022 Nat Commun
+    normalize: library_size_then_log1p
+    scale: false  # no explicit scale step in paper text
+    hvg_n: 3000  # Methods §"Data preprocessing"
+    n_pcs: NA  # uses HVG matrix directly into graph attention encoder
+    K_choice: 7_uniform  # paper applies K=7 to all 12 slices
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: mclust
+    expected_dlpfc_151676_ari: 0.60
+    expected_dlpfc_12slice_mean: 0.544
+
+  BayesSpace:
+    paper: Zhao et al. 2021 Nat Biotechnol
+    normalize: library_size_then_log1p
+    scale: false  # PCA already on log-norm
+    hvg_n: 2000  # explicit Methods §"Preprocessing"
+    n_pcs: 15  # explicit; paper benchmarked optimal
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: mcmc_mrf  # BayesSpace's own t-distributed spatial MRF
+    expected_dlpfc_151673_ari: 0.55
+    notes: q=7 nrep=50000 in original paper; gamma=3 default for Visium
+
+  SpaGCN:
+    paper: Hu et al. 2021 Nat Methods
+    normalize: target_sum=10000_then_natural_log
+    scale: false
+    hvg_n: NA  # uses all genes after filter (3+ spots minimum)
+    gene_filter: min_spots=3
+    n_pcs: 50
+    K_choice: 7_uniform_with_louvain_search
+    na_handling: drop
+    refinement: true  # SpaGCN.refine_clusters() applied
+    dlpfc_clustering_alg: louvain_with_refine
+    expected_dlpfc_12slice_median: 0.45  # paper headline
+    expected_dlpfc_12slice_median_NAR2025: 0.44
+    notes: H&E version SpaGCN+ generally underperforms vanilla per NAR2025
+
+  SEDR:
+    paper: Fu et al. 2024 Nat Commun (Genome Medicine version 2024)
+    normalize: library_size_then_log1p
+    scale: true
+    hvg_n: 2000
+    n_pcs: NA  # uses VAE latent
+    K_choice: per_paper  # K=7 default but explored K=5 to K=18 per slice
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: mclust
+    expected_dlpfc_12slice_median: 0.532
+
+  DeepST:
+    paper: Xu et al. 2022 NAR
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: 5000
+    histology: required  # uses ResNet-extracted morphology features
+    n_pcs: 200
+    K_choice: per_paper
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: louvain_or_mclust
+    expected_dlpfc_151671_ari: 0.798
+    expected_dlpfc_12slice_mean: 0.515
+
+  CCST:
+    paper: Li et al. 2022 Nat Comput Sci
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: NA
+    n_pcs: 50
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: kmeans
+    expected_dlpfc_12slice_mean_NAR2025: 0.481
+
+  conST:
+    paper: Zong et al. 2022
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: 3000
+    n_pcs: NA
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: true
+    expected_dlpfc_151673_ari: 0.65
+    notes: paper claims +10% over SOTA on 151673; reproducibility contested
+
+  STAligner:
+    paper: Zhou et al. 2023 Nat Comput Sci
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: 5000
+    n_pcs: NA
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    expected_dlpfc_sample3_4slice_ari: 0.61
+    expected_dlpfc_12slice_median: 0.47
+    notes: integration method — uses 4-slice batch, not single-slice
+
+  PRECAST:
+    paper: Liu et al. 2023 Nat Commun
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: 2000
+    n_pcs: 15
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    expected_dlpfc_multi_sample_ari_median: 0.434
+    notes: probabilistic spatial integration
+
+  SpaceFlow:
+    paper: Ren et al. 2022 Nat Commun
+    normalize: target_sum=10000_then_log1p
+    scale: false
+    hvg_n: NA
+    cell_filter: min_genes=100  # cells expressing <100 genes removed
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: leiden
+    expected_dlpfc_151671_median: 0.332
+
+  SpatialPCA:
+    paper: Shang & Zhou 2022 Nat Commun
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: 3000
+    n_pcs: NA  # spatially-aware probabilistic PCA replaces standard PCA
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: true
+    dlpfc_clustering_alg: walktrap
+
+  CellCharter:
+    paper: Varrone et al. 2024 Nat Genet
+    normalize: library_size_then_log1p
+    scale: false
+    hvg_n: NA  # uses scVI latent
+    n_pcs: 10  # scVI latent dim
+    K_choice: stability_search
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: gmm
+
+  BANKSY:
+    paper: Singhal et al. 2024 Nat Genet
+    normalize: library_size_then_log1p
+    scale: true
+    hvg_n: 2000
+    n_pcs: 20  # BANKSY uses concatenated cell + neighborhood matrix
+    K_choice: 7_uniform
+    na_handling: drop
+    refinement: false
+    dlpfc_clustering_alg: leiden
+    notes: lambda=0.2 default; runs all 12 DLPFC
+
+# Benchmark protocol (when running tools head-to-head, use these defaults)
+benchmark_replay:
+  ari_metric: sklearn.metrics.adjusted_rand_score
+  nmi_metric: sklearn.metrics.normalized_mutual_info_score
+  dlpfc_filter_unannotated: true  # match paper convention
+  dlpfc_K: per_sample  # use 7 for sample 1,3 and 5 for sample 2
+  dlpfc_K_uniform_replay: 7  # also report ARI with K=7 to match papers
+  seed: 42  # but report 20-run distribution per GB2024 convention
+  n_repeats: 20  # GB2024 uses 20 runs for non-deterministic methods

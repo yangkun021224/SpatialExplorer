@@ -1,0 +1,111 @@
+# R-tools-full image — 47+ R spatial / single-cell tools in ONE container.
+#
+# Successor to Dockerfile.r_spatial (which only has 5 tools: BayesSpace +
+# PRECAST + SpatialPCA + SPARK + DR.SC). This image adds Seurat, Giotto,
+# CellChat, monocle3, SCEVAN, copykat, ggtree, hdf5r, harmony, scran, scater,
+# nichenetr, mistyR, SPOTlight, Voyager, BPCells, scistreer, hahmmr, etc.
+#
+# Build (from repo root):
+#   docker build -f baselines/docker/Dockerfile.r_tools_full \
+#       -t spatialexplorer/baselines-r-tools-full:latest .
+#
+# Or pull the prebuilt snapshot (faster for end-users):
+#   docker pull spatialexplorer/baselines-r-tools-full:snapshot-20260526-1230
+#
+# Run an R script inside:
+#   docker run --rm -v "$PWD":/workspace \
+#       spatialexplorer/baselines-r-tools-full:latest \
+#       Rscript -e 'library(Seurat); library(BayesSpace)'
+FROM rocker/tidyverse:4.3
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 \
+    R_ENVIRON_USER=/dev/null \
+    R_LIBS_USER=/usr/local/lib/R/site-library
+
+# ──────── System libraries needed by 47+ R packages ────────
+# - libgdal/proj/geos/udunits2: sf / terra / mapview / spatialreg
+# - libhdf5: hdf5r / Seurat h5 I/O
+# - libxml2/libssl/libcurl: BiocManager downloads
+# - libmagick++: magick (image I/O for Voyager)
+# - libglpk: igraph optimization
+# - libfftw3: BayesSpace + spatial stats
+# - patch: hdf5r build step needs the `patch` binary
+# - cmake (≥3.24): RcppPlanc / rliger compile step — rocker/tidyverse ships
+#   cmake 3.22 from jammy, so we add the Kitware repo for 4.x.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gfortran \
+    libgdal-dev libproj-dev libgeos-dev libudunits2-dev \
+    libhdf5-dev hdf5-tools \
+    libxml2-dev libssl-dev libcurl4-openssl-dev \
+    libmagick++-dev libglpk-dev libfftw3-dev \
+    libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libfribidi-dev \
+    libpng-dev libtiff5-dev libjpeg-dev libcairo2-dev \
+    libsodium-dev libv8-dev libabsl-dev \
+    patch wget gnupg lsb-release ca-certificates software-properties-common \
+    && wget -qO - https://apt.kitware.com/keys/kitware-archive-latest.asc \
+       | gpg --dearmor - | tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null \
+    && echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' \
+       > /etc/apt/sources.list.d/kitware.list \
+    && apt-get update && apt-get install -y --no-install-recommends cmake \
+    && rm -rf /var/lib/apt/lists/*
+
+# CN mirror for CRAN to avoid 20-30 min stalls during build
+RUN echo 'options(repos = c(CRAN = "https://mirrors.tuna.tsinghua.edu.cn/CRAN/"), Ncpus = 4, timeout = 1800)' \
+    >> /usr/local/lib/R/etc/Rprofile.site
+
+# Bioconductor + base toolchain ----------------------------------------------
+RUN R -e 'install.packages(c("BiocManager","remotes","devtools","reticulate"), quiet=TRUE); \
+          BiocManager::install(version="3.18", ask=FALSE, update=FALSE)'
+
+# Bioconductor packages (batch 1 — core SC + spatial) ------------------------
+RUN R -e 'BiocManager::install(c( \
+    "SpatialExperiment","SingleCellExperiment","SummarizedExperiment", \
+    "scran","scater","bluster","DropletUtils","scDblFinder","SingleR", \
+    "slingshot","tradeSeq","destiny","BayesSpace","SpatialDecon","SPOTlight", \
+    "GSVA","AUCell","mistyR","STdeconvolve","DR.SC","Voyager","ggtree" \
+), ask=FALSE, update=FALSE, quiet=TRUE)'
+
+# CRAN packages (Seurat ecosystem + spatial) ---------------------------------
+RUN R -e 'install.packages(c( \
+    "Seurat","SeuratObject","harmony","sctransform","hdf5r", \
+    "terra","raster","sf","leaflet","tmap","mapview", \
+    "spdep","spatialreg","ggraph","ggrepel","ggridges","ggsci" \
+), quiet=TRUE)'
+
+# Github-only packages -------------------------------------------------------
+# Order matters: BPCells before downstream deps; yaGST before SCEVAN.
+RUN R -e 'options(timeout=1800); \
+    remotes::install_github("bnprks/BPCells/r", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("drieslab/Giotto", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("immunogenomics/presto", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("jinworks/CellChat", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("cole-trapnell-lab/monocle3", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("constantAmateur/SoupX", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("dmcable/spacexr", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("YingMa0107/CARD", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("navinlabcode/copykat", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("saezlab/nichenetr", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("shangll123/SpatialPCA", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("feiyoung/PRECAST", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("xuranw/MuSiC", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("xzhoulab/SPARK", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("kharchenkolab/scistreer", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("kharchenkolab/hahmmr", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("kharchenkolab/numbat", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("miccec/yaGST", quiet=TRUE, upgrade="never"); \
+    remotes::install_github("AntonioDeFalco/SCEVAN", quiet=TRUE, upgrade="never")'
+
+# rliger needs cmake 4 + patch + cmake-built RcppPlanc - now satisfied
+RUN R -e 'install.packages("rliger", quiet=TRUE)'
+
+WORKDIR /workspace
+
+# Sanity check at build time
+RUN R -e 'pkgs <- c("Seurat","BayesSpace","SPARK","Giotto","CARD","CellChat", \
+                    "copykat","monocle3","spacexr","SoupX","STdeconvolve", \
+                    "SpatialPCA","PRECAST","SCEVAN","scran","scater"); \
+          missing <- pkgs[!sapply(pkgs, requireNamespace, quietly=TRUE)]; \
+          if(length(missing)) stop(paste("Missing:", paste(missing, collapse=", "))) \
+          else cat("All", length(pkgs), "core R tools verified OK\n")'
+
+ENTRYPOINT ["R"]

@@ -1,0 +1,138 @@
+# SpatialExplorer baselines — 10 conda env images covering ~123 installable tools
+# (191 total minus 68 REST APIs, which are not containerized).
+#
+# Build all:        docker compose build
+# Build one:        docker compose build main
+# Smoke test:       docker compose run --rm main \
+#                       python scripts/smoke_test_all_tools.py --methods pip,github,vendored
+# Interactive:      docker compose run --rm main bash
+#
+# GPU passthrough requires NVIDIA Container Toolkit + WSL2 nvidia-driver.
+# Build order: base → (all others in parallel).
+version: "3.9"
+
+x-base-runtime: &base-runtime
+  working_dir: /workspace
+  volumes:
+    - ../../:/workspace:rw
+  environment:
+    - NVIDIA_VISIBLE_DEVICES=all
+    - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    - MPLBACKEND=Agg
+    - QT_QPA_PLATFORM=offscreen
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+x-cpu-runtime: &cpu-runtime
+  working_dir: /workspace
+  volumes:
+    - ../../:/workspace:rw
+  environment:
+    - MPLBACKEND=Agg
+    - QT_QPA_PLATFORM=offscreen
+
+services:
+  # ──────── shared base ────────
+  base:
+    image: spatialexplorer/baselines-base:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.base
+
+  # ──────── main spatial-explorer venv (~100 tools) ────────
+  main:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-main:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.main
+
+  # ──────── 6 original conda envs (16 main tools) ────────
+  cellcharter:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-cellcharter:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.cellcharter
+    depends_on: [base]
+
+  modern_pyg:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-modern_pyg:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.modern_pyg
+    depends_on: [base]
+
+  legacy_pyg:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-legacy_pyg:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.legacy_pyg
+    depends_on: [base]
+
+  mender:
+    <<: *cpu-runtime
+    image: spatialexplorer/baselines-mender:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.mender
+    depends_on: [base]
+
+  nicheformer:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-nicheformer:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.nicheformer
+    depends_on: [base]
+
+  r_spatial:
+    <<: *cpu-runtime
+    image: spatialexplorer/baselines-r_spatial:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.r_spatial
+
+  # ──────── full R-tools image (47 R packages, rocker/tidyverse:4.3 base) ────────
+  # New 2026-05-26 — supersedes r_spatial for general R work.
+  # Includes Seurat, Giotto, CellChat, monocle3, SCEVAN, copykat, ggtree,
+  # hdf5r, harmony, scran, scater, nichenetr, mistyR, SPOTlight, Voyager,
+  # BPCells, scistreer, hahmmr, numbat, etc — all the R tools the agent calls.
+  r_tools_full:
+    <<: *cpu-runtime
+    image: spatialexplorer/baselines-r-tools-full:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.r_tools_full
+
+  # ──────── 3 new isolated-env tools ────────
+  celloracle:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-celloracle:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.celloracle
+    depends_on: [base]
+
+  scenicplus:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-scenicplus:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.scenicplus
+    depends_on: [base]
+
+  deepcell:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-deepcell:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.deepcell
+    depends_on: [base]

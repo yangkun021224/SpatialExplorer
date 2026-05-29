@@ -1,0 +1,352 @@
+"""Shared helpers for per-tool baseline runners.
+
+Each runner is invoked as a STANDALONE script inside its own conda env
+(legacy_pyg / modern_pyg / cellcharter_env / mender_env / nicheformer_env /
+r_spatial). They must NOT depend on the spatial-explorer venv at runtime;
+they pull a small subset of utilities via local imports only.
+
+The orchestrator (Python on the main spatial-explorer venv) calls each
+runner via:
+
+    conda run -n <env> python baselines/runners/<tool>_runner.py \
+        --dataset <key> --seed 42 --out outputs/baselines/<dataset>/<tool>/
+
+Inputs/outputs (canonical contract, identical to scripts/run_baseline.py):
+
+- result.json — { dataset, tool, ari, nmi, n_clusters_target, n_clusters_actual,
+                  elapsed_sec, seed, gated_out, gating_reason, error,
+                  tool_version, n_obs, n_vars, platform, ground_truth_col,
+                  method }
+- labels.h5ad — adata with `<tool>_domains` column populated
+
+Convention: each runner exposes a `run(adata, n_clusters, seed) -> (col, method)`
+function and a `__main__` block calling `runner_main(run, tool_id)` below.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import sys
+import time
+import traceback
+from pathlib import Path
+from typing import Any, Callable
+
+# Force non-interactive matplotlib BEFORE any other import.
+os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+_REPO = Path(__file__).resolve().parent.parent.parent  # SpatialExplorer_Standalone root
+sys.path.insert(0, str(_REPO))
+sys.path.insert(0, str(_REPO / "src"))
+
+
+# ── DLPFC n_clusters resolution (mirrors scripts/run_baseline.py) ────
+_DLPFC_5LAYER_SLICES = {"151669", "151670", "151671", "151672"}
+
+
+def resolve_n_clusters(dataset: str, adata) -> int:
+    gt_col = None
+    for cand in ("ground_truth_layer", "ground_truth_cell_type", "annotation"):
+        if cand in adata.obs.columns:
+            gt_col = cand
+            break
+    if gt_col is not None:
+        n = int(adata.obs[gt_col].dropna().astype(str).nunique())
+        if n >= 2:
+            return n
+    if dataset.startswith("dlpfc_"):
+        sid = dataset.split("_", 1)[1]
+        return 5 if sid in _DLPFC_5LAYER_SLICES else 7
+    if dataset == "dlpfc":
+        return 7
+    if dataset == "mosta_e9.5":
+        return 12
+    if dataset == "mosta_e14.5":
+        return 26
+    if dataset in ("mosta_e16.5", "stereo_seq_mosta"):
+        return 25
+    if dataset.startswith("xenium_janesick_breast_rep"):
+        return 20
+    if dataset == "xenium_janesick_visium_paired":
+        return 11
+    return 7
+
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    import numpy as np
+    np.random.seed(seed)
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    try:
+        import torch
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except ImportError:
+        pass
+
+
+# r_spatial conda env override (mirrors r_tool_runner.py)
+_R_ENV_OVERRIDE = {
+    "R_ENVIRON_USER": "/dev/null",
+    "R_LIBS_USER": "/home/indulge/miniforge3/envs/r_spatial/lib/R/library",
+    "R_LIBS_SITE": "/home/indulge/miniforge3/envs/r_spatial/lib/R/library",
+}
+_CONDA_BASE = "/home/indulge/miniforge3"
+
+
+def mclust_via_subprocess(
+    embedding,
+    obs_names,
+    n_clusters: int,
+    seed: int,
+    model_name: str = "EEE",
+):
+    """Run mclust in r_spatial conda env via subprocess.
+
+    Replaces rpy2-based STAGATE_pyG.mclust_R / GraphST.utils.mclust_R, which
+    fail in the spatial-explorer venv (rpy2 cannot find R). Matches the same
+    contract as STAGATE/GraphST papers: Mclust(emb, G=n_clusters, modelNames="EEE").
+
+    Args
+    ----
+    embedding : (n_obs, n_dim) numpy array of latent representation
+    obs_names : list of barcode strings, length n_obs
+    n_clusters : int, target K
+    seed : int
+    model_name : "EEE" (paper default) or "VVV" / etc.
+
+    Returns
+    -------
+    pandas.Series of integer labels (1..n_clusters), indexed by obs_names.
+    """
+    import subprocess
+    import tempfile
+    import numpy as np
+    import pandas as pd
+
+    rscript_path = Path(__file__).resolve().parent / "mclust.R"
+    if not rscript_path.exists():
+        raise FileNotFoundError(f"mclust.R not found at {rscript_path}")
+
+    emb = np.asarray(embedding, dtype=np.float64)
+    if emb.shape[0] != len(obs_names):
+        raise ValueError(f"emb rows ({emb.shape[0]}) != obs_names ({len(obs_names)})")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+        emb_tsv = tmp_p / "embedding.tsv"
+        out_tsv = tmp_p / "labels.tsv"
+
+        df = pd.DataFrame(
+            emb,
+            index=list(obs_names),
+            columns=[f"dim{i+1}" for i in range(emb.shape[1])],
+        )
+        df.index.name = "obs"
+        df.to_csv(emb_tsv, sep="\t")
+
+        cmd = [
+            f"{_CONDA_BASE}/bin/conda", "run", "-n", "r_spatial",
+            "--no-capture-output",
+            "Rscript", str(rscript_path),
+            str(emb_tsv), str(out_tsv),
+            str(n_clusters), str(seed), model_name,
+        ]
+        env = {**os.environ, **_R_ENV_OVERRIDE}
+        print(f"[mclust] subprocess Rscript mclust.R (n_obs={emb.shape[0]} dim={emb.shape[1]} K={n_clusters} model={model_name})")
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800, env=env)
+        sys.stderr.write(r.stderr)
+        sys.stdout.write(r.stdout)
+        if r.returncode != 0:
+            raise RuntimeError(f"mclust subprocess failed: returncode {r.returncode}")
+
+        labels = pd.read_csv(out_tsv, sep="\t")
+
+    s = labels.set_index("obs")["label"].astype(int)
+    return s.reindex(obs_names)
+
+
+
+def load_dataset(dataset: str):
+    """Standalone loader — does NOT import run_agent (which pulls openai/dotenv).
+
+    See baselines/runners/_dataset_loader.py for the dataset spec table.
+    """
+    from _dataset_loader import load_dataset as _ld
+    return _ld(dataset)
+
+
+def ensure_log_normalized(adata) -> None:
+    import scanpy as sc
+    from scipy.sparse import issparse
+
+    x = adata.X
+    if issparse(x):
+        mx = float(x.data.max() if x.nnz else 0)
+    else:
+        mx = float(x.max())
+    if mx > 30:
+        if adata.raw is None:
+            adata.raw = adata.copy()
+        sc.pp.normalize_total(adata, target_sum=1e4)
+        sc.pp.log1p(adata)
+
+
+def _looks_like_raw_counts(x) -> bool:
+    """Heuristic: integer-valued non-negative array → likely raw counts."""
+    import numpy as np
+    from scipy.sparse import issparse
+    if issparse(x):
+        if x.nnz == 0:
+            return True
+        sample = x.data[: min(10000, x.nnz)]
+    else:
+        flat = np.asarray(x).ravel()
+        if flat.size == 0:
+            return True
+        sample = flat[: min(10000, flat.size)]
+    sample = np.asarray(sample)
+    if (sample < 0).any():
+        return False
+    # all values within tiny epsilon of nearest int → raw counts
+    return bool(np.all(np.abs(sample - np.round(sample)) < 1e-6))
+
+
+def ensure_raw_counts(adata):
+    """Return a NEW adata with raw counts in .X (does not mutate caller)."""
+    import numpy as np
+    from scipy.sparse import issparse
+
+    if adata.raw is not None:
+        out = adata.raw.to_adata()
+        out.obsm = adata.obsm.copy()
+        out.uns = adata.uns.copy()
+        return out
+    if "counts" in adata.layers:
+        out = adata.copy()
+        out.X = out.layers["counts"].copy()
+        return out
+    # If X already looks integer (raw counts), use as-is.
+    if _looks_like_raw_counts(adata.X):
+        return adata.copy()
+    out = adata.copy()
+    if issparse(out.X):
+        out.X.data = np.expm1(out.X.data)
+    else:
+        out.X = np.expm1(out.X)
+    print("[runner] WARNING: no raw counts available; using expm1 approximation", file=sys.stderr)
+    return out
+
+
+def compute_metrics(adata, gt_col: str, pred_col: str) -> dict[str, Any]:
+    from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+    gt = adata.obs[gt_col].astype(str)
+    pred = adata.obs[pred_col].astype(str)
+    mask = gt.notna() & (gt != "nan") & (gt != "")
+    if mask.sum() == 0:
+        return {"ari": None, "nmi": None, "n_gt_evaluated": 0}
+    return {
+        "ari": round(float(adjusted_rand_score(gt[mask], pred[mask])), 4),
+        "nmi": round(float(normalized_mutual_info_score(gt[mask], pred[mask])), 4),
+        "n_gt_evaluated": int(mask.sum()),
+    }
+
+
+def write_result(out_dir: Path, result: dict) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with open(out_dir / "result.json", "w") as f:
+        json.dump(result, f, indent=2, default=str)
+
+
+def runner_main(
+    tool_id: str,
+    run_fn: Callable[[Any, int, int], tuple[str, str]],
+    tool_version: str | None = None,
+) -> None:
+    """Entry point for any per-tool runner.
+
+    run_fn signature: (adata, n_clusters, seed) -> (pred_col, method_str)
+    The runner is expected to write `<tool>_domains` (or pred_col) into
+    adata.obs and return the column name.
+    """
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", required=True)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--out", required=True, help="Output directory")
+    ap.add_argument("--no-h5ad", action="store_true",
+                    help="Skip writing labels.h5ad (saves disk on big datasets)")
+    args = ap.parse_args()
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    result: dict[str, Any] = {
+        "dataset": args.dataset,
+        "tool": tool_id,
+        "seed": args.seed,
+        "tool_version": tool_version,
+        "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "gated_out": False,
+        "gating_reason": None,
+        "error": None,
+    }
+
+    set_seed(args.seed)
+
+    # Load dataset
+    try:
+        adata, gt_col, platform = load_dataset(args.dataset)
+    except Exception as e:
+        result["error"] = f"load_dataset failed: {type(e).__name__}: {e}"
+        result["traceback"] = traceback.format_exc()
+        result["elapsed_sec"] = 0.0
+        write_result(out_dir, result)
+        print(json.dumps({k: v for k, v in result.items() if k != "traceback"}, indent=2))
+        sys.exit(2)
+
+    result["platform"] = platform
+    result["n_obs"] = int(adata.n_obs)
+    result["n_vars"] = int(adata.n_vars)
+    result["ground_truth_col"] = gt_col
+
+    n_clusters = resolve_n_clusters(args.dataset, adata)
+    result["n_clusters_target"] = n_clusters
+
+    t0 = time.time()
+    try:
+        pred_col, method = run_fn(adata, n_clusters, args.seed)
+        result["method"] = method
+    except Exception as e:
+        result["error"] = f"{type(e).__name__}: {e}"
+        result["traceback"] = traceback.format_exc()
+        result["elapsed_sec"] = round(time.time() - t0, 2)
+        write_result(out_dir, result)
+        print(f"[runner] FAIL {args.dataset}/{tool_id}: {result['error']}",
+              file=sys.stderr)
+        sys.exit(1)
+
+    result["elapsed_sec"] = round(time.time() - t0, 2)
+    result["n_clusters_actual"] = int(adata.obs[pred_col].nunique())
+
+    if gt_col and gt_col in adata.obs.columns:
+        result.update(compute_metrics(adata, gt_col, pred_col))
+    else:
+        result["ari"] = result["nmi"] = None
+
+    if not args.no_h5ad:
+        try:
+            out_h5ad = out_dir / "labels.h5ad"
+            adata.write_h5ad(str(out_h5ad))
+            result["labels_h5ad"] = str(out_h5ad)
+        except Exception as e:
+            result["h5ad_write_error"] = str(e)
+
+    write_result(out_dir, result)
+    print(f"[runner] DONE {args.dataset}/{tool_id}: ari={result.get('ari')}, "
+          f"nmi={result.get('nmi')}, elapsed={result['elapsed_sec']}s")
+    print(json.dumps({k: v for k, v in result.items() if k != "traceback"}, indent=2))

@@ -1,0 +1,59 @@
+# CellOracle image — gene regulatory network analysis
+#
+# Build (from repo root):
+#   docker build -f baselines/docker/Dockerfile.celloracle \
+#       -t spatialexplorer/baselines-celloracle:latest .
+#
+# Strategy:
+#   1. mamba env create installs the conda-side stack with celloracle-compatible
+#      pins (pandas 1.5, matplotlib 3.6, numpy 1.24, numba 0.57).
+#   2. velocyto 0.17.17 is installed with --no-build-isolation so its C
+#      extension can see conda's numpy headers (the original yml-side pip
+#      install fails with `ModuleNotFoundError: No module named 'numpy'`
+#      because build-isolation hides them).
+#   3. Remaining pip-only deps go in with --no-deps so pip's resolver
+#      doesn't loop on transitive conflicts already resolved by conda.
+FROM spatialexplorer/baselines-base:latest
+
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
+
+# Direct conda-forge official (Cloudflare CDN) + aggressive retry.
+# CN mirrors (TUNA/BFSU) hit HTTP 000 CONNECTION FAILED on random packages;
+# the official CDN is slower but more stable for bulk downloads.
+RUN printf '%s\n' \
+    'channels:' \
+    '  - conda-forge' \
+    '  - bioconda' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    'remote_max_retries: 10' \
+    'remote_backoff_factor: 3' \
+    'remote_connect_timeout_secs: 30.0' \
+    'remote_read_timeout_secs: 120.0' \
+    > /root/.condarc
+
+COPY baselines/envs/celloracle.yml /tmp/env.yml
+RUN mamba env create -f /tmp/env.yml && rm /tmp/env.yml
+
+# Step 1: velocyto with --no-build-isolation (needs conda's numpy at build time)
+RUN conda run -n celloracle_env pip install --no-build-isolation --no-deps \
+        velocyto==0.17.17
+
+# Step 2: goatools / genomepy / gimmemotifs (gimmemotifs<=0.17.2 is celloracle's pin)
+RUN conda run -n celloracle_env pip install --no-deps \
+        goatools \
+        genomepy==0.16.1 \
+        gimmemotifs==0.17.2
+
+# Step 3: celloracle itself, --no-deps (conda layer already satisfies them)
+RUN conda run -n celloracle_env pip install --no-deps celloracle==0.18.0 \
+    && mamba clean -afy
+
+ENV CONDA_ENV=celloracle_env
+WORKDIR /workspace
+
+# Smoke entrypoint: import test
+CMD ["conda", "run", "-n", "celloracle_env", "--no-capture-output", \
+     "python", "-c", "import celloracle; print(f'celloracle {celloracle.__version__} OK')"]
