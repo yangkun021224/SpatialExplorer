@@ -45,13 +45,15 @@ def run(adata, n_clusters: int, seed: int):
     sc.pp.highly_variable_genes(adata_s, n_top_genes=3000)
     adata_s = adata_s[:, adata_s.var["highly_variable"]].copy()
     sc.pp.pca(adata_s, n_comps=50)
-    sc.pp.neighbors(adata_s, n_neighbors=15, use_rep="X_pca")
 
-    # ── Pseudo cell types via Leiden (composition input for Splane) ──
-    # Use a finer resolution than n_clusters so Splane has cell-type granularity.
-    sc.tl.leiden(adata_s, resolution=1.0, random_state=seed, key_added="pseudo_ct")
-    n_ct = adata_s.obs["pseudo_ct"].nunique()
-    print(f"[SPACEL] pseudo cell types (Leiden res=1.0): {n_ct}; target domains K={n_clusters}")
+    # ── Pseudo cell types via KMeans on PCA (composition input for Splane) ──
+    # KMeans avoids leidenalg/igraph version issues in legacy_pyg. Use ~2x
+    # target domains for cell-type granularity (Splane coarsens into domains).
+    from sklearn.cluster import KMeans
+    n_ct = max(n_clusters * 2, 12)
+    km = KMeans(n_clusters=n_ct, random_state=seed, n_init=10).fit(adata_s.obsm["X_pca"])
+    adata_s.obs["pseudo_ct"] = km.labels_.astype(str)
+    print(f"[SPACEL] pseudo cell types (KMeans): {n_ct}; target domains K={n_clusters}")
 
     Splane.utils.add_cell_type_composition(
         adata_s, celltype_anno=adata_s.obs["pseudo_ct"].astype(str).tolist()
@@ -71,7 +73,7 @@ def run(adata, n_clusters: int, seed: int):
         pd.Series(labels.values, index=adata_s.obs_names)
         .reindex(adata.obs_names).fillna("unassigned").astype("category")
     )
-    return col, "SPACEL-Splane+Leiden-composition"
+    return col, "SPACEL-Splane+KMeans-composition"
 
 
 if __name__ == "__main__":
