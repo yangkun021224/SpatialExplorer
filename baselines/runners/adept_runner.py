@@ -1,0 +1,98 @@
+#!/usr/bin/env python
+"""ADEPT baseline runner — runs in `legacy_pyg` conda env (torch 1.11 + PyG 2.0).
+
+ADEPT (Hu lab, Vanderbilt). Graph attention autoencoder + mclust clustering.
+Uses the minimal `train_ADEPT` path (no DE/imputation) → embedding in obsm['ade']
+→ mclust via subprocess (matches GraphST/STAGATE pattern in this repo).
+
+CUDA forced OFF: legacy_pyg torch 1.11 cu102 lacks sm_89 kernels (RTX 4090). See gotcha G7.
+
+Invoke:
+    conda run -n legacy_pyg python baselines/runners/adept_runner.py \
+        --dataset dlpfc_151673 --seed 42 --out outputs/baselines/dlpfc_151673/adept
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+os.environ["CUDA_VISIBLE_DEVICES"] = ""  # MUST be before torch import (sm_89 unsupported)
+os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+# ADEPT source (GAAE package)
+_ADEPT_SRC = _HERE.parent / "tools_src" / "ADEPT-main"
+sys.path.insert(0, str(_ADEPT_SRC))
+
+from _common import runner_main, ensure_raw_counts, mclust_via_subprocess
+
+
+def run(adata, n_clusters: int, seed: int):
+    import scanpy as sc
+    import numpy as np
+    import pandas as pd
+    import GAAE
+
+    # ── Preprocess (ADEPT default: HVG 3000 on raw counts → normalize → log1p → scale) ──
+    adata_p = ensure_raw_counts(adata)
+    sc.pp.filter_genes(adata_p, min_cells=50)
+    sc.pp.highly_variable_genes(adata_p, flavor="seurat_v3", n_top_genes=3000)
+    sc.pp.normalize_total(adata_p, target_sum=1e4)
+    sc.pp.log1p(adata_p)
+    sc.pp.scale(adata_p, zero_center=False, max_value=10)
+
+    # ── Spatial kNN graph ──
+    GAAE.get_kNN(adata_p, rad_cutoff=None, k_cutoff=6, model="KNN")
+
+    # ── Train ADEPT → embedding in obsm['ade'] (set in-place before its internal
+    #    rpy2-mclust call, which we bypass — that call crashes in this env). ──
+    print(f"[ADEPT] n_obs={adata_p.n_obs}, n_vars={adata_p.n_vars}, K={n_clusters}")
+    adata_p.obs["Ground Truth"] = "0"  # placeholder so ADEPT's internal ARI call doesn't KeyError early
+    try:
+        GAAE.train_ADEPT(
+            adata_p, n_epochs=1000, num_cluster=n_clusters, device_id=-1,
+        )
+    except Exception as e:
+        # Expected: ADEPT's internal rpy2 mclust fails; embedding already in obsm['ade'].
+        print(f"[ADEPT] internal mclust bypassed ({type(e).__name__}); "
+              f"using embedding for our own mclust", file=sys.stderr)
+
+    emb_key = next((k for k in ("ade", "ADEPT", "STAGATE", "test") if k in adata_p.obsm), None)
+    if emb_key is None:
+        raise RuntimeError(f"ADEPT produced no embedding; obsm keys = {list(adata_p.obsm)}")
+    emb = np.asarray(adata_p.obsm[emb_key], dtype=np.float64)
+    adata_out = adata_p
+
+    # ── mclust via subprocess (paper-faithful, EEE) ──
+    method_used = "mclust"
+    try:
+        labels = mclust_via_subprocess(
+            emb, list(adata_out.obs_names), n_clusters, seed, model_name="EEE",
+        )
+        labels = labels.astype(int).astype(str)
+    except Exception as e:
+        print(f"[ADEPT] mclust failed ({type(e).__name__}: {e}); KMeans fallback",
+              file=sys.stderr)
+        from sklearn.cluster import KMeans
+        km = KMeans(n_clusters=n_clusters, random_state=seed, n_init=10).fit(emb)
+        labels = pd.Series(km.labels_.astype(str), index=adata_out.obs_names)
+        method_used = "kmeans"
+
+    col = "adept_domains"
+    adata.obs[col] = (
+        pd.Series(labels.values, index=adata_out.obs_names)
+        .reindex(adata.obs_names).fillna("unassigned").astype("category")
+    )
+    return col, f"ADEPT+{method_used}"
+
+
+if __name__ == "__main__":
+    try:
+        import GAAE  # noqa
+        ver = "ADEPT-main"
+    except Exception:
+        ver = None
+    runner_main("adept", run, tool_version=ver)
