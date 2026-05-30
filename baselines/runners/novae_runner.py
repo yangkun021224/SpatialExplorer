@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Novae baseline runner — zero-shot pretrained, runs in `spatial-explorer` venv.
 
-novae.Novae.from_pretrained(MICS-Lab/novae-human-0) for human datasets
-(DLPFC / Xenium-breast / paired Visium); falls back to mouse-0 for MOSTA.
+Uses the human checkpoint for human datasets and the mouse checkpoint for
+mouse Xenium / MOSTA. Falls back to the other checkpoint if loading fails.
 """
 from __future__ import annotations
 
@@ -19,9 +19,6 @@ sys.path.insert(0, str(_HERE))
 from _common import runner_main, ensure_log_normalized
 
 
-_MOUSE_DATASETS = {"mosta_e9.5", "mosta_e14.5", "mosta_e16.5", "stereo_seq_mosta"}
-
-
 def run(adata, n_clusters: int, seed: int):
     import torch
     import novae
@@ -29,14 +26,13 @@ def run(adata, n_clusters: int, seed: int):
     ensure_log_normalized(adata)
     novae.spatial_neighbors(adata)
 
-    # Decide ckpt by inspecting dataset hint in adata.uns (set by load_dataset
-    # downstream callers); fall back to human → mouse.
-    primary, fallback = "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
+    primary, fallback = _checkpoint_pair(adata)
     try:
         model = novae.Novae.from_pretrained(primary)
         ckpt = primary
     except Exception as e:
-        print(f"[Novae] human ckpt failed ({type(e).__name__}: {e}); trying mouse",
+        print(f"[Novae] primary ckpt failed ({type(e).__name__}: {e}); "
+              f"trying {fallback}",
               file=sys.stderr)
         model = novae.Novae.from_pretrained(fallback)
         ckpt = fallback
@@ -56,6 +52,16 @@ def run(adata, n_clusters: int, seed: int):
         raise RuntimeError(f"assign_domains key {key!r} not in obs")
     adata.obs["novae_domains"] = adata.obs[key].astype(str).astype("category")
     return "novae_domains", f"Novae+{ckpt}"
+
+
+def _checkpoint_pair(adata) -> tuple[str, str]:
+    uns = getattr(adata, "uns", {}) or {}
+    dataset = str(uns.get("_spatial_explorer_dataset", "")).lower()
+    platform = str(uns.get("_spatial_explorer_platform", "")).lower()
+    text = f"{dataset} {platform}"
+    if any(tok in text for tok in ("mouse", "mosta", "stereo_seq")):
+        return "MICS-Lab/novae-mouse-0", "MICS-Lab/novae-human-0"
+    return "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
 
 
 if __name__ == "__main__":

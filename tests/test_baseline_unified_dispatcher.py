@@ -63,3 +63,30 @@ def test_generic_r_dispatch_keeps_tool_flag(monkeypatch, tmp_path):
     assert rc == 0
     assert "--tool" in captured["cmd"]
     assert "spatialpca" in captured["cmd"]
+
+
+def test_dispatch_forwards_no_h5ad(monkeypatch, tmp_path):
+    import run_baseline_unified
+
+    captured = {}
+
+    def fake_run(cmd, env=None):
+        captured["cmd"] = cmd
+
+        class Proc:
+            returncode = 0
+
+        return Proc()
+
+    monkeypatch.setattr(run_baseline_unified.subprocess, "run", fake_run)
+
+    rc = run_baseline_unified.dispatch(
+        "novae",
+        "xenium_v1_mouse_brain_section_1",
+        42,
+        tmp_path / "xenium_v1_mouse_brain_section_1" / "novae",
+        no_h5ad=True,
+    )
+
+    assert rc == 0
+    assert "--no-h5ad" in captured["cmd"]

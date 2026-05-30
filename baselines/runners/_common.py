@@ -345,6 +345,8 @@ def runner_main(
     result["n_obs"] = int(adata.n_obs)
     result["n_vars"] = int(adata.n_vars)
     result["ground_truth_col"] = gt_col
+    adata.uns["_spatial_explorer_dataset"] = args.dataset
+    adata.uns["_spatial_explorer_platform"] = platform
 
     n_clusters = resolve_n_clusters(args.dataset, adata)
     result["n_clusters_target"] = n_clusters

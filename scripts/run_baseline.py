@@ -437,15 +437,13 @@ def run_novae(adata, n_clusters: int, seed: int):
     _ensure_log_normalized(adata)
     novae.spatial_neighbors(adata)
 
-    species_human = ("dlpfc" in str(adata.uns).lower() or
-                     "xenium_janesick" in str(adata.uns).lower())
-    # When uns has no hint, prefer human (fall back below if load fails).
-    primary, fallback = "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
+    primary, fallback = _novae_checkpoint_pair(adata)
     try:
         model = novae.Novae.from_pretrained(primary)
         ckpt = primary
     except Exception as e:
-        print(f"[Novae] human ckpt failed ({type(e).__name__}: {e}); trying mouse")
+        print(f"[Novae] primary ckpt failed ({type(e).__name__}: {e}); "
+              f"trying {fallback}")
         model = novae.Novae.from_pretrained(fallback)
         ckpt = fallback
 
@@ -462,6 +460,23 @@ def run_novae(adata, n_clusters: int, seed: int):
         raise RuntimeError(f"assign_domains key {key!r} not in obs")
     adata.obs["novae_domains"] = adata.obs[key].astype(str).astype("category")
     return "novae_domains", f"Novae+{ckpt}"
+
+
+def _novae_checkpoint_pair(adata) -> tuple[str, str]:
+    """Choose Novae checkpoint from dataset/platform metadata.
+
+    P1 agent runs use the mouse checkpoint for mouse Xenium and MOSTA. The
+    standalone baseline must make the same species choice, otherwise the
+    baseline comparison is confounded by using a human checkpoint on mouse data.
+    """
+    uns = getattr(adata, "uns", {}) or {}
+    dataset = str(uns.get("_spatial_explorer_dataset", "")).lower()
+    platform = str(uns.get("_spatial_explorer_platform", "")).lower()
+    text = f"{dataset} {platform}"
+    mouse_tokens = ("mouse", "mosta", "stereo_seq")
+    if any(tok in text for tok in mouse_tokens):
+        return "MICS-Lab/novae-mouse-0", "MICS-Lab/novae-human-0"
+    return "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
 
 
 _TOOLS = {
@@ -489,7 +504,8 @@ def _tool_version(tool: str) -> str | None:
 
 # ── Main per-(dataset, tool) routine ─────────────────────────────────
 def run_one(dataset: str, tool: str, seed: int = 42,
-            output_root: Path | None = None) -> dict:
+            output_root: Path | None = None,
+            no_h5ad: bool = False) -> dict:
     if output_root is None:
         output_root = _REPO / "outputs" / "baselines"
     output_root = Path(output_root)
@@ -530,6 +546,8 @@ def run_one(dataset: str, tool: str, seed: int = 42,
     n_obs, n_vars = int(adata.n_obs), int(adata.n_vars)
     result["n_obs"], result["n_vars"] = n_obs, n_vars
     result["ground_truth_col"] = gt_col
+    adata.uns["_spatial_explorer_dataset"] = dataset
+    adata.uns["_spatial_explorer_platform"] = platform
 
     gated, reason = _check_gating(tool, n_obs, platform)
     if gated:
@@ -578,12 +596,13 @@ def run_one(dataset: str, tool: str, seed: int = 42,
     else:
         result["ari"] = result["nmi"] = None
 
-    out_h5ad = out_dir / "labels.h5ad"
-    try:
-        adata.write_h5ad(str(out_h5ad))
-        result["labels_h5ad"] = str(out_h5ad.resolve().relative_to(_REPO.resolve()))
-    except Exception as e:
-        result["h5ad_write_error"] = str(e)
+    if not no_h5ad:
+        out_h5ad = out_dir / "labels.h5ad"
+        try:
+            adata.write_h5ad(str(out_h5ad))
+            result["labels_h5ad"] = str(out_h5ad.resolve().relative_to(_REPO.resolve()))
+        except Exception as e:
+            result["h5ad_write_error"] = str(e)
 
     _write_result(out_dir, result)
     print(f"[baseline] DONE {dataset}/{tool}: ari={result.get('ari')}, "
@@ -608,10 +627,18 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--output-root", default=None,
                     help="override outputs/baselines/ root")
+    ap.add_argument("--no-h5ad", action="store_true",
+                    help="skip writing labels.h5ad; result.json still contains metrics")
     args = ap.parse_args()
 
     out_root = Path(args.output_root) if args.output_root else None
-    result = run_one(args.dataset, args.tool, seed=args.seed, output_root=out_root)
+    result = run_one(
+        args.dataset,
+        args.tool,
+        seed=args.seed,
+        output_root=out_root,
+        no_h5ad=args.no_h5ad,
+    )
     print(json.dumps({k: v for k, v in result.items() if k != "traceback"},
                      indent=2, default=str))
 

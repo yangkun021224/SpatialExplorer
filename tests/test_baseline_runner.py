@@ -86,6 +86,42 @@ def test_n_clusters_ignores_unlabeled_xenium_gt(monkeypatch):
     assert _resolve_n_clusters("xenium_v1_mouse_brain_section_1", adata) == 17
 
 
+def test_novae_checkpoint_pair_uses_mouse_for_mouse_datasets():
+    from types import SimpleNamespace
+    from run_baseline import _novae_checkpoint_pair
+
+    primary, fallback = _novae_checkpoint_pair(
+        SimpleNamespace(uns={
+            "_spatial_explorer_dataset": "xenium_v1_mouse_brain_section_1",
+            "_spatial_explorer_platform": "xenium",
+        })
+    )
+    assert primary == "MICS-Lab/novae-mouse-0"
+    assert fallback == "MICS-Lab/novae-human-0"
+
+    primary, _ = _novae_checkpoint_pair(
+        SimpleNamespace(uns={
+            "_spatial_explorer_dataset": "mosta_e11.5",
+            "_spatial_explorer_platform": "stereo_seq",
+        })
+    )
+    assert primary == "MICS-Lab/novae-mouse-0"
+
+
+def test_novae_checkpoint_pair_defaults_to_human_for_human_datasets():
+    from types import SimpleNamespace
+    from run_baseline import _novae_checkpoint_pair
+
+    primary, fallback = _novae_checkpoint_pair(
+        SimpleNamespace(uns={
+            "_spatial_explorer_dataset": "dlpfc_151673",
+            "_spatial_explorer_platform": "visium",
+        })
+    )
+    assert primary == "MICS-Lab/novae-human-0"
+    assert fallback == "MICS-Lab/novae-mouse-0"
+
+
 # ── Tool meta loading ────────────────────────────────────────────────
 def test_load_tool_meta_finds_all_baselines():
     from run_baseline import _load_tool_meta
@@ -172,6 +208,49 @@ def test_run_one_labels_h5ad_path_with_relative_output_root(monkeypatch, tmp_pat
     assert result["labels_h5ad"].endswith(
         "outputs/test_baseline_runner_relative/dlpfc_151673/banksy/labels.h5ad"
     )
+
+
+def test_run_one_no_h5ad_skips_label_file(monkeypatch, tmp_path):
+    import numpy as np
+    import pandas as pd
+    import anndata as ad
+    import run_agent
+    import run_baseline
+
+    labels = ["a", "b"] * 4
+    adata = ad.AnnData(
+        X=np.zeros((8, 3), dtype=np.float32),
+        obs=pd.DataFrame(
+            {"ground_truth_layer": pd.Categorical(labels)},
+            index=[f"s{i}" for i in range(8)],
+        ),
+        var=pd.DataFrame(index=[f"g{i}" for i in range(3)]),
+    )
+    adata.obsm["spatial"] = np.zeros((8, 2), dtype=np.float32)
+
+    def fake_load_data(dataset, clean_obs=True, platform=None):
+        return "fake.h5ad", {}, adata, "ground_truth_layer"
+
+    def fake_runner(adata_in, n_clusters, seed):
+        assert adata_in.uns["_spatial_explorer_dataset"] == "dlpfc_151673"
+        assert adata_in.uns["_spatial_explorer_platform"] == "visium"
+        adata_in.obs["banksy_domains"] = pd.Categorical(labels)
+        return "banksy_domains", "fake-banksy"
+
+    monkeypatch.setattr(run_agent, "_load_data", fake_load_data)
+    monkeypatch.setitem(run_baseline._TOOLS, "banksy", fake_runner)
+
+    result = run_baseline.run_one(
+        dataset="dlpfc_151673",
+        tool="banksy",
+        seed=42,
+        output_root=tmp_path,
+        no_h5ad=True,
+    )
+    out_dir = tmp_path / "dlpfc_151673" / "banksy"
+    assert result["error"] is None
+    assert "labels_h5ad" not in result
+    assert not (out_dir / "labels.h5ad").exists()
 
 
 def test_baseline_dataset_loader_final_roster_specs():

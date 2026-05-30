@@ -74,7 +74,8 @@ TOOL_ROUTES: dict[str, tuple[str, str]] = {
 }
 
 
-def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
+def dispatch(tool: str, dataset: str, seed: int, out_dir: Path,
+             no_h5ad: bool = False) -> int:
     if tool not in TOOL_ROUTES:
         raise SystemExit(f"unknown tool: {tool}\nKnown: {sorted(TOOL_ROUTES)}")
     env_name, runner = TOOL_ROUTES[tool]
@@ -86,6 +87,8 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
         cmd = [HOST_VENV_PY, str(REPO / runner),
                "--tool", tool, "--dataset", dataset,
                "--seed", str(seed), "--output-root", str(out_dir.parent.parent)]
+        if no_h5ad:
+            cmd.append("--no-h5ad")
         env = {**os.environ}
 
     elif env_name == "r_spatial":
@@ -99,6 +102,8 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
         if ":" in runner:
             cmd.extend(["--tool", sub])
         cmd.extend(["--dataset", dataset, "--seed", str(seed), "--out", str(out_dir)])
+        if no_h5ad:
+            cmd.append("--no-h5ad")
         env = {**os.environ,
                "R_ENVIRON_USER": "/dev/null",
                "R_LIBS_USER": f"{env_path}/lib/R/library",
@@ -111,6 +116,8 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
         cmd = [f"{CONDA_BASE}/bin/conda", "run", "-n", env_name, "--no-capture-output",
                "python", str(REPO / runner),
                "--dataset", dataset, "--seed", str(seed), "--out", str(out_dir)]
+        if no_h5ad:
+            cmd.append("--no-h5ad")
         env = {**os.environ}
 
     print(f"[dispatch] tool={tool} env={env_name}")
@@ -127,8 +134,10 @@ def main():
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--no-h5ad", action="store_true",
+                    help="skip writing labels.h5ad where supported")
     args = ap.parse_args()
-    rc = dispatch(args.tool, args.dataset, args.seed, args.out)
+    rc = dispatch(args.tool, args.dataset, args.seed, args.out, no_h5ad=args.no_h5ad)
     raise SystemExit(rc)
 
 
