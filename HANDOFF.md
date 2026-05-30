@@ -1,6 +1,6 @@
 # HANDOFF — SpatialExplorer
 
-> The first file a new session should read. For rules, go to `CLAUDE.md`. For the full architecture, go to `PROJECT_STATUS.md`. For complete dataset + baseline leaderboards, go to `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
+> The first file a new session should read. For a concise Chinese snapshot of the live project state and next plan, read `docs/CURRENT_PROJECT_STATUS.md` first. For rules, go to `CLAUDE.md`. For the full architecture, go to `PROJECT_STATUS.md`. For complete dataset + baseline leaderboards, go to `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
 ## Positioning (updated 2026-05-30 — P1 validated)
 

@@ -7,7 +7,7 @@
 **Target venue**: Nature Methods (historical aim — current positioning prioritizes multi-platform breadth over headline metric; see positioning note above)
 **Status**: production pipeline stable. P1 representative runs are clean on all three platforms: DLPFC 151673 ARI **0.6465**, Xenium MS1 ARI **0.1989**, MOSTA E11.5 ARI **0.3251**. P1.1 small baselines show the next tool-selection target clearly: Xenium MS1 BANKSY **0.6123** vs agent Novae **0.1989**; MOSTA E11.5 ADEPT **0.4296** and SPACEL **0.4090** vs agent Novae **0.3251**. DLPFC seeded bless golden remains **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
 
-For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`. For authoritative dataset+baseline matrix: `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
+For a concise Chinese live snapshot and next plan: `docs/CURRENT_PROJECT_STATUS.md`. For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`. For authoritative dataset+baseline matrix: `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
 ---
 
