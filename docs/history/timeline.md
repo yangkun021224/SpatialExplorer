@@ -174,3 +174,20 @@
 3. 每个镜像 build 完后跑 `scripts/smoke_in_docker.sh <image>`
 4. 把所有 `SMOKE_<image>.json` 合成 135 工具复现矩阵（NM 投稿证据）
 5. 最后阶段才做端到端 reproduction（用户明确说"先不要 reproduction"）
+
+---
+
+## Phase 6 (2026-05-30) — P1 三平台验证 + P1.1 小 baseline
+
+**状态更新**：上面的 Docker TODO 是 2026-05-24 中断时的历史状态。2026-05-30 用户切换到 P0/P1 稳定路线：先稳定当前代码与 API，再完成三平台 P1 代表运行，随后做 Xenium MS1 / MOSTA E11.5 的小 baseline 对比。
+
+**P1 三平台 agent 结果**：
+- DLPFC 151673：`graphst_domains`，ARI **0.6465** / NMI 0.7445。
+- Xenium MS1：`novae_domains_17` / `novae_domains`，ARI **0.1989** / NMI 0.3717。
+- MOSTA E11.5：`novae_domains_19` / `novae_domains`，ARI **0.3251** / NMI 0.4180。
+
+**P1.1 小 baseline 结果** (`outputs/p1_1_small_baselines_20260530/`)：
+- Xenium MS1：BANKSY **0.6123 / 0.7367**，Novae **0.2218 / 0.3734**；GraphST/STAGATE 因 n_obs 超上限 hard-gated，SPACEL 在算法前因 `openai` 缺失加载失败。
+- MOSTA E11.5：ADEPT **0.4296 / 0.6239**，SPACEL **0.4090 / 0.6251**，Novae **0.2560 / 0.4141**；GraphST/STAGATE hard-gated，full-gene BANKSY 因内存风险停止。
+
+**解释**：agent 结果接近/超过直接 Novae baseline，但不是 Xenium/MOSTA 的强 typical-tool reference。下一步不是追 SOTA，而是让 planner/runtime 在大切片上可控地选择更强的验证路径：Xenium 优先暴露 BANKSY；MOSTA 优先暴露 SPACEL/ADEPT；BANKSY on MOSTA 需要先做 HVG/downsample/memory control。

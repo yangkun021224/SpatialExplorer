@@ -192,3 +192,18 @@ R install 慢到 50-750 B/s。第一次 install bz51k1hwp 跑 50+ min 只装了 
 用户在新对话窗口让我重读 `F:\SpatialExplorer`（实际是 `~/.claude/projects/-mnt-f-SpatialExplorer/` 的 JSONL）历史。
 
 读完整理出来这份归档。然后用户："继续，你要把这个历史，和这个项目的说明，详细情况等等，放到一个新的文件夹下面 ... 同时需要根据项目的现状进行更新 CLAUDE.md/HANDOFF.md/PROJECT_STATUS.md/README.md/REPRODUCING.md 等等说明文档！！然后继续之前的进度"。
+
+---
+
+### 2026-05-30 — P1.1 Xenium / MOSTA 小 baseline 对比
+
+用户要求：不要一次性跑 21 个 baseline，先选 4-6 个代表工具，建立 typical-tool 参考线，再比较 P1 agent 是否接近平均工具而不是追 SOTA。
+
+执行结果：
+- Xenium MS1: BANKSY **0.6123 / 0.7367**，Novae **0.2218 / 0.3734**；GraphST/STAGATE hard-gated，SPACEL 因 `openai` 缺失加载失败。
+- MOSTA E11.5: ADEPT **0.4296 / 0.6239**，SPACEL **0.4090 / 0.6251**，Novae **0.2560 / 0.4141**；GraphST/STAGATE hard-gated，full-gene BANKSY 因内存风险停止。
+
+结论：
+- P1 agent 在 Xenium 上接近 direct Novae baseline，但远低于 BANKSY。
+- P1 agent 在 MOSTA 上高于 direct Novae baseline，但仍低于 SPACEL / ADEPT。
+- 之后的工作重点应转向 planner/tool-selection cleanup，而不是再盲目增加 SDD 目标数量。

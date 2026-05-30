@@ -6,7 +6,7 @@
 
 The goal is **autonomous multi-platform analysis capability**, not topping a leaderboard. We aim to show the agent is **competitive with an average/typical tool** on each platform — proof that the autonomous pipeline produces credible results — **not** to beat SOTA or published-paper headline numbers. Earlier "beat all published baselines / Nature Methods headline ARI" framing in this repo is historical; the `baselines/` apparatus now serves as **average-tool reference points** for comparison.
 
-**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC / Xenium MS1 / MOSTA E11.5). Current priority is small baseline comparison on Xenium/MOSTA, then planner/tool-selection cleanup for very large SDD runs before any single-platform metric optimization.
+**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC / Xenium MS1 / MOSTA E11.5). **P1.1 small-baseline comparison is complete** for Xenium MS1 and MOSTA E11.5. Current priority is planner/tool-selection cleanup for very large SDD runs before any single-platform metric optimization.
 
 This project is independent of `/mnt/f/MetricImprover` (a separate project).
 
@@ -21,6 +21,8 @@ This project is independent of `/mnt/f/MetricImprover` (a separate project).
 | Human DLPFC 151673 (seeded bless v3) | **0.5240** | 0.6189 | `graphst_domains` | `outputs/golden/dlpfc/` (replay strict-pass × 3) |
 | Mouse Brain (legacy Visium H&E) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |
 | Human Breast Cancer | N/A (no GT) | N/A | `novae_domains` | `outputs/breast_cancer_20260420_104412/` |
+
+P1.1 baseline note: Xenium MS1 now has a strong direct BANKSY reference (**ARI 0.6123 / NMI 0.7367**) and a direct Novae reference (**0.2218 / 0.3734**). MOSTA E11.5 has stronger direct SPACEL/ADEPT references (**0.4090 / 0.6251**, **0.4296 / 0.6239**) than the current Novae-only agent route. The next engineering target is therefore tool selection, not generic metric chasing.
 
 Variance note: same commit re-runs land in a window (DLPFC 0.40–0.55) because LLM plan sampling + STAGATE/GraphST random seeds both vary. The parallel-tool strategy (run scout top-2/3 side by side, let ARI pick) raises the floor; the **`bless` subcommand** + deterministic seed injection give a reproducible golden notebook for paper submission.
 

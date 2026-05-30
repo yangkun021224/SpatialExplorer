@@ -476,6 +476,8 @@ data/datasets/
 - MOSTA E12.5 目标线 (≥0.20) 比 E11.5 (≥0.30) 低 — 因 E12.5 上多个方法 N/A
 - Xenium 目标线最难量化 — Salas 无 raw ARI, iMeta 含 breast 干扰
 
+**2026-05-30 P1.1 实测更新**：Xenium MS1 的最强已完成小 baseline 是 BANKSY (**ARI 0.6123 / NMI 0.7367**)，Novae 是低成本参考线 (**0.2218 / 0.3734**)；MOSTA E11.5 的代表 baseline 是 ADEPT (**0.4296 / 0.6239**) 与 SPACEL (**0.4090 / 0.6251**)，Novae 为 **0.2560 / 0.4141**。这说明当前 P1 agent 在 Xenium/MOSTA 上接近直接 Novae baseline，但还没有接近更强的 typical-tool reference。
+
 ---
 
 ## 5. 仍存在的不确定项 (无法再消除)
@@ -522,15 +524,43 @@ data/datasets/
 - DLPFC bless golden: **ARI 0.5240 / NMI 0.6189** (replay strict-pass × 3)
 - Apparatus fidelity (12-slice mean): GraphST 0.5399 / STAGATE 0.5128 vs NAR2025 (0.552 / 0.515) — Δ < 0.012 ✓ paper-faithful
 
+### P1 三平台结果 (2026-05-30)
+
+| Platform | Dataset | Agent best column | ARI | NMI | Output |
+|---|---|---|---:|---:|---|
+| Visium | `dlpfc_151673` | `graphst_domains` | **0.6465** | 0.7445 | `outputs/p1_three_platform_20260530/dlpfc_151673/` |
+| Xenium | `xenium_v1_mouse_brain_section_1` | `novae_domains_17` / `novae_domains` | **0.1989** | 0.3717 | `outputs/p1_three_platform_20260530/xenium_v1_mouse_brain_section_1_novae_override/` |
+| Stereo-seq | `mosta_e11.5` | `novae_domains_19` / `novae_domains` | **0.3251** | 0.4180 | `outputs/p1_three_platform_20260530/mosta_e11_5_novae_override/` |
+
+### P1.1 小 baseline 对比 (2026-05-30)
+
+输出目录: `outputs/p1_1_small_baselines_20260530/`。全部新跑 baseline 使用 `--no-h5ad`，只保留 `result.json` 指标，避免写大体量 label h5ad。
+
+| Dataset | Tool / route | ARI | NMI | Runtime | Status |
+|---|---|---:|---:|---:|---|
+| Xenium MS1 | BANKSY (`BANKSY+leiden(res=0.5)`) | **0.6123** | 0.7367 | 1226.6s | success |
+| Xenium MS1 | Novae (`MICS-Lab/novae-human-0`) | 0.2218 | 0.3734 | 166.8s | success |
+| Xenium MS1 | GraphST | — | — | 0.0s | hard-gated: `n_obs=162033 > max_spots=25000` |
+| Xenium MS1 | STAGATE | — | — | 0.0s | hard-gated: `n_obs=162033 > max_spots=20000` |
+| Xenium MS1 | SPACEL | — | — | 0.0s | failed before algorithm: `No module named 'openai'` |
+| MOSTA E11.5 | ADEPT (`ADEPT+mclust`) | **0.4296** | 0.6239 | 1927.3s | success |
+| MOSTA E11.5 | SPACEL (`SPACEL-Splane+KMeans-composition`) | 0.4090 | **0.6251** | 82.6s | success |
+| MOSTA E11.5 | Novae (`MICS-Lab/novae-human-0`) | 0.2560 | 0.4141 | 703.4s | success |
+| MOSTA E11.5 | GraphST | — | — | 0.0s | hard-gated: `n_obs=30124 > max_spots=25000` |
+| MOSTA E11.5 | STAGATE | — | — | 0.0s | hard-gated: `n_obs=30124 > max_spots=20000` |
+| MOSTA E11.5 | BANKSY | — | — | ~136s before stop | aborted: full-gene run reached memory-risk territory before result |
+
+Novae checkpoint note: both P1 agent and P1.1 baseline attempted `MICS-Lab/novae-mouse-0` first for mouse data, but this host only had cached `MICS-Lab/novae-human-0` and could not fetch the mouse checkpoint from HuggingFace. The Novae comparisons are therefore fair against each other, but should be described as human-checkpoint fallback.
+
+**Interpretation**: P1 agent is close to direct Novae on Xenium (0.1989 vs 0.2218) and above direct Novae on MOSTA (0.3251 vs 0.2560). However, the stronger typical baselines are BANKSY for Xenium and SPACEL/ADEPT for MOSTA. The next engineering target is planner/runtime tool choice, not SOTA chasing.
+
 ### 项目下一步
 
-1. **注册 `run_agent.py::DATASETS`** 5 个新 key:
-   - `xenium_v1_mouse_brain_section_1/2/3`
-   - `mosta_e11.5` + `mosta_e12.5`
-2. **`_DATASET_PLATFORM` 映射**: `xenium / xenium / xenium / stereo_seq / stereo_seq`
-3. **Xenium zip 解包**: 验证 `outs/` 结构 (cells.csv.gz + transcripts.parquet + cell_feature_matrix.h5)
-4. **MOSTA h5ad GT 检查**: 已确认 `obs['annotation']` 存在
-5. **三平台 background 端到端运行** (GPU cap 2 并发)
+1. **Xenium planner cleanup**: verified BANKSY should be exposed when runtime budget allows; Novae-only is acceptable only as a fast/cheap route.
+2. **MOSTA planner cleanup**: verified SPACEL/ADEPT should be offered for Stereo-seq E11.5; avoid defaulting to Novae-only.
+3. **BANKSY memory control**: do not re-run full-gene MOSTA BANKSY blindly; add HVG/downsample/matrix-efficient control first.
+4. **SPACEL Xenium loader fix**: resolve the baseline env/import issue (`openai`) before counting SPACEL as an effective Xenium reference.
+5. **Keep honest metrics**: canonical `<tool>_domains` columns must only be written when the real tool ran; fallback columns stay fallback-named.
 
 ### 旧 supplementary 数据集 (退为参考)
 

@@ -1,11 +1,11 @@
 # PROJECT_STATUS — SpatialExplorer
 
-> **Positioning (updated 2026-05-30):** SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent** (Visium / Xenium / Stereo-seq) — input platform data, auto-select tools, output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating autonomous-analysis capability — **NOT** beating SOTA / published-paper numbers. Older "beat all baselines / Nature Methods headline ARI" language throughout this file is historical context; the live goal is multi-platform breadth + autonomy. **P1 three-platform end-to-end validation is complete**; immediate next work is baseline comparison on Xenium/MOSTA plus planner/tool-selection cleanup for very large SDD runs. Independent of `/mnt/f/MetricImprover`.
+> **Positioning (updated 2026-05-30):** SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent** (Visium / Xenium / Stereo-seq) — input platform data, auto-select tools, output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating autonomous-analysis capability — **NOT** beating SOTA / published-paper numbers. Older "beat all baselines / Nature Methods headline ARI" language throughout this file is historical context; the live goal is multi-platform breadth + autonomy. **P1 three-platform end-to-end validation and P1.1 Xenium/MOSTA small-baseline comparison are complete**; immediate next work is planner/tool-selection cleanup for very large SDD runs. Independent of `/mnt/f/MetricImprover`.
 
 **Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
 **Latest code stabilization** (2026-05-30): `cd144ee` — direct execution + honest metrics stabilization; `73b7eba` — verified Novae local override for large SDD runs. Code/data baseline before cleanup commits: `e0dc5c4` — 4 new SDD tools integrated (ADEPT/BASS/Spatial-MGCN/SPACEL), 5 new datasets registered (Xenium MS1/2/3 + MOSTA E11.5/E12.5), Xenium GT upgraded to Salas Allen Brain Atlas P56.
 **Target venue**: Nature Methods (historical aim — current positioning prioritizes multi-platform breadth over headline metric; see positioning note above)
-**Status**: production pipeline stable. P1 representative runs are clean on all three platforms: DLPFC 151673 ARI **0.6465**, Xenium MS1 ARI **0.1989**, MOSTA E11.5 ARI **0.3251**. DLPFC seeded bless golden remains **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
+**Status**: production pipeline stable. P1 representative runs are clean on all three platforms: DLPFC 151673 ARI **0.6465**, Xenium MS1 ARI **0.1989**, MOSTA E11.5 ARI **0.3251**. P1.1 small baselines show the next tool-selection target clearly: Xenium MS1 BANKSY **0.6123** vs agent Novae **0.1989**; MOSTA E11.5 ADEPT **0.4296** and SPACEL **0.4090** vs agent Novae **0.3251**. DLPFC seeded bless golden remains **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
 
 For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`. For authoritative dataset+baseline matrix: `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
@@ -27,6 +27,15 @@ Autonomous multi-platform spatial-transcriptomics analysis agent. Given a suppor
 | Breast Cancer | N/A (no GT) | — | `novae_domains` | `breast_cancer_20260420_104412/` |
 
 The P1 runs used `--max-steps 1 --fast-mode --direct-mode --tool-selection-mode hybrid`; each completed one SDD step with zero failed steps and no column-persistence warnings. Same-commit historical DLPFC re-run variance was **0.40–0.55**; the verified GraphST local override produced the stronger P1 DLPFC result above, while verified Novae zero-shot avoided long LLM-generated BANKSY+Novae code on large Xenium/Stereo-seq datasets.
+
+**P1.1 small-baseline comparison** (`outputs/p1_1_small_baselines_20260530/`; all new runs used `--no-h5ad`):
+
+| Dataset | Agent P1 ARI/NMI | Completed baseline references | Excluded / failed records |
+|---|---:|---|---|
+| Xenium MS1 | **0.1989 / 0.3717** (`novae_domains`) | BANKSY **0.6123 / 0.7367** (1226.6s); Novae **0.2218 / 0.3734** (166.8s) | GraphST gated (`n_obs=162033 > max_spots=25000`); STAGATE gated (`>20000`); SPACEL load failed (`openai` missing) |
+| MOSTA E11.5 | **0.3251 / 0.4180** (`novae_domains`) | ADEPT **0.4296 / 0.6239** (1927.3s); SPACEL **0.4090 / 0.6251** (82.6s); Novae **0.2560 / 0.4141** (703.4s) | GraphST gated (`n_obs=30124 > max_spots=25000`); STAGATE gated (`>20000`); full-gene BANKSY stopped for memory risk before result |
+
+Novae fairness note: both agent P1 and baseline Novae attempted the mouse checkpoint first, but the local host only had cached `MICS-Lab/novae-human-0`; network access to fetch `MICS-Lab/novae-mouse-0` failed, so all reported Novae numbers here used the same cached human fallback checkpoint.
 
 ---
 

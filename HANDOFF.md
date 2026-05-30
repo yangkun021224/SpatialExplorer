@@ -6,7 +6,7 @@
 
 SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent**: input data in one of three platform formats (Visium / Xenium / Stereo-seq) → auto-select tools → output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating real autonomous-analysis capability — **NOT** beating SOTA or published-paper numbers.
 
-**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC + Xenium MS1 + MOSTA E11.5). The next priority is small baseline comparison on Xenium/MOSTA and planner/tool-selection cleanup for very large SDD runs.
+**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC + Xenium MS1 + MOSTA E11.5). **P1.1 small-baseline comparison is also complete** for Xenium MS1 and MOSTA E11.5. The next priority is planner/tool-selection cleanup for very large SDD runs, using those baseline results as the reference.
 
 Independent of `/mnt/f/MetricImprover` (separate project — do not touch it from here).
 
@@ -18,6 +18,7 @@ Independent of `/mnt/f/MetricImprover` (separate project — do not touch it fro
   - `73b7eba` — `fix(analyst): use verified novae override for large SDD runs`
 - **Code/data baseline before cleanup commits**: `e0dc5c4` — `fix(tools): correct SPACEL DLPFC benchmark` (4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas)
 - **Current P1 validation numbers**: DLPFC 151673 ARI **0.6465** (`graphst_domains`), Xenium MS1 ARI **0.1989** (`novae_domains`), MOSTA E11.5 ARI **0.3251** (`novae_domains`)
+- **P1.1 small baselines** (`outputs/p1_1_small_baselines_20260530/`): Xenium MS1 BANKSY **0.6123** / Novae **0.2218**; MOSTA E11.5 ADEPT **0.4296** / SPACEL **0.4090** / Novae **0.2560**. GraphST/STAGATE were hard-gated on these large slices. Xenium SPACEL failed at load time (`openai` missing). MOSTA BANKSY full-gene run was stopped for memory risk before result. Agent is close to the direct Novae baseline, but not yet close to the stronger typical baselines on Xenium/MOSTA.
 - **Bless golden** (2026-05-22): DLPFC `outputs/golden/dlpfc/` — ARI **0.5240** / NMI 0.6189, replay strict-pass × 3
 - **API**: single provider — `claude-sonnet-4-6` via `https://9527code.com` (configured in `.env.local`; key is local-only and git-ignored)
 
@@ -198,11 +199,11 @@ Full list of stable modules + defaults: see `CLAUDE.md` "Soft guardrails" and `P
 
 1. **Read** `CLAUDE.md` (rules + positioning) → `PROJECT_STATUS.md` (architecture) → `SpatialExplorer_FINAL_Datasets_and_Baselines.md` (datasets + baseline matrix)
 2. **Verify** git state: `git log --oneline -5`; `git tag -l | grep milestone`
-3. **Current priority — post-P1 baseline comparison and cleanup**:
-   - Run small baseline sets for Xenium MS1 and MOSTA E11.5 first, not all 21 tools immediately.
-   - Use the existing DLPFC baseline directory as reference: `outputs/baselines_overnight_20260529/dlpfc_151673/`.
-   - Compare the P1 agent columns against typical/average tools per platform.
-   - Then tune planner/tool filtering so xlarge Xenium/Stereo-seq SDD steps do not select heavy multi-tool BANKSY+Novae plans unless explicitly desired.
+3. **Current priority — post-P1.1 planner/tool-selection cleanup**:
+   - Keep `outputs/p1_1_small_baselines_20260530/` as the Xenium/MOSTA small-baseline reference.
+   - Xenium MS1: planner should expose verified BANKSY when runtime budget allows; Novae-only is a low-cost but weaker route.
+   - MOSTA E11.5: planner should consider verified SPACEL/ADEPT for Stereo-seq instead of defaulting to Novae-only.
+   - Avoid full-gene MOSTA BANKSY until it has HVG/downsample/memory control; the attempted full run hit memory-risk territory before producing a result.
 
 4. **Run** experiments yourself in WSL (`Bash` tool, background OK). Don't wait on the user unless they say "我自己跑". Slow downloads >2 min: surface URL + target path immediately — never silently wait.
 
