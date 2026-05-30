@@ -121,6 +121,19 @@ def test_profiler_ground_truth_detection():
     assert profile.ground_truth_n_classes == 7
 
 
+def test_profiler_ground_truth_classes_ignore_unlabeled():
+    adata = make_mock_adata(gt_col="ground_truth_region", gt_n_classes=3)
+    adata.obs["ground_truth_region"] = [
+        "R1", "R2", "R3", "Unlabeled", "unknown",
+    ] * (adata.n_obs // 5)
+    adata.obs["ground_truth_region"] = adata.obs["ground_truth_region"].astype("category")
+    profile = DataProfiler().profile(
+        adata, dataset_name="xenium", ground_truth_col="ground_truth_region"
+    )
+    assert profile.has_ground_truth
+    assert profile.ground_truth_n_classes == 3
+
+
 def test_profiler_no_ground_truth():
     adata = make_mock_adata()
     profile = DataProfiler().profile(adata)

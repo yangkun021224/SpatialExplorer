@@ -24,7 +24,7 @@ _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
 
 from _common import (
-    runner_main, ensure_raw_counts,
+    runner_main, ensure_raw_counts, mclust_via_subprocess,
 )
 
 
@@ -46,8 +46,27 @@ def run(adata, n_clusters: int, seed: int):
 
     method_used = "mclust"
     try:
-        clustering(adata_gst, n_clusters=n_clusters, radius=50,
-                   method="mclust", refinement=True)
+        # GraphST's packaged mclust path uses rpy2 and is unreliable in the
+        # host venv. Use the same r_spatial subprocess bridge as
+        # scripts/run_baseline.py so standalone and unified baselines agree.
+        from sklearn.decomposition import PCA
+        from GraphST.utils import refine_label
+
+        pca = PCA(n_components=20, random_state=seed)
+        adata_gst.obsm["emb_pca"] = pca.fit_transform(
+            adata_gst.obsm["emb"].copy()
+        )
+        labels_series = mclust_via_subprocess(
+            adata_gst.obsm["emb_pca"],
+            list(adata_gst.obs_names),
+            n_clusters=n_clusters,
+            seed=seed,
+            model_name="EEE",
+        )
+        adata_gst.obs["domain"] = labels_series.astype(str).values
+        adata_gst.obs["domain"] = refine_label(
+            adata_gst, radius=50, key="domain"
+        )
     except Exception as e:
         print(f"[GraphST] mclust failed ({type(e).__name__}: {e}); "
               f"falling back to leiden", file=sys.stderr)

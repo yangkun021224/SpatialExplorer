@@ -162,6 +162,17 @@ class TestPlatformContext:
         assert ctx.ground_truth_col == "Cell_class"
         assert ctx.ground_truth_n_classes == 3
 
+    def test_from_adata_ground_truth_ignores_unlabeled(self):
+        adata = _make_valid_adata()
+        adata.obs["ground_truth_region"] = np.random.choice(
+            ["R1", "R2", "R3", "Unlabeled"], size=200
+        )
+        ctx = PlatformContext.from_adata(
+            adata, "xenium", ground_truth_col="ground_truth_region"
+        )
+        assert ctx.has_ground_truth is True
+        assert ctx.ground_truth_n_classes == 3
+
     def test_to_prompt_section_contains_key_info(self):
         adata = _make_valid_adata(n_vars=280)
         ctx = PlatformContext.from_adata(adata, "xenium")

@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Any
 
+from spatial_explorer.ground_truth import ground_truth_n_classes
+
 
 @dataclass
 class PlatformContext:
@@ -128,7 +130,7 @@ class PlatformContext:
         has_gt = ground_truth_col is not None and ground_truth_col in adata.obs.columns
         gt_n_classes = None
         if has_gt:
-            gt_n_classes = int(adata.obs[ground_truth_col].nunique(dropna=True))
+            gt_n_classes = ground_truth_n_classes(adata.obs[ground_truth_col])
 
         # Platform notes
         notes = _build_platform_notes(platform, n_vars, is_targeted, has_he, res_cat)

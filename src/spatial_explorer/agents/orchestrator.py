@@ -283,7 +283,13 @@ class Orchestrator:
 
             # Analyst reviews
             print("  [Analyst] Reviewing plan...")
-            review = self.analyst.review_plan(plan, user_goal, data_summary)
+            review = self.analyst.review_plan(
+                plan,
+                user_goal,
+                data_summary,
+                scout_report=scout_report,
+                platform_context=platform_context,
+            )
             verdict = review.get("verdict", "approved")
 
             llm_verdict = review.get("llm_verdict", verdict)
@@ -426,7 +432,9 @@ class Orchestrator:
             report.moderator_verdicts = moderator_verdicts
             report.final_plan = plan_dicts
             report.plan_type = "llm_debate"
-            steps = self.planner.plan_to_analysis_steps(plan_dicts)
+            steps = self.planner.plan_to_analysis_steps(
+                plan_dicts, scout_report=scout_report,
+            )
         else:
             steps = self.planner.plan(
                 morphology_result=morphology_result,
@@ -651,6 +659,10 @@ class Orchestrator:
                                     step.selected_tools,
                                     stdout_findings=sr.findings or "",
                                     detect_shadow_copies=_CFG.fidelity.detect_shadow_copies,
+                                    suppress_partial_success=(
+                                        getattr(step, "skill_category", "")
+                                        == "spatial_domain_detection"
+                                    ),
                                 )
                                 if not _failed:
                                     break
@@ -692,6 +704,10 @@ class Orchestrator:
                                 h5ad_path_for_audit, step.selected_tools,
                                 stdout_findings=sr.findings or "",
                                 detect_shadow_copies=_CFG.fidelity.detect_shadow_copies,
+                                suppress_partial_success=(
+                                    getattr(step, "skill_category", "")
+                                    == "spatial_domain_detection"
+                                ),
                             )
                             if _final:
                                 _fnames = [f["tool_id"] for f in _final]

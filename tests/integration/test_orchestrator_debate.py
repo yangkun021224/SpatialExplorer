@@ -36,12 +36,14 @@ class _MockPlanner:
         self.revise_calls = 0
 
     def generate_plan_llm(self, user_goal, data_summary, tissue_type,
-                          scout_report=None, morphology_summary=None):
+                          scout_report=None, morphology_summary=None,
+                          platform_context=None):
         self.generate_calls += 1
         return _mk_plan()
 
     def revise_plan_llm(self, plan, review, user_goal, data_summary,
-                        scout_report=None, morphology_summary=None):
+                        scout_report=None, morphology_summary=None,
+                        platform_context=None):
         self.revise_calls += 1
         return _mk_plan(n=3)
 
@@ -53,7 +55,8 @@ class _MockAnalyst:
         self._reviews = list(reviews)
         self.review_calls = 0
 
-    def review_plan(self, plan, user_goal, data_summary):
+    def review_plan(self, plan, user_goal, data_summary,
+                    scout_report=None, platform_context=None):
         idx = min(self.review_calls, len(self._reviews) - 1)
         self.review_calls += 1
         return self._reviews[idx]

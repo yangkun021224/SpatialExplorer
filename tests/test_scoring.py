@@ -132,6 +132,33 @@ def test_partial_real_tool_delivery(tmp_path: Path) -> None:
     assert bd["real_tool_debug"]["delivered_real_tools"] == ["stagate"]
 
 
+def test_new_real_tool_delivery_counts(tmp_path: Path) -> None:
+    """New SDD tools should count as real-tool canonical outputs."""
+    payload = {
+        "report": {
+            "total_steps": 2,
+            "completed_steps": 2,
+            "replan_events": [],
+            "step_results": [
+                {"skill_category": "spatial_domain_detection",
+                 "selected_tools": ["ADEPT", "SpatialMGCN"]},
+            ],
+        },
+        "accuracy": {
+            "ari": 0.58,
+            "nmi": 0.60,
+            "results": [
+                {"column": "adept_domains", "ari": 0.58, "nmi": 0.60},
+                {"column": "spatialmgcn_domains", "ari": 0.41, "nmi": 0.49},
+            ],
+        },
+    }
+    out = score_run(_write_result(tmp_path, payload), weights=_WEIGHTS)
+    bd = out["breakdown"]
+    assert bd["real_tool_ratio"] == 1.0
+    assert bd["real_tool_debug"]["delivered_real_tools"] == ["adept", "spatialmgcn"]
+
+
 def test_no_spatial_domain_step_neutral_ratio(tmp_path: Path) -> None:
     """Plan has no spatial_domain_detection step → real_tool_ratio defaults to 1.0."""
     payload = {

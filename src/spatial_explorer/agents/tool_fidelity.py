@@ -42,12 +42,19 @@ from typing import Any
 from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 
 _FALLBACK_SUFFIX = "_leiden_fallback"
+_FALLBACK_PATTERNS = (
+    "{tool}_leiden_fallback",
+    "spatial_leiden_{tool}_fallback",
+    "_{tool}_fb_tmp",
+)
 
 # Real spatial-domain tools whose presence triggers the hard gate.
 # Subset of AGENT_COLUMN_TOKENS — only tools that have a "real"
 # (i.e. non-leiden, non-KMeans) implementation we care to enforce.
 _REAL_DOMAIN_TOOLS: frozenset[str] = frozenset({
-    "graphst", "stagate", "banksy", "novae", "spagcn", "bayesspace",
+    "adept", "banksy", "bass", "bayesspace", "cellcharter", "deepst",
+    "graphst", "novae", "precast", "sedr", "spacel", "spagcn", "spatialmgcn",
+    "spatialpca", "stagate",
 })
 
 # Tool ids whose "real" column name doesn't follow ``<tool>_domains``
@@ -59,6 +66,15 @@ _CANONICAL_ALIASES: dict[str, tuple[str, ...]] = {
     "novae": ("novae_domains",),
     "spagcn": ("spagcn_domains",),
     "bayesspace": ("bayesspace_domains",),
+    "adept": ("adept_domains",),
+    "bass": ("bass_domains",),
+    "cellcharter": ("cellcharter_domains",),
+    "deepst": ("deepst_domains",),
+    "precast": ("precast_domains",),
+    "sedr": ("sedr_domains",),
+    "spacel": ("spacel_domains",),
+    "spatialmgcn": ("spatialmgcn_domains", "spatial_mgcn_domains"),
+    "spatialpca": ("spatialpca_domains", "spatial_pca_domains"),
 }
 
 
@@ -71,12 +87,31 @@ def _canonical_names(tool_id: str) -> tuple[str, ...]:
     return (f"{tl}_domains",)
 
 
+def _fallback_names(tool_id: str) -> tuple[str, ...]:
+    """Return all honest fallback column names accepted for a tool."""
+    tl = tool_id.lower()
+    return tuple(pat.format(tool=tl) for pat in _FALLBACK_PATTERNS)
+
+
+def _is_fallback_column(column: str, tool_id: str | None = None) -> bool:
+    """True for old and current honest fallback column naming patterns."""
+    low = (column or "").lower()
+    if tool_id:
+        return low in _fallback_names(tool_id)
+    if low.endswith(_FALLBACK_SUFFIX):
+        return True
+    if low.startswith("spatial_leiden_") and low.endswith("_fallback"):
+        return True
+    return low.startswith("_") and low.endswith("_fb_tmp")
+
+
 def detect_silent_failures(
     h5ad_path: str | Path,
     selected_tools: list[str],
     stdout_findings: str = "",
     *,
     detect_shadow_copies: bool = True,
+    suppress_partial_success: bool = False,
 ) -> list[dict[str, Any]]:
     """Scan an h5ad for silent tool-fallback patterns.
 
@@ -89,6 +124,10 @@ def detect_silent_failures(
             canonical ``<tool>_domains`` column is byte-identical to a
             ``*_leiden_fallback`` column (LLM copied fallback into the
             canonical name).
+        suppress_partial_success: when True, explicit fallback columns
+            do not trigger retry if at least one selected real tool
+            produced a non-shadow canonical output. Shadow-copy failures
+            are still reported.
 
     Returns:
         A list of dicts, one per detected silent failure::
@@ -117,30 +156,25 @@ def detect_silent_failures(
 
     results: list[dict[str, Any]] = []
     seen_tools: set[str] = set()
+    real_selected = _selected_real_tools(selected_tools)
+    canonical_by_tool: dict[str, list[str]] = {
+        tl: [c for c in _canonical_names(tl) if c in obs_cols]
+        for tl in real_selected
+    }
 
     for tool_id in selected_tools:
         tl = tool_id.lower()
         if tl in seen_tools:
             continue
         canonical_options = _canonical_names(tool_id)
-        fallback_col = f"{tl}{_FALLBACK_SUFFIX}"
+        fallback_col = next((c for c in _fallback_names(tl) if c in obs_cols), None)
 
-        # Case 1 — explicit fallback column is present
-        if fallback_col in obs_cols:
-            err = _extract_error_hint(stdout_findings, tool_id)
-            results.append({
-                "tool_id": tool_id,
-                "fallback_column": fallback_col,
-                "error_hint": err or "(tool caught an exception and fell back to leiden — error not captured in stdout)",
-                "detection": "explicit_fallback_column",
-            })
-            seen_tools.add(tl)
-            continue
-
-        # Case 2 — shadow copy: canonical column is byte-identical to a fallback
+        # Case 1 — shadow copy: canonical column is byte-identical to a fallback.
+        # Check this before explicit fallback handling so partial-success
+        # suppression never hides a fraudulent canonical column.
         if detect_shadow_copies:
             canonical_present = [c for c in canonical_options if c in obs_cols]
-            fallback_in_obs = [c for c in obs_cols if c.endswith(_FALLBACK_SUFFIX)]
+            fallback_in_obs = [c for c in obs_cols if _is_fallback_column(c)]
             if canonical_present and fallback_in_obs:
                 for canonical in canonical_present:
                     try:
@@ -169,6 +203,39 @@ def detect_silent_failures(
                         break
                 if tl in seen_tools:
                     continue
+
+        # Case 2 — explicit fallback column is present
+        if fallback_col:
+            err = _extract_error_hint(stdout_findings, tool_id)
+            results.append({
+                "tool_id": tool_id,
+                "fallback_column": fallback_col,
+                "error_hint": err or "(tool caught an exception and fell back to leiden — error not captured in stdout)",
+                "detection": "explicit_fallback_column",
+            })
+            seen_tools.add(tl)
+            continue
+
+    if suppress_partial_success and results:
+        explicit_tools = {
+            str(f.get("tool_id", "")).lower()
+            for f in results
+            if f.get("detection") == "explicit_fallback_column"
+        }
+        shadow_tools = {
+            str(f.get("tool_id", "")).lower()
+            for f in results
+            if f.get("detection") == "shadow_fallback"
+        }
+        successful_tools = [
+            tl for tl, cols in canonical_by_tool.items()
+            if cols and tl not in explicit_tools and tl not in shadow_tools
+        ]
+        if successful_tools:
+            results = [
+                f for f in results
+                if f.get("detection") != "explicit_fallback_column"
+            ]
 
     return results
 
@@ -249,7 +316,10 @@ def format_retry_hint(failures: list[dict[str, Any]]) -> str:
         "(e.g. `novae`) require specific prerequisites such as "
         "`novae.spatial_neighbors(adata)` BEFORE `.fit()`.",
         "2. If you must keep a `try / except`, the `except` block MUST ONLY "
-        "write to a column named `<tool>_leiden_fallback`. **Do NOT also "
+        "write to a column named `spatial_leiden_<tool>_fallback`. "
+        "The legacy `<tool>_leiden_fallback` spelling is still recognized "
+        "for old notebooks, but new code should use the spatial-prefixed "
+        "form. **Do NOT also "
         "write to `<tool>_domains`** — the orchestrator detects that "
         "shadow-copy pattern and flags it as a silent failure.",
         "3. Prefer letting the real library's exception propagate — the "
@@ -303,9 +373,42 @@ def _selected_real_tools(selected_tools: list[str] | None) -> list[str]:
         if not tl or tl in seen:
             continue
         seen.add(tl)
-        if tl in _REAL_DOMAIN_TOOLS or tl in AGENT_COLUMN_TOKENS:
+        if tl in _REAL_DOMAIN_TOOLS:
             out.append(tl)
     return out
+
+
+def _is_observational_domain_fix_step(step: Any) -> bool:
+    """True when a fix visualizes/evaluates an existing domain column."""
+    try:
+        if not bool(getattr(step, "is_fix_step", False)):
+            return False
+        text = " ".join(
+            str(getattr(step, attr, ""))
+            for attr in ("scale_name", "scale_goal")
+        ).lower()
+    except Exception:
+        return False
+    if "_domains" not in text:
+        return False
+    references_existing = any(
+        phrase in text
+        for phrase in (
+            "already-persisted",
+            "already persisted",
+            "existing",
+            "using the",
+            "use the",
+        )
+    )
+    observational = any(
+        word in text
+        for word in (
+            "visualize", "visualise", "figure", "plot", "spatial map",
+            "ari", "nmi", "evaluate", "compute",
+        )
+    )
+    return references_existing and observational
 
 
 def _read_obs_columns(h5ad_path: str | Path) -> set[str]:
@@ -369,6 +472,9 @@ def validate_spatial_domain_step(
     if category != "spatial_domain_detection":
         return ValidationResult(severity="ok")
 
+    if _is_observational_domain_fix_step(step):
+        return ValidationResult(severity="ok")
+
     real_tools = _selected_real_tools(selected)
     if not real_tools:
         # Step selected only leiden/KMeans/Agglomerative — no hard gate.
@@ -384,12 +490,13 @@ def validate_spatial_domain_step(
 
     produced_canonical: list[str] = []
     for tl in real_tools:
-        canonical = f"{tl}_domains"
-        if canonical in in_scope:
-            produced_canonical.append(canonical)
+        for canonical in _canonical_names(tl):
+            if canonical in in_scope:
+                produced_canonical.append(canonical)
+                break
 
     fallback_cols_in_scope = sorted(
-        c for c in in_scope if c.endswith(_FALLBACK_SUFFIX)
+        c for c in in_scope if _is_fallback_column(c)
     )
 
     if produced_canonical:
@@ -407,7 +514,7 @@ def validate_spatial_domain_step(
                 produced_canonical=produced_canonical,
                 missing_real_tools=[
                     t for t in real_tools
-                    if f"{t}_domains" not in produced_canonical
+                    if not any(c in produced_canonical for c in _canonical_names(t))
                 ],
                 fallback_only=False,
             )
@@ -416,7 +523,7 @@ def validate_spatial_domain_step(
             produced_canonical=produced_canonical,
             missing_real_tools=[
                 t for t in real_tools
-                if f"{t}_domains" not in produced_canonical
+                if not any(c in produced_canonical for c in _canonical_names(t))
             ],
         )
 

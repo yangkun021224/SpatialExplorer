@@ -274,8 +274,8 @@ def test_scale_name_overrides_selected_tools(tmp_path):
 # ----------------------------------------------------------------------
 def test_rename_spatial_leiden_tool_fallback(tmp_path):
     """breast_cancer case: Novae training fell back to leiden, analyst
-    named the column `spatial_leiden_novae_fallback`. Normalizer should
-    promote it to `novae_domains` so _find_accuracy picks it up."""
+    named the column `spatial_leiden_novae_fallback`. Normalizer must
+    keep the honest fallback name instead of promoting it to `novae_domains`."""
     from spatial_explorer.agents.column_normalizer import normalize_domain_columns
     import anndata as ad
 
@@ -286,15 +286,15 @@ def test_rename_spatial_leiden_tool_fallback(tmp_path):
         selected_tools=["novae"],
     )
     out = normalize_domain_columns(path, step, expected_n_classes=6)
-    assert out == "novae_domains"
+    assert out is None
     cols = set(ad.read_h5ad(path).obs.columns)
-    assert "novae_domains" in cols
-    assert "spatial_leiden_novae_fallback" not in cols
+    assert "novae_domains" not in cols
+    assert "spatial_leiden_novae_fallback" in cols
 
 
 def test_rename_underscore_fb_tmp(tmp_path):
     """mouse_brain case: `_novae_fb_tmp` tmp column leaked into obs.
-    Sweep should canonicalize it to `novae_domains`."""
+    It is still a fallback/tmp column and must not become `novae_domains`."""
     from spatial_explorer.agents.column_normalizer import normalize_domain_columns
     import anndata as ad
 
@@ -305,8 +305,10 @@ def test_rename_underscore_fb_tmp(tmp_path):
         selected_tools=["novae"],
     )
     out = normalize_domain_columns(path, step, expected_n_classes=13)
-    assert out == "novae_domains"
-    assert "novae_domains" in ad.read_h5ad(path).obs.columns
+    assert out is None
+    cols = set(ad.read_h5ad(path).obs.columns)
+    assert "novae_domains" not in cols
+    assert "_novae_fb_tmp" in cols
 
 
 def test_sweep_skips_when_canonical_exists(tmp_path):
@@ -360,10 +362,7 @@ def test_parallel_scale_abstains_from_primary_rename(tmp_path):
 
 
 def test_parallel_still_sweeps_tool_tagged_columns(tmp_path):
-    """Even in a parallel step, a tool-tagged fallback column (whose
-    name unambiguously identifies the tool) MUST still be canonicalized.
-    The sweep is the only path that fires when primary resolution
-    abstains."""
+    """Even in a parallel step, tool-tagged fallback columns stay honest."""
     from spatial_explorer.agents.column_normalizer import normalize_domain_columns
     import anndata as ad
 
@@ -378,13 +377,35 @@ def test_parallel_still_sweeps_tool_tagged_columns(tmp_path):
         selected_tools=["banksy", "novae"],
     )
     out = normalize_domain_columns(path, step, expected_n_classes=13)
-    assert out == "novae_domains"
+    assert out is None
     cols = set(ad.read_h5ad(path).obs.columns)
-    assert "novae_domains" in cols
-    assert "_novae_fb_tmp" not in cols
+    assert "novae_domains" not in cols
+    assert "_novae_fb_tmp" in cols
     # Unrelated `banksy_labels` untouched (not a canonical target, not
     # a tool-tagged fallback/tmp pattern)
     assert "banksy_labels" in cols
+
+
+def test_tool_specific_alias_not_hijacked_by_other_tool(tmp_path):
+    """`banksy_labels` is a BANKSY alias, not a generic Novae candidate."""
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    labels = np.repeat(np.arange(7), 20)
+    path = _make_adata(tmp_path, {"banksy_labels": labels})
+    step = _FakeStep(
+        scale_name="Spatial Domain Detection with Novae",
+        selected_tools=["novae"],
+    )
+    out = normalize_domain_columns(
+        path, step,
+        expected_n_classes=7,
+        existing_columns=[],
+    )
+    assert out is None
+    cols = set(ad.read_h5ad(path).obs.columns)
+    assert "banksy_labels" in cols
+    assert "novae_domains" not in cols
 
 
 def test_foreign_canonical_guard_blocks_hijack(tmp_path):

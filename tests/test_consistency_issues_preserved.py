@@ -120,6 +120,44 @@ def test_validate_spatial_domain_step_hard_failure_on_missing_canonical(tmp_path
     assert "graphst" in str(result.issues).lower()
 
 
+@pytest.mark.parametrize(
+    "fallback_col",
+    ["spatial_leiden_graphst_fallback", "_graphst_fb_tmp"],
+)
+def test_validate_spatial_domain_step_hard_failure_on_new_fallback_names(
+    tmp_path, fallback_col
+):
+    """Hard gate must treat new honest fallback names as fallback-only output."""
+    from types import SimpleNamespace
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from spatial_explorer.agents.tool_fidelity import validate_spatial_domain_step
+
+    n = 30
+    adata = ad.AnnData(
+        X=np.zeros((n, 5), dtype=np.float32),
+        obs=pd.DataFrame({
+            "in_tissue": np.ones(n, dtype=int),
+            fallback_col: pd.Categorical([str(i % 4) for i in range(n)]),
+        }),
+    )
+    h5ad_path = tmp_path / "fake_new_fallback.h5ad"
+    adata.write_h5ad(h5ad_path)
+
+    step = SimpleNamespace(
+        skill_category="spatial_domain_detection",
+        selected_tools=["graphst"],
+    )
+    result = validate_spatial_domain_step(
+        step, h5ad_path, pre_step_columns=["in_tissue"],
+    )
+    assert result.severity == "hard_failure"
+    assert result.fallback_only is True
+    assert fallback_col in str(result.issues)
+
+
 def test_validate_spatial_domain_step_ok_on_canonical_present(tmp_path):
     """Validator passes (ok) when the real tool's canonical column IS present."""
     from types import SimpleNamespace
@@ -153,3 +191,78 @@ def test_validate_spatial_domain_step_ok_on_canonical_present(tmp_path):
         f"Expected ok, got {result.severity} (issues={result.issues})"
     )
     assert "graphst_domains" in result.produced_canonical
+
+
+def test_validate_spatial_domain_step_skips_observational_fix_on_existing_column(
+    tmp_path,
+):
+    """Visualization/metric fixes using an existing domain column are not SDD reruns."""
+    from types import SimpleNamespace
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from spatial_explorer.agents.tool_fidelity import validate_spatial_domain_step
+
+    n = 30
+    adata = ad.AnnData(
+        X=np.zeros((n, 5), dtype=np.float32),
+        obs=pd.DataFrame({
+            "annotation": pd.Categorical([str(i % 4) for i in range(n)]),
+            "novae_domains": pd.Categorical([str(i % 4) for i in range(n)]),
+            "spatial_leiden_auto_fallback": pd.Categorical(
+                [str(i % 3) for i in range(n)]
+            ),
+        }),
+    )
+    h5ad_path = tmp_path / "fake_visual_fix.h5ad"
+    adata.write_h5ad(h5ad_path)
+
+    step = SimpleNamespace(
+        is_fix_step=True,
+        skill_category="spatial_domain_detection",
+        scale_goal=(
+            "Using the already-persisted 'novae_domains' column in adata.obs, "
+            "produce a spatial figure and compute ARI/NMI."
+        ),
+        selected_tools=["adept", "bass", "novae", "banksy", "stagate"],
+    )
+
+    result = validate_spatial_domain_step(
+        step,
+        h5ad_path,
+        pre_step_columns=["annotation", "novae_domains"],
+    )
+
+    assert result.severity == "ok"
+
+
+def test_validate_spatial_domain_step_new_tool_alias_ok(tmp_path):
+    """Newly registered real SDD tools should participate in the hard gate."""
+    from types import SimpleNamespace
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from spatial_explorer.agents.tool_fidelity import validate_spatial_domain_step
+
+    n = 30
+    adata = ad.AnnData(
+        X=np.zeros((n, 5), dtype=np.float32),
+        obs=pd.DataFrame({
+            "in_tissue": np.ones(n, dtype=int),
+            "spatialmgcn_domains": pd.Categorical([str(i % 4) for i in range(n)]),
+        }),
+    )
+    h5ad_path = tmp_path / "fake_spatialmgcn.h5ad"
+    adata.write_h5ad(h5ad_path)
+
+    step = SimpleNamespace(
+        skill_category="spatial_domain_detection",
+        selected_tools=["spatialmgcn"],
+    )
+    result = validate_spatial_domain_step(
+        step, h5ad_path, pre_step_columns=["in_tissue"],
+    )
+    assert result.severity == "ok"
+    assert result.produced_canonical == ["spatialmgcn_domains"]

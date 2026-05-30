@@ -29,6 +29,8 @@ _RETRYABLE_KEYWORDS = (
     # Generic transport
     "connection", "timeout", "timed out", "reset by peer",
     "remote disconnected", "max retries exceeded",
+    # Provider returned a syntactically valid response with no text.
+    "empty message.content", "emptyllmresponseerror",
 )
 
 # Provider-side bot / client detection. Same upstream model behind a different
@@ -41,6 +43,10 @@ _FAILOVER_ONLY_KEYWORDS = (
     "标准 claude code",    # "use the standard Claude Code client"
     "client error",
 )
+
+
+class EmptyLLMResponseError(RuntimeError):
+    """Provider returned a completion choice with empty message content."""
 
 
 def _load_provider_pool() -> list[dict]:
@@ -113,7 +119,11 @@ def _completion_with_retry(max_retries: int = 4, backoff: int = 30,
             call_kwargs["api_base"] = provider["base"]
             call_kwargs["api_key"] = provider["key"]
             try:
-                return litellm.completion(**call_kwargs)
+                resp = litellm.completion(**call_kwargs)
+                content = getattr(resp.choices[0].message, "content", None)
+                if content is None or not str(content).strip():
+                    raise EmptyLLMResponseError("empty message.content")
+                return resp
             except Exception as e:
                 last_err = e
                 err_str = (str(e) + " " + type(e).__name__).lower()
@@ -173,7 +183,10 @@ def llm_call(
         kwargs["api_key"] = api_key
 
     resp = _completion_with_retry(**kwargs)
-    return resp.choices[0].message.content.strip()
+    content = resp.choices[0].message.content
+    if content is None:
+        return ""
+    return str(content).strip()
 
 
 def llm_call_json(

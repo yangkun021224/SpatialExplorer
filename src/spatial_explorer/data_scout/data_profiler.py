@@ -17,6 +17,7 @@ from spatial_explorer.data_scout.data_profile import (
     bin_scale,
     bin_sparsity,
 )
+from spatial_explorer.ground_truth import ground_truth_n_classes
 
 if TYPE_CHECKING:
     import anndata as ad
@@ -235,7 +236,7 @@ class DataProfiler:
             has_gt = True
             gt_col = ground_truth_col
             gt_series = adata.obs[ground_truth_col]
-            gt_n_classes = int(gt_series.dropna().nunique())
+            gt_n_classes = ground_truth_n_classes(gt_series)
 
         moran_mean, moran_max, moran_min, top5, moran_status = (
             _compute_spatial_signal_top20(adata)

@@ -79,17 +79,36 @@ def _set_seed(seed: int) -> None:
 
 # ── DLPFC n_clusters resolution (Br5595 group has 5, others 7) ──────
 _DLPFC_5LAYER_SLICES = {"151669", "151670", "151671", "151672"}
+_INVALID_GT_LABELS = {
+    "", "nan", "na", "n/a", "none", "null",
+    "unlabeled", "unassigned", "unknown",
+}
+
+
+def _valid_gt_mask(series):
+    s = series.astype("string").str.strip().str.lower()
+    return series.notna() & ~s.isin(_INVALID_GT_LABELS)
+
+
+def _gt_n_classes(series) -> int:
+    mask = _valid_gt_mask(series)
+    if int(mask.sum()) == 0:
+        return 0
+    return int(series[mask].astype("string").str.strip().nunique(dropna=True))
 
 
 def _resolve_n_clusters(dataset: str, adata) -> int:
     """Pick n_clusters from GT if available, else dataset hint."""
     gt_col = None
-    for cand in ("ground_truth_layer", "ground_truth_cell_type", "annotation"):
+    for cand in (
+        "ground_truth_layer", "ground_truth_region",
+        "ground_truth_cell_type", "annotation",
+    ):
         if cand in adata.obs.columns:
             gt_col = cand
             break
     if gt_col is not None:
-        n = int(adata.obs[gt_col].dropna().astype(str).nunique())
+        n = _gt_n_classes(adata.obs[gt_col])
         if n >= 2:
             return n
     if dataset.startswith("dlpfc_"):
@@ -99,6 +118,10 @@ def _resolve_n_clusters(dataset: str, adata) -> int:
         return 7
     if dataset == "mosta_e9.5":
         return 12
+    if dataset == "mosta_e11.5":
+        return 19
+    if dataset == "mosta_e12.5":
+        return 23
     if dataset == "mosta_e14.5":
         return 26
     if dataset in ("mosta_e16.5", "stereo_seq_mosta"):
@@ -107,6 +130,10 @@ def _resolve_n_clusters(dataset: str, adata) -> int:
         return 20
     if dataset == "xenium_janesick_visium_paired":
         return 11
+    if dataset == "xenium_v1_mouse_brain_section_3":
+        return 16
+    if dataset.startswith("xenium_v1_mouse_brain_section_"):
+        return 17
     return 7
 
 
@@ -465,6 +492,7 @@ def run_one(dataset: str, tool: str, seed: int = 42,
             output_root: Path | None = None) -> dict:
     if output_root is None:
         output_root = _REPO / "outputs" / "baselines"
+    output_root = Path(output_root)
     out_dir = output_root / dataset / tool
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -533,12 +561,17 @@ def run_one(dataset: str, tool: str, seed: int = 42,
 
     if gt_col and gt_col in adata.obs.columns:
         from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-        gt = adata.obs[gt_col].astype(str)
-        pred = adata.obs[col].astype(str)
-        mask = gt.notna() & (gt != "nan") & (gt != "")
+        gt = adata.obs[gt_col]
+        pred = adata.obs[col]
+        pred_text = pred.astype("string").str.strip().str.lower()
+        mask = _valid_gt_mask(gt) & pred.notna() & ~pred_text.isin({"", "nan"})
         if mask.sum() > 0:
-            result["ari"] = round(float(adjusted_rand_score(gt[mask], pred[mask])), 4)
-            result["nmi"] = round(float(normalized_mutual_info_score(gt[mask], pred[mask])), 4)
+            result["ari"] = round(float(adjusted_rand_score(
+                gt[mask].astype(str), pred[mask].astype(str)
+            )), 4)
+            result["nmi"] = round(float(normalized_mutual_info_score(
+                gt[mask].astype(str), pred[mask].astype(str)
+            )), 4)
             result["n_gt_evaluated"] = int(mask.sum())
         else:
             result["ari"] = result["nmi"] = None
@@ -548,7 +581,7 @@ def run_one(dataset: str, tool: str, seed: int = 42,
     out_h5ad = out_dir / "labels.h5ad"
     try:
         adata.write_h5ad(str(out_h5ad))
-        result["labels_h5ad"] = str(out_h5ad.relative_to(_REPO))
+        result["labels_h5ad"] = str(out_h5ad.resolve().relative_to(_REPO.resolve()))
     except Exception as e:
         result["h5ad_write_error"] = str(e)
 

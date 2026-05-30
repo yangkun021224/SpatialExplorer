@@ -138,6 +138,8 @@ class _FakePlanner:
     def __init__(self, fix_step_factory=None):
         self._fix_step_factory = fix_step_factory
         self.inject_calls: list[dict] = []
+        self.plan_to_analysis_steps_calls: list[dict] = []
+        self.generate_calls: list[dict] = []
 
     def inject_fix_step(self, failed_step, failure_reason, failed_findings,
                         remaining_plan=None, scout_report=None):
@@ -154,7 +156,24 @@ class _FakePlanner:
     def plan(self, *a, **kw):
         return []
 
-    def plan_to_analysis_steps(self, plan):
+    def generate_plan_llm(self, user_goal, data_summary, tissue_type,
+                          scout_report=None, morphology_summary=None,
+                          platform_context=None):
+        self.generate_calls.append({"scout_report": scout_report})
+        return [{
+            "step_number": 1,
+            "name": "Domains",
+            "goal": "detect domains",
+            "skill_category": "spatial_domain_detection",
+            "tools": ["banksy"],
+            "rationale": "x",
+        }]
+
+    def plan_to_analysis_steps(self, plan, scout_report=None):
+        self.plan_to_analysis_steps_calls.append({
+            "plan": plan,
+            "scout_report": scout_report,
+        })
         return []
 
 
@@ -493,3 +512,21 @@ def test_replan_serialized_in_report_to_dict(tmp_path):
     assert "replan_events" in d
     assert len(d["replan_events"]) == 1
     assert d["replan_events"][0]["fix_skill_category"] == "spatial_domain_detection"
+
+
+def test_run_threads_scout_report_into_plan_to_analysis_steps(tmp_path):
+    planner = _FakePlanner()
+    analyst = _FakeAnalyst(outcomes=[])
+    orch = _make_orch(analyst, planner=planner, tmp_path=tmp_path)
+    scout = object()
+
+    report = orch.run(
+        user_goal="detect spatial domains",
+        adata_summary="synthetic data",
+        scout_report=scout,
+        direct_mode=True,
+    )
+
+    assert report.plan_type == "llm_debate"
+    assert planner.plan_to_analysis_steps_calls
+    assert planner.plan_to_analysis_steps_calls[0]["scout_report"] is scout

@@ -334,6 +334,30 @@ def test_matcher_platform_mismatch_warning(mini_selector):
         assert not any("platform:" in w and "NOT in" in w for w in m.warnings)
 
 
+def test_sdd_platform_mismatch_warns_but_survives(mini_selector):
+    """Platform compatibility is metadata, not a technical impossibility.
+
+    Registry platform tags are intentionally conservative/incomplete for
+    several spatial-domain tools. A platform mismatch should therefore
+    down-score and warn, while true hard requirements such as n_obs,
+    H&E, and reference scRNA still gate the tool out.
+    """
+    profile = make_profile(platform="xenium")
+    matches = mini_selector.match_by_data_features(
+        profile, topology="layered",
+        category="spatial_domain_detection", top_k=5,
+    )
+    ids = {m.tool_id for m in matches}
+    assert "tool_layered_verified" in ids
+    assert "tool_discrete_paper" in ids
+    assert "tool_he_required" not in ids
+    assert any(
+        "platform:" in warning and "xenium" in warning
+        for match in matches
+        for warning in match.warnings
+    )
+
+
 def test_matcher_rationale_format(mini_selector):
     profile = make_profile()
     matches = mini_selector.match_by_data_features(
@@ -559,6 +583,22 @@ def test_tie_breaker_topology_filters_benchmarks():
     assert sel._tie_breaker_benchmark(tool, topology="continuous_gradient") == 0.52
     assert sel._tie_breaker_benchmark(tool, topology="mixed") == 0.59
     assert sel._tie_breaker_benchmark(tool) == 0.59
+
+
+def test_tie_breaker_accepts_dlpfc_151673_key_for_new_tools():
+    from spatial_explorer.tool_registry import ToolSelector
+    import json, tempfile
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump({"tools": []}, f)
+        fpath = f.name
+
+    sel = ToolSelector(tools_json_path=fpath)
+    tool = {
+        "data_feature_match": {
+            "ground_truth_benchmark": {"DLPFC_151673_ARI": 0.5845}
+        }
+    }
+    assert sel._tie_breaker_benchmark(tool, topology="layered") == 0.5845
 
 
 def test_tie_breaker_topology_specific_key_missing_returns_zero():

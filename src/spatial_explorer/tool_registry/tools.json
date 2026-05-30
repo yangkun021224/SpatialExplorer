@@ -1189,7 +1189,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"BayesSpace\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -1293,7 +1293,7 @@
         "single_molecule"
       ],
       "install": {
-        "method": "binary",
+        "method": "source",
         "command": "wget Julia 1.10 + Baysor release binary",
         "layer": 5
       },
@@ -1432,7 +1432,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"YingMa0107/CARD\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -1647,7 +1647,7 @@
       "install": {
         "command": "R -e \"devtools::install_github('jinworks/CellChat')\"",
         "layer": 3,
-        "method": "R_github"
+        "method": "github"
       },
       "name": "CellChat",
       "output_format": "Significant ligand-receptor pairs, pathway-level aggregated communication scores, circos/network plots",
@@ -1710,7 +1710,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "isolated_uv_venv",
+        "method": "source",
         "command": "uv venv ~/envs/celloracle_env --python 3.10 && uv pip install celloracle",
         "layer": 5,
         "requires_env": "celloracle_env"
@@ -1889,7 +1889,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"clusterProfiler\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -2027,7 +2027,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"navinlabcode/copykat\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -2264,7 +2264,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"DropletUtils\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -2336,7 +2336,7 @@
       "recommended_vram_gb": 2.0,
       "batch_size_8gb": 8,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/Conchv1_5/pytorch_model_vision.bin",
         "layer": 5
       },
@@ -2382,7 +2382,7 @@
       "recommended_vram_gb": 5.4,
       "batch_size_8gb": 2,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/H-optimus-0/pytorch_model.bin",
         "layer": 5
       },
@@ -2428,7 +2428,7 @@
       "recommended_vram_gb": 1.6,
       "batch_size_8gb": 10,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/Hibou-L/model.safetensors",
         "layer": 5
       },
@@ -2474,7 +2474,7 @@
       "recommended_vram_gb": 0.0,
       "batch_size_8gb": 16,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/LazySlide/ (pip)",
         "layer": 5
       },
@@ -2520,7 +2520,7 @@
       "recommended_vram_gb": 6.0,
       "batch_size_8gb": 2,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/Loki/checkpoint.pt",
         "layer": 5
       },
@@ -2566,7 +2566,7 @@
       "recommended_vram_gb": 1.0,
       "batch_size_8gb": 16,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/PLIP/pytorch_model.bin",
         "layer": 5
       },
@@ -2612,7 +2612,7 @@
       "recommended_vram_gb": 4.2,
       "batch_size_8gb": 3,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/TITAN/model.safetensors",
         "layer": 5
       },
@@ -2658,7 +2658,7 @@
       "recommended_vram_gb": 3.4,
       "batch_size_8gb": 4,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/UNI2-h/pytorch_model.bin",
         "layer": 5
       },
@@ -2704,7 +2704,7 @@
       "recommended_vram_gb": 3.2,
       "batch_size_8gb": 5,
       "install": {
-        "method": "local_weights",
+        "method": "source",
         "command": "weights at tools/Virchow2/model.safetensors",
         "layer": 5
       },
@@ -2746,7 +2746,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"drieslab/Giotto\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -2785,7 +2785,7 @@
         "DLPFC-like cortical samples with multiple replicates (paper reports best ARI across 12 DLPFC sections)"
       ],
       "anti_conditions": [
-        "Single-sample analysis only -> STAGATE is simpler and matches GraphST performance on single slices",
+        "Tiny CPU-only quick-look runs -> STAGATE/ADEPT/BANKSY are cheaper; for DLPFC-like single slices keep GraphST in the candidate pool and compare empirically",
         "Highly discrete patchy tissue -> BANKSY is faster and more accurate",
         "No GPU available -> contrastive learning will be prohibitively slow",
         "Need built-in H&E fusion -> use SpaGCN (GraphST is expression + graph only)"
@@ -3162,7 +3162,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "isolated_uv_venv",
+        "method": "source",
         "command": "uv venv ~/envs/deepcell_env --python 3.10 && uv pip install deepcell",
         "layer": 5,
         "requires_env": "deepcell_env"
@@ -3198,7 +3198,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"mistyR\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3234,7 +3234,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"cole-trapnell-lab/monocle3\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3407,7 +3407,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"saeyslab/nichenetr\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3521,7 +3521,8 @@
           "xenium",
           "cosmx",
           "merfish",
-          "slide_seq"
+          "slide_seq",
+          "stereo_seq"
         ],
         "species_support": [
           "human",
@@ -3553,7 +3554,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"kharchenkolab/numbat\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3657,7 +3658,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"feiyoung/PRECAST\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3692,7 +3693,7 @@
         "single_molecule"
       ],
       "install": {
-        "method": "rust_cargo",
+        "method": "source",
         "command": "cargo install proseg",
         "layer": 5
       },
@@ -3766,7 +3767,7 @@
       "install": {
         "command": "R -e \"devtools::install_github('dmcable/spacexr')\"",
         "layer": 3,
-        "method": "R_github"
+        "method": "github"
       },
       "name": "RCTD (spacexr)",
       "output_format": "Per-spot cell type proportions; doublet mode assigns 1-2 types per spot with significance testing",
@@ -3797,7 +3798,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_cran",
+        "method": "source",
         "command": "install.packages(\"rliger\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3898,7 +3899,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"scDblFinder\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -3934,7 +3935,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "isolated_uv_venv",
+        "method": "source",
         "command": "uv venv ~/envs/scenicplus_env --python 3.11 && uv pip install git+https://github.com/aertslab/scenicplus",
         "layer": 5,
         "requires_env": "scenicplus_env"
@@ -3970,7 +3971,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"AntonioDeFalco/SCEVAN\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4275,7 +4276,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"singleCellTK\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4311,7 +4312,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"SingleR\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4347,7 +4348,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"slingshot\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4448,7 +4449,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_cran",
+        "method": "source",
         "command": "install.packages(\"SoupX\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4484,7 +4485,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"omnideconv/spacedeconv\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4695,7 +4696,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github(\"xzhoulab/SPARK\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -4868,7 +4869,7 @@
         "spot"
       ],
       "install": {
-        "method": "R_github",
+        "method": "github",
         "command": "devtools::install_github('shangll123/SpatialPCA')",
         "layer": 3,
         "requires_env": "r_env"
@@ -5120,7 +5121,7 @@
         "single_cell"
       ],
       "install": {
-        "method": "R_bioconductor",
+        "method": "source",
         "command": "BiocManager::install(\"STdeconvolve\")",
         "layer": 3,
         "requires_env": "r_env"
@@ -5255,7 +5256,12 @@
       "category": "spatial_domain_detection",
       "phase": "3",
       "tier": "B",
-      "install": "conda:legacy_pyg (vendored baselines/tools_src/ADEPT-main)",
+      "install": {
+        "method": "conda",
+        "command": "conda run -n legacy_pyg python baselines/runners/adept_runner.py",
+        "requires_env": "legacy_pyg",
+        "source": "vendored baselines/tools_src/ADEPT-main"
+      },
       "import_statement": "import GAAE",
       "trigger_conditions": [
         "Graph attention autoencoder for spatial domains; strong on layered cortex (Hu2024 GB top-3 on DLPFC). DE-aware imputation option."
@@ -5322,7 +5328,12 @@
       "category": "spatial_domain_detection",
       "phase": "3",
       "tier": "A",
-      "install": "conda:r_spatial (R pkg + SPARK/GIGrvg)",
+      "install": {
+        "method": "conda",
+        "command": "conda run -n r_spatial python baselines/runners/bass_runner.py",
+        "requires_env": "r_spatial",
+        "source": "R package + SPARK/GIGrvg"
+      },
       "import_statement": "library(BASS)",
       "trigger_conditions": [
         "Bayesian joint cell-type clustering + spatial domain detection (Li&Zhou 2022 GB). Best-in-class on multiple Hu2024/iMeta datasets. Multi-sample capable."
@@ -5389,7 +5400,12 @@
       "category": "spatial_domain_detection",
       "phase": "3",
       "tier": "C",
-      "install": "conda:legacy_pyg (vendored baselines/tools_src/Spatial-MGCN-master)",
+      "install": {
+        "method": "conda",
+        "command": "conda run -n legacy_pyg python baselines/runners/spatialmgcn_runner.py",
+        "requires_env": "legacy_pyg",
+        "source": "vendored baselines/tools_src/Spatial-MGCN-master"
+      },
       "import_statement": "from models import Spatial_MGCN",
       "trigger_conditions": [
         "Multi-view GCN (feature graph + spatial graph) with ZINB decoder. Mid-tier on DLPFC (NAR2025 ~0.42); robust on multiple platforms."
@@ -5455,7 +5471,12 @@
       "category": "spatial_domain_detection",
       "phase": "3",
       "tier": "B",
-      "install": "conda:legacy_pyg (vendored baselines/tools_src/SPACEL-main)",
+      "install": {
+        "method": "conda",
+        "command": "conda run -n legacy_pyg python baselines/runners/spacel_runner.py",
+        "requires_env": "legacy_pyg",
+        "source": "vendored baselines/tools_src/SPACEL-main"
+      },
       "import_statement": "from SPACEL import Splane",
       "trigger_conditions": [
         "GCN + adversarial learning for multi-slice spatial domains (Salas2025 Fig5h Rank 4). Needs cell-type composition (runner builds via KMeans pseudo-types)."

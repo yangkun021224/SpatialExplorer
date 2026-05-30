@@ -27,6 +27,11 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+# Child Jupyter kernels inherit these defaults. Set them before importing any
+# plotting-heavy project modules to avoid Qt xcb aborts under WSL/headless runs.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("MPLBACKEND", "Agg")
+
 
 class _Tee:
     """Mirror writes to the original stream and a log file.
@@ -187,6 +192,7 @@ AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy
 # ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
 from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 from spatial_explorer.data_scout import DataScoutAgent
+from spatial_explorer.ground_truth import compute_ari_nmi
 from spatial_explorer.tissue_aware import get_morphology_summary
 
 # ── Dataset definitions ─────────────────────────────────────────
@@ -845,11 +851,12 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
     ds_platform = platform or ds.get("platform", _DATASET_PLATFORM.get(dataset_name, "visium"))
 
     # ── Phase 6 Q0-1: non-Visium dispatch ───────────────────────────
-    if ds_platform and ds_platform != "visium" and ds.get("data_path"):
+    if ds_platform and ds_platform != "visium" and (ds.get("data_path") or ds.get("h5ad_path")):
         from spatial_explorer.data_io import load_dataset
         from spatial_explorer.data_io.hardware_budget import HardwareBudget
 
-        data_path = _resolve_data_path(dataset_name, ds["data_path"])
+        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
+        data_path = _resolve_data_path(dataset_name, ds[source_key])
         loader_kwargs = ds.get("loader_kwargs", {}) or {}
 
         # Hardware-aware subsample: override static subsample_n if hardware allows more
@@ -875,7 +882,10 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
         except Exception as _hw_err:
             print(f"  [HardwareBudget] detection failed ({_hw_err}), using static config")
 
-        print(f"  [_load_data] dispatching to data_io.load_dataset(platform={ds_platform})")
+        print(
+            f"  [_load_data] dispatching {source_key} to "
+            f"data_io.load_dataset(platform={ds_platform})"
+        )
         adata = load_dataset(data_path, platform=ds_platform, **loader_kwargs)
         # No h5ad_path yet — will be populated after writing cached adata
         h5ad_path = str(data_path)
@@ -1255,7 +1265,6 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
         return []
 
     import scanpy as sc
-    from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
     import glob as _glob
 
     # Candidate h5ad files: original path + anything the agent wrote
@@ -1270,7 +1279,7 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
             adata = sc.read_h5ad(path)
             if ground_truth_col not in adata.obs.columns:
                 continue
-            gt = adata.obs[ground_truth_col].astype(str)
+            gt = adata.obs[ground_truth_col]
 
             for col in adata.obs.columns:
                 if col == ground_truth_col:
@@ -1282,14 +1291,14 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
                 if not _is_agent_column(col, n_cats, original_cols):
                     continue
 
-                ari = adjusted_rand_score(gt, adata.obs[col].astype(str))
-                nmi = normalized_mutual_info_score(gt, adata.obs[col].astype(str))
+                metrics = compute_ari_nmi(gt, adata.obs[col])
+                if metrics["n_gt_evaluated"] == 0:
+                    continue
                 results.append({
                     "source": os.path.basename(path),
                     "column": col,
                     "n_domains": n_cats,
-                    "ari": round(ari, 4),
-                    "nmi": round(nmi, 4),
+                    **metrics,
                 })
         except Exception:
             continue

@@ -47,8 +47,10 @@ markdown fences, no commentary.
 These rules override every preference above:
 
 1. **Real-tool preservation.** If the failed step's `selected tools`
-   contained ANY of: `graphst`, `stagate`, `banksy`, `novae`,
-   `spagcn`, `bayesspace` — the fix step's `tools` list MUST keep
+   contained ANY real spatial-domain tool (`adept`, `banksy`, `bass`,
+   `bayesspace`, `cellcharter`, `deepst`, `graphst`, `novae`,
+   `precast`, `sedr`, `spacel`, `spagcn`, `spatialmgcn`,
+   `spatialpca`, `stagate`) — the fix step's `tools` list MUST keep
    those same real tools. You may add a fallback tool, but you MUST
    NOT remove the original real tool, even if it raised. We retry
    the real tool; we do not silently substitute it with leiden /
@@ -69,6 +71,13 @@ These rules override every preference above:
 3. **No protected-hyperparameter changes.** Never propose changes
    to `n_clusters`, `n_top_genes`, `n_pcs`, `n_neighbors`, or
    `resolution` away from the original step's values.
+
+4. **No fallback laundering.** NEVER propose a fix whose deliverable is
+   to rename, copy, convert, promote, or assign a fallback column such
+   as `spatial_leiden_<tool>_fallback`, `<tool>_leiden_fallback`, or
+   `_<tool>_fb_tmp` into `<tool>_domains`. Fallback columns may be
+   evaluated honestly under their fallback names, but `<tool>_domains`
+   is reserved for output produced by the real upstream tool.
 
 ## Respond with EXACTLY this JSON
 

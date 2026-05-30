@@ -38,8 +38,20 @@ from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 # Real spatial-domain tools whose canonical-column presence we credit
 # in ``real_tool_ratio``. Matches the Stage-2 hard gate.
 _REAL_DOMAIN_TOOLS: frozenset[str] = frozenset({
-    "graphst", "stagate", "banksy", "novae", "spagcn", "bayesspace",
+    "adept", "banksy", "bass", "bayesspace", "cellcharter", "deepst",
+    "graphst", "novae", "precast", "sedr", "spacel", "spagcn", "spatialmgcn",
+    "spatialpca", "stagate",
 })
+
+_CANONICAL_ALIASES: dict[str, tuple[str, ...]] = {
+    "banksy": ("banksy_domains", "banksy_labels"),
+    "spatialmgcn": ("spatialmgcn_domains", "spatial_mgcn_domains"),
+    "spatialpca": ("spatialpca_domains", "spatial_pca_domains"),
+}
+
+
+def _canonical_names(tool: str) -> tuple[str, ...]:
+    return _CANONICAL_ALIASES.get(tool, (f"{tool}_domains",))
 
 # Saturating cap on injected fix-steps. 9 ≈ MAX_FIX_STEPS_PER_RUN (2) *
 # planned headroom for future runs with more aggressive replanning.
@@ -94,7 +106,7 @@ def _best_accuracy(accuracy: dict[str, Any]) -> tuple[float, float]:
         # Require the column to be a canonical real-tool name.
         is_real_canonical = False
         for tool in _REAL_DOMAIN_TOOLS:
-            if col == f"{tool}_domains":
+            if col in _canonical_names(tool):
                 is_real_canonical = True
                 break
         if not is_real_canonical:
@@ -131,7 +143,7 @@ def _produced_canonical_columns(accuracy: dict[str, Any]) -> set[str]:
             continue
         col = str(r.get("column") or "").lower()
         for tool in _REAL_DOMAIN_TOOLS:
-            if col == f"{tool}_domains":
+            if col in _canonical_names(tool):
                 out.add(col)
                 break
     return out
@@ -176,9 +188,10 @@ def _real_tool_ratio(report: dict[str, Any], accuracy: dict[str, Any]) -> tuple[
 
     produced_cols = _produced_canonical_columns(accuracy)
     produced_tools = {
-        col.rsplit("_domains", 1)[0]
-        for col in produced_cols
-    } & _REAL_DOMAIN_TOOLS
+        tool
+        for tool in _REAL_DOMAIN_TOOLS
+        if any(col in _canonical_names(tool) for col in produced_cols)
+    }
     delivered = selected & produced_tools
     ratio = len(delivered) / len(selected)
     return ratio, {

@@ -36,6 +36,12 @@ class _FakeSkillManager:
     def get_skill_by_category(self, c):
         return self._skills.get(c)
 
+    def format_skill_guidance(self, skill):
+        return f"## Skill: {skill.name}" if skill else ""
+
+    def extract_tools_from_skill(self, skill):
+        return list(skill.tools) if skill else []
+
 
 class _FakeToolSelector:
     def list_categories(self):
@@ -43,6 +49,44 @@ class _FakeToolSelector:
 
     def get_tools_by_category(self, c):
         return [{"id": "banksy"}, {"id": "graphst"}]
+
+    def get_tool_by_id(self, tool_id):
+        tools = {
+            "banksy": {
+                "id": "banksy",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 500000},
+                    "platform_compatibility": ["visium", "xenium", "stereo_seq"],
+                },
+            },
+            "graphst": {
+                "id": "graphst",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 25000},
+                    "platform_compatibility": ["visium"],
+                },
+            },
+            "stagate": {
+                "id": "stagate",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 20000},
+                    "platform_compatibility": ["visium"],
+                },
+            },
+        }
+        return tools.get(tool_id)
+
+    def _passes_hard_requirements(self, tool, profile):
+        fm = tool.get("data_feature_match", {})
+        hard = fm.get("hard_requirements", {})
+        reasons = []
+        max_spots = hard.get("max_spots")
+        if max_spots is not None and profile.get("n_obs", 0) > max_spots:
+            reasons.append(f"n_obs={profile.get('n_obs')} > max_spots={max_spots}")
+        return not reasons, reasons
 
 
 def _make_planner():
@@ -215,6 +259,95 @@ def test_generate_plan_llm_without_morphology_omits_section(monkeypatch):
     assert "Tissue Morphology" not in captured["user_content"]
 
 
+def test_generate_plan_llm_empty_response_fallback_uses_scout_tools(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", lambda *a, **k: {})
+
+    planner = _make_planner()
+    scout = _FakeScoutReport(
+        tool_recommendations={
+            "spatial_domain_detection": [
+                _FakeMatch(tool_id="graphst", tool_name="GraphST", score=7.0),
+                _FakeMatch(tool_id="banksy", tool_name="BANKSY", score=6.2),
+            ],
+        },
+    )
+    plan = planner.generate_plan_llm(
+        user_goal="detect domains",
+        data_summary="2500 spots",
+        scout_report=scout,
+    )
+
+    sdd = next(
+        step for step in plan
+        if step["skill_category"] == "spatial_domain_detection"
+    )
+    assert sdd["tools"][:2] == ["graphst", "banksy"]
+
+
+def test_generate_plan_llm_normalizes_common_schema_variants(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", lambda *a, **k: {
+        "steps": [{
+            "title": "Preprocessing & Spatial Domain Detection",
+            "description": "Run GraphST and BANKSY for DLPFC domains.",
+            "skill_category": "spatial_domain_detection",
+            "methods": ["GraphST", "BANKSY"],
+            "tools": "graphst, banksy",
+            "why": "Scout ranked GraphST first.",
+        }],
+    })
+
+    planner = _make_planner()
+    plan = planner.generate_plan_llm(
+        user_goal="detect domains",
+        data_summary="2500 spots",
+        scout_report=_FakeScoutReport(
+            tool_recommendations={
+                "spatial_domain_detection": [
+                    _FakeMatch(tool_id="graphst", tool_name="GraphST", score=7.0),
+                    _FakeMatch(tool_id="banksy", tool_name="BANKSY", score=6.2),
+                ],
+            },
+        ),
+    )
+
+    assert plan[0]["step_number"] == 1
+    assert plan[0]["name"] == "Preprocessing & Spatial Domain Detection"
+    assert plan[0]["goal"] == "Run GraphST and BANKSY for DLPFC domains."
+    assert plan[0]["tools"] == ["graphst", "banksy"]
+    assert plan[0]["rationale"] == "Scout ranked GraphST first."
+
+
+def test_generate_plan_llm_filters_incompatible_tools_by_scout_profile(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    def fake_llm(messages, max_tokens=2000, agent=None):
+        return {"steps": [{
+            "step_number": 1, "name": "step1", "goal": "g",
+            "skill_category": "spatial_domain_detection",
+            "tools": ["stagate", "banksy"], "rationale": "r",
+        }]}
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", fake_llm)
+
+    planner = _make_planner()
+    scout = _FakeScoutReport(
+        profile=_FakeProfile(n_obs=162033, platform_guess="xenium"),
+    )
+    plan = planner.generate_plan_llm(
+        user_goal="detect domains",
+        data_summary="162033 cells",
+        scout_report=scout,
+    )
+
+    assert plan[0]["tools"] == ["banksy"]
+    assert "excluded incompatible tools" in plan[0]["rationale"]
+    assert "stagate" in plan[0]["rationale"]
+
+
 def test_revise_plan_llm_threads_morphology_to_messages(monkeypatch):
     import spatial_explorer.agents.llm_utils as llm_utils
 
@@ -242,3 +375,89 @@ def test_revise_plan_llm_threads_morphology_to_messages(monkeypatch):
     )
     assert "Tissue Morphology" in captured["user_content"]
     assert "layered cortex" in captured["user_content"]
+
+
+def test_plan_to_analysis_steps_filters_skill_tools_by_scout_profile():
+    planner = _make_planner()
+    scout = _FakeScoutReport(
+        profile=_FakeProfile(n_obs=162033, platform_guess="xenium"),
+    )
+
+    steps = planner.plan_to_analysis_steps([{
+        "step_number": 1,
+        "name": "Spatial Domain Detection",
+        "goal": "run BANKSY",
+        "skill_category": "spatial_domain_detection",
+        "tools": ["banksy"],
+        "rationale": "x",
+    }], scout_report=scout)
+
+    assert len(steps) == 1
+    assert steps[0].selected_tools == ["banksy"]
+    assert "excluded incompatible tools" in steps[0].prompt_context
+    assert "graphst" in steps[0].prompt_context
+
+
+def test_plan_to_analysis_steps_preserves_llm_tools_before_skill_fallbacks_without_scout():
+    planner = _make_planner()
+
+    steps = planner.plan_to_analysis_steps([{
+        "step_number": 1,
+        "name": "Spatial Domain Detection",
+        "goal": "run Novae and BANKSY",
+        "skill_category": "spatial_domain_detection",
+        "tools": ["novae", "banksy"],
+        "rationale": "x",
+    }], scout_report=None)
+
+    assert steps[0].selected_tools[:2] == ["novae", "banksy"]
+    assert "graphst" in steps[0].selected_tools[2:]
+
+
+def test_plan_to_analysis_steps_promotes_scout_top_tools_into_primary_cards():
+    """DataScout top SDD recommendations must survive into Analyst top-3 cards.
+
+    Direct mode gives full executable templates only to the first three tools.
+    If the LLM puts lower-performing tools first, the verified DataScout
+    evidence never reaches code generation.
+    """
+    planner = _make_planner()
+    scout = _FakeScoutReport(
+        profile=_FakeProfile(n_obs=2500, platform_guess="visium"),
+        tool_recommendations={
+            "spatial_domain_detection": [
+                _FakeMatch(tool_id="graphst", tool_name="GraphST", score=7.0),
+                _FakeMatch(tool_id="banksy", tool_name="BANKSY", score=6.2),
+            ],
+        },
+    )
+
+    steps = planner.plan_to_analysis_steps([{
+        "step_number": 1,
+        "name": "Spatial Domain Detection",
+        "goal": "run Novae and BANKSY",
+        "skill_category": "spatial_domain_detection",
+        "tools": ["novae", "banksy"],
+        "rationale": "x",
+    }], scout_report=scout)
+
+    assert steps[0].selected_tools[:3] == ["graphst", "banksy", "novae"]
+
+
+def test_plan_to_analysis_steps_filters_llm_incompatible_tools_by_scout_profile():
+    planner = _make_planner()
+    scout = _FakeScoutReport(
+        profile=_FakeProfile(n_obs=162033, platform_guess="xenium"),
+    )
+
+    steps = planner.plan_to_analysis_steps([{
+        "step_number": 1,
+        "name": "Spatial Domain Detection",
+        "goal": "run STAGATE and BANKSY",
+        "skill_category": "spatial_domain_detection",
+        "tools": ["stagate", "banksy"],
+        "rationale": "x",
+    }], scout_report=scout)
+
+    assert steps[0].selected_tools == ["banksy"]
+    assert "stagate" in steps[0].prompt_context

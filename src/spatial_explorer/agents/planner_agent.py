@@ -5,7 +5,10 @@ selection and BiOmics's predefined_plans concept.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import asdict, dataclass, field, is_dataclass
+
+from spatial_explorer.reproducibility.ast_diff import REAL_TOOL_TOKENS
 
 
 @dataclass
@@ -398,11 +401,11 @@ class PlannerAgent:
             result = llm_call_json(messages, max_tokens=2000)
             steps = result.get("steps", result if isinstance(result, list) else [])
             if not steps:
-                return self._fallback_plan(user_goal)
-            return steps
+                return self._fallback_plan(user_goal, scout_report=scout_report)
+            return self._sanitize_plan_dicts_by_scout(steps, scout_report)
         except Exception as e:
             print(f"  [PlannerAgent] LLM plan generation failed: {e}")
-            return self._fallback_plan(user_goal)
+            return self._fallback_plan(user_goal, scout_report=scout_report)
 
     def revise_plan_llm(
         self,
@@ -480,7 +483,9 @@ class PlannerAgent:
         try:
             result = llm_call_json(messages, max_tokens=2000)
             steps = result.get("steps", result if isinstance(result, list) else [])
-            return steps if steps else plan
+            return self._sanitize_plan_dicts_by_scout(
+                steps if steps else plan, scout_report,
+            )
         except Exception as e:
             print(f"  [PlannerAgent] LLM plan revision failed: {e}")
             return plan
@@ -563,11 +568,19 @@ class PlannerAgent:
         if not isinstance(raw, dict) or not raw.get("name") or not raw.get("skill_category"):
             return None
 
+        if self._promotes_fallback_to_canonical(raw):
+            print(
+                "  [REPLAN] rejected unsafe fix-step: fallback column "
+                "must not be renamed/copied into a real-tool domain column"
+            )
+            return None
+
         skill_cat = raw.get("skill_category", "")
         skill = self.skill_manager.get_skill_by_category(skill_cat)
         guidance = self.skill_manager.format_skill_guidance(skill) if skill else ""
         tools = raw.get("tools", []) or []
-        if skill:
+        observational_fix = self._is_observational_domain_fix(raw)
+        if skill and not observational_fix:
             tools = list(dict.fromkeys(
                 self.skill_manager.extract_tools_from_skill(skill) + tools
             ))
@@ -576,14 +589,10 @@ class PlannerAgent:
         # original step, force them back. The inject_fix_step.txt prompt
         # forbids this but we don't trust prompt compliance for the
         # reproducibility guarantee.
-        _REAL_TOOL_TOKENS = {
-            "graphst", "stagate", "banksy", "novae",
-            "spagcn", "bayesspace",
-        }
-        if failed_step.skill_category == skill_cat:
+        if failed_step.skill_category == skill_cat and not observational_fix:
             orig_real = [
                 t for t in (failed_step.selected_tools or [])
-                if str(t).strip().lower() in _REAL_TOOL_TOKENS
+                if str(t).strip().lower() in REAL_TOOL_TOKENS
             ]
             if orig_real:
                 kept = {str(t).strip().lower() for t in tools}
@@ -594,19 +603,94 @@ class PlannerAgent:
                           f"{missing} into fix-step tools")
                     tools = list(dict.fromkeys(orig_real + tools))
 
+        tools, exclusions = self._filter_tools_by_scout_profile(
+            skill_cat, tools, scout_report,
+        )
+        tools = self._promote_scout_recommended_tools(
+            skill_cat, tools, scout_report,
+        )
+        filter_note = self._format_tool_filter_note(exclusions)
+
         return AnalysisStep(
             scale_name=f"[FIX] {raw['name']}"[:80],
             scale_goal=raw.get("goal", ""),
             skill_name=skill.name if skill else raw["name"],
             skill_category=skill_cat,
             selected_tools=tools,
-            prompt_context=guidance + "\n\n" + raw.get("rationale", ""),
+            prompt_context=(
+                guidance + "\n\n" + raw.get("rationale", "") + filter_note
+            ),
             depends_on=failed_step.scale_name,
             predefined=False,
             is_fix_step=True,
         )
 
-    def plan_to_analysis_steps(self, plan: list[dict]) -> list[AnalysisStep]:
+    @staticmethod
+    def _is_observational_domain_fix(raw: dict) -> bool:
+        """True when a fix only visualizes/evaluates an existing domain column."""
+        text = " ".join(
+            str(raw.get(k, ""))
+            for k in ("name", "goal", "rationale")
+        ).lower()
+        if not text:
+            return False
+        references_existing = any(
+            phrase in text
+            for phrase in (
+                "already-persisted",
+                "already persisted",
+                "existing",
+                "using the",
+                "use the",
+            )
+        ) and "_domains" in text
+        observational = any(
+            word in text
+            for word in (
+                "visualize", "visualise", "figure", "plot", "spatial map",
+                "ari", "nmi", "evaluate", "compute",
+            )
+        )
+        return references_existing and observational
+
+    @staticmethod
+    def _promotes_fallback_to_canonical(raw: dict) -> bool:
+        """True when a proposed fix would launder a fallback as a real tool.
+
+        A fallback column such as ``spatial_leiden_adept_fallback`` may be
+        evaluated honestly under its own name. It must never be renamed or
+        copied into ``adept_domains`` because downstream scoring treats that
+        canonical name as evidence the ADEPT implementation actually ran.
+        """
+        text = " ".join(
+            str(raw.get(k, ""))
+            for k in ("name", "goal", "rationale")
+        ).lower()
+        if not text:
+            return False
+
+        has_canonical = bool(re.search(r"\b[a-z0-9_]+_domains\b", text))
+        has_fallback = (
+            "fallback" in text
+            or "_fb_tmp" in text
+            or bool(re.search(r"\bleiden\b", text))
+        )
+        if not (has_canonical and has_fallback):
+            return False
+
+        promotion_terms = (
+            "rename", "renaming", "copy", "copying", "convert",
+            "converting", "promote", "promoting", "replace", "replacing",
+            "assign", "assigning", "map", "mapping", "using the existing",
+            "use the existing", "using existing", "use existing",
+        )
+        return any(term in text for term in promotion_terms)
+
+    def plan_to_analysis_steps(
+        self,
+        plan: list[dict],
+        scout_report=None,
+    ) -> list[AnalysisStep]:
         """Convert LLM-generated plan dicts into AnalysisStep objects."""
         steps = []
         for i, step_dict in enumerate(plan):
@@ -616,9 +700,16 @@ class PlannerAgent:
 
             tools = step_dict.get("tools", [])
             if skill:
-                tools = list(dict.fromkeys(
-                    self.skill_manager.extract_tools_from_skill(skill) + tools
-                ))
+                skill_tools = self.skill_manager.extract_tools_from_skill(skill)
+                tools = list(dict.fromkeys(tools + skill_tools))
+
+            tools, exclusions = self._filter_tools_by_scout_profile(
+                skill_cat, tools, scout_report,
+            )
+            tools = self._promote_scout_recommended_tools(
+                skill_cat, tools, scout_report,
+            )
+            filter_note = self._format_tool_filter_note(exclusions)
 
             depends = plan[i - 1].get("name", "") if i > 0 else ""
 
@@ -628,11 +719,283 @@ class PlannerAgent:
                 skill_name=skill.name if skill else step_dict.get("name", ""),
                 skill_category=skill_cat,
                 selected_tools=tools,
-                prompt_context=guidance + "\n\n" + step_dict.get("rationale", ""),
+                prompt_context=(
+                    guidance + "\n\n" + step_dict.get("rationale", "") + filter_note
+                ),
                 depends_on=depends,
                 predefined=False,
             ))
         return steps
+
+    def _sanitize_plan_dicts_by_scout(
+        self,
+        plan: list[dict],
+        scout_report=None,
+    ) -> list[dict]:
+        """Apply the same hard tool filter before plan dicts are reviewed."""
+        if not plan:
+            return plan
+
+        sanitized: list[dict] = []
+        for step in plan:
+            if not isinstance(step, dict):
+                sanitized.append(step)
+                continue
+            new_step = self._normalize_plan_step_dict(step, len(sanitized))
+            tools, exclusions = self._filter_tools_by_scout_profile(
+                new_step.get("skill_category", ""),
+                new_step.get("tools", []) or [],
+                scout_report,
+            )
+            if exclusions:
+                new_step["tools"] = tools
+                new_step["rationale"] = (
+                    str(new_step.get("rationale", ""))
+                    + self._format_tool_filter_note(exclusions)
+                )
+            sanitized.append(new_step)
+        return sanitized
+
+    def _normalize_plan_step_dict(self, step: dict, index: int) -> dict:
+        """Normalize common LLM plan-schema variants to the local contract."""
+        new_step = dict(step)
+        if not new_step.get("step_number"):
+            new_step["step_number"] = index + 1
+
+        if not new_step.get("name"):
+            new_step["name"] = (
+                new_step.get("title")
+                or new_step.get("step_name")
+                or f"step_{index + 1}"
+            )
+
+        if not new_step.get("goal"):
+            for key in (
+                "objective", "description", "task", "purpose",
+                "analysis_goal", "expected_output",
+            ):
+                value = new_step.get(key)
+                if value:
+                    new_step["goal"] = str(value)
+                    break
+        if not new_step.get("goal"):
+            new_step["goal"] = str(new_step.get("name", f"step_{index + 1}"))
+
+        tools = new_step.get("tools", [])
+        if not tools:
+            tools = new_step.get("methods", [])
+        if isinstance(tools, str):
+            tools = [t.strip() for t in tools.split(",") if t.strip()]
+        elif tools is None:
+            tools = []
+        else:
+            tools = list(tools)
+        new_step["tools"] = tools
+
+        if not new_step.get("rationale"):
+            for key in ("reason", "why", "justification"):
+                value = new_step.get(key)
+                if value:
+                    new_step["rationale"] = str(value)
+                    break
+        new_step.setdefault("rationale", "")
+        return new_step
+
+    def _filter_tools_by_scout_profile(
+        self,
+        skill_category: str,
+        tools: list[str],
+        scout_report=None,
+    ) -> tuple[list[str], list[str]]:
+        """Remove SDD tools that fail DataScout profile hard requirements.
+
+        This is a deterministic safety gate after LLM planning and skill-template
+        merging. It only runs when DataScout provided a profile; old no-scout
+        behavior remains unchanged.
+        """
+        if skill_category != "spatial_domain_detection" or not tools:
+            return list(tools or []), []
+
+        profile = self._scout_profile_dict(scout_report)
+        if not profile:
+            return list(tools), []
+
+        kept: list[str] = []
+        exclusions: list[str] = []
+        for raw_tool in tools:
+            tid = str(raw_tool).strip()
+            if not tid:
+                continue
+            tool = self._lookup_tool(tid)
+            if not tool:
+                kept.append(raw_tool)
+                continue
+            if tool.get("category") != "spatial_domain_detection":
+                kept.append(raw_tool)
+                continue
+
+            try:
+                passes, reasons = self.tool_selector._passes_hard_requirements(
+                    tool, profile,
+                )
+            except Exception as exc:
+                kept.append(raw_tool)
+                exclusions.append(
+                    f"{tid}: hard-requirement check unavailable "
+                    f"({type(exc).__name__}: {exc})"
+                )
+                continue
+
+            if passes:
+                kept.append(tool.get("id", raw_tool))
+            else:
+                exclusions.append(f"{tool.get('id', tid)}: {'; '.join(reasons)}")
+
+        if not kept and exclusions:
+            kept = self._compatible_scout_recommendations(
+                skill_category, scout_report, profile,
+            )
+
+        return list(dict.fromkeys(kept)), exclusions
+
+    def _promote_scout_recommended_tools(
+        self,
+        skill_category: str,
+        tools: list[str],
+        scout_report=None,
+    ) -> list[str]:
+        """Move DataScout-supported tools to the front of the current pool.
+
+        Direct-mode Analyst only expands full executable cards for the first
+        three candidates. DataScout ranking must therefore affect ordering, but
+        this helper deliberately does not add brand-new tools: the LLM/skill
+        template still defines the candidate pool, while DataScout ranks it.
+        """
+        if skill_category != "spatial_domain_detection" or not tools:
+            return list(tools or [])
+
+        recs = self._scout_tool_recommendations(scout_report, skill_category)
+        if not recs:
+            return list(tools)
+
+        tool_by_id: dict[str, str] = {}
+        for raw_tool in tools:
+            tid = str(raw_tool).strip()
+            if tid and tid.lower() not in tool_by_id:
+                tool_by_id[tid.lower()] = raw_tool
+
+        promoted: list[str] = []
+        for rec in recs:
+            rid = self._tool_id_from_match(rec)
+            if rid and rid.lower() in tool_by_id:
+                promoted.append(tool_by_id[rid.lower()])
+
+        if not promoted:
+            return list(tools)
+
+        promoted_l = {str(t).strip().lower() for t in promoted}
+        rest = [
+            t for t in tools
+            if str(t).strip().lower() not in promoted_l
+        ]
+        return list(dict.fromkeys(promoted + rest))
+
+    @staticmethod
+    def _scout_tool_recommendations(scout_report, skill_category: str) -> list:
+        if scout_report is None:
+            return []
+        if isinstance(scout_report, dict):
+            recs = scout_report.get("tool_recommendations") or {}
+        else:
+            recs = getattr(scout_report, "tool_recommendations", {}) or {}
+        if not isinstance(recs, dict):
+            return []
+        return list(recs.get(skill_category, []) or [])
+
+    @staticmethod
+    def _tool_id_from_match(match) -> str | None:
+        tid = getattr(match, "tool_id", None)
+        if tid is None and isinstance(match, dict):
+            tid = match.get("tool_id") or match.get("id")
+        return str(tid).strip() if tid else None
+
+    def _lookup_tool(self, tool_id: str) -> dict | None:
+        """Look up a tool by id with lower-case normalization."""
+        if not hasattr(self.tool_selector, "get_tool_by_id"):
+            return None
+        tid = str(tool_id).strip()
+        return (
+            self.tool_selector.get_tool_by_id(tid)
+            or self.tool_selector.get_tool_by_id(tid.lower())
+        )
+
+    @staticmethod
+    def _scout_profile_dict(scout_report) -> dict | None:
+        if scout_report is None:
+            return None
+        profile = None
+        if isinstance(scout_report, dict):
+            profile = scout_report.get("profile")
+        else:
+            profile = getattr(scout_report, "profile", None)
+        if profile is None:
+            return None
+        if hasattr(profile, "to_dict"):
+            try:
+                return profile.to_dict()
+            except Exception:
+                return None
+        if isinstance(profile, dict):
+            return profile
+        if is_dataclass(profile):
+            try:
+                return asdict(profile)
+            except Exception:
+                return None
+        if hasattr(profile, "__dict__"):
+            return dict(vars(profile))
+        return None
+
+    def _compatible_scout_recommendations(
+        self,
+        skill_category: str,
+        scout_report,
+        profile: dict,
+    ) -> list[str]:
+        """Use DataScout top recommendations if LLM tools were all filtered."""
+        recs = {}
+        if isinstance(scout_report, dict):
+            recs = scout_report.get("tool_recommendations") or {}
+        else:
+            recs = getattr(scout_report, "tool_recommendations", {}) or {}
+
+        kept: list[str] = []
+        for match in recs.get(skill_category, [])[:5]:
+            tid = getattr(match, "tool_id", None)
+            if tid is None and isinstance(match, dict):
+                tid = match.get("tool_id") or match.get("id")
+            if not tid:
+                continue
+            tool = self._lookup_tool(str(tid))
+            if not tool:
+                continue
+            try:
+                passes, _ = self.tool_selector._passes_hard_requirements(tool, profile)
+            except Exception:
+                passes = False
+            if passes:
+                kept.append(tool.get("id", str(tid)))
+        return list(dict.fromkeys(kept))
+
+    @staticmethod
+    def _format_tool_filter_note(exclusions: list[str]) -> str:
+        if not exclusions:
+            return ""
+        joined = "; ".join(exclusions)
+        return (
+            "\n\n### Tool compatibility filter\n"
+            f"excluded incompatible tools: {joined}"
+        )
 
     def _format_available_skills(self) -> str:
         """Format available skills as compact text for LLM context."""
@@ -807,7 +1170,7 @@ class PlannerAgent:
         except Exception:
             return ""
 
-    def _fallback_plan(self, user_goal: str) -> list[dict]:
+    def _fallback_plan(self, user_goal: str, scout_report=None) -> list[dict]:
         """Generate a fallback plan from predefined templates."""
         goal_lower = user_goal.lower()
         if "tumor" in goal_lower or "cancer" in goal_lower:
@@ -818,14 +1181,62 @@ class PlannerAgent:
             plan_type = "full_spatial_analysis"
 
         template = PREDEFINED_PLANS[plan_type]
-        return [
-            {
+        out = []
+        for i, s in enumerate(template):
+            tools = []
+            if s["skill_category"] == "spatial_domain_detection":
+                tools = self._top_scout_tool_ids(
+                    "spatial_domain_detection", scout_report, limit=3,
+                )
+            if not tools:
+                skill = self.skill_manager.get_skill_by_category(
+                    s["skill_category"]
+                )
+                tools = (
+                    self.skill_manager.extract_tools_from_skill(skill)
+                    if skill else []
+                )
+            out.append({
                 "step_number": i + 1,
                 "name": s["scale_name"],
                 "goal": s["scale_goal"],
                 "skill_category": s["skill_category"],
-                "tools": [],
-                "rationale": f"Standard step in {plan_type}",
+                "tools": list(dict.fromkeys(tools)),
+                "rationale": (
+                    f"Standard step in {plan_type}; "
+                    "tools filled from DataScout/skill fallback."
+                ),
             }
-            for i, s in enumerate(template)
-        ]
+            )
+        return out
+
+    def _top_scout_tool_ids(
+        self,
+        skill_category: str,
+        scout_report=None,
+        *,
+        limit: int = 3,
+    ) -> list[str]:
+        """Return top DataScout tool ids that pass current hard requirements."""
+        profile = self._scout_profile_dict(scout_report)
+        recs = self._scout_tool_recommendations(scout_report, skill_category)
+        out: list[str] = []
+        for match in recs:
+            tid = self._tool_id_from_match(match)
+            if not tid:
+                continue
+            if profile:
+                tool = self._lookup_tool(tid)
+                if tool:
+                    try:
+                        passes, _ = self.tool_selector._passes_hard_requirements(
+                            tool, profile,
+                        )
+                    except Exception:
+                        passes = True
+                    if not passes:
+                        continue
+            out.append(tid)
+            if len(out) >= limit:
+                break
+        return list(dict.fromkeys(out))

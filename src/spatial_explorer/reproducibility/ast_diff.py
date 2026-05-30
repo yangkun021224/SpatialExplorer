@@ -41,7 +41,9 @@ from typing import Iterable
 
 # Real spatial-domain tools whose imports / calls are protected.
 REAL_TOOL_TOKENS: frozenset[str] = frozenset({
-    "graphst", "stagate", "banksy", "novae", "spagcn", "bayesspace",
+    "adept", "banksy", "bass", "bayesspace", "cellcharter", "deepst",
+    "graphst", "novae", "precast", "sedr", "spacel", "spagcn", "spatialmgcn",
+    "spatialpca", "stagate",
     "graphst_pyg", "stagate_pyg",  # common aliases
 })
 

@@ -42,6 +42,13 @@ _GENERIC_CANDIDATES = (
     "domain_pred", "mclust", "leiden_r", "predicted_domain",
     "cluster_pred", "domain", "mclust_cluster",
 )
+_TOOL_SPECIFIC_CANDIDATES = {
+    "banksy": ("banksy_labels",),
+}
+_FALLBACK_PATTERNS = (
+    "spatial_leiden_{tool}_fallback",
+    "_{tool}_fb_tmp",
+)
 
 
 def normalize_domain_columns(
@@ -115,53 +122,38 @@ def normalize_domain_columns(
                 else list(adata.obs.columns)
             )
 
-        # Pass 0 — tool-tagged fallback/tmp columns. The column name itself
-        # encodes the tool (e.g. ``spatial_leiden_novae_fallback`` or
-        # ``_novae_fb_tmp``), so we can rename deterministically even for
-        # parallel steps where the primary tool is ambiguous.
-        sweep_renamed: list[tuple[str, str]] = []
+        # Pass 0 — detect honest tool-tagged fallback/tmp columns. These
+        # columns must NOT be promoted to ``<tool>_domains`` because that
+        # would make a Leiden fallback look like the real upstream tool.
+        # Leave them in place so downstream metrics can still evaluate the
+        # fallback honestly by its actual name.
+        fallback_seen: list[str] = []
         for t in sorted(_KNOWN_DOMAIN_TOOLS):
-            target = f"{t}_domains"
-            if target in adata.obs.columns:
-                continue  # canonical already exists; don't clobber
-            for pat in (f"spatial_leiden_{t}_fallback", f"_{t}_fb_tmp"):
+            for pat_tpl in _FALLBACK_PATTERNS:
+                pat = pat_tpl.format(tool=t)
                 if pat in _eligible():
-                    adata.obs.rename(columns={pat: target}, inplace=True)
-                    sweep_renamed.append((pat, target))
-                    print(
-                        f"  [ColumnNormalizer] Renamed obs['{pat}'] -> "
-                        f"obs['{target}'] (tool-tagged fallback)"
-                    )
-                    break
-
-        def _commit_sweep():
-            if sweep_renamed:
-                adata.write_h5ad(h5ad_path)
+                    fallback_seen.append(pat)
+        if fallback_seen:
+            print(
+                f"  [ColumnNormalizer] kept honest fallback column(s): "
+                f"{fallback_seen}"
+            )
 
         # Parallel step: the step ran multiple tools, so the primary rename
-        # (``domain_labels`` → ``<tool>_domains``) is ambiguous. Stop after
-        # the tool-tagged sweep — any remaining ambiguity is the analyst's
-        # responsibility, not ours to guess at.
+        # (``domain_labels`` -> ``<tool>_domains``) is ambiguous. Any
+        # remaining ambiguity is the analyst's responsibility.
         if is_parallel:
             print(
                 f"  [ColumnNormalizer] parallel step detected "
                 f"(scale='{scale_name_attr}'); primary rename skipped"
             )
-            _commit_sweep()
-            return sweep_renamed[0][1] if sweep_renamed else None
+            return None
 
         if tool_id is None:
-            _commit_sweep()
-            return sweep_renamed[0][1] if sweep_renamed else None
+            return None
 
         expected_name = f"{tool_id}_domains"
         if expected_name in adata.obs.columns:
-            _commit_sweep()
-            # If the sweep itself produced the expected canonical, surface
-            # that; otherwise the column was already canonical before the
-            # step ran and there's nothing to report.
-            if any(r[1] == expected_name for r in sweep_renamed):
-                return expected_name
             return None
 
         eligible = _eligible()
@@ -181,18 +173,24 @@ def normalize_domain_columns(
                 f"  [ColumnNormalizer] skipped: step produced "
                 f"{foreign_canonical}; will not hijack to '{expected_name}'"
             )
-            _commit_sweep()
-            return sweep_renamed[0][1] if sweep_renamed else None
+            return None
 
         candidate = _pick_candidate(
             adata,
             eligible,
+            tool_id=tool_id,
             expected_n_classes=expected_n_classes,
             tolerance=tolerance,
         )
         if candidate is None:
-            _commit_sweep()
-            return sweep_renamed[0][1] if sweep_renamed else None
+            return None
+
+        if _is_honest_fallback(candidate, tool_id):
+            print(
+                f"  [ColumnNormalizer] skipped: obs['{candidate}'] is an "
+                f"honest fallback for '{tool_id}', not '{expected_name}'"
+            )
+            return None
 
         adata.obs.rename(columns={candidate: expected_name}, inplace=True)
         adata.write_h5ad(h5ad_path)
@@ -253,6 +251,7 @@ def _primary_tool_id(
 def _pick_candidate(
     adata,
     obs_cols: list,
+    tool_id: str | None,
     expected_n_classes: int | None,
     tolerance: float,
 ) -> str | None:
@@ -264,6 +263,11 @@ def _pick_candidate(
     """
     # Pass 1: explicit generic-name matches, scored by closeness
     generic_hits: list[tuple[float, str]] = []
+    for name in _TOOL_SPECIFIC_CANDIDATES.get(tool_id or "", ()):
+        if name in obs_cols:
+            score = _score_candidate(adata, name, expected_n_classes, tolerance)
+            if score is not None:
+                generic_hits.append((score, name))
     for name in _GENERIC_CANDIDATES:
         if name in obs_cols:
             score = _score_candidate(adata, name, expected_n_classes, tolerance)
@@ -280,6 +284,8 @@ def _pick_candidate(
         for name in obs_cols:
             if any(name.endswith(s) for s in ("_domains", "_clusters")):
                 continue  # already-named columns are not candidates
+            if _is_foreign_tool_specific_candidate(name, tool_id):
+                continue
             score = _score_candidate(
                 adata, name, expected_n_classes, tolerance
             )
@@ -290,6 +296,31 @@ def _pick_candidate(
             return any_hits[0][1]
 
     return None
+
+
+def _is_honest_fallback(column: str, tool_id: str | None = None) -> bool:
+    low = (column or "").lower()
+    if tool_id:
+        tl = tool_id.lower()
+        for pat_tpl in _FALLBACK_PATTERNS:
+            if low == pat_tpl.format(tool=tl):
+                return True
+    return (
+        (low.startswith("spatial_leiden_") and low.endswith("_fallback"))
+        or low.endswith("_fb_tmp")
+    )
+
+
+def _is_foreign_tool_specific_candidate(
+    column: str, tool_id: str | None = None
+) -> bool:
+    """True when ``column`` is an alias owned by a different tool."""
+    low = (column or "").lower()
+    current = (tool_id or "").lower()
+    for owner, aliases in _TOOL_SPECIFIC_CANDIDATES.items():
+        if low in aliases and owner != current:
+            return True
+    return False
 
 
 def _score_candidate(

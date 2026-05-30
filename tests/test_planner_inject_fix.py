@@ -49,6 +49,49 @@ class _FakeToolSelector:
     def get_tools_by_category(self, cat):
         return []
 
+    def get_tool_by_id(self, tool_id):
+        tools = {
+            "banksy": {
+                "id": "banksy",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 500000},
+                    "platform_compatibility": ["visium", "xenium", "stereo_seq"],
+                },
+            },
+            "graphst": {
+                "id": "graphst",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 25000},
+                    "platform_compatibility": ["visium"],
+                },
+            },
+            "stagate": {
+                "id": "stagate",
+                "category": "spatial_domain_detection",
+                "data_feature_match": {
+                    "hard_requirements": {"max_spots": 20000},
+                    "platform_compatibility": ["visium"],
+                },
+            },
+            "custom_tool_1": {"id": "custom_tool_1", "category": "other"},
+        }
+        return tools.get(tool_id)
+
+    def _passes_hard_requirements(self, tool, profile):
+        fm = tool.get("data_feature_match", {})
+        hard = fm.get("hard_requirements", {})
+        reasons = []
+        platforms = fm.get("platform_compatibility", [])
+        platform = profile.get("platform_guess", "unknown")
+        if platform != "unknown" and "any" not in platforms and platform not in platforms:
+            reasons.append(f"platform={platform} not in platform_compatibility={platforms}")
+        max_spots = hard.get("max_spots")
+        if max_spots is not None and profile.get("n_obs", 0) > max_spots:
+            reasons.append(f"n_obs={profile.get('n_obs')} > max_spots={max_spots}")
+        return not reasons, reasons
+
 
 def _make_planner(skills=None):
     from spatial_explorer.agents.planner_agent import PlannerAgent
@@ -334,6 +377,113 @@ def test_inject_fix_step_merges_skill_tools_before_llm_tools(monkeypatch):
     assert step is not None
     # Skill tools first (banksy, graphst), LLM tools deduped after
     assert step.selected_tools == ["banksy", "graphst", "custom_tool_1"]
+
+
+def test_inject_fix_step_filters_skill_tools_by_scout_profile(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    class FakeProfile:
+        def to_dict(self):
+            return {
+                "n_obs": 162033,
+                "platform_guess": "xenium",
+                "has_he_image": True,
+                "has_reference_scrna": False,
+            }
+
+    class FakeScout:
+        profile = FakeProfile()
+
+        def summary_for_planner(self):
+            return "Top: BANKSY (banksy)"
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", lambda **kw: {
+        "name": "fix",
+        "skill_category": "spatial_domain_detection",
+        "goal": "g",
+        "tools": ["stagate", "banksy"],
+        "rationale": "x",
+    })
+
+    planner = _make_planner(skills=[
+        _FakeSkill(
+            name="SDD", category="spatial_domain_detection",
+            tools=["banksy", "graphst"],
+        ),
+    ])
+    step = planner.inject_fix_step(_make_failed_step(), "r", "f", scout_report=FakeScout())
+
+    assert step is not None
+    assert step.selected_tools == ["banksy"]
+    assert "excluded incompatible tools" in step.prompt_context
+    assert "graphst" in step.prompt_context
+    assert "stagate" in step.prompt_context
+
+
+def test_inject_fix_step_does_not_restore_real_tools_for_visualization_fix(monkeypatch):
+    """Figure-only fixes should not inherit the whole failed tool pool."""
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", lambda **kw: {
+        "name": "Visualize Novae Domains and Compute ARI/NMI",
+        "skill_category": "spatial_domain_detection",
+        "goal": (
+            "Using the already-persisted 'novae_domains' column in adata.obs, "
+            "produce a spatial figure and compute ARI/NMI."
+        ),
+        "tools": ["novae"],
+        "rationale": "previous step produced domains but no figure",
+    })
+
+    failed = _make_failed_step()
+    failed.selected_tools = ["adept", "bass", "novae", "banksy", "stagate"]
+    planner = _make_planner(skills=[
+        _FakeSkill(
+            name="SDD", category="spatial_domain_detection",
+            tools=["banksy", "graphst"],
+        ),
+    ])
+
+    step = planner.inject_fix_step(
+        failed,
+        "Goal requires a figure/visualization but no figure evidence found",
+        "Produced columns: ['novae_domains']",
+    )
+
+    assert step is not None
+    assert step.selected_tools == ["novae"]
+
+
+def test_inject_fix_step_rejects_fallback_promotion(monkeypatch):
+    """A fix must not launder an honest fallback into a real-tool column."""
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", lambda **kw: {
+        "name": "Rename Fallback Column to adept_domains",
+        "skill_category": "spatial_domain_detection",
+        "goal": (
+            "Produce adata.obs['adept_domains'] by renaming the existing "
+            "'spatial_leiden_adept_fallback' column."
+        ),
+        "tools": ["adept"],
+        "rationale": "Use the existing fallback labels so downstream metrics can run.",
+    })
+
+    failed = _make_failed_step()
+    failed.selected_tools = ["adept"]
+    planner = _make_planner(skills=[
+        _FakeSkill(
+            name="SDD", category="spatial_domain_detection",
+            tools=["banksy", "graphst"],
+        ),
+    ])
+
+    assert planner.inject_fix_step(
+        failed,
+        "selected tools ['adept'] produced no canonical column; only "
+        "fallback(s) ['spatial_leiden_adept_fallback'] appeared",
+        "Produced columns: ['spatial_leiden_adept_fallback']",
+    ) is None
 
 
 def test_inject_fix_step_handles_missing_skill(monkeypatch):

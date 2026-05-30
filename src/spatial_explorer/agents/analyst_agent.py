@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import os
 import re
+import ast
+from typing import Optional
 
 from spatial_explorer.agents.planner_agent import AnalysisStep
 
@@ -118,6 +120,68 @@ class AnalystAgent:
 
         return "\n".join(parts)
 
+    def _repair_syntax_before_kernel(self, executor, code: str) -> str:
+        """Repair purely syntactic LLM output before starting a Jupyter kernel."""
+        ok, syntax_msg = self._validate_direct_code_syntax(code)
+        if ok:
+            return code
+
+        print(f"  [Direct] Syntax precheck failed: {syntax_msg}")
+        max_fixes = min(getattr(executor, "max_fix_attempts", 3), 3)
+        current_code = code
+        current_error = syntax_msg or "SyntaxError"
+        for attempt in range(1, max_fixes + 1):
+            print(f"  [Direct] Syntax pre-fix attempt {attempt}/{max_fixes}")
+            fixed_code = executor.fix_code(current_code, current_error)
+            fixed_code = self._strip_code_fences(fixed_code)
+            if not fixed_code.strip():
+                current_code = fixed_code
+                current_error = (
+                    "Syntax repair produced empty code; retry with a "
+                    "complete executable Python cell"
+                )
+                continue
+            ok, syntax_msg = self._validate_direct_code_syntax(fixed_code)
+            if ok:
+                print(f"  [Direct] Syntax pre-fix successful on attempt {attempt}")
+                return fixed_code
+            current_code = fixed_code
+            current_error = syntax_msg or "SyntaxError"
+
+        print("  [Direct] Syntax pre-fix exhausted; kernel fix loop will handle it")
+        return current_code
+
+    @staticmethod
+    def _validate_direct_code_syntax(code: str) -> tuple[bool, Optional[str]]:
+        """Return whether generated direct-mode code compiles as Python."""
+        if not str(code or "").strip():
+            return False, "Generated code contains no executable code"
+        try:
+            tree = ast.parse(code, filename="<direct-llm-code>", mode="exec")
+        except SyntaxError as exc:
+            line = exc.lineno or 0
+            context = ""
+            if line > 0:
+                lines = code.splitlines()
+                if line <= len(lines):
+                    context = lines[line - 1].strip()
+            msg = f"SyntaxError: {exc.msg} at line {line}"
+            if context:
+                msg += f": {context}"
+            return False, msg
+        body = list(getattr(tree, "body", []) or [])
+        if (
+            not body
+            or all(
+                isinstance(stmt, ast.Expr)
+                and isinstance(getattr(stmt, "value", None), ast.Constant)
+                and isinstance(stmt.value.value, str)
+                for stmt in body
+            )
+        ):
+            return False, "Generated code contains no executable code"
+        return True, None
+
     # ── Direct mode: bypass HypothesisGenerator ────────────────────
 
     def execute_step_direct(
@@ -154,18 +218,31 @@ class AnalystAgent:
 
         # 2. Call LLM to generate code
         print(f"  [Direct] Generating code for: {step.scale_goal[:80]}...")
-        messages = [
-            {"role": "system", "content": (
-                "You are a bioinformatics code-writing agent. "
-                "All output MUST be in English. "
-                "Write Python code that will be executed directly in a Jupyter kernel. "
-                "Output ONLY the Python code. No markdown fences, no explanations, "
-                "no commentary. Just the raw Python code."
-            )},
-            {"role": "user", "content": prompt},
-        ]
-        code = llm_call(messages, max_tokens=4000, temperature=0)
-        code = self._strip_code_fences(code)
+        code = self._verified_direct_code_override(step, domain_context)
+        if code:
+            print("  [Direct] Using verified local code template override")
+        else:
+            messages = [
+                {"role": "system", "content": (
+                    "You are a bioinformatics code-writing agent. "
+                    "All output MUST be in English. "
+                    "Write Python code that will be executed directly in a Jupyter kernel. "
+                    "Output ONLY the Python code. No markdown fences, no explanations, "
+                    "no commentary. Just the raw Python code."
+                )},
+                {"role": "user", "content": prompt},
+            ]
+            try:
+                code_max_tokens = int(os.getenv("SE_DIRECT_CODE_MAX_TOKENS", "9000"))
+            except ValueError:
+                code_max_tokens = 9000
+            code = llm_call(messages, max_tokens=code_max_tokens, temperature=0)
+            code = self._strip_code_fences(code)
+        if not code.strip():
+            raise RuntimeError(
+                "Direct code generation produced empty code; refusing to "
+                "execute safeguard/persist as a fake successful step"
+            )
 
         # Phase 5 P0-3 safety net: enforce EXPECTED N_CLUSTERS deterministically
         # via Python-level regex. The prompt tells the LLM to replace the
@@ -190,6 +267,14 @@ class AnalystAgent:
                     )
             except (TypeError, ValueError):
                 pass
+
+        code = self._repair_syntax_before_kernel(executor, code)
+        if not code.strip():
+            raise RuntimeError(
+                "Direct code generation produced empty code after syntax "
+                "repair; refusing to execute safeguard/persist as a fake "
+                "successful step"
+            )
 
         # Store for notebook integration (Orchestrator reads _last_analysis)
         self._last_analysis = {
@@ -230,6 +315,10 @@ class AnalystAgent:
                           f"{str(error_msg)[:100]}")
                     fixed_code = executor.fix_code(code, error_msg)
                     fixed_code = self._strip_code_fences(fixed_code)
+                    ok, syntax_msg = self._validate_direct_code_syntax(fixed_code)
+                    if not ok:
+                        error_msg = syntax_msg or "Generated fix was not executable"
+                        continue
                     nb.cells[-1] = nbf.v4.new_code_cell(fixed_code)
                     success, error_msg, nb = executor.run_last_cell(nb)
                     if success:
@@ -239,6 +328,10 @@ class AnalystAgent:
                         break
                 else:
                     print(f"  [Direct] All {max_fixes} fix attempts failed")
+                    raise RuntimeError(
+                        f"Generated code failed after {max_fixes} fix "
+                        f"attempt(s): {error_msg}"
+                    )
 
             # 6. Safety-net: persist adata to h5ad atomically.
             # Write to <ADATA_PATH>.tmp, verify, then os.replace() onto
@@ -384,6 +477,37 @@ class AnalystAgent:
         finally:
             executor.stop_persistent_kernel()
 
+    @staticmethod
+    def _verified_direct_code_override(
+        step: AnalysisStep,
+        domain_context: dict | None = None,
+    ) -> str | None:
+        """Return verified local code for fragile high-value direct steps."""
+        if getattr(step, "skill_category", "") != "spatial_domain_detection":
+            return None
+        selected = [
+            str(t).strip().lower()
+            for t in (getattr(step, "selected_tools", []) or [])
+        ]
+        if "graphst" not in selected:
+            return None
+
+        code = AnalystAgent._runtime_code_template_override("graphst", "")
+        n_classes = None
+        if domain_context:
+            try:
+                n_classes = int(domain_context.get("n_classes") or 0)
+            except (TypeError, ValueError):
+                n_classes = None
+        if n_classes and n_classes > 1:
+            code = re.sub(
+                r"^(\s*n_clusters\s*=\s*)\d+",
+                rf"\g<1>{n_classes}",
+                code,
+                flags=re.MULTILINE,
+            )
+        return code
+
     def _build_direct_prompt(
         self, step: AnalysisStep, past_analyses: str,
         domain_context: dict | None = None,
@@ -452,8 +576,9 @@ class AnalystAgent:
             f"2. If the goal mentions a specific method:\n"
             f"   - Code MUST import and call that method. No substitutions.\n"
             f"   - If the method is unavailable (ImportError), use Leiden on "
-            f"spatial neighbor graph as fallback, BUT still name the output "
-            f"column to match the original goal.\n"
+            f"spatial neighbor graph as fallback, BUT name the output by the "
+            f"actual fallback method, e.g. 'spatial_leiden_<tool>_fallback'. "
+            f"Never write '<tool>_domains' unless that tool actually ran.\n"
             f"3. Save figures to the figures/ subdirectory:\n"
             f"   FIGURE_DIR = os.path.join(r'{output_dir}', 'figures')\n"
             f"   os.makedirs(FIGURE_DIR, exist_ok=True)\n"
@@ -806,6 +931,9 @@ class AnalystAgent:
                 f"- If the primary tool is Novae/GraphST/STAGATE/BANKSY and "
                 f"the tool_template already includes refinement "
                 f"(e.g., Novae's internal smoothing), SKIP this step.\n"
+                f"- Do NOT apply generic KNN majority voting to `graphst_domains`; "
+                f"GraphST already uses `refine_label(radius=50)` in its "
+                f"paper-faithful mclust path.\n"
                 f"- Use n_neighs=6 for Visium (matches hexagonal grid); "
                 f"n_neighs=8 for non-Visium generic.\n"
                 f"- Print 'REFINEMENT_APPLIED: 5 KNN majority iterations "
@@ -917,6 +1045,7 @@ class AnalystAgent:
             for a in anti:
                 parts.append(f"  * {a}")
         code_tpl = (tool.get("code_template") or "").strip()
+        code_tpl = self._runtime_code_template_override(tid, code_tpl)
         if code_tpl and len(code_tpl) >= 50:
             parts.append("- Code template:")
             parts.append("  ```python")
@@ -929,7 +1058,154 @@ class AnalystAgent:
             parts.append("**Template adaptation guidance:**")
             parts.append(code_notes)
             parts.append("")
-        return "\n".join(parts)
+
+        card = "\n".join(parts)
+        override = self._runtime_tool_override(tid)
+        if override:
+            card = f"{card}\n\n{override}"
+            if tid == "stagate":
+                # The local runtime override below replaces this known-broken
+                # rpy2 helper with the r_spatial subprocess bridge.
+                card = card.replace(
+                    "STAGATE_pyG.mclust_R(",
+                    "mclust_via_subprocess(",
+                )
+        return card
+
+    @staticmethod
+    def _runtime_tool_override(tool_id: str) -> str:
+        """High-priority local runtime corrections for tool cards."""
+        tid = str(tool_id or "").lower()
+        if tid == "graphst":
+            return (
+                "### Runtime correction override (SpatialExplorer local env)\n"
+                "GraphST's packaged `clustering(..., method=\"mclust\")` calls "
+                "rpy2 and fails in this venv with a DeprecationWarning. Do NOT "
+                "use the lower-quality Leiden fallback for DLPFC. Use the "
+                "verified `r_spatial` subprocess bridge instead:\n"
+                "```python\n"
+                "from sklearn.decomposition import PCA\n"
+                "from GraphST.utils import refine_label\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                "sys.path.insert(0, str(Path.cwd() / 'baselines' / 'runners'))\n"
+                "from _common import mclust_via_subprocess\n"
+                "pca = PCA(n_components=20, random_state=42)\n"
+                "adata_gst.obsm['emb_pca'] = pca.fit_transform(adata_gst.obsm['emb'].copy())\n"
+                "labels_series = mclust_via_subprocess(\n"
+                "    adata_gst.obsm['emb_pca'], list(adata_gst.obs_names),\n"
+                "    n_clusters=n_clusters, seed=42, model_name='EEE')\n"
+                "adata_gst.obs['domain'] = labels_series.astype(str).values\n"
+                "adata_gst.obs['domain'] = refine_label(adata_gst, radius=50, key='domain')\n"
+                "clustering_method_used = 'mclust_subprocess'\n"
+                "```\n"
+                "This is the same paper-faithful path used by "
+                "`scripts/run_baseline.py` and reproduces GraphST+mclust "
+                "benchmark behavior."
+            )
+        if tid == "stagate":
+            return (
+                "### Runtime correction override (SpatialExplorer local env)\n"
+                "The packaged STAGATE rpy2 mclust helper fails in this venv "
+                "with a DeprecationWarning. Use the verified `r_spatial` "
+                "subprocess bridge on `adata_st.obsm['STAGATE']`:\n"
+                "```python\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                "sys.path.insert(0, str(Path.cwd() / 'baselines' / 'runners'))\n"
+                "from _common import mclust_via_subprocess\n"
+                "labels_series = mclust_via_subprocess(\n"
+                "    adata_st.obsm['STAGATE'], list(adata_st.obs_names),\n"
+                "    n_clusters=n_clusters, seed=42, model_name='EEE')\n"
+                "_labels = labels_series.astype(str)\n"
+                "clustering_method_used = 'mclust_subprocess'\n"
+                "```\n"
+                "Only fall back to Leiden if this subprocess bridge raises a "
+                "real exception."
+            )
+        return ""
+
+    @staticmethod
+    def _runtime_code_template_override(tool_id: str, code_template: str) -> str:
+        """Replace known-broken local snippets with verified runtime paths."""
+        tid = str(tool_id or "").lower()
+        if tid == "graphst":
+            return (
+                "# GraphST paper-faithful local template\n"
+                "# Uses raw counts + GraphST training + PCA(20) + r_spatial "
+                "Mclust(EEE,K) + refine_label(radius=50).\n"
+                "import scanpy as sc\n"
+                "import numpy as np\n"
+                "import pandas as pd\n"
+                "import torch\n"
+                "from GraphST import GraphST\n"
+                "from GraphST.utils import refine_label\n"
+                "from scipy.sparse import issparse\n"
+                "from sklearn.decomposition import PCA\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                "sys.path.insert(0, str(Path.cwd() / 'baselines' / 'runners'))\n"
+                "from _common import mclust_via_subprocess\n\n"
+                "def _looks_like_raw_counts(x):\n"
+                "    if issparse(x):\n"
+                "        if x.nnz == 0:\n"
+                "            return True\n"
+                "        sample = x.data[:min(10000, x.nnz)]\n"
+                "    else:\n"
+                "        flat = np.asarray(x).ravel()\n"
+                "        if flat.size == 0:\n"
+                "            return True\n"
+                "        sample = flat[:min(10000, flat.size)]\n"
+                "    sample = np.asarray(sample)\n"
+                "    if (sample < 0).any():\n"
+                "        return False\n"
+                "    return bool(np.all(np.abs(sample - np.round(sample)) < 1e-6))\n\n"
+                "if adata.raw is not None:\n"
+                "    adata_gst = adata.raw.to_adata()\n"
+                "    adata_gst.obsm = adata.obsm.copy()\n"
+                "    adata_gst.uns = adata.uns.copy()\n"
+                "elif 'counts' in adata.layers:\n"
+                "    adata_gst = adata.copy()\n"
+                "    adata_gst.X = adata_gst.layers['counts'].copy()\n"
+                "elif _looks_like_raw_counts(adata.X):\n"
+                "    adata_gst = adata.copy()\n"
+                "    print('[GraphST] raw counts found in adata.X; using X as-is')\n"
+                "else:\n"
+                "    adata_gst = adata.copy()\n"
+                "    if issparse(adata_gst.X):\n"
+                "        adata_gst.X = adata_gst.X.copy()\n"
+                "        adata_gst.X.data = np.expm1(adata_gst.X.data)\n"
+                "    else:\n"
+                "        adata_gst.X = np.expm1(adata_gst.X)\n"
+                "    print('[GraphST] WARNING: no raw counts found, using expm1 approximation')\n\n"
+                "sc.pp.filter_genes(adata_gst, min_cells=50)\n"
+                "device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')\n"
+                "model = GraphST.GraphST(adata=adata_gst, device=device, random_seed=42)\n"
+                "adata_gst = model.train()\n"
+                "n_clusters = 7\n"
+                "pca = PCA(n_components=20, random_state=42)\n"
+                "adata_gst.obsm['emb_pca'] = pca.fit_transform(adata_gst.obsm['emb'].copy())\n"
+                "labels_series = mclust_via_subprocess(\n"
+                "    adata_gst.obsm['emb_pca'], list(adata_gst.obs_names),\n"
+                "    n_clusters=n_clusters, seed=42, model_name='EEE')\n"
+                "adata_gst.obs['domain'] = labels_series.astype(str).values\n"
+                "adata_gst.obs['domain'] = refine_label(adata_gst, radius=50, key='domain')\n"
+                "adata.obs['graphst_domains'] = pd.Series(\n"
+                "    adata_gst.obs['domain'].astype(str).values,\n"
+                "    index=adata_gst.obs_names,\n"
+                ").reindex(adata.obs_names).fillna('unassigned').astype('category')\n"
+                "clustering_method_used = 'mclust_subprocess'\n"
+                "print(f'METHOD_USED: GraphST+{clustering_method_used}')\n"
+                "print(f\"PRODUCED_COLUMN: adata.obs['graphst_domains'] \"\n"
+                "      f\"(n_categories={adata.obs['graphst_domains'].nunique()})\")\n"
+                "adata.write_h5ad(output_h5ad_path)\n"
+            )
+        if tid == "stagate":
+            return code_template.replace(
+                "STAGATE_pyG.mclust_R(",
+                "mclust_via_subprocess(",
+            )
+        return code_template
 
     def _format_tool_card_brief(self, tool: dict) -> str:
         """Format a tool's brief summary (top 4-8 tools)."""
@@ -990,13 +1266,12 @@ class AnalystAgent:
 
         return "\n".join(lines)
 
-    def _build_plan_tool_knowledge_section(self, plan: list) -> str:
+    def _build_plan_tool_knowledge_section(self, plan: list, scout_report=None) -> str:
         """Build per-step tool knowledge for Debate plan review.
 
-        For each step in the plan, look up top-2 candidate tools via the
-        hybrid tool selector and emit their brief cards (triggers + anti).
-        Lets the Analyst evaluate tool suitability based on registry facts
-        rather than LLM prior.
+        For each step in the plan, emit candidate tools with registry facts.
+        If DataScout provided a profile, use data-feature hard gates so the
+        reviewer does not suggest platform/scale-incompatible alternatives.
 
         Returns empty string if tool_selector is unavailable or plan is empty.
         """
@@ -1004,48 +1279,161 @@ class AnalystAgent:
             return ""
 
         lines = [
-            "## TOOL SUITABILITY CONTEXT (from 108-tool verified registry)",
-            "For each step below, the registry's top-2 candidate tools are listed",
-            "with their 'use when' and 'avoid when' clauses. Use this to evaluate",
-            "whether each step's chosen tools are appropriate, and to suggest",
-            "alternatives when anti_conditions match the step goal.",
-            "",
+            "## TOOL SUITABILITY CONTEXT (from verified registry)",
+            "For each step below, candidate tools are listed with registry facts.",
+            "Use this to evaluate whether each step's chosen tools are appropriate.",
         ]
+        if self._scout_profile_dict(scout_report):
+            lines.extend([
+                "DataScout profile is available: only tools passing hard platform/",
+                "scale requirements are listed. Do NOT suggest tools absent from",
+                "the compatible DataScout list for the same analysis category.",
+            ])
+        else:
+            lines.append(
+                "No DataScout profile was provided, so text-based registry lookup is used."
+            )
+        lines.append("")
 
         has_any_hits = False
         for i, step in enumerate(plan, start=1):
             if isinstance(step, dict):
                 step_name = step.get("name") or step.get("scale_name") or f"Step {i}"
                 step_goal = step.get("goal") or step.get("scale_goal") or ""
+                skill_category = step.get("skill_category", "")
             else:
                 step_name = getattr(step, "scale_name", None) or \
                     getattr(step, "name", None) or f"Step {i}"
                 step_goal = getattr(step, "scale_goal", None) or \
                     getattr(step, "goal", None) or ""
+                skill_category = getattr(step, "skill_category", "") or ""
 
             if not step_goal:
                 continue
 
-            try:
-                candidates = self.tool_selector.select_tools(
-                    step_goal, mode="hybrid", top_k=2,
-                )
-            except Exception:  # noqa: BLE001 — review must not break on selector errors
-                candidates = []
+            candidates = self._review_candidates_for_step(
+                step_goal, skill_category, scout_report,
+            )
 
             if not candidates:
                 continue
 
             has_any_hits = True
             lines.append(f"### Step {i}: {step_name}")
+            if self._scout_profile_dict(scout_report) and skill_category:
+                lines.append("Compatible DataScout tools:")
             for tool in candidates:
-                lines.append(self._format_tool_card_brief(tool))
+                tool_dict = tool if isinstance(tool, dict) else getattr(tool, "tool", None)
+                if tool_dict:
+                    lines.append(self._format_tool_card_brief(tool_dict))
+                else:
+                    tid = getattr(tool, "tool_id", "?")
+                    name = getattr(tool, "tool_name", tid)
+                    score = getattr(tool, "score", "?")
+                    lines.append(f"- {name} (id={tid}, score={score})")
             lines.append("")
 
         if not has_any_hits:
             return ""
 
         return "\n".join(lines)
+
+    def _review_candidates_for_step(
+        self,
+        step_goal: str,
+        skill_category: str,
+        scout_report=None,
+    ) -> list:
+        profile = self._scout_profile_dict(scout_report)
+        topology = self._scout_topology(scout_report)
+        if (
+            profile
+            and skill_category
+            and hasattr(self.tool_selector, "match_by_data_features")
+        ):
+            try:
+                return self.tool_selector.match_by_data_features(
+                    profile, topology=topology, category=skill_category, top_k=4,
+                )
+            except Exception:
+                pass
+        try:
+            return self.tool_selector.select_tools(step_goal, mode="hybrid", top_k=2)
+        except Exception:  # noqa: BLE001 — review must not break on selector errors
+            return []
+
+    @staticmethod
+    def _scout_profile_dict(scout_report) -> dict | None:
+        if scout_report is None:
+            return None
+        profile = (
+            scout_report.get("profile")
+            if isinstance(scout_report, dict)
+            else getattr(scout_report, "profile", None)
+        )
+        if profile is None:
+            return None
+        if hasattr(profile, "to_dict"):
+            try:
+                return profile.to_dict()
+            except Exception:
+                return None
+        if isinstance(profile, dict):
+            return profile
+        if hasattr(profile, "__dict__"):
+            return dict(vars(profile))
+        return None
+
+    @staticmethod
+    def _scout_topology(scout_report) -> str:
+        topology = (
+            scout_report.get("topology")
+            if isinstance(scout_report, dict)
+            else getattr(scout_report, "topology", None)
+        )
+        if isinstance(topology, dict):
+            return topology.get("topology_label", "mixed")
+        return getattr(topology, "topology_label", "mixed") or "mixed"
+
+    def _filter_incompatible_review_suggestions(
+        self,
+        suggestions: list,
+        scout_report=None,
+    ) -> tuple[list, list[str]]:
+        profile = self._scout_profile_dict(scout_report)
+        if not profile or not suggestions or not self.tool_selector:
+            return suggestions, []
+
+        filtered: list = []
+        dropped: list[str] = []
+        for suggestion in suggestions:
+            text = str(suggestion)
+            bad_tools = self._incompatible_tools_mentioned(text, profile)
+            if bad_tools:
+                dropped.append(f"{text} ({', '.join(bad_tools)})")
+            else:
+                filtered.append(suggestion)
+        return filtered, dropped
+
+    def _incompatible_tools_mentioned(self, text: str, profile: dict) -> list[str]:
+        if not hasattr(self.tool_selector, "get_tools_by_category"):
+            return []
+        bad: list[str] = []
+        haystack = text.lower()
+        for tool in self.tool_selector.get_tools_by_category("spatial_domain_detection"):
+            tid = str(tool.get("id", "")).lower()
+            name = str(tool.get("name", "")).lower()
+            if tid not in haystack and (not name or name not in haystack):
+                continue
+            try:
+                passes, reasons = self.tool_selector._passes_hard_requirements(
+                    tool, profile,
+                )
+            except Exception:
+                passes, reasons = True, []
+            if not passes:
+                bad.append(f"{tool.get('id', tid)}: {'; '.join(reasons)}")
+        return bad
 
     @staticmethod
     def _extract_cell_outputs(nb) -> str:
@@ -1097,6 +1485,8 @@ class AnalystAgent:
         plan: list[dict],
         user_goal: str,
         data_summary: str,
+        scout_report=None,
+        platform_context=None,
     ) -> dict:
         """Review an analysis plan and return approval or rejection with feedback.
 
@@ -1122,7 +1512,9 @@ class AnalystAgent:
         plan_text = json.dumps(plan, indent=2, ensure_ascii=False)
 
         # Inject per-step tool knowledge for fact-based plan review (Task 2.2)
-        plan_tool_knowledge = self._build_plan_tool_knowledge_section(plan)
+        plan_tool_knowledge = self._build_plan_tool_knowledge_section(
+            plan, scout_report=scout_report,
+        )
 
         messages = [
             {"role": "system", "content": (
@@ -1169,6 +1561,18 @@ class AnalystAgent:
             result.setdefault("step_ordering_score", 7)
             result.setdefault("completeness_score", 7)
             result.setdefault("scientific_rigor_score", 7)
+
+            filtered_suggestions, dropped_suggestions = (
+                self._filter_incompatible_review_suggestions(
+                    result.get("suggestions", []), scout_report=scout_report,
+                )
+            )
+            if dropped_suggestions:
+                result["suggestions"] = filtered_suggestions
+                result["reasoning"] += (
+                    " Dropped incompatible suggestion(s): "
+                    + " | ".join(dropped_suggestions[:3])
+                )
 
             # ── Python-side verdict override (Fix 5) ──────────
             # Don't trust LLM self-assessed verdict — recompute from scores.

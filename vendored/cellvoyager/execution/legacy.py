@@ -7,6 +7,8 @@ import re
 import json
 import base64
 import datetime
+import queue
+import time
 import nbformat as nbf
 import litellm
 from nbformat.v4 import new_code_cell, new_output
@@ -696,11 +698,31 @@ class IdeaExecutor:
         code = last_code_cell.source
         msg_id = self.kernel_client.execute(code)
         outputs = []
+        start_time = time.monotonic()
+        iopub_timeout = float(os.getenv("SE_KERNEL_IOPUB_TIMEOUT_SEC", "30"))
+        cell_timeout = float(os.getenv("SE_KERNEL_CELL_TIMEOUT_SEC", "7200"))
+        timed_out = False
 
         while True:
             try:
-                msg = self.kernel_client.get_iopub_msg(timeout=300)
-            except Exception:
+                msg = self.kernel_client.get_iopub_msg(timeout=iopub_timeout)
+            except (queue.Empty, TimeoutError):
+                if time.monotonic() - start_time >= cell_timeout:
+                    timed_out = True
+                    break
+                continue
+            except Exception as exc:
+                # Treat transport/read errors as execution failures, not
+                # success. A silent break here can persist a half-finished
+                # AnnData cache after long-running spatial tools.
+                outputs.append(
+                    new_output(
+                        output_type="error",
+                        ename=type(exc).__name__,
+                        evalue=str(exc),
+                        traceback=[f"{type(exc).__name__}: {exc}"],
+                    )
+                )
                 break
 
             msg_type = msg["msg_type"]
@@ -743,6 +765,23 @@ class IdeaExecutor:
                 )
 
         code_cell_index = nb.cells.index(last_code_cell)
+        if timed_out:
+            timeout_msg = (
+                f"Cell execution timed out after {cell_timeout:.0f}s "
+                f"without reaching idle state"
+            )
+            try:
+                self.kernel_manager.interrupt_kernel()
+            except Exception:
+                pass
+            outputs.append(
+                new_output(
+                    output_type="error",
+                    ename="TimeoutError",
+                    evalue=timeout_msg,
+                    traceback=[timeout_msg],
+                )
+            )
         nb.cells[code_cell_index].outputs = outputs
 
         for output in outputs:
@@ -791,6 +830,8 @@ sns.set_context('notebook', font_scale=1.2)
 # Load data
 print("Loading data...")
 _data_path = r"{self.h5ad_path}"
+ADATA_PATH = _data_path
+output_h5ad_path = _data_path
 if _data_path.endswith('.h5ad'):
     adata = sc.read_h5ad(_data_path)
 else:

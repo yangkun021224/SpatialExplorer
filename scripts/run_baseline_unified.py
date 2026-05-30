@@ -85,7 +85,7 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
         # Call run_baseline.py with the host venv
         cmd = [HOST_VENV_PY, str(REPO / runner),
                "--tool", tool, "--dataset", dataset,
-               "--seed", str(seed), "--out", str(out_dir)]
+               "--seed", str(seed), "--output-root", str(out_dir.parent.parent)]
         env = {**os.environ}
 
     elif env_name == "r_spatial":
@@ -95,9 +95,10 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path) -> int:
         if not Path(env_path).exists():
             raise SystemExit(f"r_spatial env not provisioned: {env_path}")
         cmd = [f"{CONDA_BASE}/bin/conda", "run", "-n", "r_spatial", "--no-capture-output",
-               "python", str(REPO / script),
-               "--tool", sub, "--dataset", dataset,
-               "--seed", str(seed), "--out", str(out_dir)]
+               "python", str(REPO / script)]
+        if ":" in runner:
+            cmd.extend(["--tool", sub])
+        cmd.extend(["--dataset", dataset, "--seed", str(seed), "--out", str(out_dir)])
         env = {**os.environ,
                "R_ENVIRON_USER": "/dev/null",
                "R_LIBS_USER": f"{env_path}/lib/R/library",

@@ -37,9 +37,31 @@ def test_explicit_fallback_column_flagged(tmp_path):
     assert out[0]["fallback_column"] == "novae_leiden_fallback"
 
 
+@pytest.mark.parametrize(
+    "fallback_col",
+    ["spatial_leiden_novae_fallback", "_novae_fb_tmp"],
+)
+def test_new_fallback_column_forms_flagged(tmp_path, fallback_col):
+    """The analyst now writes honest fallbacks as spatial_leiden_<tool>_fallback.
+
+    The fidelity layer must recognize those names, plus the temporary
+    _<tool>_fb_tmp form, otherwise fallback-only steps evade retry.
+    """
+    p = tmp_path / "a.h5ad"
+    _make_adata(obs_cols={fallback_col: ["a"] * 30}).write_h5ad(p)
+    out = detect_silent_failures(p, ["novae"])
+    assert len(out) == 1
+    assert out[0]["tool_id"] == "novae"
+    assert out[0]["detection"] == "explicit_fallback_column"
+    assert out[0]["fallback_column"] == fallback_col
+
+
 def test_shadow_copy_flagged(tmp_path):
-    """canonical + matching fallback present → detector flags via explicit path
-    (strongest signal wins); shadow-copy semantics tested separately."""
+    """canonical + matching fallback present -> detector flags shadow-copy.
+
+    Shadow-copy is the stronger signal: the canonical column itself is
+    not trustworthy, so it must not be suppressed as a partial success.
+    """
     p = tmp_path / "a.h5ad"
     labels = ["x"] * 15 + ["y"] * 15
     _make_adata(obs_cols={
@@ -48,8 +70,8 @@ def test_shadow_copy_flagged(tmp_path):
     }).write_h5ad(p)
     out = detect_silent_failures(p, ["novae"])
     assert len(out) == 1
-    # When both patterns present, explicit fallback detection takes priority
-    assert out[0]["detection"] == "explicit_fallback_column"
+    assert out[0]["detection"] == "shadow_fallback"
+    assert out[0]["shadowed_column"] == "novae_domains"
     assert out[0]["fallback_column"] == "novae_leiden_fallback"
 
 
@@ -92,6 +114,40 @@ def test_multiple_tools_each_counted_once(tmp_path):
     out = detect_silent_failures(p, ["novae", "stagate", "novae"])  # dup
     ids = sorted(f["tool_id"] for f in out)
     assert ids == ["novae", "stagate"]
+
+
+def test_partial_success_can_suppress_fallback_retries(tmp_path):
+    """A multi-tool step with one real canonical output should not retry forever."""
+    p = tmp_path / "a.h5ad"
+    _make_adata(obs_cols={
+        "novae_domains": ["real"] * 30,
+        "spatial_leiden_graphst_fallback": ["fb"] * 30,
+    }).write_h5ad(p)
+
+    normal = detect_silent_failures(p, ["graphst", "novae"])
+    assert [f["tool_id"] for f in normal] == ["graphst"]
+
+    suppressed = detect_silent_failures(
+        p, ["graphst", "novae"], suppress_partial_success=True,
+    )
+    assert suppressed == []
+
+
+def test_partial_success_suppression_keeps_shadow_detection(tmp_path):
+    """Do not suppress a canonical column that is just a copied fallback."""
+    p = tmp_path / "a.h5ad"
+    labels = ["x"] * 15 + ["y"] * 15
+    _make_adata(obs_cols={
+        "novae_domains": labels,
+        "spatial_leiden_graphst_fallback": labels,
+    }).write_h5ad(p)
+    out = detect_silent_failures(
+        p, ["graphst", "novae"], suppress_partial_success=True,
+    )
+    assert [(f["tool_id"], f["detection"]) for f in out] == [
+        ("graphst", "explicit_fallback_column"),
+        ("novae", "shadow_fallback"),
+    ]
 
 
 def test_missing_h5ad_returns_empty():
@@ -140,6 +196,7 @@ def test_format_retry_hint_non_empty():
     assert "novae" in h
     assert "Do NOT" in h
     assert "spatial_neighbors" in h
+    assert "spatial_leiden_<tool>_fallback" in h
 
 
 def test_format_retry_hint_empty_for_no_failures():

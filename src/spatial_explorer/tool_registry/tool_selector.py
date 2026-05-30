@@ -315,6 +315,10 @@ class ToolSelector:
         """Check if a tool's hard_requirements are satisfied by the data profile."""
         fm = tool.get("data_feature_match")
         if not fm:
+            if tool.get("category") == "spatial_domain_detection":
+                return False, [
+                    f"[{tool.get('id')}] no data_feature_match for spatial_domain_detection"
+                ]
             return True, [f"[{tool.get('id')}] no data_feature_match — included by default"]
 
         hard = fm.get("hard_requirements", {})
@@ -512,10 +516,12 @@ class ToolSelector:
         ],
         "layered": [
             "DLPFC_ARI_observed",
+            "DLPFC_151673_ARI",
             "DLPFC_ARI",
         ],
         "continuous_gradient": [
             "DLPFC_ARI_observed",
+            "DLPFC_151673_ARI",
             "DLPFC_ARI",
         ],
         "mixed": [

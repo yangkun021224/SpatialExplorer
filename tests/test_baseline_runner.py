@@ -74,6 +74,18 @@ def test_n_clusters_from_gt(monkeypatch):
     assert _resolve_n_clusters("dlpfc_151673", adata) == 7
 
 
+def test_n_clusters_ignores_unlabeled_xenium_gt(monkeypatch):
+    """Salas Xenium GT includes many Unlabeled rows; K must count regions only."""
+    import pandas as pd
+    from run_baseline import _resolve_n_clusters
+    from types import SimpleNamespace
+
+    labels = [f"R{i}" for i in range(17)] + ["Unlabeled"] * 100
+    obs = pd.DataFrame({"ground_truth_region": pd.Categorical(labels)})
+    adata = SimpleNamespace(obs=obs)
+    assert _resolve_n_clusters("xenium_v1_mouse_brain_section_1", adata) == 17
+
+
 # ── Tool meta loading ────────────────────────────────────────────────
 def test_load_tool_meta_finds_all_baselines():
     from run_baseline import _load_tool_meta
@@ -115,3 +127,61 @@ def test_run_one_writes_skipped_result_when_gated(tmp_path):
     assert persisted["gated_out"] is True
     assert "max_spots" in persisted["gating_reason"]
     assert persisted["elapsed_sec"] == 0.0
+
+
+def test_run_one_labels_h5ad_path_with_relative_output_root(monkeypatch, tmp_path):
+    """Relative output roots should not produce h5ad_write_error."""
+    from pathlib import Path
+    import numpy as np
+    import pandas as pd
+    import anndata as ad
+    import run_agent
+    import run_baseline
+
+    n = 350
+    labels = ["a", "b"] * (n // 2)
+    adata = ad.AnnData(
+        X=np.zeros((n, 3), dtype=np.float32),
+        obs=pd.DataFrame(
+            {"ground_truth_layer": pd.Categorical(labels)},
+            index=[f"s{i}" for i in range(n)],
+        ),
+        var=pd.DataFrame(index=[f"g{i}" for i in range(3)]),
+    )
+    adata.obsm["spatial"] = np.zeros((n, 2), dtype=np.float32)
+
+    def fake_load_data(dataset, clean_obs=True, platform=None):
+        return "fake.h5ad", {}, adata, "ground_truth_layer"
+
+    def fake_runner(adata_in, n_clusters, seed):
+        adata_in.obs["banksy_domains"] = pd.Categorical(labels)
+        return "banksy_domains", "fake-banksy"
+
+    monkeypatch.setattr(run_agent, "_load_data", fake_load_data)
+    monkeypatch.setitem(run_baseline._TOOLS, "banksy", fake_runner)
+
+    rel_root = Path("outputs/test_baseline_runner_relative")
+    result = run_baseline.run_one(
+        dataset="dlpfc_151673",
+        tool="banksy",
+        seed=42,
+        output_root=rel_root,
+    )
+    assert result["error"] is None
+    assert "h5ad_write_error" not in result
+    assert result["labels_h5ad"].endswith(
+        "outputs/test_baseline_runner_relative/dlpfc_151673/banksy/labels.h5ad"
+    )
+
+
+def test_baseline_dataset_loader_final_roster_specs():
+    sys.path.insert(0, str(_REPO / "baselines" / "runners"))
+    from _dataset_loader import get_dataset_spec
+
+    xenium = get_dataset_spec("xenium_v1_mouse_brain_section_1")
+    assert xenium["ground_truth_col"] == "ground_truth_region"
+    assert xenium["cell_type_csv_label_col"] == "Annotation"
+
+    mosta = get_dataset_spec("mosta_e11.5")
+    assert mosta["ground_truth_col"] == "annotation"
+    assert mosta["platform"] == "stereo_seq"

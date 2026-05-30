@@ -8,11 +8,11 @@ This module ports just enough of the loading + GT-injection logic to feed adata
 to the runners. It must remain dotenv-free and import-light. If you change dataset
 config in run_agent.py::DATASETS, update _DATASETS below too.
 
-Supported datasets (Nature Methods 18-slice roster):
+Supported datasets (current final roster + supplementary legacy):
   - dlpfc_151507..151510, dlpfc_151669..151672, dlpfc_151673..151676 (12 slices)
-  - xenium_janesick_breast_rep1, _rep2
-  - xenium_janesick_visium_paired
-  - mosta_e9.5, mosta_e14.5, mosta_e16.5
+  - xenium_v1_mouse_brain_section_1/2/3
+  - mosta_e11.5, mosta_e12.5
+  - supplementary legacy: Janesick Xenium + MOSTA E9.5/E14.5/E16.5
 """
 from __future__ import annotations
 
@@ -91,8 +91,39 @@ _DATASETS = {
         "cell_type_csv": "data/datasets/visium/xenium_janesick_visium_paired/Visium_FFPE_Human_Breast_Cancer_metrics.csv",
         "cell_type_csv_label_col": "Annotation",
     },
+    "xenium_v1_mouse_brain_section_1": {
+        "data_path": "data/datasets/xenium/mouse_brain_section_1/outs",
+        "platform": "xenium",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_salas.csv",
+        "cell_type_csv_label_col": "Annotation",
+    },
+    "xenium_v1_mouse_brain_section_2": {
+        "data_path": "data/datasets/xenium/mouse_brain_section_2/outs",
+        "platform": "xenium",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_salas.csv",
+        "cell_type_csv_label_col": "Annotation",
+    },
+    "xenium_v1_mouse_brain_section_3": {
+        "data_path": "data/datasets/xenium/mouse_brain_section_3/outs",
+        "platform": "xenium",
+        "ground_truth_col": "ground_truth_region",
+        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_salas.csv",
+        "cell_type_csv_label_col": "Annotation",
+    },
     "mosta_e9.5": {
         "data_path": "data/datasets/stereo_seq/mosta/E9.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "ground_truth_col": "annotation",
+    },
+    "mosta_e11.5": {
+        "data_path": "data/datasets/stereo_seq/mosta_e11.5/E11.5_E1S1.MOSTA.h5ad",
+        "platform": "stereo_seq",
+        "ground_truth_col": "annotation",
+    },
+    "mosta_e12.5": {
+        "data_path": "data/datasets/stereo_seq/mosta_e12.5/E12.5_E1S1.MOSTA.h5ad",
         "platform": "stereo_seq",
         "ground_truth_col": "annotation",
     },
@@ -146,21 +177,20 @@ def load_dataset(dataset: str):
     ds = get_dataset_spec(dataset)
     platform = ds.get("platform", _DATASET_PLATFORM.get(dataset, "visium"))
 
-    # Non-Visium with explicit data_path → may be .h5ad directly
+    # Non-Visium with explicit data_path -> may be .h5ad directly
     if ds.get("data_path"):
         data_path = resolve_data_path(dataset, ds["data_path"])
         if data_path.is_file() and data_path.suffix == ".h5ad":
             adata = sc.read_h5ad(str(data_path))
         elif data_path.is_dir():
-            # Xenium / 10x output dir — load the canonical .h5ad if cached
+            # Xenium / 10x output dir. Prefer a cached h5ad if present;
+            # otherwise use the project loader on raw 10x Xenium outputs.
             cached = data_path / "adata.h5ad"
             if cached.exists():
                 adata = sc.read_h5ad(str(cached))
             else:
-                raise FileNotFoundError(
-                    f"No cached adata.h5ad for {dataset} under {data_path}. "
-                    f"Run main pipeline once to populate the cache."
-                )
+                from spatial_explorer.data_io import load_dataset as _load_platform
+                adata = _load_platform(data_path, platform=platform, subsample_n=None)
         else:
             raise FileNotFoundError(f"data_path not found: {data_path}")
     else:
@@ -202,7 +232,8 @@ def load_dataset(dataset: str):
                 mapping = dict(
                     zip(df[barcode_col].astype(str), df[label_col].astype(str))
                 )
-                adata.obs["ground_truth_cell_type"] = pd.Categorical(
+                target_col = ds.get("ground_truth_col", "ground_truth_cell_type")
+                adata.obs[target_col] = pd.Categorical(
                     adata.obs_names.to_series().map(mapping)
                 )
 

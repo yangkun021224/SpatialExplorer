@@ -156,3 +156,46 @@ def test_xenium_spatial_obsm_present():
     _, _, adata, _ = _load_data("xenium_janesick_breast_rep2", clean_obs=True)
     assert "spatial" in adata.obsm, "Xenium loader must populate obsm['spatial']"
     assert adata.obsm["spatial"].shape == (adata.n_obs, 2)
+
+
+def test_non_visium_h5ad_dataset_uses_platform_loader(monkeypatch, tmp_path):
+    """Stereo-seq h5ad datasets must still get loader spatial_metadata.
+
+    MOSTA uses DATASETS["h5ad_path"] rather than "data_path"; without the
+    platform loader DataScout falls back to geometry heuristics and can call
+    MOSTA "merfish".
+    """
+    import numpy as np
+    import pandas as pd
+    import anndata as ad
+
+    import run_agent
+
+    h5ad = tmp_path / "E11.5_E1S1.MOSTA.h5ad"
+    adata_in = ad.AnnData(
+        X=np.ones((6, 4), dtype=np.float32),
+        obs=pd.DataFrame(
+            {"annotation": pd.Categorical(["a", "b", "a", "c", "b", "c"])},
+            index=[f"bin{i}" for i in range(6)],
+        ),
+        var=pd.DataFrame(index=[f"Gene{i}" for i in range(4)]),
+    )
+    adata_in.obsm["spatial"] = np.column_stack([
+        np.linspace(0.0, 50.0, adata_in.n_obs),
+        np.linspace(0.0, 80.0, adata_in.n_obs),
+    ])
+    adata_in.write_h5ad(h5ad)
+
+    monkeypatch.setitem(run_agent.DATASETS, "unit_mosta", {
+        "h5ad_path": str(h5ad),
+        "platform": "stereo_seq",
+        "tissue_context": "unit Stereo-seq MOSTA",
+        "ground_truth_col": "annotation",
+        "native_obs_cols": ["annotation"],
+    })
+    monkeypatch.setitem(run_agent._DATASET_PLATFORM, "unit_mosta", "stereo_seq")
+
+    _, _, adata, gt_col = run_agent._load_data("unit_mosta", clean_obs=True)
+
+    assert gt_col == "annotation"
+    assert adata.uns["spatial_metadata"]["platform"] == "stereo_seq"
