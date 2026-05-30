@@ -14,16 +14,19 @@ SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analys
 
 **This supersedes** any older language about "超过所有论文基线 / beat all published baselines / Nature Methods headline ARI". Earlier docs (HANDOFF / PROJECT_STATUS / README, and the auto-memory `project-baseline-fidelity-audit`) framed the goal as out-performing published numbers — treat those as historical. The current goal is **breadth + autonomy**, not peak metric.
 
-**Immediate priority:** get the **three-platform end-to-end run** working first — one representative dataset per platform (Visium DLPFC + **Xenium MS1** + Stereo-seq **MOSTA E11.5**) — produce metrics, prove the framework runs cleanly across all three. Do **NOT** sink time into single-platform metric optimization yet; that comes after all three platforms run end-to-end.
+**P1 status:** the **three-platform end-to-end run is complete** — representative Visium DLPFC + **Xenium MS1** + Stereo-seq **MOSTA E11.5** all produced clean metrics. Next priority is small baseline comparison on Xenium/MOSTA, then planner/tool-selection cleanup for very large SDD runs. Do **NOT** sink time into single-platform metric optimization until those comparisons are in place.
 
 > This project is fully independent of `/mnt/f/MetricImprover`. They are separate projects. Work here does not touch MetricImprover and vice-versa.
 
-## Current best (2026-05-29)
+## Current best (2026-05-30)
 
-Tag `milestone-dlpfc-0.54` @ `eb5d656`; current `git HEAD = b08673b` (cleanup + reproducibility/baseline infrastructure archived). Code/data baseline before cleanup commits: `e0dc5c4` — 4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas. Single-provider `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`; do not hard-code the provider in code — only the env file knows).
+Tag `milestone-dlpfc-0.54` @ `eb5d656`; latest code stabilization commits: `cd144ee` (direct execution + honest metrics) and `73b7eba` (verified Novae override for large SDD runs). Code/data baseline before cleanup commits: `e0dc5c4` — 4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas. Single-provider `claude-sonnet-4-6` via `https://9527code.com` (configured in `.env.local`; do not hard-code the provider in code — only the env file knows).
 
 | Dataset | ARI | Best column | Output |
 |---|---|---|---|
+| DLPFC 151673 P1 | **0.6465** / NMI 0.7445 | `graphst_domains` | `outputs/p1_three_platform_20260530/dlpfc_151673/` |
+| Xenium MS1 P1 | **0.1989** / NMI 0.3717 | `novae_domains_17` / `novae_domains` | `outputs/p1_three_platform_20260530/xenium_v1_mouse_brain_section_1_novae_override/` |
+| MOSTA E11.5 P1 | **0.3251** / NMI 0.4180 | `novae_domains_19` / `novae_domains` | `outputs/p1_three_platform_20260530/mosta_e11_5_novae_override/` |
 | DLPFC 151673 (best agent run) | **0.5356** | `graphst_domains` | `outputs/dlpfc_20260423_232808/` |
 | Mouse Brain (legacy) | **0.7946** | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |
 | DLPFC bless v3 (seeded golden) | **0.5240** / NMI 0.6189 | `graphst_domains` | `outputs/golden/dlpfc/` (replay strict-pass × 3) |

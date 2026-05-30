@@ -6,14 +6,17 @@
 
 The goal is **autonomous multi-platform analysis capability**, not topping a leaderboard. We aim to show the agent is **competitive with an average/typical tool** on each platform — proof that the autonomous pipeline produces credible results — **not** to beat SOTA or published-paper headline numbers. Earlier "beat all published baselines / Nature Methods headline ARI" framing in this repo is historical; the `baselines/` apparatus now serves as **average-tool reference points** for comparison.
 
-**Current priority:** run **all three platforms end-to-end first** (one dataset each: DLPFC / Xenium MS1 / MOSTA E11.5), get metrics, and confirm the framework runs cleanly across platforms before any single-platform metric optimization.
+**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC / Xenium MS1 / MOSTA E11.5). Current priority is small baseline comparison on Xenium/MOSTA, then planner/tool-selection cleanup for very large SDD runs before any single-platform metric optimization.
 
 This project is independent of `/mnt/f/MetricImprover` (a separate project).
 
-## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`; HEAD `b08673b`; code/data baseline `e0dc5c4`)
+## Current best (tag `milestone-dlpfc-0.54` @ `eb5d656`; latest code stabilization `73b7eba`; code/data baseline `e0dc5c4`)
 
 | Dataset / Build | ARI | NMI | Best column | Output |
 |---|---|---|---|---|
+| Human DLPFC 151673 (P1 Visium) | **0.6465** | 0.7445 | `graphst_domains` | `outputs/p1_three_platform_20260530/dlpfc_151673/` |
+| Xenium MS1 mouse brain (P1 Xenium) | **0.1989** | 0.3717 | `novae_domains_17` / `novae_domains` | `outputs/p1_three_platform_20260530/xenium_v1_mouse_brain_section_1_novae_override/` |
+| MOSTA E11.5 embryo (P1 Stereo-seq) | **0.3251** | 0.4180 | `novae_domains_19` / `novae_domains` | `outputs/p1_three_platform_20260530/mosta_e11_5_novae_override/` |
 | Human DLPFC 151673 (agent best) | **0.5356** | 0.6445 | `graphst_domains` (n=7) | `outputs/dlpfc_20260423_232808/` |
 | Human DLPFC 151673 (seeded bless v3) | **0.5240** | 0.6189 | `graphst_domains` | `outputs/golden/dlpfc/` (replay strict-pass × 3) |
 | Mouse Brain (legacy Visium H&E) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `outputs/mouse_brain_20260420_104351/` |

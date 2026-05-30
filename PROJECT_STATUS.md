@@ -1,11 +1,11 @@
 # PROJECT_STATUS — SpatialExplorer
 
-> **Positioning (updated 2026-05-27):** SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent** (Visium / Xenium / Stereo-seq) — input platform data, auto-select tools, output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating autonomous-analysis capability — **NOT** beating SOTA / published-paper numbers. Older "beat all baselines / Nature Methods headline ARI" language throughout this file is historical context; the live goal is multi-platform breadth + autonomy. **Immediate priority:** run all three platforms end-to-end first, then (optionally) tune. Independent of `/mnt/f/MetricImprover`.
+> **Positioning (updated 2026-05-30):** SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent** (Visium / Xenium / Stereo-seq) — input platform data, auto-select tools, output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating autonomous-analysis capability — **NOT** beating SOTA / published-paper numbers. Older "beat all baselines / Nature Methods headline ARI" language throughout this file is historical context; the live goal is multi-platform breadth + autonomy. **P1 three-platform end-to-end validation is complete**; immediate next work is baseline comparison on Xenium/MOSTA plus planner/tool-selection cleanup for very large SDD runs. Independent of `/mnt/f/MetricImprover`.
 
 **Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
-**HEAD** (2026-05-29): `b08673b` — `docs(tools): archive registry snapshots and install notes`. Code/data baseline before cleanup commits: `e0dc5c4` — 4 new SDD tools integrated (ADEPT/BASS/Spatial-MGCN/SPACEL), 5 new datasets registered (Xenium MS1/2/3 + MOSTA E11.5/E12.5), Xenium GT upgraded to Salas Allen Brain Atlas P56.
+**Latest code stabilization** (2026-05-30): `cd144ee` — direct execution + honest metrics stabilization; `73b7eba` — verified Novae local override for large SDD runs. Code/data baseline before cleanup commits: `e0dc5c4` — 4 new SDD tools integrated (ADEPT/BASS/Spatial-MGCN/SPACEL), 5 new datasets registered (Xenium MS1/2/3 + MOSTA E11.5/E12.5), Xenium GT upgraded to Salas Allen Brain Atlas P56.
 **Target venue**: Nature Methods (historical aim — current positioning prioritizes multi-platform breadth over headline metric; see positioning note above)
-**Status**: production pipeline stable. DLPFC agent-best ARI **0.5356**, Mouse Brain (legacy) **0.7946**, DLPFC seeded bless golden **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
+**Status**: production pipeline stable. P1 representative runs are clean on all three platforms: DLPFC 151673 ARI **0.6465**, Xenium MS1 ARI **0.1989**, MOSTA E11.5 ARI **0.3251**. DLPFC seeded bless golden remains **0.5240** (replay strict-pass × 3). **139-tool baselines apparatus** (21 spatial_domain_detection, 4 newly integrated 2026-05-29 with smoke-verified ARI). 17-slice FINAL dataset roster + supplementary legacy.
 
 For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules: `CLAUDE.md`. For authoritative dataset+baseline matrix: `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
@@ -15,15 +15,18 @@ For workflow / first-read / soft guardrails: `HANDOFF.md`. For Claude Code rules
 
 Autonomous multi-platform spatial-transcriptomics analysis agent. Given a supported Visium / Xenium / Stereo-seq dataset, it produces a complete Jupyter notebook + `result.json` with per-column ARI/NMI. Six LLM-mediated agents coordinate plan debate, code generation, replan, and cross-modal validation. No human in the loop.
 
-**Current benchmarks (single-provider `claude-sonnet-4-6` via the `.env.local` proxy)**:
+**Current benchmarks (single-provider `claude-sonnet-4-6` via the `.env.local` proxy, currently `https://9527code.com`)**:
 
 | Dataset | ARI | NMI | Best column | Output |
 |---|---|---|---|---|
+| DLPFC 151673 P1 (7 layers) | **0.6465** | 0.7445 | `graphst_domains` | `outputs/p1_three_platform_20260530/dlpfc_151673/` |
+| Xenium MS1 P1 (17 regions) | **0.1989** | 0.3717 | `novae_domains_17` / `novae_domains` | `outputs/p1_three_platform_20260530/xenium_v1_mouse_brain_section_1_novae_override/` |
+| MOSTA E11.5 P1 (19 organs) | **0.3251** | 0.4180 | `novae_domains_19` / `novae_domains` | `outputs/p1_three_platform_20260530/mosta_e11_5_novae_override/` |
 | DLPFC 151673 (7 layers) | **0.5356** | 0.6445 | `graphst_domains` (n=7) | `dlpfc_20260423_232808/` |
 | Mouse Brain (15 classes) | **0.7946** | 0.8223 | `spatial_leiden_novae_fallback` | `mouse_brain_20260420_104351/` |
 | Breast Cancer | N/A (no GT) | — | `novae_domains` | `breast_cancer_20260420_104412/` |
 
-Same-commit re-run variance: **0.40–0.55** on DLPFC. The parallel-tool strategy introduced in `milestone-dlpfc-0.54` raises the ARI floor; the ceiling is still LLM seed-dependent.
+The P1 runs used `--max-steps 1 --fast-mode --direct-mode --tool-selection-mode hybrid`; each completed one SDD step with zero failed steps and no column-persistence warnings. Same-commit historical DLPFC re-run variance was **0.40–0.55**; the verified GraphST local override produced the stronger P1 DLPFC result above, while verified Novae zero-shot avoided long LLM-generated BANKSY+Novae code on large Xenium/Stereo-seq datasets.
 
 ---
 

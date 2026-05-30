@@ -2,22 +2,24 @@
 
 > The first file a new session should read. For rules, go to `CLAUDE.md`. For the full architecture, go to `PROJECT_STATUS.md`. For complete dataset + baseline leaderboards, go to `SpatialExplorer_FINAL_Datasets_and_Baselines.md`.
 
-## Positioning (updated 2026-05-27 — stable since)
+## Positioning (updated 2026-05-30 — P1 validated)
 
 SpatialExplorer is an **autonomous multi-platform spatial-transcriptomics analysis agent**: input data in one of three platform formats (Visium / Xenium / Stereo-seq) → auto-select tools → output an analysis report. The success bar is **competitive with an average/typical tool**, demonstrating real autonomous-analysis capability — **NOT** beating SOTA or published-paper numbers.
 
-**Immediate priority:** run **all three platforms end-to-end** (DLPFC + Xenium MS1 + MOSTA E11.5), get clean metrics, prove the framework runs across platforms.
+**P1 status:** the representative **three-platform end-to-end validation is complete** (DLPFC + Xenium MS1 + MOSTA E11.5). The next priority is small baseline comparison on Xenium/MOSTA and planner/tool-selection cleanup for very large SDD runs.
 
 Independent of `/mnt/f/MetricImprover` (separate project — do not touch it from here).
 
-## Current state (2026-05-29)
+## Current state (2026-05-30)
 
 - **Tag**: `milestone-dlpfc-0.54` @ `eb5d656`
-- **HEAD**: `b08673b` — `docs(tools): archive registry snapshots and install notes`
+- **Latest code stabilization commits**:
+  - `cd144ee` — `fix(fidelity): stabilize direct execution and honest metrics`
+  - `73b7eba` — `fix(analyst): use verified novae override for large SDD runs`
 - **Code/data baseline before cleanup commits**: `e0dc5c4` — `fix(tools): correct SPACEL DLPFC benchmark` (4 new SDD tools integrated, 5 new datasets registered, Xenium GT upgraded to Salas Allen Brain Atlas)
-- **Best agent numbers**: DLPFC 151673 agent ARI **0.5356** (`graphst_domains`), Mouse Brain 0.7946 (legacy)
+- **Current P1 validation numbers**: DLPFC 151673 ARI **0.6465** (`graphst_domains`), Xenium MS1 ARI **0.1989** (`novae_domains`), MOSTA E11.5 ARI **0.3251** (`novae_domains`)
 - **Bless golden** (2026-05-22): DLPFC `outputs/golden/dlpfc/` — ARI **0.5240** / NMI 0.6189, replay strict-pass × 3
-- **API**: single provider — `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`)
+- **API**: single provider — `claude-sonnet-4-6` via `https://9527code.com` (configured in `.env.local`; key is local-only and git-ignored)
 
 ### Datasets — current FINAL roster (3 platforms × 17 slices, all SI-verified)
 
@@ -126,7 +128,15 @@ SpatialExplorer_Baseline_Leaderboards_FINAL.docx  ⭐ Landscape docx version of 
 | `milestone-dlpfc-0.54` | DLPFC | **0.5356** | 0.6445 | `outputs/dlpfc_20260423_232808/` |
 | `phase5-regression-2026-04-20` | Mouse Brain (legacy) | 0.7946 | 0.8223 | `outputs/mouse_brain_20260420_104351/` |
 
-The **bless v3** golden is the canonical replay target. Three-platform end-to-end results (Xenium MS1 / MOSTA E11.5) pending.
+The **bless v3** golden is the canonical replay target. P1 three-platform proof (single-step `--fast-mode --direct-mode`) is now:
+
+| Platform | Dataset | Best column | ARI | NMI | n_gt_evaluated | Output |
+|---|---|---|---:|---:|---:|---|
+| Visium | `dlpfc_151673` | `graphst_domains` | **0.6465** | 0.7445 | 3,611 | `outputs/p1_three_platform_20260530/dlpfc_151673/` |
+| Xenium | `xenium_v1_mouse_brain_section_1` | `novae_domains_17` / `novae_domains` | **0.1989** | 0.3717 | 24,626 | `outputs/p1_three_platform_20260530/xenium_v1_mouse_brain_section_1_novae_override/` |
+| Stereo-seq | `mosta_e11.5` | `novae_domains_19` / `novae_domains` | **0.3251** | 0.4180 | 30,124 | `outputs/p1_three_platform_20260530/mosta_e11_5_novae_override/` |
+
+All three runs completed one planned SDD step with zero failed steps and no column-persistence warnings. DLPFC used the verified GraphST local override; Xenium/MOSTA used the verified Novae zero-shot local override to avoid long LLM-generated BANKSY+Novae code on large datasets.
 
 ## Baselines apparatus (`baselines/`) — 21 SDD tools
 
@@ -188,23 +198,22 @@ Full list of stable modules + defaults: see `CLAUDE.md` "Soft guardrails" and `P
 
 1. **Read** `CLAUDE.md` (rules + positioning) → `PROJECT_STATUS.md` (architecture) → `SpatialExplorer_FINAL_Datasets_and_Baselines.md` (datasets + baseline matrix)
 2. **Verify** git state: `git log --oneline -5`; `git tag -l | grep milestone`
-3. **Current priority — three-platform end-to-end** (per the updated positioning). Run one representative dataset per platform:
-   - **Visium**: `--dataset dlpfc` (= `dlpfc_151673`; GT: 7 cortical layers)
-   - **Xenium**: `--dataset xenium_v1_mouse_brain_section_1` (GT: Salas Allen Brain Atlas P56 — 17 regions, ~24.6k labeled / 162k cells)
-   - **Stereo-seq**: `--dataset mosta_e11.5` (GT: 19 organ annotations)
+3. **Current priority — post-P1 baseline comparison and cleanup**:
+   - Run small baseline sets for Xenium MS1 and MOSTA E11.5 first, not all 21 tools immediately.
+   - Use the existing DLPFC baseline directory as reference: `outputs/baselines_overnight_20260529/dlpfc_151673/`.
+   - Compare the P1 agent columns against typical/average tools per platform.
+   - Then tune planner/tool filtering so xlarge Xenium/Stereo-seq SDD steps do not select heavy multi-tool BANKSY+Novae plans unless explicitly desired.
 
-   Launch the three as parallel `Bash` background tasks (GPU-cap ≈ 2 concurrent). The goal is "runs cleanly + credible metric vs an average tool", not a target ARI.
+4. **Run** experiments yourself in WSL (`Bash` tool, background OK). Don't wait on the user unless they say "我自己跑". Slow downloads >2 min: surface URL + target path immediately — never silently wait.
 
-4. **Run** end-to-end yourself in WSL (`Bash` tool, background OK). Don't wait on the user unless they say "我自己跑". Slow downloads >2 min: surface URL + target path immediately — never silently wait.
-
-5. After all three platforms run end-to-end, optional next steps:
-   - Run baseline matrix across the 21 SDD tools on the same datasets for direct comparison (`scripts/run_baseline_unified.py --tool X --dataset Y`)
-   - Tighten `data_feature_match.platform_compatibility` metadata (currently some Visium-paper-only tools like STAGATE/SpaGCN/DeepST omit `"xenium"` even though they CAN run on it — discussed in last session)
-   - Per-platform tuning: DLPFC seed-floor raise, BANKSY naming, Novae API drift (PROJECT_STATUS §6)
+5. Guard the honest-metrics contract while tuning:
+   - `<tool>_domains` only when the real tool ran.
+   - fallback columns must stay fallback-named, e.g. `spatial_leiden_<tool>_fallback`.
+   - never rename a fallback result into a canonical `<tool>_domains` result.
 
 ## Production API notes
 
-- Single provider: `claude-sonnet-4-6` via `https://daodunapi.com` (configured in `.env.local`). GPT-5 / dual-provider dispatch removed 2026-04-20.
+- Single provider: `claude-sonnet-4-6` via `https://9527code.com` (configured in `.env.local`). GPT-5 / dual-provider dispatch removed 2026-04-20.
 - `.env.local` supports either prefixed (`FLASHAPI_*`) or flat (`ANTHROPIC_*`). `run_agent._apply_api_config` materializes prefixed → flat at startup.
 - `ANTHROPIC_AUTH_TOKEN` → `ANTHROPIC_API_KEY` mapping happens at multiple entry points.
 - `.env.local` is git-ignored. Do not commit credentials. **Never** touch `~/.bashrc` or `~/.claude/` SECRETS — those belong to the Claude Code CLI account and are separately billed; only edit `.env.local` inside this repo.
