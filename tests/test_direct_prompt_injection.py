@@ -338,6 +338,36 @@ def test_graphst_direct_override_supplies_verified_code():
     assert "n_clusters = 7" in code
 
 
+def test_novae_direct_override_supplies_single_tool_code():
+    """Novae SDD should avoid long LLM-generated multi-tool code on large data."""
+    step = _make_step(tools=["novae", "banksy"])
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 17},
+    )
+
+    assert code
+    assert "Novae zero-shot local template" in code
+    assert "novae.spatial_neighbors(adata)" in code
+    assert "compute_representations(adata, zero_shot=True" in code
+    assert "novae_domains" in code
+    assert "n_domains = 17" in code
+    assert "import banksy" not in code.lower()
+    assert "banksy_domains" not in code.lower()
+
+
+def test_graphst_direct_override_takes_precedence_over_novae():
+    step = _make_step(tools=["novae", "graphst"])
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 7},
+    )
+
+    assert code
+    assert "GraphST paper-faithful local template" in code
+    assert "Novae zero-shot local template" not in code
+
+
 def test_graphst_direct_override_ignores_non_sdd_steps():
     step = _make_step(category="cell_type_annotation", tools=["graphst"])
 

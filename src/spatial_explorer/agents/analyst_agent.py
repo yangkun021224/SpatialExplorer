@@ -218,7 +218,9 @@ class AnalystAgent:
 
         # 2. Call LLM to generate code
         print(f"  [Direct] Generating code for: {step.scale_goal[:80]}...")
-        code = self._verified_direct_code_override(step, domain_context)
+        code = self._verified_direct_code_override(
+            step, domain_context, platform_context,
+        )
         if code:
             print("  [Direct] Using verified local code template override")
         else:
@@ -481,6 +483,7 @@ class AnalystAgent:
     def _verified_direct_code_override(
         step: AnalysisStep,
         domain_context: dict | None = None,
+        platform_context=None,
     ) -> str | None:
         """Return verified local code for fragile high-value direct steps."""
         if getattr(step, "skill_category", "") != "spatial_domain_detection":
@@ -489,10 +492,17 @@ class AnalystAgent:
             str(t).strip().lower()
             for t in (getattr(step, "selected_tools", []) or [])
         ]
-        if "graphst" not in selected:
+        if "graphst" in selected:
+            code = AnalystAgent._runtime_code_template_override("graphst", "")
+        elif "novae" in selected:
+            code = AnalystAgent._runtime_code_template_override(
+                "novae",
+                "",
+                platform_context=platform_context,
+            )
+        else:
             return None
 
-        code = AnalystAgent._runtime_code_template_override("graphst", "")
         n_classes = None
         if domain_context:
             try:
@@ -501,7 +511,7 @@ class AnalystAgent:
                 n_classes = None
         if n_classes and n_classes > 1:
             code = re.sub(
-                r"^(\s*n_clusters\s*=\s*)\d+",
+                r"^(\s*(?:n_clusters|n_domains)\s*=\s*)\d+",
                 rf"\g<1>{n_classes}",
                 code,
                 flags=re.MULTILINE,
@@ -1126,7 +1136,12 @@ class AnalystAgent:
         return ""
 
     @staticmethod
-    def _runtime_code_template_override(tool_id: str, code_template: str) -> str:
+    def _runtime_code_template_override(
+        tool_id: str,
+        code_template: str,
+        *,
+        platform_context=None,
+    ) -> str:
         """Replace known-broken local snippets with verified runtime paths."""
         tid = str(tool_id or "").lower()
         if tid == "graphst":
@@ -1198,6 +1213,84 @@ class AnalystAgent:
                 "print(f'METHOD_USED: GraphST+{clustering_method_used}')\n"
                 "print(f\"PRODUCED_COLUMN: adata.obs['graphst_domains'] \"\n"
                 "      f\"(n_categories={adata.obs['graphst_domains'].nunique()})\")\n"
+                "adata.write_h5ad(output_h5ad_path)\n"
+            )
+        if tid == "novae" and not code_template:
+            platform = str(getattr(platform_context, "platform", "") or "").lower()
+            checkpoint = (
+                "MICS-Lab/novae-mouse-0"
+                if platform in {"xenium", "stereo_seq", "slide_seq", "merfish"}
+                else "MICS-Lab/novae-human-0"
+            )
+            fallback_checkpoint = (
+                "MICS-Lab/novae-human-0"
+                if checkpoint.endswith("mouse-0")
+                else "MICS-Lab/novae-mouse-0"
+            )
+            return (
+                "# Novae zero-shot local template\n"
+                "# Runs the real Novae library only. It deliberately does not\n"
+                "# run secondary tools such as BANKSY on xlarge datasets.\n"
+                "import os\n"
+                "import scanpy as sc\n"
+                "import numpy as np\n"
+                "import pandas as pd\n"
+                "import torch\n"
+                "import novae\n"
+                "from scipy.sparse import issparse\n\n"
+                "def _max_value(x):\n"
+                "    if issparse(x):\n"
+                "        return float(x.data.max() if x.nnz else 0.0)\n"
+                "    return float(np.asarray(x).max())\n\n"
+                "if _max_value(adata.X) > 30:\n"
+                "    print('[Novae] raw-count-like X detected; normalizing for zero-shot inference')\n"
+                "    if adata.raw is None:\n"
+                "        adata.raw = adata.copy()\n"
+                "    sc.pp.normalize_total(adata, target_sum=1e4)\n"
+                "    sc.pp.log1p(adata)\n"
+                "else:\n"
+                "    print('[Novae] X appears log-normalized; using as-is')\n\n"
+                "novae.spatial_neighbors(adata)\n"
+                "print('[Novae] spatial_neighbors computed')\n\n"
+                f"_primary_ckpt = {checkpoint!r}\n"
+                f"_fallback_ckpt = {fallback_checkpoint!r}\n"
+                "try:\n"
+                "    model = novae.Novae.from_pretrained(_primary_ckpt)\n"
+                "    _checkpoint_used = _primary_ckpt\n"
+                "except Exception as exc:\n"
+                "    print(f'[Novae] primary checkpoint failed: {type(exc).__name__}: {exc}')\n"
+                "    model = novae.Novae.from_pretrained(_fallback_ckpt)\n"
+                "    _checkpoint_used = _fallback_ckpt\n"
+                "print(f'[Novae] loaded checkpoint: {_checkpoint_used}')\n\n"
+                "_accelerator = 'gpu' if torch.cuda.is_available() else 'cpu'\n"
+                "print(f'[Novae] accelerator={_accelerator}')\n"
+                "model.compute_representations(adata, zero_shot=True, accelerator=_accelerator)\n"
+                "if 'novae_latent' not in adata.obsm:\n"
+                "    raise RuntimeError(\"Novae did not write adata.obsm['novae_latent']\")\n"
+                "print(f\"[Novae] latent shape: {adata.obsm['novae_latent'].shape}\")\n\n"
+                "n_domains = 7\n"
+                "_written_key = model.assign_domains(adata, n_domains=n_domains)\n"
+                "if _written_key not in adata.obs.columns:\n"
+                "    raise KeyError(f'Novae assign_domains returned missing key: {_written_key!r}')\n"
+                "adata.obs['novae_domains'] = adata.obs[_written_key].astype(str).astype('category')\n"
+                "print(f'METHOD_USED: novae+zero_shot+n_domains={n_domains}+{_checkpoint_used}')\n"
+                "print(f\"PRODUCED_COLUMN: adata.obs['novae_domains'] \"\n"
+                "      f\"(n_categories={adata.obs['novae_domains'].nunique()})\")\n"
+                "fig_dir = os.path.join(os.path.dirname(os.path.dirname(output_h5ad_path)), 'figures')\n"
+                "os.makedirs(fig_dir, exist_ok=True)\n"
+                "try:\n"
+                "    import matplotlib.pyplot as plt\n"
+                "    coords = np.asarray(adata.obsm['spatial'])\n"
+                "    codes = pd.Categorical(adata.obs['novae_domains']).codes\n"
+                "    plt.figure(figsize=(6, 5))\n"
+                "    plt.scatter(coords[:, 0], coords[:, 1], c=codes, s=1, cmap='tab20')\n"
+                "    plt.gca().invert_yaxis()\n"
+                "    plt.axis('equal')\n"
+                "    plt.tight_layout()\n"
+                "    plt.savefig(os.path.join(fig_dir, 'novae_domains.png'), dpi=180)\n"
+                "    plt.close()\n"
+                "except Exception as fig_exc:\n"
+                "    print(f'[Novae] figure skipped: {type(fig_exc).__name__}: {fig_exc}')\n"
                 "adata.write_h5ad(output_h5ad_path)\n"
             )
         if tid == "stagate":
