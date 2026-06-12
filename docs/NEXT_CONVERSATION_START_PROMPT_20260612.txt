@@ -1,0 +1,1 @@
+请你先完整阅读当前路径 /mnt/f/resource/spatialexplorer_standalone 下的 docs/NEXT_CONVERSATION_ENTRY_20260612.md，然后按该文档的 Read Order 继续阅读关键文档和代码。你必须完全理解 SpatialExplorer 当前阶段：Core8 Agent 框架、94 工具矩阵、active 9 paper-aligned leaderboards、Representative5 真实结果、环境/数据边界、claim-ready 与 paper-best 的区别、下一阶段 Agent 工具选择和配置优化任务。不要先跑 full active9；先核查 git status 和文档入口，确认项目干净后，再按照 handoff 规划继续。

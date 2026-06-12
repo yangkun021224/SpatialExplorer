@@ -1,6 +1,6 @@
 # SpatialExplorer Docs
 
-更新时间：2026-06-12 Representative5 closeout
+更新时间：2026-06-12 next-conversation handoff closeout
 
 This docs tree is organized around the current Core8/Agent route coverage,
 real-data smoke evidence, environment reproduction boundary, and the active
@@ -8,21 +8,27 @@ real-data smoke evidence, environment reproduction boundary, and the active
 `docs/leaderboard10_20260609/` keeps its historical name, but
 `deconv_merfish_figure3b` is no longer part of the active validation scope.
 
+For a new API key or a new conversation, start from
+`docs/NEXT_CONVERSATION_ENTRY_20260612.md`. It is the current single-entry
+handoff and explains what to read next, what is current evidence, and what must
+not be overclaimed.
+
 ## Read First
 
-1. `docs/STAGE_CLOSEOUT_20260611.md`
-2. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
-3. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
-4. `docs/CURRENT_PROJECT_STATUS.md`
-5. `docs/NEXT_API_DETAILED_HANDOFF_CURRENT.md`
-6. `docs/GIT_STATUS_CLEANUP_PLAN_20260612.md`
-7. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
-8. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
-9. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
-10. `docs/leaderboard10_20260609/README.md`
-11. `docs/environment_freeze/consolidation_20260608/reproduction_boundary.md`
-12. `docs/environment_freeze/consolidation_20260608/full_tool_smoke_after_all_rfixes_20260609.md`
-13. `docs/FIVE_FUNCTION_AGENT_COMPLETION_CRITERIA.md`
+1. `docs/NEXT_CONVERSATION_ENTRY_20260612.md`
+2. `docs/STAGE_CLOSEOUT_20260611.md`
+3. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
+4. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
+5. `docs/CURRENT_PROJECT_STATUS.md`
+6. `docs/NEXT_API_DETAILED_HANDOFF_CURRENT.md`
+7. `docs/GIT_STATUS_CLEANUP_PLAN_20260612.md`
+8. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
+9. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
+10. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
+11. `docs/leaderboard10_20260609/README.md`
+12. `docs/environment_freeze/consolidation_20260608/reproduction_boundary.md`
+13. `docs/environment_freeze/consolidation_20260608/full_tool_smoke_after_all_rfixes_20260609.md`
+14. `docs/FIVE_FUNCTION_AGENT_COMPLETION_CRITERIA.md`
 
 ## Current Counts
 
@@ -128,6 +134,7 @@ Do not delete:
 
 | artifact | purpose |
 |---|---|
+| `docs/NEXT_CONVERSATION_ENTRY_20260612.md` | current single-entry handoff for a new API/new conversation |
 | `docs/agent_tool_gap_matrix_20260606.v1.json` | machine-readable 94-row Agent route matrix |
 | `docs/AGENT_TOOL_GAP_MATRIX_20260606.md` | readable Agent route matrix |
 | `docs/STAGE_CLOSEOUT_20260611.md` | current stage source of truth and cleanup boundary |

@@ -1,6 +1,15 @@
 # SpatialExplorer Current Project Status
 
-更新时间：2026-06-12 strict postrun re-arbitration with SDD CHAOS and SVG truth/Kendall refresh
+更新时间：2026-06-12 next-conversation handoff closeout
+
+## New Conversation Entry
+
+For a new API key or a new dialogue, start from
+`docs/NEXT_CONVERSATION_ENTRY_20260612.md`. It is the current single-entry
+handoff and should be read before older closeout, status, or leaderboard files.
+It records the current clean git boundary, read order, project goal, code
+structure, active 9 leaderboard scope, Representative5 result, environment/data
+boundaries, and the next-stage Agent selection/configuration optimization plan.
 
 ## 2026-06-12 Strict-Gate Snapshot
 

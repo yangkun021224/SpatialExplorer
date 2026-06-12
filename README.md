@@ -6,11 +6,11 @@ paper-aligned representative validation, and Agent tool-selection optimization.
 
 For the current project state, read:
 
-1. `docs/README.md`
-2. `docs/STAGE_CLOSEOUT_20260611.md`
-3. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
-4. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
-5. `docs/NEXT_API_DETAILED_HANDOFF_CURRENT.md`
+1. `docs/NEXT_CONVERSATION_ENTRY_20260612.md`
+2. `docs/README.md`
+3. `docs/CURRENT_PROJECT_STATUS.md`
+4. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
+5. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
 
 Important boundaries:
 

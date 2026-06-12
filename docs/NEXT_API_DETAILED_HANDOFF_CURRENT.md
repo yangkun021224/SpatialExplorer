@@ -2,8 +2,10 @@
 
 时间：2026-06-12 strict postrun re-arbitration with SDD CHAOS and SVG truth/Kendall refresh
 
-本文件是新 API / 新对话框第一入口。它记录当前阶段的真实进度和
-claim 边界，不保留旧 run-log 的过期结论。
+本文件仍保留为详细 handoff 兼容入口；新的首选第一入口是
+`docs/NEXT_CONVERSATION_ENTRY_20260612.md`。新对话框应先读该文件，再按
+其中 Read Order 读取本文件和其他当前权威文档。本文件记录当前阶段的真实
+进度和 claim 边界，不保留旧 run-log 的过期结论。
 
 ## 2026-06-12 Strict-Gate Snapshot
 
