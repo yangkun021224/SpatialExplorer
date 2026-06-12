@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Connectivity-only smoke test for the pruned 135-tool registry.
+"""Connectivity-only smoke test for the current tool registry.
 
 Per-method strategy:
   - api          → HEAD/GET URL with 3s timeout; PASS if any 2xx/3xx/401/403

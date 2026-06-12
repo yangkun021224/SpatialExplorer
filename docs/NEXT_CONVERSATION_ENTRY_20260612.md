@@ -12,16 +12,16 @@ follow the explicit read order below.
 Copy this command as the first user message in the new conversation:
 
 ```text
-请你先完整阅读当前路径 /mnt/f/resource/spatialexplorer_standalone 下的 docs/NEXT_CONVERSATION_ENTRY_20260612.md，然后按该文档的 Read Order 继续阅读关键文档和代码。你必须完全理解 SpatialExplorer 当前阶段：Core8 Agent 框架、94 工具矩阵、active 9 paper-aligned leaderboards、Representative5 真实结果、环境/数据边界、claim-ready 与 paper-best 的区别、下一阶段 Agent 工具选择和配置优化任务。不要先跑 full active9；先核查 git status 和文档入口，确认项目干净后，再按照 handoff 规划继续。
+请你先完整阅读当前路径 /mnt/f/resource/spatialexplorer_standalone 下的 docs/NEXT_CONVERSATION_ENTRY_20260612.md，然后严格按照其中 Read Order 继续阅读关键文档和核心代码。你必须完全理解 SpatialExplorer 当前阶段：Core8 Agent 框架、94 行 Core8 Agent/tool matrix 与 140-tool registry 的区别、active 9 paper-aligned leaderboards、Representative5 真实结果、claim-ready 与 paper-best win 的区别、环境/数据/outputs 边界、2026-06-12 环境清理结果、Representative5 selection-error audit、以及下一阶段“每个真实数据集尽量跑该功能下全部可行工具”的 preflight/sweep 规划。不要先跑 full Active9，也不要直接启动真实 all-feasible sweep；先核查 git status、阅读 handoff、确认项目结构和文档入口干净，然后给出你对下一步 preflight/all-feasible-tool-sweep 计划的理解和执行方案。
 ```
 
 The same prompt is also saved as
 `docs/NEXT_CONVERSATION_START_PROMPT_20260612.txt`.
 
-## Current Clean Repository State
+## Expected Repository State After This Handoff
 
-The repository has been cleaned and committed by logical groups. At the time of
-this handoff, the expected clean checks are:
+This handoff is intended to leave the repository clean enough for a new API key
+or new conversation. The next agent should first run:
 
 ```bash
 git status --short --untracked-files=all
@@ -29,19 +29,22 @@ git diff --check
 git log --oneline -6
 ```
 
-Expected recent commits:
+Expected recent history should include the earlier grouped closeout commits and
+a final handoff/cleanup commit from 2026-06-12. The important earlier commits
+visible before this final handoff were:
 
 ```text
+4fa4807 docs(handoff): add next conversation entrypoint
 084fd00 docs(repro): record environment freeze boundaries
 698f59d docs(stage): add current evidence and validation reports
 616db94 feat(agent-runtime): add core8 execution and scoring framework
 008a109 chore(repo): close obsolete history and git noise
 ```
 
-The local cache/log cleanup removed only generated noise such as
-`.pytest_cache`, `__pycache__`, `.benchmarks`, `logs`, and ignored build logs.
-It did not remove `data/`, `outputs/`, environment folders, leaderboard
-evidence, or retained stage artifacts.
+The cleanup policy for this handoff is conservative. It removes generated
+repository noise such as `.pytest_cache`, source-tree `__pycache__`, and
+`.benchmarks`. It must not remove `data/`, `outputs/`, environment folders,
+leaderboard evidence, or retained stage artifacts.
 
 ## Read Order
 
@@ -51,15 +54,17 @@ After this file, read these files in order:
 2. `docs/README.md`
 3. `docs/CURRENT_PROJECT_STATUS.md`
 4. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
-5. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
-6. `docs/leaderboard10_20260609/README.md`
-7. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
-8. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
-9. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
-10. `docs/ENVIRONMENT_AND_REPRODUCING.md`
-11. `docs/environment_freeze/core8_minimal_repro_20260608/README.md`
-12. `docs/environment_freeze/core8_minimal_repro_20260608/ENVIRONMENT_REPRODUCTION.md`
-13. `docs/environment_freeze/core8_minimal_repro_20260608/BUILD_TIME_EXTERNAL_ASSETS.md`
+5. `docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md`
+6. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
+7. `docs/leaderboard10_20260609/README.md`
+8. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
+9. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
+10. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
+11. `docs/ENVIRONMENT_AND_REPRODUCING.md`
+12. `docs/environment_freeze/core8_minimal_repro_20260608/README.md`
+13. `docs/environment_freeze/core8_minimal_repro_20260608/ENVIRONMENT_REPRODUCTION.md`
+14. `docs/environment_freeze/core8_minimal_repro_20260608/BUILD_TIME_EXTERNAL_ASSETS.md`
+15. `docs/ENVIRONMENT_CLEANUP_20260612.md`
 
 Do not treat files under `docs/archive/` as current status unless a current
 document explicitly references them for provenance.
@@ -141,6 +146,17 @@ skip=4
 
 The four skipped rows are network/geoblock checks, not local install failures.
 
+The old `docs/tool_strategy/TOOL_TAXONOMY_139.md` document has been removed.
+Current registry-level references are the 140-tool `tools.json`, regenerated
+`baselines/docs/TOOL_ENV_MATRIX.md`, and regenerated
+`docs/tool_strategy/tool_capability_matrix.csv`.
+
+Latest environment cleanup record:
+
+```text
+docs/ENVIRONMENT_CLEANUP_20260612.md
+```
+
 Current per-tool source of truth:
 
 - readable: `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
@@ -198,6 +214,13 @@ Latest paper target gap report:
 outputs/representative_tuning_20260611/fresh_llm_overlay_20260612/postrun_gatefix_20260612_svg_truth_kendall_rearbitrated/representative_top4_paper_target_gap_report.v1.json
 ```
 
+Latest selection error audit:
+
+```text
+docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md
+docs/representative5_selection_error_audit.v1.json
+```
+
 Summary:
 
 ```text
@@ -232,6 +255,11 @@ Critical interpretation:
   representative tasks.
 - First-choice ranking is weak: top1 hits the metric-best candidate in only 1
   of 5 tasks.
+- Selection-error audit result: `selection_priority_error=4`,
+  `metric_tradeoff_error=3`, `resource_or_runtime_block=1`, and
+  `tool_capability_limit=5`. The current bottleneck is not candidate discovery;
+  it is top1 prioritization, per-metric arbitration/configuration, and
+  claim-ready tools still trailing paper-best rows.
 
 ## Claim Boundary Vocabulary
 
@@ -290,6 +318,9 @@ Important runtime modules:
 - `agent_runtime.paper_target_gap_report`: paper-target win/loss accounting.
 - `agent_runtime.llm_ranking_overlay` and related selection-evidence builders:
   used for API/LLM-assisted ranking experiments.
+- `agent_runtime.representative_selection_error_audit`: no-execution audit
+  explaining Representative5 top1/topN, metric-best, paper-target, blocker,
+  and claim-boundary gaps.
 
 ## Pipeline Logic
 
@@ -359,6 +390,9 @@ superiority. Current weaknesses:
 - Deconvolution RCTD beats RMSE but misses JSD.
 - CCI SpaCCI is claim-ready but below paper F1/Recall, while another top4
   candidate can be metric-best for Precision.
+- The completed selection-error audit shows top4 coverage is already `5/5`;
+  therefore the next optimization should improve ranking/configuration and
+  blocked-tool handling rather than simply adding more candidates.
 - Some tools remain bounded-route or retained-prediction evidence only, not
   current original-algorithm full paper reproduction.
 
@@ -367,10 +401,47 @@ superiority. Current weaknesses:
 Primary goal: optimize Agent tool selection and per-function configuration
 before launching the full active9 paper-aligned run.
 
+The user's latest scientific direction before this API switch was to plan an
+all-feasible-tool sweep, not to execute it immediately. The sweep means
+function-matched tools with compatible runners/adapters/contracts for each real
+dataset; it does not mean blindly running all 140 registry tools on every
+dataset. The immediate next action should be a preflight plan that lists, for
+each of the 5 representative datasets and then the remaining 4 active
+leaderboards, which tools are runnable now, which are near-runnable with small
+adapter/config fixes, and which are blocked by missing resources or invalid
+scientific fit.
+
+### Planned All-Feasible Sweep Scope
+
+The sweep should be function-matched. It should not run unrelated categories
+or all 140 registry entries on every dataset.
+
+Current feasible or near-feasible pools to preflight:
+
+| function | current candidate pool for preflight |
+|---|---|
+| SDD | `adept`, `banksy`, `bass`, `bayesspace`, `ccst`, `const`, `deepst`, `graphst`, `mender`, `novae`, `precast`, `sedr`, `spaceflow`, `spacel`, `spagcn`, `spatialmgcn`, `spatialpca`, `stagate`, `stlearn`; `nicheformer` only after checkpoint and gene-ID prerequisites; `bayestme` is not native SDD |
+| SVG | `moran_i`, `nnsvg`, `scgco`, `spanve`, `spark`, `sparkx`, `spatialde`, `somde` |
+| Cell Type | `celldex`, `celltypist`, `celltrek`, `rctd`, `scanpy`, `scanvi`, `sctype`, `seurat`, `singler`, `spatialanno`, `stamapper`, `tangram` |
+| Deconvolution | `tangram`, `rctd`, `spotlight`, `card`, `spatialdwls`, `spatialdecon`, `destvi`, `cell2location`, `stdeconvolve`, `spicemix`, `stereoscope`, `stride`, `nmfreg`, `dstg`, `berglund`, `sd2` |
+| CCI | `cellchat`, `cellnest`, `cellphonedb`, `commot`, `commot_lr_coexpression`, `commot_native_spatial_communication`, `spacci`, `spatialdm`; registry rows `instant`, `liana`, and `nichenetr` need CCI contract adapters before they are runnable in this sweep |
+
+Important runner files for the preflight:
+
+- `scripts/run_agent_function_sdd_contract.py`
+- `scripts/run_agent_function_svg_contract.py`
+- `scripts/run_agent_function_cell_type_contract.py`
+- `scripts/run_agent_function_deconvolution_contract.py`
+- `scripts/run_agent_function_cci_contract.py`
+- `scripts/run_agent_runtime_executor.py`
+- `src/spatial_explorer/agent_runtime/execution_manifest.py`
+
 Recommended short-term steps:
 
-1. Build a no-execution selection error audit from Representative5. For each
-   task, compare top1, top4, metric-best, paper targets, and tool metadata.
+1. Use the completed no-execution selection error audit from Representative5
+   as the optimization baseline. It identifies 4 selection-priority errors,
+   3 metric-tradeoff errors, 1 runtime/resource blocker group, and 5
+   claim-ready-but-below-paper capability/configuration gaps.
 2. Improve `agent_runtime.selection_policy` and related hybrid policy builders
    to account for dataset technology, organism, available labels, metric type,
    required output schema, and known tool-resource constraints.
@@ -389,13 +460,23 @@ Recommended short-term steps:
    selection evidence if the user asks for LLM-driven selection.
 5. Compare claim-ready and paper-target wins again. Do not run full active9
    until the user confirms and the representative quality is acceptable.
+6. For the all-feasible sweep, start with a dry-run/preflight artifact only:
+   one table per active dataset with candidate tools, runner script,
+   input requirements, expected outputs, scorer availability, resource blockers,
+   and safe parallelism. Ask for confirmation before launching expensive real
+   runs.
 
 Medium-term steps:
 
-1. After improved Representative5, run the remaining active9 datasets with the
+1. After the all-feasible preflight is reviewed, run the 5 representative
+   real datasets across all feasible function-matched tools with controlled
+   parallelism and strict claim gates.
+2. Use the results to improve selector/configuration policy without leaking
+   paper target answers into the candidate selection prompt.
+3. After improved Representative5, run the remaining active9 datasets with the
    same frozen selection/scoring policy.
-2. Produce one report per leaderboard and one aggregate paper-target gap report.
-3. Only after the 9-leaderboard analysis is stable, consider broader unseen
+4. Produce one report per leaderboard and one aggregate paper-target gap report.
+5. Only after the 9-leaderboard analysis is stable, consider broader unseen
    dataset workflow demonstrations and visualization/reporting agents.
 
 Long-term goal:
@@ -408,6 +489,8 @@ Long-term goal:
 ## What Not To Do Next
 
 - Do not run full active9 as the first action in the new conversation.
+- Do not directly launch the all-feasible real sweep before producing and
+  reviewing its preflight plan.
 - Do not re-add MERFISH Figure 3B unless paper-exact spot-level composition
   truth is validated.
 - Do not claim Nature Methods readiness from Representative5.
@@ -458,6 +541,7 @@ must not be committed or copied into docs.
 
 Start by verifying that the repository is still clean. Read this handoff and
 the read-order documents. Then continue with Agent selection/configuration
-optimization, using Representative5 as the feedback loop. Do not launch full
-active9 until the user explicitly approves it after reviewing the optimized
-Representative5 evidence.
+optimization and all-feasible-tool-sweep preflight planning, using
+Representative5 as the feedback loop. Do not launch full active9 or an
+expensive real all-feasible sweep until the user explicitly approves it after
+reviewing the preflight plan.

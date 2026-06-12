@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a conservative 139-tool capability matrix from tools.json.
+"""Build a conservative tool capability matrix from tools.json.
 
 This is a documentation/audit generator, not a runtime selector. It converts
 the current natural-language registry into a CSV that Tool Selector design can
@@ -666,7 +666,7 @@ def write_audit(rows: list[dict[str, str]], tools: list[dict[str, Any]], audit_p
         "",
         "This matrix is a conservative first-pass capability map. It is safe for planning and review, but it is not yet a runtime hard-filter source. Runtime integration should wait until high-risk and manual-review rows have been reviewed against tool documentation and representative trials.",
         "",
-        "The registry description now matches the actual 139-tool count. Keep this metadata guarded by schema tests so future registry growth does not leave stale counts in `tools.json`.",
+        f"The registry description now matches the actual {len(tools)}-tool count. Keep this metadata guarded by schema tests so future registry growth does not leave stale counts in `tools.json`.",
         "",
     ])
     audit_path.write_text("\n".join(lines), encoding="utf-8")

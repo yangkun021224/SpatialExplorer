@@ -1,7 +1,7 @@
 """Integration tests for the production tools.json schema.
 
 Phase 5.x P5X-4 (commit 4/4, part 2). Future phases may grow the registry
-from the current 139 tools; these schema-level assertions catch the common
+from the current tool set; these schema-level assertions catch the common
 shapes of regression without locking on specific tool ids or counts.
 
 Assertions intentionally stay at the "every tool has minimal required

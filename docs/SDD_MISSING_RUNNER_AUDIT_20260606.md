@@ -70,6 +70,7 @@ Count Nicheformer only after the checkpoint is supplied and a real
 ## Environment Notes
 
 No new large environment was created. `spagcn` and `stlearn` use the main
-`spatial-explorer` venv. `spatialpca` continues to use `r_spatial`. The old
-139-tool / Docker-heavy stack should still not be compressed until broader SDD
-and cleanup decisions are made with user approval.
+`spatial-explorer` venv. `spatialpca` continues to use `r_spatial`. Later
+cleanup removed stale historical 139-taxonomy documentation and optional build
+caches; current environment boundaries are recorded in
+`docs/ENVIRONMENT_CLEANUP_20260612.md`.

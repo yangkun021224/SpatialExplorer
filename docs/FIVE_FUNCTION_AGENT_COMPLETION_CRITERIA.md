@@ -34,10 +34,10 @@ metric tables in the current stage unless the user explicitly changes scope.
 
 ## Environment Policy
 
-Do not clone or duplicate the whole 139-tool environment stack. Reuse existing
-SDD-capable envs first, create small isolated envs only for missing tools that
-cannot run cleanly in the existing envs, and postpone compression of old
-Docker images or the old 139-tool stack until SDD route coverage is verified.
+Do not clone or duplicate old historical environment stacks. Reuse the current
+140-tool registry environment routes first, create small isolated envs only for
+missing tools that cannot run cleanly in the existing envs, and keep optional
+build caches external rather than bundled into the environment payload.
 
 ## Stage Acceptance Rule
 

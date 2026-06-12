@@ -6,7 +6,7 @@
 
 本文档定义 SpatialExplorer 从 `data_profile.json` 到 `tool_selection_report.json` 的工具选择策略。它是后续运行时代码实现前的设计合同，当前不改变执行流程。
 
-目标不是在 139 个工具里做一个全局排行榜，而是：
+目标不是在当前工具注册表里做一个全局排行榜，而是：
 
 1. 先按数据事实阻断不可能或不科学的工具。
 2. 再按功能模块建立候选工具池。
@@ -18,7 +18,7 @@
 ### 输入
 
 - `data_profile.json`: Data Analyst Agent / DataScout 根据真实数据读取、probe code、文件检查生成。
-- `tool_capability_matrix.csv`: 139 工具的功能、输入需求、输出合同和风险元数据。
+- `tool_capability_matrix.csv`: 当前工具注册表的功能、输入需求、输出合同和风险元数据。
 - `task_requests`: 用户目标或 Planner 需要的功能模块，例如 `spatial_domain_detection`、`svg_detection`、`pathway_enrichment`。
 
 ### 输出

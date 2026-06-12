@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a dry-run `tool_selection_report.json` generator that uses `data_profile` facts and the 139-tool capability matrix without changing Planner or runtime execution.
+**Goal:** Build a dry-run `tool_selection_report.json` generator that uses `data_profile` facts and the current tool capability matrix without changing Planner or runtime execution.
 
 **Architecture:** Keep runtime behavior unchanged. Add a small report-generation layer that reads `tool_capability_matrix.csv`, applies hard filters, separates `input_eligible` from `auto_eligible`, and emits per-function candidate reports for low-risk tasks. The report can later feed Planner only after representative dry-run validation passes.
 
@@ -75,7 +75,7 @@ The report should emit:
 {
   "schema_version": "tool_selection_report.dry_run.v1",
   "dataset_id": "synthetic_visium",
-  "capability_matrix_rows": 139,
+  "capability_matrix_rows": 140,
   "function_reports": [
     {
       "function": "spatial_domain_detection",
@@ -285,7 +285,7 @@ The CLI should support:
 Expected:
 
 - JSON file exists
-- `capability_matrix_rows == 139`
+- `capability_matrix_rows == current registry tool count`
 - `spatial_domain_detection.status == "ready"`
 - WSI/FM/image tools are blocked or manual-review, not auto candidates
 

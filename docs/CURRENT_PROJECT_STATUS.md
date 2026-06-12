@@ -18,6 +18,15 @@ boundaries, and the next-stage Agent selection/configuration optimization plan.
   `proxy_or_fallback_rows=5`, and `blocked_or_environment_only=8`.
 - Latest install/connectivity smoke tested 140 tools: 136 PASS, 0 FAIL, 4 SKIP
   due to network/geoblock checks.
+- The stale `docs/tool_strategy/TOOL_TAXONOMY_139.md` historical document has
+  been removed. Current registry-level planning uses the 140-tool `tools.json`,
+  regenerated `baselines/docs/TOOL_ENV_MATRIX.md`, and regenerated
+  `docs/tool_strategy/tool_capability_matrix.csv`.
+- 2026-06-12 cleanup removed optional external build caches
+  `baselines/envs/gh_tarball_cache/` and `baselines/envs/bioc_data_cache/`,
+  plus old `baselines-r-tools-full` snapshot tags. Current side environments,
+  current Docker `latest` images, `data/`, and retained `outputs/` were
+  preserved. Details: `docs/ENVIRONMENT_CLEANUP_20260612.md`.
 - Latest fresh real-data Agent evidence is retained under
   `outputs/overnight_20260609_fresh_full70/`; the older duplicate
   failed/partial fresh directory was removed during closeout.
@@ -54,6 +63,13 @@ boundaries, and the next-stage Agent selection/configuration optimization plan.
   `5/16` collected paper target rows, with no missing Agent metrics. Strict
   claim-ready means artifacts/scorer/gate are valid; it does not mean the Agent
   exceeds the best paper baseline.
+- Representative5 selection-error audit is now generated at
+  `docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md` and
+  `docs/representative5_selection_error_audit.v1.json`. It confirms
+  `top1_metric_best_hit=1/5`, `topN_metric_best_coverage=5/5`, and classifies
+  the current gaps as `selection_priority_error=4`,
+  `metric_tradeoff_error=3`, `resource_or_runtime_block=1`, and
+  `tool_capability_limit=5`.
 - `docs/AGENT_TOOL_GAP_MATRIX_20260606.md` and
   `docs/agent_tool_gap_matrix_20260606.v1.json` are the current per-tool route
   source of truth. `docs/CORE8_FUNCTION_STATUS_MATRIX.md` and
@@ -110,10 +126,10 @@ metric tables in the current stage unless the user explicitly changes scope.
 
 ## Environment Policy
 
-Do not clone or duplicate the whole 139-tool environment stack. Reuse existing
-SDD-capable envs first, create small isolated envs only for missing tools that
-cannot run cleanly in the existing envs, and postpone compression of old
-Docker images or the old 139-tool stack until SDD route coverage is verified.
+Do not clone or duplicate old historical environment stacks. Reuse the current
+140-tool registry environment routes first, create small isolated envs only for
+missing tools that cannot run cleanly in the existing envs, and keep optional
+build caches external rather than bundled into the environment payload.
 
 ## Current Matrix
 
@@ -452,23 +468,23 @@ Do not expose or write API keys.
 
 Recommended next sequence:
 
-1. Use `docs/AGENT_TOOL_GAP_MATRIX_20260606.md` as the source of truth.
-2. The generated matrix now has `needs_agent_route=0`. Do not chase support,
-   proxy, framework, or semantic-mismatch rows as route gaps unless their
-   scientific/resource prerequisites are deliberately re-scoped.
-3. Treat SDD generic runner coverage as closed for the current stage, but keep
-   the strict count at 19/21: BayesTME is documented as non-native SDD, and
-   Nicheformer now has a real Agent route attempt blocked by missing
-   `nicheformer.ckpt` after excluding the old PCA+KMeans fallback artifact.
-   Keep SDD environments isolated until a user-approved cleanup/compression
-   pass.
-4. Prioritize quality rather than count inflation: expand paper-aligned CCI
-   claim-ready reproduction, keep seqFISH+ Deconvolution scoring clearly
-   bounded, recover MERFISH GT only when the required RDS/gtSpotTopics and
-   matching prediction tables are available, and keep Azimuth/generic
-   Giotto/scvi/GRN frameworks documented as blocked/env-only or support rows
-   until they have their required reference bundles, real inputs, and retained
-   output artifacts. CellTrek now has a retained coordinate-mapping contract,
-   but should remain separated from ST spot-label accuracy/F1 claims.
-5. Keep metric work bounded to one or two comparison tables per function.
-6. Rebuild the matrix and rerun focused verification after each route change.
+1. Start from `docs/NEXT_CONVERSATION_ENTRY_20260612.md`; it is the current
+   API-switch entry and supersedes older ad hoc handoff files.
+2. Keep `docs/AGENT_TOOL_GAP_MATRIX_20260606.md` as the source of truth for
+   Core8 Agent route coverage, and keep the generated matrix interpretation at
+   `needs_agent_route=0` unless the project scope changes.
+3. Do not launch full Active9 or an expensive real all-feasible sweep as the
+   first action. The next required task is a no-execution all-feasible-tool
+   sweep preflight for the 5 representative real datasets.
+4. In that preflight, list every function-matched feasible or near-feasible
+   tool for each dataset, including runner script, environment route, required
+   inputs, scorer availability, expected artifacts, resource blockers, and
+   safe parallelism. Do not interpret this as all 140 registry tools for every
+   dataset.
+5. After the user reviews the preflight, run the 5 representative datasets
+   across all feasible tools, score every valid output, and use the results to
+   improve `agent_runtime.selection_policy` and per-function configuration.
+6. Only after Representative5 improves or root causes are clearly documented
+   should the remaining active9 datasets or full Active9 run be proposed.
+7. Continue to keep claim-ready, bounded route evidence, retained-prediction
+   validation, and paper-best wins separate in every report.

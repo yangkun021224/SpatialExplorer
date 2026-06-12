@@ -1,6 +1,6 @@
 # Tool → Env → Docker Image Matrix
 
-Generated from `tools.json` (139 tools).
+Generated from `tools.json` (140 tools).
 Single source of truth for which env/image runs each tool.
 
 ## Summary by Docker image
@@ -11,7 +11,7 @@ Single source of truth for which env/image runs each tool.
 | `celloracle` | 1 | 0 |
 | `deepcell` | 1 | 0 |
 | `legacy_pyg` | 3 | 3 |
-| `main` | 96 | 7 |
+| `main` | 97 | 7 |
 | `mender` | 1 | 1 |
 | `modern_pyg` | 3 | 3 |
 | `n/a` | 31 | 0 |
@@ -31,7 +31,7 @@ Single source of truth for which env/image runs each tool.
 | `n/a (HTTP)` | 31 |
 | `nicheformer_env` | 1 |
 | `scenicplus_env` | 1 |
-| `spatial-explorer` | 96 |
+| `spatial-explorer` | 97 |
 
 ## Per-tool detail
 
@@ -110,6 +110,7 @@ Single source of truth for which env/image runs each tool.
 | `scdblfinder` | scDblFinder | source | `spatial-explorer` | `main` | — | quality_control | A |  |
 | `scevan` | SCEVAN | github | `spatial-explorer` | `main` | — | cnv_analysis | A |  |
 | `scfates` | scFates | pip | `spatial-explorer` | `main` | — | trajectory_analysis | B |  |
+| `scripro` | SCRIPro | isolated_uv_venv | `spatial-explorer` | `main` | — | gene_network | A |  |
 | `scrublet` | Scrublet | pip | `spatial-explorer` | `main` | — | quality_control | B |  |
 | `scvelo` | scVelo | pip | `spatial-explorer` | `main` | — | trajectory_analysis | A |  |
 | `scvi_tools` | scvi-tools | pip | `spatial-explorer` | `main` | — | deep_learning | B | ✓ |
@@ -175,4 +176,4 @@ Single source of truth for which env/image runs each tool.
 | `api_uniprot` | UniProt API | api | `n/a (HTTP)` | `n/a` | — | rest_api | B |  |
 | `api_wikipathways` | WikiPathways API | api | `n/a (HTTP)` | `n/a` | — | rest_api | B |  |
 | `nicheformer` | Nicheformer | pip | `nicheformer_env` | `nicheformer` | `baselines/runners/nicheformer_runner.py` | spatial_domain_detection | A | ✓ |
-| `scenicplus` | SCENIC+ | source | `scenicplus_env` | `scenicplus` | — | regulatory_analysis | A |  |
+| `scenicplus` | SCENIC+ | isolated_uv_venv | `scenicplus_env` | `scenicplus` | — | regulatory_analysis | A |  |

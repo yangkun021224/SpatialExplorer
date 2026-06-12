@@ -23,6 +23,10 @@ Latest paper-gap report:
 
 `outputs/representative_tuning_20260611/fresh_llm_overlay_20260612/postrun_gatefix_20260612_svg_truth_kendall_rearbitrated/representative_top4_paper_target_gap_report.v1.json`
 
+Latest selection-error audit:
+
+`docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md`
+
 Summary:
 
 ```text
@@ -56,12 +60,16 @@ Interpretation:
   top-4 set for all 5 tasks.
 - First-choice selection is weak: rank-1 matches the metric-best candidate for
   only 1 of 5 tasks.
+- Selection-error audit classification:
+  `selection_priority_error=4`, `metric_tradeoff_error=3`,
+  `resource_or_runtime_block=1`, and `tool_capability_limit=5`.
 
 ## Main Defects To Fix Next
 
 1. Improve first-choice tool ranking. The framework currently needs top-4
    arbitration to recover the best candidate in 4 of 5 representative tasks.
-2. Improve paper-target performance, especially SVG Kendall/auPRC, Cell Type
+2. Improve metric-aware arbitration and paper-target performance, especially
+   SVG Kendall/auPRC, Cell Type
    accuracy, Deconvolution JSD, and CCI F1/Recall.
 3. Keep strict claim-ready and paper-best wins separate in every report.
 4. Keep MERFISH Figure 3B outside the current active scope unless paper-exact

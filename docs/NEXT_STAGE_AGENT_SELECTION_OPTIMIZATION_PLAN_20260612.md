@@ -2,6 +2,10 @@
 
 This is the entry plan for the next phase after Representative5 closeout.
 Do not launch the full Active9 run until this plan's readiness gates pass.
+The user's latest instruction before the API switch is to plan an
+all-feasible-tool sweep across the real paper-aligned datasets, but to prepare
+the preflight and execution design first rather than immediately starting an
+expensive run.
 
 ## Current Baseline
 
@@ -13,6 +17,7 @@ paper_targets_beaten=5/16
 top1_metric_best_hit=1/5
 topN_metric_best_coverage=5/5
 active9_full_run_started=false
+selection_error_audit=completed
 ```
 
 Interpretation:
@@ -25,6 +30,27 @@ Interpretation:
   1/5.
 - The Agent is not yet competitive with paper-best baselines: only 5 of 16
   representative paper target rows are beaten.
+
+Current audit artifact:
+
+```text
+docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md
+docs/representative5_selection_error_audit.v1.json
+```
+
+Audit classification:
+
+```text
+selection_priority_error=4
+metric_tradeoff_error=3
+resource_or_runtime_block=1
+tool_capability_limit=5
+```
+
+This means top4 candidate discovery is not the immediate bottleneck. The next
+work should focus on ranking priority, metric-aware arbitration/configuration,
+and blocked-tool handling while keeping paper targets out of a priori
+selection.
 
 ## Optimization Goal
 
@@ -49,6 +75,33 @@ no MERFISH re-entry unless paper-exact GT is validated
 
 ## Workstreams
 
+### 0. All-Feasible Sweep Preflight
+
+Problem:
+
+- The previous Representative5 top4 runs show that the selected candidate set
+  can contain the metric-best tool, but top1 selection and per-tool
+  configuration remain weak.
+- The user now wants to know, for each real dataset, whether any registered and
+  compatible tool can beat the paper baseline. This requires running every
+  function-matched feasible tool, not only the current top4, but it must be
+  planned first to avoid wasting large compute on invalid tool/data pairs.
+
+Actions:
+
+- Build a no-execution preflight table for the 5 representative datasets first,
+  then extend it to all 9 active leaderboards after review.
+- For each dataset, list only function-matched tools with an existing or
+  near-existing runner/adapter/contract. Do not interpret "all tools" as all
+  140 registry entries for every dataset.
+- For each candidate, record runner script, environment route, required inputs,
+  scorer availability, expected retained artifacts, resource blockers, and
+  whether a small adapter/config fix is needed before execution.
+- Propose safe parallelism before running: at most 2-3 datasets in parallel,
+  and within a dataset only as many tools as memory/GPU constraints allow.
+- Do not start the real all-feasible sweep until the user reviews the preflight
+  plan or explicitly asks to proceed.
+
 ### 1. Selector Policy
 
 Problem:
@@ -60,9 +113,9 @@ Problem:
 
 Actions:
 
-- Build a no-execution selection error audit from the Representative5 decision
-  quality fields: static rank, LLM top1, oracle best, regret, blocked reasons,
-  and metric family.
+- Use the completed no-execution selection error audit from the Representative5
+  decision quality fields as the baseline: static rank, LLM top1, oracle best,
+  regret, blocked reasons, and metric family are already summarized.
 - Add feature-aware tie breakers per function, without using ground truth:
   platform, modality, tissue, species, spot/cell count, reference availability,
   output schema support, runtime stability, and scorer compatibility.
@@ -102,16 +155,23 @@ Rules:
 Sequence:
 
 1. No-execution audits and selector/config changes.
-2. Re-run Representative5 top4 only, with fresh API/LLM selection evidence if
-   selection prompts change.
-3. Compare against current baseline: 5/16 paper targets, top1 1/5.
-4. Iterate until the primary target is reached or root causes show that paper
+2. Produce the all-feasible sweep preflight for Representative5 and ask for
+   review before expensive execution.
+3. After approval, run Representative5 across all feasible function-matched
+   tools, score every valid output, and compare against current baseline:
+   5/16 paper targets, top1 1/5.
+4. Use the result to improve selector/config policy. If prompts change, rerun
+   Representative5 top4 with fresh API/LLM selection evidence.
+5. Iterate until the primary target is reached or root causes show that paper
    best cannot be exceeded without new method-level innovation.
-5. Only then ask for confirmation to launch full Active9.
+6. Only then ask for confirmation to launch full Active9 or the remaining
+   active9 all-feasible runs.
 
 ## Do Not Do Yet
 
 - Do not run full Active9 as the next command.
+- Do not launch the real all-feasible sweep before its preflight plan is
+  generated and reviewed.
 - Do not restore the historical 10-scope MERFISH target.
 - Do not delete active evidence roots listed in `docs/STAGE_CLOSEOUT_20260611.md`.
 - Do not treat `5/5 claim-ready` as a Nature Methods-level result.

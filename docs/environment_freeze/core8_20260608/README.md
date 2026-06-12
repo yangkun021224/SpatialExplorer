@@ -1,6 +1,6 @@
 # Core8 Environment Freeze - 2026-06-08
 
-This directory records the current verified 94-row Core8 / 82 feasible Agent-tested runtime state before any legacy 139-tool compression.
+This directory records the verified 94-row Core8 / 82 feasible Agent-tested runtime state before the later 2026-06-12 environment cleanup.
 
 Freeze identity:
 - `core8-runtime-freeze-20260608`

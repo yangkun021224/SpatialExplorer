@@ -19,16 +19,18 @@ not be overclaimed.
 2. `docs/STAGE_CLOSEOUT_20260611.md`
 3. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
 4. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
-5. `docs/CURRENT_PROJECT_STATUS.md`
-6. `docs/NEXT_API_DETAILED_HANDOFF_CURRENT.md`
-7. `docs/GIT_STATUS_CLEANUP_PLAN_20260612.md`
-8. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
-9. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
-10. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
-11. `docs/leaderboard10_20260609/README.md`
-12. `docs/environment_freeze/consolidation_20260608/reproduction_boundary.md`
-13. `docs/environment_freeze/consolidation_20260608/full_tool_smoke_after_all_rfixes_20260609.md`
-14. `docs/FIVE_FUNCTION_AGENT_COMPLETION_CRITERIA.md`
+5. `docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md`
+6. `docs/CURRENT_PROJECT_STATUS.md`
+7. `docs/NEXT_API_DETAILED_HANDOFF_CURRENT.md`
+8. `docs/GIT_STATUS_CLEANUP_PLAN_20260612.md`
+9. `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md`
+10. `docs/leaderboard10_20260609/AGENT_RUNTIME_LEADERBOARD9_DATASET_METRIC_AUDIT.md`
+11. `docs/AGENT_TOOL_GAP_MATRIX_20260606.md`
+12. `docs/leaderboard10_20260609/README.md`
+13. `docs/environment_freeze/consolidation_20260608/reproduction_boundary.md`
+14. `docs/environment_freeze/consolidation_20260608/full_tool_smoke_after_all_rfixes_20260609.md`
+15. `docs/FIVE_FUNCTION_AGENT_COMPLETION_CRITERIA.md`
+16. `docs/ENVIRONMENT_CLEANUP_20260612.md`
 
 ## Current Counts
 
@@ -54,6 +56,9 @@ skip=4
 ```
 
 The four skipped rows are network/geoblock checks, not local install failures.
+The stale `docs/tool_strategy/TOOL_TAXONOMY_139.md` historical document has
+been deleted; current registry-level docs are generated from the 140-tool
+`tools.json`.
 
 Active leaderboard validation status:
 
@@ -64,7 +69,10 @@ target_rows_total=191
 excluded_from_active_scope=deconv_merfish_figure3b
 representative_real_runs=5/5 claim-ready evidence, not 5/5 paper-best wins
 representative_paper_targets_beaten=5/16
-full_9_real_run_allowed=false
+representative_top1_metric_best_hit=1/5
+representative_topN_metric_best_coverage=5/5
+full_active9_real_run_started=false
+next_action=all_feasible_tool_sweep_preflight_plan_before_expensive_runs
 ```
 
 ## Current Scope
@@ -140,7 +148,9 @@ Do not delete:
 | `docs/STAGE_CLOSEOUT_20260611.md` | current stage source of truth and cleanup boundary |
 | `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md` | current representative5 result and next-defect summary |
 | `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md` | next-stage selector/config optimization plan before full Active9 |
+| `docs/REPRESENTATIVE5_SELECTION_ERROR_AUDIT_20260612.md` | no-execution audit explaining top1/topN, metric-best, paper-target, blocker, and claim-boundary gaps |
 | `docs/GIT_STATUS_CLEANUP_PLAN_20260612.md` | current git-status cleanup boundary and staging guidance |
+| `docs/ENVIRONMENT_CLEANUP_20260612.md` | 2026-06-12 cleanup of stale 139 taxonomy, optional build caches, and old Docker snapshot tags |
 | `docs/leaderboard10_20260609/AGENT_RUNTIME_ACTIVE9_STATUS_REPORT.md` | active 9-scope and 5 representative status |
 | `docs/CORE7_FRESH_FULL70_SUMMARY_20260609.md` | latest fresh70 real-data Agent run summary |
 | `docs/CORE7_TOOL_AUTHENTICITY_AUDIT_20260608.md` | strict authenticity classification for Core7 tool rows |

@@ -43,14 +43,14 @@ SpatialExplorer 当前应定位为一个面向未知空间组学数据集的自�
   -> 外部脚本计算 ARI/NMI/PAS 等结果
 ```
 
-这说明当前项目不是从零开始：Planner 后的讨论、审查、打分和执行修复机制已经存在。但它还不是完整的“139 工具全功能智能选择 + 结构化报告 + 严格门控 + 独立仲裁 + 绘图”的闭环。
+这说明当前项目不是从零开始：Planner 后的讨论、审查、打分和执行修复机制已经存在。但它还不是完整的“当前工具注册表全功能智能选择 + 结构化报告 + 严格门控 + 独立仲裁 + 绘图”的闭环。
 
 ## 与目标流程的主要差距
 
 | 环节 | 当前状态 | 目标状态 |
 |---|---|---|
 | 数据分析师 | 主要在 quick_validate 失败时介入修复 | 每个新数据集都生成详细 `data_profile_report` |
-| 工具选择师 | DataScout 默认主要服务 `spatial_domain_detection` | 按功能模块覆盖 139 工具，生成 `tool_selection_report` |
+| 工具选择师 | DataScout 默认主要服务 `spatial_domain_detection` | 按功能模块覆盖当前工具注册表，生成 `tool_selection_report` |
 | 规划师 | 可结合 scout report 生成计划 | 接收数据报告 + 工具报告，生成可执行 workflow proposal |
 | 审查打分 | Analyst review + Moderator 已有雏形 | 显式 hard blockers + 关键维度门槛，达标才执行 |
 | 执行师 | AnalystAgent 同时审查、执行、部分修复 | Executor Agent 独立执行高分方案，不重新发明流程 |
@@ -60,9 +60,9 @@ SpatialExplorer 当前应定位为一个面向未知空间组学数据集的自�
 | 经验记忆 | 分散在文档、结果和 prior 里 | per-platform/per-dataset/per-task benchmark memory |
 | 预测绘图 | 当前不是独立阶段 | Prediction Rendering Agent 独立生成标注预测图 |
 
-## 139 工具功能分类
+## 当前工具功能分类
 
-`src/spatial_explorer/tool_registry/tools.json` 当前有 139 个工具：
+`src/spatial_explorer/tool_registry/tools.json` 当前有 140 个工具：
 
 | category | count |
 |---|---:|
@@ -96,7 +96,7 @@ SpatialExplorer 当前应定位为一个面向未知空间组学数据集的自�
 
 2026-06-02 已新增首版结构化产物：
 
-- `docs/tool_strategy/TOOL_TAXONOMY_139.md`
+- `docs/tool_strategy/tool_capability_matrix.csv`
 - `docs/tool_strategy/SCHEMA_CONTRACTS_20260602.md`
 - `docs/tool_strategy/HARD_FILTER_AND_SELECTION_STRATEGY_20260602.md`
 - `docs/tool_strategy/tool_capability_matrix.csv`
@@ -138,9 +138,9 @@ SpatialExplorer 当前应定位为一个面向未知空间组学数据集的自�
 - `scripts/audit_tool_selection_contract.py`
 - `src/spatial_explorer/tool_registry/tool_selection_contract.py`
 
-首版矩阵和 hard-filter 策略是保守文档层，不是 runtime selector。质量门已通过：139 行、139 个唯一 tool id、0 个空 output contract。manual review 已从 35 行复核收敛到 29 行；剩余项集中在 CNV、trajectory、WSI/FM、deep learning、gene network、regulatory analysis 等专业假设强的工具。hard-filter dry-run 已确认普通空间表达 profile 会保留 SDD/SVG 候选，缺空间坐标会阻断空间结构工具；dry-run 已区分 `input-eligible` 与 `auto-eligible`，前者不等于自动执行许可。
+首版矩阵和 hard-filter 策略是保守文档层，不是 runtime selector。质量门已通过：当前 registry 行数与唯一 tool id 一致，且无空 output contract。manual review 已从 35 行复核收敛到 29 行；剩余项集中在 CNV、trajectory、WSI/FM、deep learning、gene network、regulatory analysis 等专业假设强的工具。hard-filter dry-run 已确认普通空间表达 profile 会保留 SDD/SVG 候选，缺空间坐标会阻断空间结构工具；dry-run 已区分 `input-eligible` 与 `auto-eligible`，前者不等于自动执行许可。
 
-2026-06-02 后续补强：`profile_to_tool_selection_dry_run.py` 已支持两类真实输入：直接 h5ad，以及通过项目 `data_io.load_dataset(...)` + `loader_kwargs` 读取的 BenchmarkST tabular 数据。`build_representative_real_profile_reports.py` 固化了四个代表数据集的真实 DataProfiler -> dry-run tool_selection_report 批处理入口。四个代表数据集已经跑通真实 DataProfiler -> dry-run tool_selection_report 链条，真实 profile dry-run 与 guarded representative workflow 的 SDD top1 对齐结果为 `4/4`：DLPFC/Visium 选择 `graphst`，BenchmarkST MVC、iSTBench STARmap、BenchmarkST MHypo/MERFISH 选择 `banksy`。这仍然是选择策略 sanity check，不是 runtime Planner 集成，也没有执行 139 工具。
+2026-06-02 后续补强：`profile_to_tool_selection_dry_run.py` 已支持两类真实输入：直接 h5ad，以及通过项目 `data_io.load_dataset(...)` + `loader_kwargs` 读取的 BenchmarkST tabular 数据。`build_representative_real_profile_reports.py` 固化了四个代表数据集的真实 DataProfiler -> dry-run tool_selection_report 批处理入口。四个代表数据集已经跑通真实 DataProfiler -> dry-run tool_selection_report 链条，真实 profile dry-run 与 guarded representative workflow 的 SDD top1 对齐结果为 `4/4`：DLPFC/Visium 选择 `graphst`，BenchmarkST MVC、iSTBench STARmap、BenchmarkST MHypo/MERFISH 选择 `banksy`。这仍然是选择策略 sanity check，不是 runtime Planner 集成，也没有执行全注册表工具。
 
 2026-06-02 contract 补强：新增 `ToolSelectionContract`，把 dry-run JSON 固化为 Planner 可消费的边界对象。它只接受 `tool_selection_report.dry_run.v1`，可以输出 top tool ids、compact planner summary、以及 scout-like recommendation dict；blocked 或 review-only function 不会导出为自动推荐。当前仍未改变 Planner runtime 行为，下一步才是设计受控接入点和 gating。
 
@@ -422,7 +422,7 @@ annotated_prediction_figure_metadata.json
 8. 已定义 `prediction_render_plan.json` schema
 9. 已定义 `visual_qa_report.json` schema
 
-回头检查：schema 是否能覆盖当前 4 个代表真实流程和 139 工具分类。
+回头检查：schema 是否能覆盖当前 4 个代表真实流程和当前工具分类。
 
 ### Phase 2：扩展 DataScout / ToolSelector
 

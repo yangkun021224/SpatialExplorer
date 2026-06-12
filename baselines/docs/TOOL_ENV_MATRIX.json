@@ -803,6 +803,17 @@
     "gpu_required": false
   },
   {
+    "tool_id": "scripro",
+    "name": "SCRIPro",
+    "method": "isolated_uv_venv",
+    "env": "spatial-explorer",
+    "image": "main",
+    "runner": "",
+    "category": "gene_network",
+    "tier": "A",
+    "gpu_required": false
+  },
+  {
     "tool_id": "scrublet",
     "name": "Scrublet",
     "method": "pip",
@@ -1520,7 +1531,7 @@
   {
     "tool_id": "scenicplus",
     "name": "SCENIC+",
-    "method": "source",
+    "method": "isolated_uv_venv",
     "env": "scenicplus_env",
     "image": "scenicplus",
     "runner": "",

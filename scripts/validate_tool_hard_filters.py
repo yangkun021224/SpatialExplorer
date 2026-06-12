@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dry-run hard-filter checks for the 139-tool capability matrix.
+"""Dry-run hard-filter checks for the current tool capability matrix.
 
 This script validates selection strategy logic against synthetic data profiles.
 It does not execute tools and does not change runtime selection behavior.

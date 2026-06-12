@@ -17,7 +17,7 @@ environment.
 
 ## Policy
 
-- Do not reuse the old 200GB / 139-tool environment as evidence.
+- Do not reuse old historical bulk environments as evidence.
 - Do not install these stacks into `/home/indulge/envs/spatial-explorer`.
 - Do not count import smoke as tool execution.
 - Do not use coexpression, GRNBoost, or expression-only fallbacks under these

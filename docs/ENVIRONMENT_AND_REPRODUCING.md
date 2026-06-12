@@ -250,7 +250,7 @@ baselines/scripts/
 scripts/smoke_in_docker.sh
 ```
 
-历史 root reproducing 文档中记录过 139 工具 connectivity gate；该信息现在只作为环境历史参考。当前项目主线不是重新跑 139 工具 connectivity，而是：
+历史 root reproducing 文档中记录过旧工具 connectivity gate；该信息现在只作为环境历史参考。当前 registry-level smoke 是 140 工具，当前项目主线不是重复历史 connectivity，而是：
 
 1. 维护 SDMBench external benchmark；
 2. 保证当前需要的 runner 可以运行；

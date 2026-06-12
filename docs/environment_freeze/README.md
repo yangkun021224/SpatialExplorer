@@ -1,6 +1,6 @@
 # Environment Freeze And Reproduction
 
-更新时间：2026-06-09 closeout
+更新时间：2026-06-12 cleanup addendum
 
 Read order:
 
@@ -8,6 +8,7 @@ Read order:
 2. `consolidation_20260608/full_tool_smoke_after_all_rfixes_20260609.md`
 3. `core8_minimal_repro_20260608/README.md`
 4. `core8_20260608/README.md`
+5. `../ENVIRONMENT_CLEANUP_20260612.md`
 
 ## Boundary
 
@@ -33,3 +34,12 @@ skip=4
 ```
 
 The skipped rows are network/geoblock checks.
+
+## Cleanup Addendum
+
+The old `docs/tool_strategy/TOOL_TAXONOMY_139.md` document was removed after a
+fresh 140-tool smoke passed with `136 PASS / 0 FAIL / 4 SKIP`. Optional build
+caches under `baselines/envs/gh_tarball_cache/` and
+`baselines/envs/bioc_data_cache/` were also removed because they are external
+rebuild aids, not environment payload. See
+`../ENVIRONMENT_CLEANUP_20260612.md`.
