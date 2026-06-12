@@ -24,6 +24,8 @@ Thumbs.db
 
 # Large data files (download separately)
 data/datasets/
+data/derived/
+data/*.lnk
 data/spatial/*.h5ad
 data/spatial/dlpfc/*.h5ad
 data/anndata/
@@ -31,6 +33,7 @@ data/anndata/
 
 # Large local assets / caches (backed up outside git)
 tools/
+docker/core5/vendor/
 baselines/envs/gh_tarball_cache/
 baselines/envs/bioc_data_cache/
 baselines/envs/locks/
@@ -42,6 +45,7 @@ docs/papers/**/*.docx
 docs/papers/**/*.xlsx
 docs/papers/benchmark/supplementary/*.zip
 docs/papers/benchmark/supplementary/*_source/
+docs/_core8_blueprint_placeholders/
 figures/
 vendored/CCST/
 vendored/CellNEST/
@@ -64,10 +68,15 @@ results/full_execution/
 # Conda/venv
 .conda/
 .venv/
+.venvs/
 venv/
 
 # Agent execution logs
 logs/
+docs/environment_freeze/**/*.log
+docs/environment_freeze/**/*.stderr
+docs/environment_freeze/**/r46_toolfix_install_log.md
+docs/environment_freeze/**/r46_toolfix_minimal_install_log.md
 
 # WSL2 local activation helper (path-specific, not for repo)
 .wsl_activate.sh
