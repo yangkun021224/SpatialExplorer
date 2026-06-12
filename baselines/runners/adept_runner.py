@@ -49,11 +49,20 @@ def run(adata, n_clusters: int, seed: int):
 
     # ── Train ADEPT → embedding in obsm['ade'] (set in-place before its internal
     #    rpy2-mclust call, which we bypass — that call crashes in this env). ──
-    print(f"[ADEPT] n_obs={adata_p.n_obs}, n_vars={adata_p.n_vars}, K={n_clusters}")
+    try:
+        n_epochs = int(os.getenv("SE_ADEPT_EPOCHS", "1000"))
+    except ValueError:
+        n_epochs = 1000
+    n_epochs = max(1, n_epochs)
+
+    print(
+        f"[ADEPT] n_obs={adata_p.n_obs}, n_vars={adata_p.n_vars}, "
+        f"K={n_clusters}, epochs={n_epochs}"
+    )
     adata_p.obs["Ground Truth"] = "0"  # placeholder so ADEPT's internal ARI call doesn't KeyError early
     try:
         GAAE.train_ADEPT(
-            adata_p, n_epochs=1000, num_cluster=n_clusters, device_id=-1,
+            adata_p, n_epochs=n_epochs, num_cluster=n_clusters, device_id=-1,
         )
     except Exception as e:
         # Expected: ADEPT's internal rpy2 mclust fails; embedding already in obsm['ade'].

@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
 
-from _common import runner_main, ensure_log_normalized
+from _common import runner_main, ensure_raw_counts, mclust_via_subprocess
 
 
 def run(adata, n_clusters: int, seed: int):
@@ -25,8 +25,26 @@ def run(adata, n_clusters: int, seed: int):
     import pandas as pd
     import STAGATE_pyG
 
-    ensure_log_normalized(adata)
-    adata_st = adata.copy()
+    # Match the standalone baseline path: select HVGs on raw counts, then
+    # normalize/log1p for STAGATE. Running all 33k genes on large multi-slice
+    # DLPFC is both memory-heavy and less faithful to the STAGATE tutorial.
+    adata_st = ensure_raw_counts(adata)
+    sc.pp.filter_genes(adata_st, min_cells=1)
+    if adata_st.n_vars > 3000:
+        try:
+            sc.pp.highly_variable_genes(
+                adata_st, n_top_genes=3000, flavor="seurat_v3"
+            )
+            if "highly_variable" in adata_st.var:
+                adata_st = adata_st[:, adata_st.var["highly_variable"]].copy()
+        except Exception as e:
+            print(
+                f"[STAGATE] HVG (seurat_v3 on raw) failed "
+                f"({type(e).__name__}: {e}); using all filtered genes",
+                file=sys.stderr,
+            )
+    sc.pp.normalize_total(adata_st, target_sum=1e4)
+    sc.pp.log1p(adata_st)
 
     is_visium = "spatial" in adata.uns and any(
         isinstance(v, dict) and "images" in v
@@ -49,13 +67,12 @@ def run(adata, n_clusters: int, seed: int):
         key_added="STAGATE", random_seed=seed, device=device, verbose=True,
     )
 
-    method_used = "mclust"
+    method_used = "mclust_subprocess"
     try:
-        STAGATE_pyG.mclust_R(
-            adata_st, num_cluster=n_clusters,
-            modelNames="EEE", used_obsm="STAGATE", random_seed=seed,
+        labels = mclust_via_subprocess(
+            adata_st.obsm["STAGATE"], list(adata_st.obs_names),
+            n_clusters=n_clusters, seed=seed, model_name="EEE",
         )
-        labels = adata_st.obs["mclust"]
     except Exception as e:
         print(f"[STAGATE] mclust failed ({type(e).__name__}: {e}); "
               f"falling back to leiden", file=sys.stderr)

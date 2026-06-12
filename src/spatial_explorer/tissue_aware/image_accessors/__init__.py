@@ -16,6 +16,9 @@ from spatial_explorer.tissue_aware.image_accessors.base import HEImageAccessor
 from spatial_explorer.tissue_aware.image_accessors.visium import VisiumAccessor
 from spatial_explorer.tissue_aware.image_accessors.xenium import XeniumAccessor
 from spatial_explorer.tissue_aware.image_accessors.cosmx import CosMxAccessor
+from spatial_explorer.tissue_aware.image_accessors.file_metadata import (
+    FileMetadataImageAccessor,
+)
 
 if TYPE_CHECKING:
     import anndata as ad
@@ -24,6 +27,7 @@ if TYPE_CHECKING:
 _ACCESSOR_REGISTRY: list[HEImageAccessor] = [
     XeniumAccessor(),
     CosMxAccessor(),
+    FileMetadataImageAccessor(),
     VisiumAccessor(),
 ]
 
@@ -63,5 +67,6 @@ __all__ = [
     "VisiumAccessor",
     "XeniumAccessor",
     "CosMxAccessor",
+    "FileMetadataImageAccessor",
     "extract_he_png",
 ]

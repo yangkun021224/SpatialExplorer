@@ -1,0 +1,65 @@
+FROM python:3.11-slim
+
+LABEL org.opencontainers.image.title="SpatialExplorer Core5 Python"
+LABEL org.opencontainers.image.description="Python smoke environment for QC, SVG, pathway, deconvolution, and CCI."
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MPLBACKEND=Agg \
+    QT_QPA_PLATFORM=offscreen
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    libhdf5-dev \
+    libxml2-dev \
+    libxslt1-dev \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+RUN python -m pip install --upgrade pip setuptools wheel && \
+    python -m pip install "numpy<2" && \
+    python -m pip install torch --index-url https://download.pytorch.org/whl/cpu && \
+    python -m pip install \
+      anndata \
+      scanpy \
+      squidpy \
+      scrublet \
+      gseapy \
+      decoupler \
+      tangram-sc \
+      cellphonedb \
+      commot \
+      spatialdm \
+      Spanve && \
+    python -m pip install --force-reinstall "numpy<2"
+
+RUN python - <<'PY'
+import importlib
+
+packages = [
+    "anndata",
+    "scanpy",
+    "squidpy",
+    "scrublet",
+    "gseapy",
+    "decoupler",
+    "tangram",
+    "cellphonedb",
+    "commot",
+    "spatialdm",
+    "Spanve",
+]
+
+for package in packages:
+    importlib.import_module(package)
+    print(f"ready {package}")
+
+import numpy as np
+assert int(np.__version__.split(".", 1)[0]) < 2, np.__version__
+print(f"ready numpy {np.__version__}")
+PY
+
+CMD ["python", "scripts/run_core5_smoke.py"]

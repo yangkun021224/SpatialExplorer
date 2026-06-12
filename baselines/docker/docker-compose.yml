@@ -129,6 +129,22 @@ services:
       dockerfile: baselines/docker/Dockerfile.scenicplus
     depends_on: [base]
 
+  scripro:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-scripro:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.scripro
+    depends_on: [base]
+
+  dictys:
+    <<: *base-runtime
+    image: spatialexplorer/baselines-dictys:latest
+    build:
+      context: ../..
+      dockerfile: baselines/docker/Dockerfile.dictys
+    depends_on: [base]
+
   deepcell:
     <<: *base-runtime
     image: spatialexplorer/baselines-deepcell:latest

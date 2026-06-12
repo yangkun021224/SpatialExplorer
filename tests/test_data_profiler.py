@@ -156,6 +156,19 @@ def test_profiler_platform_visium_signature():
     assert profile.platform_guess == "visium"
 
 
+def test_profiler_canonicalizes_loader_platform_alias():
+    adata = make_mock_adata(n_obs=3000, bbox_size=8000.0)
+    adata.uns["spatial_metadata"] = {
+        "platform": "benchmarkst_mhypo",
+        "resolution_um": 1.0,
+        "has_he": False,
+        "coord_unit": "um",
+    }
+    profile = DataProfiler().profile(adata)
+    assert profile.platform_guess == "merfish"
+    assert profile.platform_confidence == "definitive"
+
+
 def test_profiler_he_flags_passthrough():
     adata = make_mock_adata()
     p1 = DataProfiler().profile(adata, has_he_image=True, has_reference_scrna=False)

@@ -51,9 +51,19 @@ def run(adata, n_clusters: int, seed: int):
 
     # ── Preprocess (upstream normalize: filter, HVG seurat_v3 3000, scale) ──
     adata_m = ensure_raw_counts(adata)
-    sc.pp.filter_genes(adata_m, min_cells=100)
-    sc.pp.highly_variable_genes(adata_m, flavor="seurat_v3", n_top_genes=3000)
-    adata_m = adata_m[:, adata_m.var["highly_variable"]].copy()
+    min_cells = min(100, max(1, int(adata_m.n_obs // 2)))
+    sc.pp.filter_genes(adata_m, min_cells=min_cells)
+    try:
+        sc.pp.highly_variable_genes(adata_m, flavor="seurat_v3", n_top_genes=min(3000, adata_m.n_vars))
+    except Exception as e:
+        print(
+            f"[Spatial-MGCN] seurat_v3 HVG failed ({type(e).__name__}: {e}); "
+            "falling back to seurat HVG",
+            file=sys.stderr,
+        )
+        sc.pp.highly_variable_genes(adata_m, flavor="seurat", n_top_genes=min(3000, adata_m.n_vars))
+    if "highly_variable" in adata_m.var and bool(adata_m.var["highly_variable"].any()):
+        adata_m = adata_m[:, adata_m.var["highly_variable"]].copy()
     sc.pp.normalize_total(adata_m, target_sum=1e4)
     sc.pp.log1p(adata_m)
     sc.pp.scale(adata_m, zero_center=False, max_value=10)

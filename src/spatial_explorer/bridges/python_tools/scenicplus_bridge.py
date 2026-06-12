@@ -5,11 +5,19 @@ Isolated due to strict loompy/pyscistarget version pinning.
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any
 
-from spatial_explorer.bridges.python_bridge import run_in_env
+from spatial_explorer.bridges.python_bridge import ENV_REGISTRY, run_in_env
 
 ENV_NAME = "scenicplus_env"
+REPO_ROOT = Path(__file__).resolve().parents[4]
+SCENICPLUS_PYTHON = Path(
+    os.environ.get("SPATIAL_EXPLORER_SCENICPLUS_PYTHON", REPO_ROOT / ".venvs/scenicplus/bin/python")
+)
+
+ENV_REGISTRY.setdefault(ENV_NAME, {"python_path": SCENICPLUS_PYTHON.as_posix()})
 
 
 def smoke_test() -> dict[str, Any]:

@@ -42,6 +42,18 @@ def _build_registry() -> list[BaseLoader]:
         pass
 
     try:
+        from spatial_explorer.data_io.loaders.benchmarkst_tabular_loader import (
+            BenchmarkSTHer2STLoader,
+            BenchmarkSTMerfishHypothalamusLoader,
+            BenchmarkSTStarMapMPFCLoader,
+        )
+        registry.append(BenchmarkSTHer2STLoader())
+        registry.append(BenchmarkSTMerfishHypothalamusLoader())
+        registry.append(BenchmarkSTStarMapMPFCLoader())
+    except ImportError:
+        pass
+
+    try:
         from spatial_explorer.data_io.loaders.merfish_loader import MERFISHLoader
         registry.append(MERFISHLoader())
     except ImportError:
@@ -56,6 +68,12 @@ def _build_registry() -> list[BaseLoader]:
     try:
         from spatial_explorer.data_io.loaders.stereo_seq_loader import StereoSeqLoader
         registry.append(StereoSeqLoader())
+    except ImportError:
+        pass
+
+    try:
+        from spatial_explorer.data_io.loaders.starmap_loader import StarmapLoader
+        registry.append(StarmapLoader())
     except ImportError:
         pass
 
@@ -83,8 +101,12 @@ _PLATFORM_TO_LOADER_NAME: dict[str, str] = {
     "visium_hd": "visium_hd",
     "xenium": "xenium",
     "merfish": "merfish",
+    "benchmarkst_her2st": "benchmarkst_her2st",
+    "benchmarkst_mhypo": "benchmarkst_mhypo",
+    "benchmarkst_mpfc": "benchmarkst_mpfc",
     "slide_seq": "slide_seq",
     "stereo_seq": "stereo_seq",
+    "starmap": "starmap",
     "cosmx": "cosmx",
 }
 

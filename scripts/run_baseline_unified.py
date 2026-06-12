@@ -46,11 +46,15 @@ HOST_VENV_PY = "/home/indulge/envs/spatial-explorer/bin/python"
 # "venv" = the spatial-explorer venv (uses scripts/run_baseline.py inline)
 # Otherwise (env_name, runner_script) means `conda run -n env_name python runner_script`
 TOOL_ROUTES: dict[str, tuple[str, str]] = {
-    # main venv (scripts/run_baseline.py covers these directly)
-    "graphst":    ("venv", "scripts/run_baseline.py"),
-    "stagate":    ("venv", "scripts/run_baseline.py"),
-    "banksy":     ("venv", "scripts/run_baseline.py"),
-    "novae":      ("venv", "scripts/run_baseline.py"),
+    # main venv standalone runners. These honor SE_RUNNER_H5AD_PATH and write
+    # directly to --out, which is required for bounded Agent contracts using
+    # retained adata subsets that are not registered DATASETS keys.
+    "graphst":    ("venv", "baselines/runners/graphst_runner.py"),
+    "stagate":    ("venv", "baselines/runners/stagate_runner.py"),
+    "banksy":     ("venv", "baselines/runners/banksy_runner.py"),
+    "novae":      ("venv", "baselines/runners/novae_runner.py"),
+    "spagcn":     ("venv", "baselines/runners/spagcn_runner.py"),
+    "stlearn":    ("venv", "baselines/runners/stlearn_runner.py"),
 
     # conda-isolated Python tools
     "cellcharter": ("cellcharter_env", "baselines/runners/cellcharter_runner.py"),
@@ -83,10 +87,10 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path,
     t0 = time.time()
 
     if env_name == "venv":
-        # Call run_baseline.py with the host venv
+        # Call the standalone runner with the host venv.
         cmd = [HOST_VENV_PY, str(REPO / runner),
-               "--tool", tool, "--dataset", dataset,
-               "--seed", str(seed), "--output-root", str(out_dir.parent.parent)]
+               "--dataset", dataset,
+               "--seed", str(seed), "--out", str(out_dir)]
         if no_h5ad:
             cmd.append("--no-h5ad")
         env = {**os.environ}
@@ -105,6 +109,7 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path,
         if no_h5ad:
             cmd.append("--no-h5ad")
         env = {**os.environ,
+               "PYTHONNOUSERSITE": "1",
                "R_ENVIRON_USER": "/dev/null",
                "R_LIBS_USER": f"{env_path}/lib/R/library",
                "GITHUB_PAT": ""}
@@ -118,7 +123,7 @@ def dispatch(tool: str, dataset: str, seed: int, out_dir: Path,
                "--dataset", dataset, "--seed", str(seed), "--out", str(out_dir)]
         if no_h5ad:
             cmd.append("--no-h5ad")
-        env = {**os.environ}
+        env = {**os.environ, "PYTHONNOUSERSITE": "1"}
 
     print(f"[dispatch] tool={tool} env={env_name}")
     print(f"[dispatch] cmd={' '.join(cmd[:6])} ...")

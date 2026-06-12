@@ -49,7 +49,7 @@ class EmptyLLMResponseError(RuntimeError):
     """Provider returned a completion choice with empty message content."""
 
 
-def _load_provider_pool() -> list[dict]:
+def _load_provider_pool(provider_start: int | None = None) -> list[dict]:
     """Build the ordered API-provider pool from SE_API_<n>_BASE/_KEY env vars.
 
     Providers are numbered 1..N in .env.local. ``SE_API_PROVIDER_START``
@@ -60,6 +60,11 @@ def _load_provider_pool() -> list[dict]:
     single provider built from ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY when no
     SE_API_* pool is configured (preserves legacy single-provider behaviour).
     """
+    if os.getenv("SE_API_DISABLE_POOL", "").strip().lower() in {"1", "true", "yes", "on"}:
+        base = os.getenv("ANTHROPIC_BASE_URL")
+        key = os.getenv("ANTHROPIC_API_KEY")
+        return [{"base": base, "key": key, "label": base}] if base and key else []
+
     pool: list[dict] = []
     i = 1
     while True:
@@ -77,18 +82,27 @@ def _load_provider_pool() -> list[dict]:
             pool.append({"base": base, "key": key, "label": base})
         return pool
 
-    # Rotate so different processes start on different providers.
-    try:
-        start = int(os.getenv("SE_API_PROVIDER_START", "0")) % len(pool)
-    except ValueError:
-        start = 0
+    # Rotate so different processes/threads start on different providers.
+    # Callers that run in parallel should pass provider_start explicitly instead
+    # of mutating process-wide environment variables.
+    if provider_start is None:
+        try:
+            start = int(os.getenv("SE_API_PROVIDER_START", "0")) % len(pool)
+        except ValueError:
+            start = 0
+    else:
+        start = int(provider_start) % len(pool)
     if start:
         pool = pool[start:] + pool[:start]
     return pool
 
 
-def _completion_with_retry(max_retries: int = 4, backoff: int = 30,
-                           **kwargs):
+def _completion_with_retry(
+    max_retries: int = 4,
+    backoff: int = 30,
+    provider_start: int | None = None,
+    **kwargs,
+):
     """Call litellm.completion with multi-provider failover + retry.
 
     On a transient error (5xx / proxy / connection / timeout) the call
@@ -102,7 +116,7 @@ def _completion_with_retry(max_retries: int = 4, backoff: int = 30,
     """
     import litellm
 
-    pool = _load_provider_pool()
+    pool = _load_provider_pool(provider_start=provider_start)
     # Strip caller-supplied creds; we inject per-provider below.
     kwargs.pop("api_base", None)
     kwargs.pop("api_key", None)
@@ -162,14 +176,15 @@ def llm_call(
     max_tokens: int = 2000,
     temperature: float = 0,
     system: str | None = None,
+    model: str | None = None,
+    provider_start: int | None = None,
 ) -> str:
     """Call LLM via litellm and return the response text."""
     import litellm
     litellm.drop_params = True
 
-    model = _get_model()
     kwargs = dict(
-        model=model,
+        model=model or _get_model(),
         messages=messages,
         max_tokens=max_tokens,
         temperature=temperature,
@@ -182,7 +197,7 @@ def llm_call(
     if api_key:
         kwargs["api_key"] = api_key
 
-    resp = _completion_with_retry(**kwargs)
+    resp = _completion_with_retry(provider_start=provider_start, **kwargs)
     content = resp.choices[0].message.content
     if content is None:
         return ""
@@ -193,12 +208,20 @@ def llm_call_json(
     messages: list[dict],
     max_tokens: int = 2000,
     temperature: float = 0,
+    model: str | None = None,
+    provider_start: int | None = None,
 ) -> dict:
     """Call LLM and parse the response as JSON.
 
     Strips markdown code fences and extracts the JSON object.
     """
-    text = llm_call(messages, max_tokens, temperature)
+    text = llm_call(
+        messages,
+        max_tokens,
+        temperature,
+        model=model,
+        provider_start=provider_start,
+    )
     return _extract_json(text)
 
 

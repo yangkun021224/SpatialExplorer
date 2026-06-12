@@ -275,6 +275,45 @@ class TestCosMxLoaderDetect:
         assert CosMxLoader().detect_format(tmp_path) is False
 
 
+class TestBenchmarkSTTabularLoaderDetect:
+    def test_her2st_root(self, tmp_path):
+        from spatial_explorer.data_io.loaders.benchmarkst_tabular_loader import (
+            BenchmarkSTHer2STLoader,
+        )
+
+        (tmp_path / "ST-cnts").mkdir()
+        (tmp_path / "ST-spotfiles").mkdir()
+        (tmp_path / "ST-pat" / "lbl").mkdir(parents=True)
+        assert BenchmarkSTHer2STLoader().detect_format(tmp_path) is True
+
+    def test_her2st_missing_label_dir(self, tmp_path):
+        from spatial_explorer.data_io.loaders.benchmarkst_tabular_loader import (
+            BenchmarkSTHer2STLoader,
+        )
+
+        (tmp_path / "ST-cnts").mkdir()
+        (tmp_path / "ST-spotfiles").mkdir()
+        assert BenchmarkSTHer2STLoader().detect_format(tmp_path) is False
+
+    def test_mhypo_xlsx_pair(self, tmp_path):
+        from spatial_explorer.data_io.loaders.benchmarkst_tabular_loader import (
+            BenchmarkSTMerfishHypothalamusLoader,
+        )
+
+        (tmp_path / "MERFISH_Animal1_cnts.xlsx").touch()
+        (tmp_path / "MERFISH_Animal1_info.xlsx").touch()
+        assert BenchmarkSTMerfishHypothalamusLoader().detect_format(tmp_path) is True
+
+    def test_mpfc_xlsx_pair(self, tmp_path):
+        from spatial_explorer.data_io.loaders.benchmarkst_tabular_loader import (
+            BenchmarkSTStarMapMPFCLoader,
+        )
+
+        (tmp_path / "starmap_mpfc_starmap_cnts.xlsx").touch()
+        (tmp_path / "starmap_mpfc_starmap_info.xlsx").touch()
+        assert BenchmarkSTStarMapMPFCLoader().detect_format(tmp_path) is True
+
+
 # ─── Platform info contract tests ────────────────────────────────────
 
 
@@ -307,14 +346,19 @@ class TestFactoryPriority:
         assert names.index("xenium") < names.index("visium")
         # Visium HD must come before Visium (both have spatial/ dirs)
         assert names.index("visium_hd") < names.index("visium")
+        # STARmap h5ad files must come before generic Visium h5ad fallback
+        assert names.index("starmap") < names.index("visium")
         # Visium is always last (most generic fallback)
         assert names[-1] == "visium"
 
-    def test_all_7_loaders_present(self):
+    def test_all_loaders_present(self):
         registry = _build_registry()
         names = {l.name for l in registry}
         expected = {"visium", "visium_hd", "xenium", "merfish",
-                    "slide_seq", "stereo_seq", "cosmx"}
+                    "slide_seq", "stereo_seq", "cosmx",
+                    "starmap",
+                    "benchmarkst_her2st", "benchmarkst_mhypo",
+                    "benchmarkst_mpfc"}
         assert names == expected
 
     def test_xenium_detected_over_visium(self, tmp_path):
@@ -334,7 +378,10 @@ class TestSpatialMetadataContract:
     """Verify SpatialMetadata fields are valid for all platforms."""
 
     VALID_PLATFORMS = {"visium", "visium_hd", "xenium", "merfish",
-                      "slide_seq", "stereo_seq", "cosmx"}
+                      "slide_seq", "stereo_seq", "cosmx",
+                      "starmap",
+                      "benchmarkst_her2st", "benchmarkst_mhypo",
+                      "benchmarkst_mpfc"}
 
     def test_all_platforms_covered(self):
         registry = _build_registry()

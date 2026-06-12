@@ -249,6 +249,7 @@ def _compute_platform_recommendations(
         "merfish": 1027000,    # Moffitt
         "slide_seq": 53000,    # Hippocampus
         "stereo_seq": 155000,  # MOSTA
+        "starmap": 5000,       # MPFC / visual cortex benchmark slices
         "cosmx": 100000,       # Lung5
     }
 

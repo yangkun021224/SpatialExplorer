@@ -98,6 +98,30 @@ def test_skip_for_non_domain_category(tmp_path):
     assert "domain_pred" in ad.read_h5ad(path).obs.columns
 
 
+def test_celltype_proxy_not_renamed_to_domain_column(tmp_path):
+    from spatial_explorer.agents.column_normalizer import normalize_domain_columns
+    import anndata as ad
+
+    labels = np.repeat(np.arange(4), 20)
+    path = _make_adata(tmp_path, {"celltype_proxy_labels": labels})
+    step = _FakeStep(
+        skill_category="cell_type_annotation",
+        selected_tools=["bayesspace", "scanpy"],
+    )
+
+    out = normalize_domain_columns(
+        path,
+        step,
+        expected_n_classes=4,
+        existing_columns=[],
+    )
+
+    cols = ad.read_h5ad(path).obs.columns
+    assert out is None
+    assert "celltype_proxy_labels" in cols
+    assert "bayesspace_domains" not in cols
+
+
 def test_skip_when_no_known_tool(tmp_path):
     from spatial_explorer.agents.column_normalizer import normalize_domain_columns
 

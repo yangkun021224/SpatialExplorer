@@ -74,8 +74,8 @@ def test_n_clusters_from_gt(monkeypatch):
     assert _resolve_n_clusters("dlpfc_151673", adata) == 7
 
 
-def test_n_clusters_ignores_unlabeled_xenium_gt(monkeypatch):
-    """Salas Xenium GT includes many Unlabeled rows; K must count regions only."""
+def test_n_clusters_ignores_unlabeled_region_gt(monkeypatch):
+    """GT with many Unlabeled rows should still count only labeled regions."""
     import pandas as pd
     from run_baseline import _resolve_n_clusters
     from types import SimpleNamespace
@@ -83,7 +83,29 @@ def test_n_clusters_ignores_unlabeled_xenium_gt(monkeypatch):
     labels = [f"R{i}" for i in range(17)] + ["Unlabeled"] * 100
     obs = pd.DataFrame({"ground_truth_region": pd.Categorical(labels)})
     adata = SimpleNamespace(obs=obs)
-    assert _resolve_n_clusters("xenium_v1_mouse_brain_section_1", adata) == 17
+    assert _resolve_n_clusters("sdmbench_01_151507", adata) == 17
+
+
+def test_n_clusters_uses_configured_benchmarkst_gt_column():
+    """BenchmarkST uses original_clusters; K must come from the configured GT."""
+    import pandas as pd
+    from run_baseline import _resolve_n_clusters
+    from baselines.runners._common import resolve_n_clusters as runner_resolve_n_clusters
+    from types import SimpleNamespace
+
+    obs = pd.DataFrame({
+        "original_clusters": pd.Categorical(
+            ["R1", "R2", "R3", "R4", "R1", "Unlabeled"]
+        ),
+    })
+    adata = SimpleNamespace(obs=obs)
+
+    assert _resolve_n_clusters(
+        "benchmarkst_mhypo_0_04", adata, "original_clusters"
+    ) == 4
+    assert runner_resolve_n_clusters(
+        "benchmarkst_mhypo_0_04", adata, "original_clusters"
+    ) == 4
 
 
 def test_novae_checkpoint_pair_uses_mouse_for_mouse_datasets():
@@ -92,8 +114,17 @@ def test_novae_checkpoint_pair_uses_mouse_for_mouse_datasets():
 
     primary, fallback = _novae_checkpoint_pair(
         SimpleNamespace(uns={
-            "_spatial_explorer_dataset": "xenium_v1_mouse_brain_section_1",
-            "_spatial_explorer_platform": "xenium",
+            "_spatial_explorer_dataset": "mosta_e11.5",
+            "_spatial_explorer_platform": "stereo_seq",
+        })
+    )
+    assert primary == "MICS-Lab/novae-mouse-0"
+    assert fallback == "MICS-Lab/novae-human-0"
+
+    primary, fallback = _novae_checkpoint_pair(
+        SimpleNamespace(uns={
+            "_spatial_explorer_dataset": "benchmarkst_mvc",
+            "_spatial_explorer_platform": "starmap",
         })
     )
     assert primary == "MICS-Lab/novae-mouse-0"
@@ -120,6 +151,71 @@ def test_novae_checkpoint_pair_defaults_to_human_for_human_datasets():
     )
     assert primary == "MICS-Lab/novae-human-0"
     assert fallback == "MICS-Lab/novae-mouse-0"
+
+    primary, fallback = _novae_checkpoint_pair(
+        SimpleNamespace(uns={
+            "_spatial_explorer_dataset": "benchmarkst_her2bta1",
+            "_spatial_explorer_platform": "benchmarkst_her2st",
+        })
+    )
+    assert primary == "MICS-Lab/novae-human-0"
+    assert fallback == "MICS-Lab/novae-mouse-0"
+
+
+def test_compute_pas_metrics_prefers_slices_batch_column():
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from baselines.runners._common import compute_pas_metrics
+
+    adata = ad.AnnData(X=np.zeros((6, 2), dtype=np.float32))
+    adata.obs["pred"] = pd.Categorical(["A", "A", "A", "B", "B", "B"])
+    adata.obs["slices"] = pd.Categorical(["1", "1", "1", "2", "2", "2"])
+    adata.obsm["spatial"] = np.array(
+        [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [2.0, 0.0],
+            [10.0, 0.0],
+            [11.0, 0.0],
+            [12.0, 0.0],
+        ],
+        dtype=np.float64,
+    )
+
+    out = compute_pas_metrics(adata, "pred", k=1)
+    assert out["pas_batch_col"] == "slices"
+    assert out["pas_n_slices"] == 2
+    assert out["pas_macro_by_slice"] is not None
+
+
+def test_run_baseline_pas_metrics_prefers_slices_batch_column():
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from run_baseline import _compute_pas_metrics
+
+    adata = ad.AnnData(X=np.zeros((6, 2), dtype=np.float32))
+    adata.obs["pred"] = pd.Categorical(["A", "A", "A", "B", "B", "B"])
+    adata.obs["slices"] = pd.Categorical(["1", "1", "1", "2", "2", "2"])
+    adata.obsm["spatial"] = np.array(
+        [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [2.0, 0.0],
+            [10.0, 0.0],
+            [11.0, 0.0],
+            [12.0, 0.0],
+        ],
+        dtype=np.float64,
+    )
+
+    out = _compute_pas_metrics(adata, "pred", k=1)
+    assert out["pas_batch_col"] == "slices"
+    assert out["pas_n_slices"] == 2
+    assert out["pas_macro_by_slice"] is not None
 
 
 # ── Tool meta loading ────────────────────────────────────────────────
@@ -253,13 +349,79 @@ def test_run_one_no_h5ad_skips_label_file(monkeypatch, tmp_path):
     assert not (out_dir / "labels.h5ad").exists()
 
 
+def test_run_one_uses_istbench_official_metrics(monkeypatch, tmp_path):
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+    import run_agent
+    import run_baseline
+
+    obs = pd.DataFrame(
+        {
+            "original_domain": pd.Categorical(["A", "B", "C", "A", "B", "C"]),
+            "slices": pd.Categorical(["1", "1", "1", "2", "2", "2"]),
+        },
+        index=[f"s{i}" for i in range(6)],
+    )
+    adata = ad.AnnData(X=np.zeros((6, 3), dtype=np.float32), obs=obs)
+    adata.obsm["spatial"] = np.array(
+        [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [2.0, 0.0],
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [2.0, 0.0],
+        ],
+        dtype=np.float32,
+    )
+    adata.uns["spatial_metadata"] = {
+        "benchmark": "iSTBench",
+        "slice_col": "slices",
+        "ground_truth_col": "original_domain",
+        "spatial_key": "spatial",
+    }
+
+    def fake_load_data(dataset, clean_obs=True, platform=None):
+        return "fake.h5ad", {}, adata, "original_domain"
+
+    def fake_runner(adata_in, n_clusters, seed):
+        adata_in.obs["banksy_domains"] = pd.Categorical(
+            ["A", "B", "C", "A", "B", "C"]
+        )
+        return "banksy_domains", "fake-banksy"
+
+    monkeypatch.setattr(run_agent, "_load_data", fake_load_data)
+    monkeypatch.setitem(run_baseline._TOOLS, "banksy", fake_runner)
+    monkeypatch.setattr(run_baseline, "_check_gating", lambda tool, n_obs, platform: (False, None))
+
+    result = run_baseline.run_one(
+        dataset="istbench_starmap",
+        tool="banksy",
+        seed=42,
+        output_root=tmp_path,
+        no_h5ad=True,
+    )
+
+    assert result["error"] is None
+    assert result["ari"] == 1.0
+    assert result["nmi"] == 1.0
+    assert "chaos" in result
+    assert result["slice_col"] == "slices"
+    assert result["pas"] == result["pas_macro_by_slice"]
+
+
 def test_baseline_dataset_loader_final_roster_specs():
     sys.path.insert(0, str(_REPO / "baselines" / "runners"))
     from _dataset_loader import get_dataset_spec
 
-    xenium = get_dataset_spec("xenium_v1_mouse_brain_section_1")
-    assert xenium["ground_truth_col"] == "ground_truth_region"
-    assert xenium["cell_type_csv_label_col"] == "Annotation"
+    sdmbench = get_dataset_spec("sdmbench_01_151507")
+    assert sdmbench["ground_truth_col"] == "Region"
+    assert sdmbench["platform"] == "visium"
+
+    mender = get_dataset_spec("mender_merfish_frontal_cortex_31")
+    assert mender["ground_truth_col"] == "tissue"
+    assert mender["platform"] == "merfish"
 
     mosta = get_dataset_spec("mosta_e11.5")
     assert mosta["ground_truth_col"] == "annotation"

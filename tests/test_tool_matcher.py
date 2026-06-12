@@ -334,6 +334,18 @@ def test_matcher_platform_mismatch_warning(mini_selector):
         assert not any("platform:" in w and "NOT in" in w for w in m.warnings)
 
 
+def test_matcher_canonicalizes_benchmarkst_platform_alias(mini_selector):
+    alias_profile = make_profile(platform="benchmarkst_mhypo")
+    canonical_profile = make_profile(platform="merfish")
+    alias_matches = mini_selector.match_by_data_features(
+        alias_profile, topology="layered", category="spatial_domain_detection", top_k=5
+    )
+    canonical_matches = mini_selector.match_by_data_features(
+        canonical_profile, topology="layered", category="spatial_domain_detection", top_k=5
+    )
+    assert [m.tool_id for m in alias_matches] == [m.tool_id for m in canonical_matches]
+
+
 def test_sdd_platform_mismatch_warns_but_survives(mini_selector):
     """Platform compatibility is metadata, not a technical impossibility.
 

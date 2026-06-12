@@ -237,6 +237,107 @@ def test_seed_block_present_for_non_spatial_categories():
         )
 
 
+def test_direct_prompt_adds_non_sdd_evidence_contracts():
+    agent = _make_agent_for_prompt()
+    expected = {
+        "quality_control": "QC_EVIDENCE",
+        "preprocessing": "QC_EVIDENCE",
+        "cell_type_annotation": "CELLTYPE_EVIDENCE",
+        "differential_expression": "DE_EVIDENCE",
+        "cell_communication": "COMMUNICATION_EVIDENCE",
+        "spatial_variable_genes": "SVG_EVIDENCE",
+        "pathway_enrichment": "PATHWAY_EVIDENCE",
+        "batch_integration": "BATCH_EVIDENCE",
+    }
+
+    for category, token in expected.items():
+        step = _make_step(category=category, tools=["scanpy"])
+        prompt = agent._build_direct_prompt(step, past_analyses="")
+        assert token in prompt, f"missing {token} for {category}"
+
+
+def test_non_sdd_direct_overrides_are_local_templates():
+    from spatial_explorer.agents.analyst_agent import AnalystAgent
+
+    qc_step = _make_step(category="quality_control")
+    preprocessing_step = _make_step(category="preprocessing")
+    celltype_step = _make_step(category="cell_type_annotation")
+    communication_step = _make_step(category="cell_communication")
+    svg_step = _make_step(category="spatial_variable_genes")
+    de_step = _make_step(category="differential_expression")
+    pathway_step = _make_step(category="pathway_enrichment")
+    batch_step = _make_step(category="batch_integration")
+
+    qc_code = AnalystAgent._verified_direct_code_override(qc_step)
+    preprocessing_code = AnalystAgent._verified_direct_code_override(preprocessing_step)
+    celltype_code = AnalystAgent._verified_direct_code_override(
+        celltype_step,
+        domain_context={"latest_domain_col": "stagate_domains"},
+    )
+    communication_code = AnalystAgent._verified_direct_code_override(
+        communication_step,
+        domain_context={"latest_domain_col": "stagate_domains"},
+    )
+    svg_code = AnalystAgent._verified_direct_code_override(
+        svg_step,
+        domain_context={"latest_domain_col": "stagate_domains"},
+    )
+    de_code = AnalystAgent._verified_direct_code_override(
+        de_step,
+        domain_context={"latest_domain_col": "stagate_domains"},
+    )
+    pathway_code = AnalystAgent._verified_direct_code_override(
+        pathway_step,
+        domain_context={"latest_domain_col": "stagate_domains"},
+    )
+    batch_code = AnalystAgent._verified_direct_code_override(batch_step)
+
+    assert qc_code is not None
+    assert "QC_EVIDENCE" in qc_code
+    assert "qc_preprocessing_summary.csv" in qc_code
+    assert "normalized_log1p" in qc_code
+
+    assert preprocessing_code is not None
+    assert "QC_EVIDENCE" in preprocessing_code
+    assert "layers['counts']" in preprocessing_code
+
+    assert celltype_code is not None
+    assert "CELLTYPE_EVIDENCE" in celltype_code
+    assert "celltype_proxy_labels" in celltype_code
+    assert "stagate_domains" in celltype_code
+    assert "_FORBIDDEN_GROUPBY" in celltype_code
+
+    assert communication_code is not None
+    assert "COMMUNICATION_EVIDENCE" in communication_code
+    assert "inter_domain_spatial_contacts.csv" in communication_code
+    assert "cKDTree" in communication_code
+    assert "stagate_domains" in communication_code
+    assert "_FORBIDDEN_GROUPBY" in communication_code
+
+    assert svg_code is not None
+    assert "SVG_EVIDENCE" in svg_code
+    assert "spatial_variable_genes.csv" in svg_code
+    assert "cKDTree" in svg_code
+    assert "moran_i" in svg_code
+
+    assert de_code is not None
+    assert "DE_EVIDENCE" in de_code
+    assert "rank_genes_groups" in de_code
+    assert "stagate_domains" in de_code
+    assert "_FORBIDDEN_GROUPBY" in de_code
+
+    assert pathway_code is not None
+    assert "PATHWAY_EVIDENCE" in pathway_code
+    assert "marker_enrichment_fallback" in pathway_code
+    assert "stagate_domains" in pathway_code
+    assert "_FORBIDDEN_GROUPBY" in pathway_code
+
+    assert batch_code is not None
+    assert "BATCH_EVIDENCE" in batch_code
+    assert "X_pca_harmony" in batch_code
+    assert "batch_integration_summary.csv" in batch_code
+
+
 def test_real_graphst_from_registry():
     """Real tools.json → graphst card exhibits full paper-accurate guidance."""
     registry_path = (
@@ -339,8 +440,10 @@ def test_graphst_direct_override_supplies_verified_code():
 
 
 def test_novae_direct_override_supplies_single_tool_code():
-    """Novae SDD should avoid long LLM-generated multi-tool code on large data."""
+    """Explicit Novae SDD should avoid unrelated extra templates."""
     step = _make_step(tools=["novae", "banksy"])
+    step.scale_name = "Spatial Domain Detection with Novae"
+    step.scale_goal = "Detect spatial domains with Novae."
     code = AnalystAgent._verified_direct_code_override(
         step,
         domain_context={"n_classes": 17},
@@ -356,8 +459,55 @@ def test_novae_direct_override_supplies_single_tool_code():
     assert "banksy_domains" not in code.lower()
 
 
-def test_graphst_direct_override_takes_precedence_over_novae():
+def test_generic_direct_override_uses_selected_tool_order():
+    step = _make_step(tools=["bass", "novae", "banksy", "spaceflow"])
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 17},
+    )
+
+    assert code
+    assert "Novae zero-shot local template" in code
+    assert "BANKSY paper-faithful local template" in code
+    assert "DIRECT_TOOL_START: novae" in code
+    assert "DIRECT_TOOL_START: banksy" in code
+
+
+def test_generic_direct_override_keeps_selected_order_for_sdmbench_like_steps():
+    step = _make_step(tools=["stagate", "sedr", "ccst", "graphst", "adept"])
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 7},
+    )
+
+    assert code
+    assert "STAGATE paper-faithful local template" in code
+    assert "GraphST paper-faithful local template" in code
+    assert "DIRECT_TOOL_START: stagate" in code
+    assert "DIRECT_TOOL_START: graphst" in code
+
+
+def test_novae_direct_override_uses_mouse_checkpoint_from_scout_species():
+    from types import SimpleNamespace
+
+    step = _make_step(tools=["novae"])
+    step.scale_name = "Spatial Domain Detection with Novae"
+    step.scale_goal = "Detect spatial domains with Novae."
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 6, "species_guess": "mouse"},
+        platform_context=SimpleNamespace(platform="starmap"),
+    )
+
+    assert code
+    assert "_primary_ckpt = 'MICS-Lab/novae-mouse-0'" in code
+    assert "_fallback_ckpt = 'MICS-Lab/novae-human-0'" in code
+
+
+def test_explicit_graphst_mention_takes_precedence_over_novae():
     step = _make_step(tools=["novae", "graphst"])
+    step.scale_name = "Spatial Domain Detection with GraphST"
+    step.scale_goal = "Detect spatial domains with GraphST."
     code = AnalystAgent._verified_direct_code_override(
         step,
         domain_context={"n_classes": 7},
@@ -368,10 +518,181 @@ def test_graphst_direct_override_takes_precedence_over_novae():
     assert "Novae zero-shot local template" not in code
 
 
-def test_graphst_direct_override_ignores_non_sdd_steps():
+def test_explicit_stagate_banksy_step_runs_both_verified_templates():
+    step = _make_step(
+        tools=["STAGATE_pyG", "BANKSY"],
+    )
+    step.scale_name = "Spatial Domain Detection with STAGATE + BANKSY"
+    step.scale_goal = "Detect spatial domains with STAGATE and BANKSY."
+
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 4},
+    )
+
+    assert code
+    assert "STAGATE paper-faithful local template" in code
+    assert "BANKSY paper-faithful local template" in code
+    assert "REAL_TOOL_IMPORTED: stagate" in code
+    assert "REAL_TOOL_IMPORTED: banksy" in code
+    assert "n_clusters = 4" in code
+
+
+def test_baseline_runner_direct_template_sets_runner_seed():
+    code = AnalystAgent._verified_direct_code_override(
+        _make_step(tools=["banksy"]),
+        domain_context={"n_classes": 7},
+    )
+
+    assert "from baselines.runners._common import set_seed as _runner_set_seed" in code
+    assert "_runner_set_seed(42)" in code
+    assert "_run_banksy(adata, n_clusters=n_clusters, seed=42)" in code
+
+
+def test_adept_direct_override_uses_isolated_legacy_pyg_worker():
+    step = _make_step(tools=["adept"])
+    step.scale_name = "Spatial Domain Detection with ADEPT"
+    step.scale_goal = "Detect spatial domains with ADEPT."
+
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 7},
+    )
+
+    assert code
+    assert "ADEPT paper-faithful isolated runner template" in code
+    assert "conda" in code
+    assert "legacy_pyg" in code
+    assert "from baselines.runners.adept_runner import run as _run_adept" in code
+    assert "_run_adept(adata_worker, n_clusters=__N_CLUSTERS__, seed=42)" in code
+    assert "_worker.replace('__N_CLUSTERS__', str(int(n_clusters)))" in code
+    assert "n_clusters = 7" in code
+    assert "adept_domains" in code
+    assert "spatial_leiden_adept_fallback" not in code
+
+
+def test_explicit_three_tool_sdd_step_is_capped_to_two_verified_templates():
+    step = _make_step(
+        tools=["novae", "stagate", "banksy"],
+    )
+    step.scale_name = "Spatial Domain Detection with Novae + STAGATE + BANKSY"
+    step.scale_goal = "Detect spatial domains with Novae, STAGATE, and BANKSY."
+
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 7},
+    )
+
+    assert code
+    assert "Novae zero-shot local template" in code
+    assert "STAGATE paper-faithful local template" in code
+    assert "BANKSY paper-faithful local template" not in code
+    assert "DIRECT_TOOL_START: novae" in code
+    assert "DIRECT_TOOL_START: stagate" in code
+    assert "DIRECT_TOOL_START: banksy" not in code
+
+
+def test_direct_sdd_unsupported_plan_tools_fall_back_to_verified_platform_tools():
+    class _Ctx:
+        platform = "starmap"
+        n_vars = 166
+
+    step = _make_step(tools=["ccst", "bass", "spaceflow"])
+    step.scale_name = "Spatial Domain Detection with CCST and BASS"
+    step.scale_goal = "Run CCST and BASS as top DataScout tools."
+
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        platform_context=_Ctx(),
+    )
+
+    assert code
+    assert "DIRECT_TOOL_START: banksy" in code
+    assert "DIRECT_TOOL_START: graphst" in code
+    assert "ccst" not in code.lower()
+    assert "bass_runner" not in code.lower()
+
+
+def test_starmap_direct_override_prioritizes_verified_platform_pair_when_not_explicit():
+    class _Ctx:
+        platform = "starmap"
+        n_vars = 1020
+
+    step = _make_step(tools=["ccst", "bass", "spaceflow", "stagate", "graphst"])
+    step.scale_name = "Spatial Domain Detection with DataScout-Compatible Methods"
+    step.scale_goal = "Detect layered STARmap spatial domains."
+
+    code = AnalystAgent._verified_direct_code_override(
+        step,
+        domain_context={"n_classes": 7},
+        platform_context=_Ctx(),
+    )
+
+    assert code
+    assert "DIRECT_TOOL_START: banksy" in code
+    assert "DIRECT_TOOL_START: graphst" in code
+    assert "DIRECT_TOOL_START: stagate" not in code
+
+
+def test_visium_direct_override_prioritizes_graphst_stagate_when_not_explicit():
+    class _Ctx:
+        platform = "visium"
+        n_vars = 33538
+
+    step = _make_step(tools=["banksy", "stagate", "graphst"])
+    step.scale_name = "Spatial Domain Detection"
+    step.scale_goal = "Discover spatial domains and validate against morphology."
+
+    tools = AnalystAgent._direct_tools_for_step(step, platform_context=_Ctx())
+
+    assert tools == ["graphst", "stagate"]
+
+
+def test_merfish_direct_override_prioritizes_banksy_novae_when_not_explicit():
+    class _Ctx:
+        platform = "merfish"
+        n_vars = 155
+
+    step = _make_step(tools=["banksy", "stagate", "graphst", "novae"])
+    step.scale_name = "Spatial Domain Detection"
+    step.scale_goal = "Discover spatial domains and validate against morphology."
+
+    tools = AnalystAgent._direct_tools_for_step(step, platform_context=_Ctx())
+
+    assert tools == ["banksy", "novae"]
+
+
+def test_direct_override_prioritizes_graphst_stagate_from_selected_tools():
+    step = _make_step(tools=["banksy", "stagate", "graphst"])
+    step.scale_name = "Spatial Domain Detection"
+    step.scale_goal = "Discover spatial domains and validate against morphology."
+
+    tools = AnalystAgent._direct_tools_for_step(step, platform_context=None)
+
+    assert tools == ["graphst", "stagate"]
+
+
+def test_multi_direct_tool_sequence_isolates_tool_adata_mutations():
+    code = AnalystAgent._compose_verified_direct_tool_sequence([
+        ("novae", "adata.X[:] = 0\nadata.obs['novae_domains'] = ['0'] * adata.n_obs"),
+        ("banksy", "adata.obs['banksy_domains'] = ['1'] * adata.n_obs"),
+    ])
+
+    assert "_direct_base_adata = adata" in code
+    assert "adata = _direct_base_adata.copy()" in code
+    assert "_direct_base_adata.obs['novae_domains']" in code
+    assert "_direct_base_adata.obs['banksy_domains']" in code
+    assert "finally:\n    adata = _direct_base_adata" in code
+
+
+def test_graphst_sdd_template_not_used_for_non_sdd_steps():
     step = _make_step(category="cell_type_annotation", tools=["graphst"])
 
-    assert AnalystAgent._verified_direct_code_override(step) is None
+    code = AnalystAgent._verified_direct_code_override(step)
+
+    assert code is not None
+    assert "celltype_proxy_labels" in code
+    assert "GraphST paper-faithful local template" not in code
 
 
 def test_real_stagate_card_uses_subprocess_mclust_bridge():

@@ -31,8 +31,6 @@ _KNOWN_DOMAIN_TOOLS = AGENT_COLUMN_TOKENS
 # not domain labels).
 _NORMALIZE_CATEGORIES = frozenset({
     "spatial_domain_detection",
-    "cell_type_annotation",
-    "niche_analysis",
 })
 
 # Candidate generic names that tool templates sometimes emit instead of

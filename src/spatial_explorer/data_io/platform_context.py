@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Any
 
+from spatial_explorer.data_io.platform_aliases import canonical_platform
 from spatial_explorer.ground_truth import ground_truth_n_classes
 
 
@@ -89,6 +90,7 @@ class PlatformContext:
 
         n_obs, n_vars = adata.shape
         is_targeted = n_vars < 500
+        platform = canonical_platform(platform)
 
         # Resolution category
         res_cat = _infer_resolution_category(platform)
@@ -125,6 +127,7 @@ class PlatformContext:
         spatial_meta = adata.uns.get("spatial_metadata", {}) or {}
         has_he = bool(spatial_meta.get("has_he", False))
         resolution_um = float(spatial_meta.get("resolution_um", 0.0))
+        coord_unit = str(spatial_meta.get("coord_unit", "um") or "um")
 
         # Ground truth
         has_gt = ground_truth_col is not None and ground_truth_col in adata.obs.columns
@@ -140,6 +143,7 @@ class PlatformContext:
             n_obs=n_obs,
             n_vars=n_vars,
             resolution_um=resolution_um,
+            coord_unit=coord_unit,
             is_targeted_panel=is_targeted,
             skip_hvg_selection=is_targeted,
             resolution_category=res_cat,
@@ -171,11 +175,13 @@ class PlatformContext:
 
 def _infer_resolution_category(platform: str) -> str:
     """Map platform to resolution category."""
+    platform = canonical_platform(platform)
     mapping = {
         "visium": "spot",
         "visium_hd": "bin",
         "xenium": "single_cell",
         "merfish": "single_cell",
+        "starmap": "single_cell",
         "slide_seq": "bead",
         "stereo_seq": "bin",
         "cosmx": "single_cell",
@@ -187,6 +193,7 @@ def _build_platform_notes(
     platform: str, n_vars: int, is_targeted: bool, has_he: bool, res_cat: str
 ) -> list[str]:
     """Generate platform-specific notes for LLM code generation."""
+    platform = canonical_platform(platform)
     notes = []
 
     if is_targeted:
@@ -220,6 +227,11 @@ def _build_platform_notes(
         notes.append(
             "Xenium coordinates are in microns (verified). "
             "Do NOT use sc.pl.spatial(spot_size=...) — use scatter plots instead."
+        )
+    elif platform == "starmap":
+        notes.append(
+            "STARmap is cell-level spatial transcriptomics — treat observations "
+            "as cells and avoid spot-only assumptions."
         )
     elif platform == "slide_seq":
         notes.append(

@@ -9,7 +9,7 @@
 #   ./scripts/smoke_in_docker.sh                # all 10 images
 #   ./scripts/smoke_in_docker.sh main r_spatial # just these
 #
-# Assumes images have been built (see REPRODUCING.md).
+# Assumes images have been built (see docs/ENVIRONMENT_AND_REPRODUCING.md).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,6 +20,8 @@ mkdir -p "$OUT_DIR"
 
 # Image → (env_name, install_methods_to_test)
 declare -A IMAGE_METHODS=(
+    [core5_python]="core5"
+    [core5_r]="core5"
     [main]="pip,github,vendored,local_weights,binary,rust_cargo"
     [cellcharter]="pip"
     [modern_pyg]="pip,github,vendored"
@@ -29,6 +31,8 @@ declare -A IMAGE_METHODS=(
     [r_spatial]="R_github,R_bioconductor,R_cran"
     [celloracle]="isolated_uv_venv"
     [scenicplus]="isolated_uv_venv"
+    [scripro]="isolated_uv_venv"
+    [dictys]="pip"
     [deepcell]="isolated_uv_venv"
 )
 
@@ -42,11 +46,15 @@ declare -A IMAGE_FILTER=(
     [nicheformer]="nicheformer"
     [celloracle]="celloracle"
     [scenicplus]="scenicplus"
+    [scripro]="scripro"
+    [dictys]="dictys"
     [deepcell]="mesmer"
 )
 
 # Image → docker image tag
 declare -A IMAGE_TAG=(
+    [core5_python]="spatialexplorer/core5-python:latest"
+    [core5_r]="spatialexplorer/core5-r:latest"
     [main]="spatialexplorer/baselines-main:latest"
     [cellcharter]="spatialexplorer/baselines-cellcharter:latest"
     [modern_pyg]="spatialexplorer/baselines-modern_pyg:latest"
@@ -56,13 +64,15 @@ declare -A IMAGE_TAG=(
     [r_spatial]="spatialexplorer/baselines-r_spatial:latest"
     [celloracle]="spatialexplorer/baselines-celloracle:latest"
     [scenicplus]="spatialexplorer/baselines-scenicplus:latest"
+    [scripro]="spatialexplorer/baselines-scripro:latest"
+    [dictys]="spatialexplorer/baselines-dictys:latest"
     [deepcell]="spatialexplorer/baselines-deepcell:latest"
 )
 
 if [[ $# -gt 0 ]]; then
     IMAGES=("$@")
 else
-    IMAGES=(main cellcharter modern_pyg legacy_pyg mender nicheformer r_spatial celloracle scenicplus deepcell)
+    IMAGES=(main cellcharter modern_pyg legacy_pyg mender nicheformer r_spatial celloracle scenicplus scripro dictys deepcell)
 fi
 
 # Pick the right interpreter inside the image: main uses /opt/spatial-explorer/bin/python,
@@ -71,6 +81,8 @@ get_py() {
     local img="$1"
     case "$img" in
         main) echo "/opt/spatial-explorer/bin/python" ;;
+        core5_python) echo "python" ;;
+        core5_r) echo "python" ;;
         r_spatial) echo "conda run -n r_spatial --no-capture-output python" ;;
         cellcharter) echo "conda run -n cellcharter_env --no-capture-output python" ;;
         modern_pyg) echo "conda run -n modern_pyg --no-capture-output python" ;;
@@ -79,6 +91,8 @@ get_py() {
         nicheformer) echo "conda run -n nicheformer_env --no-capture-output python" ;;
         celloracle) echo "conda run -n celloracle_env --no-capture-output python" ;;
         scenicplus) echo "conda run -n scenicplus_env --no-capture-output python" ;;
+        scripro) echo "conda run -n scripro_env --no-capture-output python" ;;
+        dictys) echo "conda run -n dictys_env --no-capture-output python" ;;
         deepcell) echo "conda run -n deepcell_env --no-capture-output python" ;;
         *) echo "python" ;;
     esac
@@ -99,6 +113,42 @@ for img in "${IMAGES[@]}"; do
     py="$(get_py "$img")"
     out_file="$OUT_DIR/SMOKE_${img}.json"
     md_file="$OUT_DIR/SMOKE_${img}.md"
+
+    if [[ "$img" == "core5_python" ]]; then
+        echo ""
+        echo "================================================================"
+        echo "[smoke_in_docker] image=$img tag=$tag core5 smoke"
+        echo "================================================================"
+        docker run --rm \
+            --entrypoint "" \
+            -e MPLBACKEND=Agg \
+            -e QT_QPA_PLATFORM=offscreen \
+            -v "$REPO_ROOT:/workspace:rw" \
+            -v "$REPO_ROOT/data/datasets:/workspace/data/datasets:ro" \
+            -v "$REPO_ROOT/data/derived:/workspace/data/derived:rw" \
+            -v "$REPO_ROOT/outputs:/workspace/outputs:rw" \
+            -w /workspace \
+            "$tag" \
+            python scripts/run_core5_smoke.py --out-root outputs/core5_smoke_docker_python
+        continue
+    fi
+
+    if [[ "$img" == "core5_r" ]]; then
+        echo ""
+        echo "================================================================"
+        echo "[smoke_in_docker] image=$img tag=$tag R probe"
+        echo "================================================================"
+        docker run --rm \
+            --entrypoint "" \
+            -v "$REPO_ROOT:/workspace:rw" \
+            -v "$REPO_ROOT/data/datasets:/workspace/data/datasets:ro" \
+            -v "$REPO_ROOT/data/derived:/workspace/data/derived:rw" \
+            -v "$REPO_ROOT/outputs:/workspace/outputs:rw" \
+            -w /workspace \
+            "$tag" \
+            R --version
+        continue
+    fi
 
     args=(--methods "$methods" --out "/workspace/$out_file" --md "/workspace/$md_file")
     if [[ -n "$filter" ]]; then

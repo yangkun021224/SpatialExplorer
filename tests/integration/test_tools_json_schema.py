@@ -1,7 +1,7 @@
 """Integration tests for the production tools.json schema.
 
-Phase 5.x P5X-4 (commit 4/4, part 2). Phase 6 Q1-2 will grow the registry
-from 104 → 180+ tools; these schema-level assertions catch the common
+Phase 5.x P5X-4 (commit 4/4, part 2). Future phases may grow the registry
+from the current 139 tools; these schema-level assertions catch the common
 shapes of regression without locking on specific tool ids or counts.
 
 Assertions intentionally stay at the "every tool has minimal required
@@ -14,10 +14,18 @@ import json
 
 _REQUIRED_TOP_LEVEL = {"id", "name", "category"}
 _ALLOWED_METADATA_CONFIDENCE = {"verified", "paper_only", "estimated"}
-_ALLOWED_INSTALL_METHODS = {"pip", "api", "conda", "source", "github", "vendored"}
+_ALLOWED_INSTALL_METHODS = {
+    "pip",
+    "api",
+    "conda",
+    "source",
+    "github",
+    "vendored",
+    "isolated_uv_venv",
+}
 
 # Known baseline duplicates in the v2.1.0 registry. These predate
-# Phase 5.x and are out-of-scope per CLAUDE.md (tools.json is locked).
+# Phase 5.x and are out-of-scope per current docs (tools.json is locked).
 # The uniqueness test guards against NEW duplicates on top of these.
 _KNOWN_DUPLICATE_IDS = {"scanorama"}
 
@@ -32,6 +40,14 @@ def _load_tools(path: str) -> list[dict]:
 def test_tools_json_loads_and_has_tools(real_tools_json_path):
     tools = _load_tools(real_tools_json_path)
     assert len(tools) > 0, "production registry should not be empty"
+
+
+def test_tools_json_description_count_matches_registry(real_tools_json_path):
+    with open(real_tools_json_path, encoding="utf-8") as f:
+        data = json.load(f)
+    description = data.get("description", "")
+    tools = data["tools"]
+    assert f"{len(tools)} Verified Tools" in description
 
 
 def test_every_tool_has_required_top_level_fields(real_tools_json_path):

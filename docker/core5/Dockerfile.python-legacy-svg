@@ -1,0 +1,41 @@
+FROM python:3.8-slim
+
+LABEL org.opencontainers.image.title="SpatialExplorer Core5 Python Legacy SVG"
+LABEL org.opencontainers.image.description="Legacy Python environment for SpatialDE, somde, and scGCO."
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MPLBACKEND=Agg \
+    QT_QPA_PLATFORM=offscreen
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    libhdf5-dev \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+RUN python -m pip install --upgrade "pip<25" "setuptools<70" wheel && \
+    python -m pip install \
+      "numpy<1.24" \
+      "scipy<1.10" \
+      "pandas<2" \
+      "matplotlib<3.8" \
+      "scikit-learn<1.4" \
+      cython && \
+    python -m pip install \
+      SpatialDE \
+      somde \
+      scgco
+
+RUN python - <<'PY'
+import importlib
+
+for package in ["SpatialDE", "somde", "scGCO"]:
+    importlib.import_module(package)
+    print(f"ready {package}")
+PY
+
+CMD ["python", "--version"]

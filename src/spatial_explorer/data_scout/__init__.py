@@ -28,6 +28,14 @@ from spatial_explorer.data_scout.data_scout_agent import (
     DataScoutAgent,
     DEFAULT_SCOUT_CATEGORIES,
 )
+from spatial_explorer.data_scout.dataset_intake import (
+    CORE8_FUNCTIONS,
+    DatasetIntakeContract,
+    DatasetIntakeResources,
+    FunctionReadiness,
+    build_core8_plan_steps,
+    build_dataset_intake_contract,
+)
 
 __all__ = [
     "DataProfile",
@@ -42,4 +50,10 @@ __all__ = [
     "SCOUT_REPORT_VERSION",
     "DataScoutAgent",
     "DEFAULT_SCOUT_CATEGORIES",
+    "CORE8_FUNCTIONS",
+    "DatasetIntakeContract",
+    "DatasetIntakeResources",
+    "FunctionReadiness",
+    "build_core8_plan_steps",
+    "build_dataset_intake_contract",
 ]

@@ -141,11 +141,11 @@ def test_execute_step_direct_raises_and_skips_persist_after_main_cell_failure(
     agent._last_analysis = None
 
     step = AnalysisStep(
-        scale_name="Spatial Domain Detection",
-        scale_goal="Detect spatial domains.",
-        skill_name="Spatial Domain Detection",
-        skill_category="spatial_domain_detection",
-        selected_tools=["banksy"],
+        scale_name="Custom Analysis",
+        scale_goal="Run custom analysis.",
+        skill_name="Custom Analysis",
+        skill_category="custom_analysis",
+        selected_tools=[],
     )
 
     with pytest.raises(RuntimeError, match="generated cell timed out"):
@@ -168,11 +168,11 @@ def test_execute_step_direct_rejects_empty_generated_code(monkeypatch):
     agent._last_analysis = None
 
     step = AnalysisStep(
-        scale_name="Spatial Domain Detection",
-        scale_goal="Detect spatial domains.",
-        skill_name="Spatial Domain Detection",
-        skill_category="spatial_domain_detection",
-        selected_tools=["banksy"],
+        scale_name="Custom Analysis",
+        scale_goal="Run custom analysis.",
+        skill_name="Custom Analysis",
+        skill_category="custom_analysis",
+        selected_tools=[],
     )
 
     with pytest.raises(RuntimeError, match="empty code"):
@@ -206,11 +206,11 @@ def test_runtime_fix_loop_rejects_comment_only_fix(monkeypatch):
     agent._last_analysis = None
 
     step = AnalysisStep(
-        scale_name="Spatial Domain Detection",
-        scale_goal="Detect spatial domains.",
-        skill_name="Spatial Domain Detection",
-        skill_category="spatial_domain_detection",
-        selected_tools=["banksy"],
+        scale_name="Custom Analysis",
+        scale_goal="Run custom analysis.",
+        skill_name="Custom Analysis",
+        skill_category="custom_analysis",
+        selected_tools=[],
     )
 
     agent.execute_step_direct(step, past_analyses="")
@@ -222,7 +222,7 @@ def test_runtime_fix_loop_rejects_comment_only_fix(monkeypatch):
 def test_execute_step_direct_uses_configurable_codegen_token_budget(
     monkeypatch,
 ):
-    """Multi-tool SDD code exceeds 4k tokens; budget must be configurable."""
+    """Direct codegen budget must be configurable when LLM code is used."""
     import spatial_explorer.agents.llm_utils as llm_utils
 
     captured = {}
@@ -241,11 +241,11 @@ def test_execute_step_direct_uses_configurable_codegen_token_budget(
     agent._last_analysis = None
 
     step = AnalysisStep(
-        scale_name="Spatial Domain Detection",
-        scale_goal="Detect spatial domains.",
-        skill_name="Spatial Domain Detection",
-        skill_category="spatial_domain_detection",
-        selected_tools=["banksy"],
+        scale_name="Custom Analysis",
+        scale_goal="Run custom analysis.",
+        skill_name="Custom Analysis",
+        skill_category="custom_analysis",
+        selected_tools=[],
     )
 
     with pytest.raises(RuntimeError, match="empty code"):
@@ -267,11 +267,11 @@ def test_execute_step_direct_rejects_empty_code_after_syntax_repair(monkeypatch)
     agent._last_analysis = None
 
     step = AnalysisStep(
-        scale_name="Spatial Domain Detection",
-        scale_goal="Detect spatial domains.",
-        skill_name="Spatial Domain Detection",
-        skill_category="spatial_domain_detection",
-        selected_tools=["banksy"],
+        scale_name="Custom Analysis",
+        scale_goal="Run custom analysis.",
+        skill_name="Custom Analysis",
+        skill_category="custom_analysis",
+        selected_tools=[],
     )
 
     with pytest.raises(RuntimeError, match="empty code"):

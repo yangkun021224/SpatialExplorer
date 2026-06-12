@@ -1,0 +1,29 @@
+# Dictys image - heavyweight GRN runtime. Inputs are mounted at run time.
+FROM spatialexplorer/baselines-base:latest
+
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
+
+RUN printf '%s\n' \
+    'channels:' \
+    '  - lingfeiwang' \
+    '  - bioconda' \
+    '  - conda-forge' \
+    '  - pytorch' \
+    'channel_priority: flexible' \
+    'auto_activate_base: false' \
+    'show_channel_urls: true' \
+    'remote_max_retries: 10' \
+    'remote_backoff_factor: 3' \
+    'remote_connect_timeout_secs: 30.0' \
+    'remote_read_timeout_secs: 120.0' \
+    > /root/.condarc
+
+RUN mamba create -y -n dictys_env python=3.9 dictys pytorch torchvision torchaudio cpuonly \
+    && mamba clean -afy
+
+ENV CONDA_ENV=dictys_env
+WORKDIR /workspace
+
+CMD ["conda", "run", "-n", "dictys_env", "--no-capture-output", \
+     "python", "-c", "import dictys; print('dictys import OK')"]

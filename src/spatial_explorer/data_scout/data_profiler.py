@@ -17,6 +17,7 @@ from spatial_explorer.data_scout.data_profile import (
     bin_scale,
     bin_sparsity,
 )
+from spatial_explorer.data_io.platform_aliases import canonical_platform
 from spatial_explorer.ground_truth import ground_truth_n_classes
 
 if TYPE_CHECKING:
@@ -105,6 +106,9 @@ def _compute_spatial_signal_top20(
     """
     try:
         import scanpy as sc
+        from spatial_explorer._compat import configure_dask_dataframe_backend
+
+        configure_dask_dataframe_backend()
         import squidpy as sq
     except ImportError:
         warnings.warn("scanpy/squidpy not available, skipping Moran's I")
@@ -221,7 +225,7 @@ class DataProfiler:
         # Phase 6 Q0-1: prefer loader-provided platform from spatial_metadata
         spatial_meta = adata.uns.get("spatial_metadata") if hasattr(adata, "uns") else None
         if isinstance(spatial_meta, dict) and spatial_meta.get("platform"):
-            platform_guess = spatial_meta["platform"]
+            platform_guess = canonical_platform(spatial_meta["platform"])
             platform_conf = "definitive"
             # Also read has_he from spatial_metadata if available
             if "has_he" in spatial_meta:

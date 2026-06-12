@@ -118,3 +118,46 @@ def test_scout_no_he_image_still_succeeds(
     assert report.morphology_summary is None
     assert report.profile.has_he_image is False
     assert report.topology.topology_label == "mixed"
+
+
+def test_real_selector_prioritizes_verified_starmap_domain_tools(
+    real_tools_json_path,
+):
+    """STARmap should prefer locally verified BANKSY/GraphST over paper-only picks."""
+    from spatial_explorer.data_scout import DataProfile
+    from spatial_explorer.tool_registry.tool_selector import ToolSelector
+
+    profile = DataProfile(
+        n_obs=1207,
+        n_vars=1020,
+        zero_ratio=0.5,
+        median_umi=1000.0,
+        spatial_bbox_width=100.0,
+        spatial_bbox_height=100.0,
+        spot_density=0.12,
+        platform_guess="starmap",
+        platform_confidence="high",
+        morans_I_top20_mean=0.1,
+        morans_I_top20_max=0.2,
+        morans_I_top20_min=0.0,
+        has_ground_truth=True,
+        ground_truth_col="label",
+        ground_truth_n_classes=7,
+        species_guess="mouse",
+        species_confidence="high",
+        scale_bin="medium",
+        sparsity_bin="low",
+        dataset_name="benchmarkst_mvc",
+    )
+
+    matches = ToolSelector(
+        tools_json_path=real_tools_json_path,
+    ).match_by_data_features(
+        profile,
+        topology="layered",
+        category="spatial_domain_detection",
+        top_k=5,
+    )
+    top_ids = [m.tool_id for m in matches[:2]]
+
+    assert top_ids == ["banksy", "graphst"]

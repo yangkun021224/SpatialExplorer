@@ -17,12 +17,18 @@ import pytest
 # Project root = parent of tests/
 _project_root = Path(__file__).resolve().parent.parent
 
-# Add src/ and vendored/ to Python path
+# Add project root, src/, and vendored/ to Python path. Several tests import
+# local modules from scripts/; keep the repository root ahead of site packages.
+_root_dir = str(_project_root)
 _src_dir = str(_project_root / "src")
 _vendored_dir = str(_project_root / "vendored")
-for _p in [_src_dir, _vendored_dir]:
+for _p in [_root_dir, _src_dir, _vendored_dir]:
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+from spatial_explorer._compat import configure_dask_dataframe_backend
+
+configure_dask_dataframe_backend()
 
 # Load .env.local
 from dotenv import load_dotenv

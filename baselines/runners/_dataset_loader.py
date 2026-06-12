@@ -10,12 +10,15 @@ config in run_agent.py::DATASETS, update _DATASETS below too.
 
 Supported datasets (current final roster + supplementary legacy):
   - dlpfc_151507..151510, dlpfc_151669..151672, dlpfc_151673..151676 (12 slices)
-  - xenium_v1_mouse_brain_section_1/2/3
+  - sdmbench_01_* .. sdmbench_34_* (SDMBench Data ID 1-34)
+  - istbench_* multi-slice rows (iSTBench combined H5AD)
+  - benchmarkst_* ready rows (HER2BT, MHypo, MPFC, MVC)
   - mosta_e11.5, mosta_e12.5
   - supplementary legacy: Janesick Xenium + MOSTA E9.5/E14.5/E16.5
 """
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -39,15 +42,13 @@ _DATASET_PLATFORM = {
     "xenium_janesick_breast_rep1":   "xenium",
     "xenium_janesick_breast_rep2":   "xenium",
     "xenium_janesick_visium_paired": "visium",
-    "xenium_v1_mouse_brain_section_1": "xenium",
-    "xenium_v1_mouse_brain_section_2": "xenium",
-    "xenium_v1_mouse_brain_section_3": "xenium",
     "mosta_e9.5":  "stereo_seq",
     "mosta_e11.5": "stereo_seq",
     "mosta_e12.5": "stereo_seq",
     "mosta_e14.5": "stereo_seq",
     "mosta_e16.5": "stereo_seq",
     "stereo_seq_mosta": "stereo_seq",
+    "mender_merfish_frontal_cortex_31": "merfish",
 }
 
 
@@ -91,27 +92,6 @@ _DATASETS = {
         "cell_type_csv": "data/datasets/visium/xenium_janesick_visium_paired/Visium_FFPE_Human_Breast_Cancer_metrics.csv",
         "cell_type_csv_label_col": "Annotation",
     },
-    "xenium_v1_mouse_brain_section_1": {
-        "data_path": "data/datasets/xenium/mouse_brain_section_1/outs",
-        "platform": "xenium",
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_salas.csv",
-        "cell_type_csv_label_col": "Annotation",
-    },
-    "xenium_v1_mouse_brain_section_2": {
-        "data_path": "data/datasets/xenium/mouse_brain_section_2/outs",
-        "platform": "xenium",
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_salas.csv",
-        "cell_type_csv_label_col": "Annotation",
-    },
-    "xenium_v1_mouse_brain_section_3": {
-        "data_path": "data/datasets/xenium/mouse_brain_section_3/outs",
-        "platform": "xenium",
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_salas.csv",
-        "cell_type_csv_label_col": "Annotation",
-    },
     "mosta_e9.5": {
         "data_path": "data/datasets/stereo_seq/mosta/E9.5_E1S1.MOSTA.h5ad",
         "platform": "stereo_seq",
@@ -139,6 +119,76 @@ _DATASETS = {
     },
 }
 
+def _load_sdmbench_datasets() -> dict[str, dict[str, object]]:
+    """Load the SDMBench registry without importing the spatial_explorer package.
+
+    Importing `spatial_explorer.sdmbench_registry` executes package-level imports
+    from `spatial_explorer/__init__.py`, which can pull GUI / LLM dependencies
+    into isolated runner envs. The registry is a standalone file, so load it by
+    path and keep the runner contract import-light.
+    """
+    registry_path = PROJECT_ROOT / "src" / "spatial_explorer" / "sdmbench_registry.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_sdmbench_registry", registry_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load SDMBench registry from {registry_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_sdmbench_datasets()
+
+
+def _load_benchmarkst_datasets() -> dict[str, dict[str, object]]:
+    registry_path = PROJECT_ROOT / "src" / "spatial_explorer" / "benchmarkst_registry.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_benchmarkst_registry", registry_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load BenchmarkST registry from {registry_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_benchmarkst_datasets()
+
+
+def _load_istbench_registry_module():
+    registry_path = PROJECT_ROOT / "src" / "spatial_explorer" / "istbench_registry.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_istbench_registry", registry_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load iSTBench registry from {registry_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_istbench_datasets() -> dict[str, dict[str, object]]:
+    return _load_istbench_registry_module().build_istbench_datasets()
+
+
+def _load_mender_validation_datasets() -> dict[str, dict[str, object]]:
+    registry_path = PROJECT_ROOT / "src" / "spatial_explorer" / "mender_registry.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_mender_registry", registry_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load MENDER registry from {registry_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_mender_validation_datasets()
+
+
+def _load_mender_loader_module():
+    loader_path = PROJECT_ROOT / "src" / "spatial_explorer" / "mender_loader.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_mender_loader", loader_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load MENDER loader from {loader_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+_DATASETS.update(_load_benchmarkst_datasets())
+_DATASETS.update(_load_istbench_datasets())
+_DATASETS.update(_load_sdmbench_datasets())
+_DATASETS.update(_load_mender_validation_datasets())
+_DATASET_PLATFORM.update({
+    key: str(spec.get("platform", "visium"))
+    for key, spec in _DATASETS.items()
+    if spec.get("benchmark") == "BenchmarkST"
+})
+
 
 def get_dataset_spec(dataset: str) -> dict:
     if dataset not in _DATASETS:
@@ -149,13 +199,24 @@ def get_dataset_spec(dataset: str) -> dict:
 def resolve_data_path(dataset: str, relpath: str) -> Path:
     """Same logic as run_agent::_resolve_data_path — prefer platform-grouped."""
     rel = Path(relpath)
+    if rel.is_absolute():
+        return rel
+    direct_path = PROJECT_ROOT / rel
+    if direct_path.exists():
+        return direct_path
     parts = rel.parts
+    if len(parts) >= 2 and parts[0] == "data" and parts[1] != "datasets":
+        return direct_path
     if len(parts) >= 2 and parts[0] == "data" and parts[1] == "datasets":
         tail = Path(*parts[2:])
     else:
         tail = rel
     platform = _DATASET_PLATFORM.get(dataset, "visium")
-    new_path = PROJECT_ROOT / "data" / "datasets" / platform / tail
+    tail_parts = tail.parts
+    if tail_parts and tail_parts[0] == platform:
+        new_path = PROJECT_ROOT / "data" / "datasets" / tail
+    else:
+        new_path = PROJECT_ROOT / "data" / "datasets" / platform / tail
     old_path = PROJECT_ROOT / "data" / "datasets" / tail
     if new_path.exists():
         return new_path
@@ -174,17 +235,74 @@ def load_dataset(dataset: str):
     import scanpy as sc
     import pandas as pd
 
+    override_h5ad = os.environ.get("SE_RUNNER_H5AD_PATH", "")
+    if override_h5ad:
+        data_path = Path(override_h5ad)
+        if not data_path.exists():
+            raise FileNotFoundError(f"SE_RUNNER_H5AD_PATH not found: {data_path}")
+        adata = sc.read_h5ad(str(data_path))
+        adata.var_names_make_unique()
+        gt_col = os.environ.get("SE_RUNNER_GROUND_TRUTH_COL", "")
+        if not gt_col:
+            for cand in (
+                "ground_truth_layer",
+                "ground_truth_region",
+                "ground_truth_cell_type",
+                "annotation",
+                "Region",
+                "original_clusters",
+                "original_domain",
+                "label",
+                "tissue",
+            ):
+                if cand in adata.obs.columns:
+                    gt_col = cand
+                    break
+        return adata, gt_col or None, os.environ.get("SE_RUNNER_PLATFORM", "visium")
+
     ds = get_dataset_spec(dataset)
     platform = ds.get("platform", _DATASET_PLATFORM.get(dataset, "visium"))
 
-    # Non-Visium with explicit data_path -> may be .h5ad directly
-    if ds.get("data_path"):
+    if ds.get("loader_kind") == "mender_sodb_merfish_31":
+        loader = _load_mender_loader_module()
+        data_path = resolve_data_path(dataset, ds["data_path"])
+        cache_path = resolve_data_path(dataset, ds["cache_h5ad_path"])
+        adata = loader.load_mender_sodb_merfish_31(data_path, cache_path)
+        return adata, ds.get("ground_truth_col"), platform
+
+    if ds.get("loader_kind") in {
+        "istbench_combined_h5ad_multislice",
+        "istbench_tnbc_slice_representation_h5ad",
+    }:
+        registry = _load_istbench_registry_module()
+        adata = registry.load_istbench_dataset(dataset)
+        adata.var_names_make_unique()
+        return adata, ds.get("ground_truth_col"), platform
+
+    if ds.get("loader_kind") == "h5ad_direct":
+        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
+        data_path = resolve_data_path(dataset, ds[source_key])
+        if not data_path.exists():
+            raise FileNotFoundError(f"{source_key} not found: {data_path}")
+        adata = sc.read_h5ad(str(data_path))
+        adata.var_names_make_unique()
+        return adata, ds.get("ground_truth_col"), platform
+
+    # Non-Visium datasets go through the project loader so platform metadata,
+    # coordinate normalization, and BenchmarkST section kwargs stay consistent.
+    if platform != "visium" and (ds.get("data_path") or ds.get("h5ad_path")):
+        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
+        data_path = resolve_data_path(dataset, ds[source_key])
+        if not data_path.exists():
+            raise FileNotFoundError(f"{source_key} not found: {data_path}")
+        from spatial_explorer.data_io import load_dataset as _load_platform
+        loader_kwargs = dict(ds.get("loader_kwargs", {}) or {})
+        adata = _load_platform(data_path, platform=platform, **loader_kwargs)
+    elif ds.get("data_path"):
         data_path = resolve_data_path(dataset, ds["data_path"])
         if data_path.is_file() and data_path.suffix == ".h5ad":
             adata = sc.read_h5ad(str(data_path))
         elif data_path.is_dir():
-            # Xenium / 10x output dir. Prefer a cached h5ad if present;
-            # otherwise use the project loader on raw 10x Xenium outputs.
             cached = data_path / "adata.h5ad"
             if cached.exists():
                 adata = sc.read_h5ad(str(cached))

@@ -42,6 +42,10 @@ def _const_params(seed: int, cell_num: int, n_clusters: int):
     return ns
 
 
+def _bounded_cell_feat_dim(n_obs: int, n_vars: int, requested: int = 300) -> int:
+    return max(2, min(requested, n_obs - 1, n_vars - 1))
+
+
 def run(adata, n_clusters: int, seed: int):
     import numpy as np
     import pandas as pd
@@ -53,6 +57,7 @@ def run(adata, n_clusters: int, seed: int):
 
     ensure_log_normalized(adata)
     params = _const_params(seed, adata.n_obs, n_clusters)
+    params.cell_feat_dim = _bounded_cell_feat_dim(adata.n_obs, adata.n_vars, params.cell_feat_dim)
     adata_X = adata_preprocess(adata, min_cells=5, pca_n_comps=params.cell_feat_dim)
     graph_dict = graph_construction(adata.obsm["spatial"], adata.n_obs, params)
     params.cell_num = adata.n_obs

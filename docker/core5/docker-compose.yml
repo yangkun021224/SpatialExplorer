@@ -1,0 +1,98 @@
+services:
+  core5-python:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    image: spatialexplorer/core5-python:latest
+    working_dir: /workspace
+    environment:
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - python
+      - scripts/run_core5_smoke.py
+      - --out-root
+      - outputs/core5_smoke_docker_python
+
+  core5-r:
+    build:
+      context: .
+      dockerfile: Dockerfile.r
+    image: spatialexplorer/core5-r:latest
+    working_dir: /workspace
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - R
+      - --version
+
+  core5-r-apt:
+    build:
+      context: .
+      dockerfile: Dockerfile.r-apt
+    image: spatialexplorer/core5-r-apt:latest
+    working_dir: /workspace
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - Rscript
+      - --version
+
+  core5-python-legacy-svg:
+    build:
+      context: .
+      dockerfile: Dockerfile.python-legacy-svg
+    image: spatialexplorer/core5-python-legacy-svg:latest
+    working_dir: /workspace
+    environment:
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - python
+      - --version
+
+  core5-r-giotto:
+    build:
+      context: .
+      dockerfile: Dockerfile.r-giotto
+    image: spatialexplorer/core5-r-giotto:latest
+    working_dir: /workspace
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - Rscript
+      - --version
+
+  core5-r-giotto-legacy:
+    build:
+      context: .
+      dockerfile: Dockerfile.r-giotto-legacy
+    image: spatialexplorer/core5-r-giotto-legacy:latest
+    working_dir: /workspace
+    volumes:
+      - ../../:/workspace:rw
+      - ../../data/datasets:/workspace/data/datasets:ro
+      - ../../data/derived:/workspace/data/derived:rw
+      - ../../outputs:/workspace/outputs:rw
+    command:
+      - Rscript
+      - --version

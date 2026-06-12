@@ -145,6 +145,37 @@ def test_review_plan_prompt_uses_datascout_compatible_tools(monkeypatch):
     assert "SpaGCN" not in captured["prompt"]
 
 
+def test_review_plan_accepts_list_wrapped_review_object(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    def fake_llm(messages, max_tokens=1500):
+        return [{
+            "overall_score": 8,
+            "tool_selection_score": 8,
+            "step_ordering_score": 8,
+            "completeness_score": 8,
+            "scientific_rigor_score": 8,
+            "verdict": "approved",
+            "reasoning": "list-wrapped but valid",
+            "suggestions": "Keep explicit tools aligned with the plan",
+        }]
+
+    monkeypatch.setattr(llm_utils, "llm_call_json", fake_llm)
+
+    result = _make_agent().review_plan(
+        [{"name": "Spatial Domain Detection", "goal": "Detect domains",
+          "skill_category": "spatial_domain_detection",
+          "tools": ["novae", "banksy"]}],
+        "detect domains",
+        "merfish data",
+        scout_report=_FakeScout(),
+    )
+
+    assert result["verdict"] == "approved"
+    assert "Review failed" not in result["reasoning"]
+    assert result["suggestions"] == ["Keep explicit tools aligned with the plan"]
+
+
 def test_review_plan_drops_incompatible_tool_suggestions(monkeypatch):
     import spatial_explorer.agents.llm_utils as llm_utils
 

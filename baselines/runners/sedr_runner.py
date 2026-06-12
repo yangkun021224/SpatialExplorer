@@ -22,8 +22,19 @@ def run(adata, n_clusters: int, seed: int):
 
     # ensure raw counts (sedr's adata_preprocess expects raw, runs HVG + scale + PCA)
     from _common import ensure_raw_counts
+    from scipy.sparse import csr_matrix, issparse
     adata_raw = ensure_raw_counts(adata)
-    adata_pp = SEDR.adata_preprocess(adata_raw, min_cells=5, pca_n_comps=200)
+    if not issparse(adata_raw.X):
+        adata_raw.X = csr_matrix(adata_raw.X)
+    pca_n_comps = max(1, min(200, adata_raw.n_obs - 1, adata_raw.n_vars - 1))
+    if pca_n_comps < 200:
+        print(
+            f"[SEDR] reducing PCA components 200 -> {pca_n_comps} "
+            f"(n_obs={adata_raw.n_obs}, n_vars={adata_raw.n_vars})"
+        )
+    adata_pp = SEDR.adata_preprocess(
+        adata_raw, min_cells=5, pca_n_comps=pca_n_comps,
+    )
     # adata_pp now has obsm['X_pca'] of shape (n, 200)
     feat = adata_pp.obsm["X_pca"]  # numpy ndarray
 

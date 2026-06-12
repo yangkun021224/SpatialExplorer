@@ -125,12 +125,27 @@ class PlannerAgent:
         steps = planner.plan(morphology_result, adata_summary, paper_context)
     """
 
+    _TOOL_ID_ALIASES = {
+        "stagate_pyg": "stagate",
+        "stagate-pyg": "stagate",
+        "stagate pyg": "stagate",
+        "stagate": "stagate",
+        "graphst": "graphst",
+        "banksy": "banksy",
+        "banksy_py": "banksy",
+        "banksy-py": "banksy",
+        "spagcn": "spagcn",
+        "spagcn_py": "spagcn",
+        "novae": "novae",
+    }
+
     def __init__(
         self,
         skill_manager,
         tool_selector,
         spatial_planner=None,
         tool_selection_mode: str = "hybrid",
+        spatial_domain_candidate_count: int = 5,
     ):
         """Initialize PlannerAgent.
 
@@ -146,6 +161,7 @@ class PlannerAgent:
         self.tool_selector = tool_selector
         self.spatial_planner = spatial_planner
         self.tool_selection_mode = tool_selection_mode
+        self.spatial_domain_candidate_count = max(1, int(spatial_domain_candidate_count))
 
     def plan(
         self,
@@ -281,6 +297,17 @@ class PlannerAgent:
         """Return names of available predefined plan types."""
         return list(PREDEFINED_PLANS.keys())
 
+    @staticmethod
+    def _extract_steps_payload(result) -> list[dict]:
+        """Normalize LLM JSON responses that may be dict or list roots."""
+        if isinstance(result, dict):
+            steps = result.get("steps", [])
+        elif isinstance(result, list):
+            steps = result
+        else:
+            steps = []
+        return steps or []
+
     # ── LLM-powered plan generation (Phase 12: debate loop) ────────
 
     def generate_plan_llm(
@@ -291,6 +318,7 @@ class PlannerAgent:
         scout_report=None,
         morphology_summary: str | None = None,
         platform_context=None,
+        tool_selection_contract=None,
     ) -> list[dict]:
         """Generate an analysis plan using LLM reasoning.
 
@@ -317,7 +345,9 @@ class PlannerAgent:
         skills_desc = self._format_available_skills()
         tools_desc = self._format_available_tools()
         scout_section = self._build_scout_context_section(
-            scout_report, morphology_summary=morphology_summary,
+            scout_report,
+            morphology_summary=morphology_summary,
+            tool_selection_contract=tool_selection_contract,
         )
 
         messages = [
@@ -399,10 +429,14 @@ class PlannerAgent:
 
         try:
             result = llm_call_json(messages, max_tokens=2000)
-            steps = result.get("steps", result if isinstance(result, list) else [])
+            steps = self._extract_steps_payload(result)
             if not steps:
                 return self._fallback_plan(user_goal, scout_report=scout_report)
-            return self._sanitize_plan_dicts_by_scout(steps, scout_report)
+            return self._sanitize_plan_dicts_by_scout(
+                steps,
+                scout_report,
+                tool_selection_contract=tool_selection_contract,
+            )
         except Exception as e:
             print(f"  [PlannerAgent] LLM plan generation failed: {e}")
             return self._fallback_plan(user_goal, scout_report=scout_report)
@@ -416,6 +450,7 @@ class PlannerAgent:
         scout_report=None,
         morphology_summary: str | None = None,
         platform_context=None,
+        tool_selection_contract=None,
     ) -> list[dict]:
         """Revise a plan based on Analyst review feedback.
 
@@ -449,7 +484,9 @@ class PlannerAgent:
             feedback_text += f"- {s}\n"
 
         scout_section = self._build_scout_context_section(
-            scout_report, morphology_summary=morphology_summary,
+            scout_report,
+            morphology_summary=morphology_summary,
+            tool_selection_contract=tool_selection_contract,
         )
 
         messages = [
@@ -482,9 +519,11 @@ class PlannerAgent:
 
         try:
             result = llm_call_json(messages, max_tokens=2000)
-            steps = result.get("steps", result if isinstance(result, list) else [])
+            steps = self._extract_steps_payload(result)
             return self._sanitize_plan_dicts_by_scout(
-                steps if steps else plan, scout_report,
+                steps if steps else plan,
+                scout_report,
+                tool_selection_contract=tool_selection_contract,
             )
         except Exception as e:
             print(f"  [PlannerAgent] LLM plan revision failed: {e}")
@@ -578,11 +617,19 @@ class PlannerAgent:
         skill_cat = raw.get("skill_category", "")
         skill = self.skill_manager.get_skill_by_category(skill_cat)
         guidance = self.skill_manager.format_skill_guidance(skill) if skill else ""
-        tools = raw.get("tools", []) or []
+        tools = [
+            self._normalize_tool_id(t)
+            for t in (raw.get("tools", []) or [])
+            if self._normalize_tool_id(t)
+        ]
         observational_fix = self._is_observational_domain_fix(raw)
         if skill and not observational_fix:
             tools = list(dict.fromkeys(
-                self.skill_manager.extract_tools_from_skill(skill) + tools
+                [
+                    self._normalize_tool_id(t)
+                    for t in self.skill_manager.extract_tools_from_skill(skill)
+                    if self._normalize_tool_id(t)
+                ] + tools
             ))
 
         # Tool-fidelity backstop: if the LLM dropped real tools from the
@@ -690,25 +737,40 @@ class PlannerAgent:
         self,
         plan: list[dict],
         scout_report=None,
+        tool_selection_contract=None,
     ) -> list[AnalysisStep]:
         """Convert LLM-generated plan dicts into AnalysisStep objects."""
         steps = []
         for i, step_dict in enumerate(plan):
+            step_dict = self._normalize_plan_step_dict(step_dict, i)
             skill_cat = step_dict.get("skill_category", "")
             skill = self.skill_manager.get_skill_by_category(skill_cat)
             guidance = self.skill_manager.format_skill_guidance(skill) if skill else ""
 
-            tools = step_dict.get("tools", [])
-            if skill:
-                skill_tools = self.skill_manager.extract_tools_from_skill(skill)
+            explicit_tools = self._explicit_plan_tool_ids(step_dict)
+            tools = explicit_tools or [
+                self._normalize_tool_id(t)
+                for t in (step_dict.get("tools", []) or [])
+                if self._normalize_tool_id(t)
+            ]
+            if skill and not explicit_tools:
+                skill_tools = [
+                    self._normalize_tool_id(t)
+                    for t in self.skill_manager.extract_tools_from_skill(skill)
+                    if self._normalize_tool_id(t)
+                ]
                 tools = list(dict.fromkeys(tools + skill_tools))
 
             tools, exclusions = self._filter_tools_by_scout_profile(
                 skill_cat, tools, scout_report,
             )
-            tools = self._promote_scout_recommended_tools(
-                skill_cat, tools, scout_report,
-            )
+            if not explicit_tools:
+                tools = self._promote_scout_recommended_tools(
+                    skill_cat, tools, scout_report,
+                )
+                tools = self._promote_tool_selection_contract_tools(
+                    skill_cat, tools, tool_selection_contract,
+                )
             filter_note = self._format_tool_filter_note(exclusions)
 
             depends = plan[i - 1].get("name", "") if i > 0 else ""
@@ -731,6 +793,7 @@ class PlannerAgent:
         self,
         plan: list[dict],
         scout_report=None,
+        tool_selection_contract=None,
     ) -> list[dict]:
         """Apply the same hard tool filter before plan dicts are reviewed."""
         if not plan:
@@ -742,17 +805,31 @@ class PlannerAgent:
                 sanitized.append(step)
                 continue
             new_step = self._normalize_plan_step_dict(step, len(sanitized))
+            explicit_tools = self._explicit_plan_tool_ids(new_step)
             tools, exclusions = self._filter_tools_by_scout_profile(
                 new_step.get("skill_category", ""),
                 new_step.get("tools", []) or [],
                 scout_report,
             )
+            if not explicit_tools:
+                tools = self._promote_scout_recommended_tools(
+                    new_step.get("skill_category", ""),
+                    tools,
+                    scout_report,
+                )
+                tools = self._promote_tool_selection_contract_tools(
+                    new_step.get("skill_category", ""),
+                    tools,
+                    tool_selection_contract,
+                )
             if exclusions:
                 new_step["tools"] = tools
                 new_step["rationale"] = (
                     str(new_step.get("rationale", ""))
                     + self._format_tool_filter_note(exclusions)
                 )
+            elif tools != (new_step.get("tools", []) or []):
+                new_step["tools"] = tools
             sanitized.append(new_step)
         return sanitized
 
@@ -790,7 +867,32 @@ class PlannerAgent:
             tools = []
         else:
             tools = list(tools)
-        new_step["tools"] = tools
+        new_step["tools"] = [self._normalize_tool_id(t) for t in tools]
+
+        if not new_step.get("skill_category"):
+            for key in (
+                "category", "skill", "skill_name", "analysis_skill",
+                "analysis_type", "method_category",
+            ):
+                value = new_step.get(key)
+                if value:
+                    new_step["skill_category"] = self._normalize_skill_category(
+                        str(value)
+                    )
+                    break
+        if not new_step.get("skill_category"):
+            new_step["skill_category"] = self._infer_skill_category(new_step)
+        else:
+            new_step["skill_category"] = self._normalize_skill_category(
+                str(new_step["skill_category"])
+            )
+
+        explicit_tools = self._explicit_plan_tool_ids(new_step)
+        if (
+            new_step.get("skill_category") == "spatial_domain_detection"
+            and explicit_tools
+        ):
+            new_step["tools"] = explicit_tools
 
         if not new_step.get("rationale"):
             for key in ("reason", "why", "justification"):
@@ -800,6 +902,147 @@ class PlannerAgent:
                     break
         new_step.setdefault("rationale", "")
         return new_step
+
+    @classmethod
+    def _normalize_tool_id(cls, tool_id) -> str:
+        """Normalize package/import aliases to registry tool IDs."""
+        tid = str(tool_id or "").strip()
+        if not tid:
+            return ""
+        key = tid.lower().replace(" ", "_")
+        return cls._TOOL_ID_ALIASES.get(key, key)
+
+    @staticmethod
+    def _normalize_skill_category(value: str) -> str:
+        """Normalize common LLM labels to local skill categories."""
+        text = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+        aliases = {
+            "spatial_domains": "spatial_domain_detection",
+            "spatial_domain": "spatial_domain_detection",
+            "domain_detection": "spatial_domain_detection",
+            "spatial_clustering": "spatial_domain_detection",
+            "clustering": "spatial_domain_detection",
+            "preprocess": "preprocessing",
+            "pre_processing": "preprocessing",
+            "qc": "preprocessing",
+            "quality_control": "quality_control",
+            "data_loading": "preprocessing",
+            "cell_types": "cell_type_annotation",
+            "cell_typing": "cell_type_annotation",
+            "cell_annotation": "cell_type_annotation",
+            "svg": "spatial_variable_genes",
+            "spatially_variable_genes": "spatial_variable_genes",
+            "spatial_gene_detection": "spatial_variable_genes",
+            "de": "differential_expression",
+            "deg": "differential_expression",
+            "marker_genes": "differential_expression",
+            "pathways": "pathway_enrichment",
+            "enrichment": "pathway_enrichment",
+            "cell_cell_communication": "cell_communication",
+            "communication": "cell_communication",
+        }
+        return aliases.get(text, text)
+
+    def _infer_skill_category(self, step: dict) -> str:
+        """Infer a missing skill_category from step text and selected tools."""
+        text = " ".join(
+            str(step.get(k, "") or "")
+            for k in ("name", "goal", "description", "rationale")
+        ).lower()
+        tools = {
+            self._normalize_tool_id(t)
+            for t in (step.get("tools", []) or [])
+            if self._normalize_tool_id(t)
+        }
+        domain_tools = {
+            "adept", "banksy", "bass", "bayesspace", "ccst", "deepst",
+            "graphst", "novae", "sedr", "spaceflow", "spagcn", "stagate",
+            "spatialmgcn", "spatialpca",
+        }
+        if tools & domain_tools:
+            return "spatial_domain_detection"
+        if (
+            "spatial domain" in text
+            or "domain detection" in text
+            or "spatial clustering" in text
+            or "st agate" in text
+            or "stagate" in text
+            or "banksy" in text
+            or "graphst" in text
+            or "novae" in text
+        ):
+            return "spatial_domain_detection"
+        if (
+            "quality control" in text
+            or "preprocess" in text
+            or "pre-processing" in text
+            or "data loading" in text
+            or "normaliz" in text
+            or "qc" in text
+        ):
+            return "preprocessing"
+        if "cell type" in text or "cell-type" in text or "annotation" in text:
+            return "cell_type_annotation"
+        if (
+            "spatially variable" in text
+            or "spatial variable" in text
+            or "svg" in text
+            or "moran" in text
+            or "geary" in text
+        ):
+            return "spatial_variable_genes"
+        if (
+            "differential expression" in text
+            or "marker gene" in text
+            or "rank_genes" in text
+        ):
+            return "differential_expression"
+        if "pathway" in text or "enrichment" in text or "gsea" in text:
+            return "pathway_enrichment"
+        if "communication" in text or "interaction" in text or "ligand" in text:
+            return "cell_communication"
+        return ""
+
+    def _explicit_plan_tool_ids(self, step: dict) -> list[str]:
+        """Return tools explicitly named in the executable step name/goal.
+
+        Rationale text is intentionally ignored because it often mentions
+        rejected or unavailable scout candidates.
+        """
+        text = " ".join(
+            str(step.get(k, "") or "")
+            for k in ("name", "goal")
+        ).lower()
+        if not text:
+            return []
+        aliases = {
+            "graphst": ("graphst",),
+            "stagate": ("stagate", "stagate_pyg", "stagate-pyg", "stagate pyg"),
+            "banksy": ("banksy",),
+            "novae": ("novae",),
+            "spagcn": ("spagcn", "spa gcn", "spa-gcn"),
+            "ccst": ("ccst",),
+            "bass": ("bass",),
+            "spaceflow": ("spaceflow",),
+            "sedr": ("sedr",),
+            "deepst": ("deepst",),
+        }
+        hits: list[tuple[int, str]] = []
+        for tool_id, names in aliases.items():
+            positions = []
+            for name in names:
+                pattern = (
+                    r"(?<![a-z0-9])"
+                    + re.escape(name.lower())
+                    + r"(?![a-z0-9])"
+                )
+                m = re.search(pattern, text)
+                if m:
+                    positions.append(m.start())
+            if positions:
+                hits.append((min(positions), self._normalize_tool_id(tool_id)))
+        hits.sort(key=lambda item: item[0])
+        return list(dict.fromkeys(tool_id for _, tool_id in hits if tool_id))
 
     def _filter_tools_by_scout_profile(
         self,
@@ -866,16 +1109,19 @@ class PlannerAgent:
     ) -> list[str]:
         """Move DataScout-supported tools to the front of the current pool.
 
-        Direct-mode Analyst only expands full executable cards for the first
-        three candidates. DataScout ranking must therefore affect ordering, but
-        this helper deliberately does not add brand-new tools: the LLM/skill
-        template still defines the candidate pool, while DataScout ranks it.
+        The default spatial-domain candidate pool is widened to the top-N
+        DataScout recommendations so the planner does not overfit to the
+        skill template's legacy tool list.
         """
-        if skill_category != "spatial_domain_detection" or not tools:
+        if skill_category != "spatial_domain_detection":
             return list(tools or [])
 
-        recs = self._scout_tool_recommendations(scout_report, skill_category)
-        if not recs:
+        scout_ids = self._top_scout_tool_ids(
+            skill_category,
+            scout_report,
+            limit=self.spatial_domain_candidate_count,
+        )
+        if not scout_ids:
             return list(tools)
 
         tool_by_id: dict[str, str] = {}
@@ -885,10 +1131,11 @@ class PlannerAgent:
                 tool_by_id[tid.lower()] = raw_tool
 
         promoted: list[str] = []
-        for rec in recs:
-            rid = self._tool_id_from_match(rec)
-            if rid and rid.lower() in tool_by_id:
+        for rid in scout_ids:
+            if rid.lower() in tool_by_id:
                 promoted.append(tool_by_id[rid.lower()])
+            else:
+                promoted.append(rid)
 
         if not promoted:
             return list(tools)
@@ -899,6 +1146,68 @@ class PlannerAgent:
             if str(t).strip().lower() not in promoted_l
         ]
         return list(dict.fromkeys(promoted + rest))
+
+    def _promote_tool_selection_contract_tools(
+        self,
+        skill_category: str,
+        tools: list[str],
+        tool_selection_contract=None,
+    ) -> list[str]:
+        """Move validated tool_selection_report candidates to the front.
+
+        This is a candidate-pool ordering aid only. It is applied after hard
+        profile filtering and only when the plan step did not explicitly name
+        executable tools.
+        """
+        if tool_selection_contract is None:
+            return list(tools or [])
+        function_name = self._contract_function_for_skill(skill_category)
+        if not function_name:
+            return list(tools or [])
+        try:
+            if hasattr(tool_selection_contract, "top_runtime_tool_ids"):
+                contract_ids = tool_selection_contract.top_runtime_tool_ids(
+                    function_name,
+                    limit=self.spatial_domain_candidate_count,
+                )
+            else:
+                contract_ids = tool_selection_contract.top_tool_ids(
+                    function_name,
+                    limit=self.spatial_domain_candidate_count,
+                )
+        except Exception:
+            return list(tools or [])
+        normalized = [
+            self._normalize_tool_id(tool_id)
+            for tool_id in contract_ids
+            if self._normalize_tool_id(tool_id)
+        ]
+        if not normalized:
+            return list(tools or [])
+        normalized = list(dict.fromkeys(normalized))
+        existing_l = {str(t).strip().lower() for t in tools or []}
+        promoted = list(normalized)
+        rest = [
+            t for t in tools or []
+            if str(t).strip().lower() not in {p.lower() for p in promoted}
+        ]
+        missing = [tool_id for tool_id in normalized if tool_id.lower() not in existing_l]
+        return list(dict.fromkeys(promoted + missing + rest))
+
+    @staticmethod
+    def _contract_function_for_skill(skill_category: str) -> str | None:
+        mapping = {
+            "spatial_domain_detection": "spatial_domain_detection",
+            "spatial_variable_genes": "svg_detection",
+            "cell_type_annotation": "cell_type_annotation",
+            "preprocessing": "quality_control",
+            "quality_control": "quality_control",
+            "deconvolution": "deconvolution",
+            "pathway_enrichment": "pathway_enrichment",
+            "cell_communication": "cell_communication",
+            "gene_regulatory_network": "gene_regulatory_network",
+        }
+        return mapping.get(skill_category)
 
     @staticmethod
     def _scout_tool_recommendations(scout_report, skill_category: str) -> list:
@@ -970,7 +1279,7 @@ class PlannerAgent:
             recs = getattr(scout_report, "tool_recommendations", {}) or {}
 
         kept: list[str] = []
-        for match in recs.get(skill_category, [])[:5]:
+        for match in recs.get(skill_category, [])[: self.spatial_domain_candidate_count]:
             tid = getattr(match, "tool_id", None)
             if tid is None and isinstance(match, dict):
                 tid = match.get("tool_id") or match.get("id")
@@ -1019,6 +1328,7 @@ class PlannerAgent:
         self,
         scout_report,
         morphology_summary: str | None = None,
+        tool_selection_contract=None,
     ) -> str:
         """Build data-aware context from DataScoutReport for prompt injection.
 
@@ -1060,10 +1370,14 @@ class PlannerAgent:
 
         if scout_report is None:
             # Still surface morphology even without scout
-            if morph_block:
+            contract_block = self._format_tool_selection_contract_section(
+                tool_selection_contract,
+            )
+            if morph_block or contract_block:
                 return (
                     "## DATA SCOUT REPORT (partial — scout unavailable)\n"
                     + morph_block
+                    + contract_block
                     + "\n"
                 )
             return ""
@@ -1072,10 +1386,20 @@ class PlannerAgent:
             t = scout_report.topology
             recs = scout_report.tool_recommendations
         except AttributeError:
+            contract_block = self._format_tool_selection_contract_section(
+                tool_selection_contract,
+            )
             if morph_block:
                 return (
                     "## DATA SCOUT REPORT (partial — scout malformed)\n"
                     + morph_block
+                    + contract_block
+                    + "\n"
+                )
+            if contract_block:
+                return (
+                    "## DATA SCOUT REPORT (partial — scout malformed)\n"
+                    + contract_block
                     + "\n"
                 )
             return ""
@@ -1136,6 +1460,10 @@ class PlannerAgent:
             "### How to use this report",
             "- The #1 recommendation is the algorithmically best-fit tool "
             "for this dataset's topology + scale + sparsity + platform.",
+            f"- Default spatial-domain candidate pool size is "
+            f"{self.spatial_domain_candidate_count}; include the top "
+            "DataScout recommendations in selected_tools unless a hard "
+            "requirement truly fails.",
             "- You MAY still propose a different tool if you have a "
             "scientific reason, but you MUST justify the deviation in "
             "your step's rationale field.",
@@ -1152,8 +1480,30 @@ class PlannerAgent:
             "empirically equivalent (score 7.00); either is acceptable.",
             "",
         ])
+        contract_block = self._format_tool_selection_contract_section(
+            tool_selection_contract,
+        )
+        if contract_block:
+            lines.append(contract_block.rstrip("\n"))
 
         return "\n".join(lines)
+
+    @staticmethod
+    def _format_tool_selection_contract_section(tool_selection_contract=None) -> str:
+        if tool_selection_contract is None:
+            return ""
+        try:
+            summary = tool_selection_contract.summary_for_planner(max_candidates=3)
+        except Exception:
+            return ""
+        if not summary:
+            return ""
+        return (
+            "\n## TOOL SELECTION REPORT (validated dry-run contract)\n"
+            f"{summary}\n"
+            "Use this as a bounded candidate-pool contract. It is not a "
+            "tool execution result and must still pass plan review/gating.\n"
+        )
 
     @staticmethod
     def _format_platform_context(platform_context) -> str:
@@ -1186,7 +1536,9 @@ class PlannerAgent:
             tools = []
             if s["skill_category"] == "spatial_domain_detection":
                 tools = self._top_scout_tool_ids(
-                    "spatial_domain_detection", scout_report, limit=3,
+                    "spatial_domain_detection",
+                    scout_report,
+                    limit=self.spatial_domain_candidate_count,
                 )
             if not tools:
                 skill = self.skill_manager.get_skill_by_category(
@@ -1196,6 +1548,11 @@ class PlannerAgent:
                     self.skill_manager.extract_tools_from_skill(skill)
                     if skill else []
                 )
+            tools = [
+                self._normalize_tool_id(t)
+                for t in tools
+                if self._normalize_tool_id(t)
+            ]
             out.append({
                 "step_number": i + 1,
                 "name": s["scale_name"],

@@ -15,11 +15,30 @@ seed <- as.integer(args[5]); out_tsv <- args[6]
 
 set.seed(seed)
 
+env_int <- function(name, default, min_value = 1L) {
+  raw <- Sys.getenv(name, unset = "")
+  if (raw == "") {
+    return(as.integer(default))
+  }
+  value <- suppressWarnings(as.integer(raw))
+  if (is.na(value) || value < min_value) {
+    stop(sprintf("%s must be an integer >= %d, got %s", name, min_value, raw))
+  }
+  value
+}
+
+burnin <- env_int("SE_BASS_BURNIN", 2000)
+nsample <- env_int("SE_BASS_NSAMPLE", 5000)
+n_pc <- env_int("SE_BASS_N_PCS", 20)
+
 cnts <- as.matrix(read.table(count_tsv, header = TRUE, row.names = 1,
                              sep = "\t", check.names = FALSE))
 xy <- as.matrix(read.table(coord_tsv, header = TRUE, row.names = 1, sep = "\t"))
 storage.mode(cnts) <- "double"
-cat(sprintf("[BASS.R] genes=%d cells=%d C=%d R=%d\n", nrow(cnts), ncol(cnts), C, R))
+cat(sprintf(
+  "[BASS.R] genes=%d cells=%d C=%d R=%d burnin=%d nsample=%d nPC=%d\n",
+  nrow(cnts), ncol(cnts), C, R, burnin, nsample, n_pc
+))
 
 # Single section → wrap in list
 X <- list(cnts)
@@ -29,9 +48,9 @@ BASS <- createBASSObject(
   X, XY, C = C, R = R,
   init_method = "kmeans",
   beta_method = "SW",
-  burnin = 2000, nsample = 5000
+  burnin = burnin, nsample = nsample
 )
-BASS <- BASS.preprocess(BASS, geneSelect = "sparkx", doBatchCorrect = FALSE, nPC = 20)
+BASS <- BASS.preprocess(BASS, geneSelect = "sparkx", doBatchCorrect = FALSE, nPC = n_pc)
 BASS <- BASS.run(BASS)
 BASS <- BASS.postprocess(BASS)
 

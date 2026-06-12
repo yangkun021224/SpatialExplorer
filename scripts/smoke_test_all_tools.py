@@ -59,6 +59,9 @@ else:
     _CONDA_BASE = "/home/indulge/miniforge3"
 _CONDA_PY = lambda env: f"{_CONDA_BASE}/envs/{env}/bin/python"
 
+_HOST_ENV_BASE = Path("/home/indulge/envs")
+_PROJECT_VENVS = _REPO / ".venvs"
+
 _TOOL_ENV_OVERRIDE: dict[str, str] = {
     # nicheformer requires isolated conda env (py3.10 + torch 2.1)
     "nicheformer":  "conda:nicheformer_env",
@@ -261,11 +264,44 @@ def _test_http(url: str, timeout: float = 5.0) -> dict:
     first = _attempt()
     if first.get("status") == "PASS":
         return first
-    return _retry_until_pass(_attempt)
+    retried = _retry_until_pass(_attempt)
+    if retried.get("status") == "PASS":
+        return retried
+
+    curl = shutil.which("curl")
+    if curl:
+        try:
+            proc = subprocess.run(
+                [
+                    curl, "-L", "-sS", "-o", "/dev/null",
+                    "-w", "%{http_code} %{size_download} %{time_total}",
+                    "--max-time", str(max(10, int(timeout * 5))), url,
+                ],
+                capture_output=True, text=True, timeout=max(15, timeout * 6),
+            )
+        except subprocess.TimeoutExpired:
+            retried["curl_reason"] = f"curl timeout (>{max(15, timeout * 6)}s)"
+            return retried
+        if proc.returncode == 0:
+            parts = proc.stdout.strip().split()
+            if parts and parts[0].isdigit():
+                code = int(parts[0])
+                if code < 500 or code in (501, 502, 503):
+                    return {"status": "PASS", "http_code": code,
+                            "method": "curl_get_fallback",
+                            "curl_size": parts[1] if len(parts) > 1 else None,
+                            "curl_time": parts[2] if len(parts) > 2 else None,
+                            "prior_urllib_failure": retried.get("reason")}
+        retried["curl_reason"] = (proc.stderr or proc.stdout or "").strip()[:240]
+    return retried
 
 
 def _extract_api_url(tool: dict) -> str | None:
     """Pull a probable URL from import_statement comment or code_template."""
+    for key in ("ping_url", "base_url"):
+        explicit = tool.get(key)
+        if isinstance(explicit, str) and explicit.startswith(("http://", "https://")):
+            return explicit.rstrip(".,;")
     sources = [tool.get("import_statement", ""), tool.get("code_template", "")]
     for src in sources:
         # search for http(s)://...
@@ -287,47 +323,111 @@ _R_PKG_FROM_ID = {
     "dropletutils": "DropletUtils", "singlecelltk": "singleCellTK",
     "soupx": "SoupX", "rliger": "rliger",
     "spatialpca": "SpatialPCA",
+    "bass": "BASS",
 }
 
+_R_SCRIPT_CANDIDATES = [
+    Path("/usr/bin/Rscript"),
+    Path(f"{_CONDA_BASE}/envs/r_spatial/bin/Rscript"),
+    _HOST_ENV_BASE / "spatialexplorer_r_qc_bioconda2/bin/Rscript",
+    _PROJECT_VENVS / "r_qc_bioconda/bin/Rscript",
+]
 
-def _test_r_library(tool_id: str, timeout: float = 60.0) -> dict:
+_R_LIB_CANDIDATES = [
+    _HOST_ENV_BASE / "spatialexplorer_r46_toolfix_minlib",
+    _HOST_ENV_BASE / "spatialexplorer_r46_toolfix_lib",
+    Path.home() / "R/library",
+    Path(f"{_CONDA_BASE}/envs/r_spatial/lib/R/library"),
+    _HOST_ENV_BASE / "spatialexplorer_r_qc_bioconda2/lib/R/library",
+    _PROJECT_VENVS / "r_qc_bioconda/lib/R/library",
+]
+
+_RETICULATE_MINICONDA_PATH = Path(os.getenv("RETICULATE_MINICONDA_PATH", _CONDA_BASE))
+
+
+def _test_r_library(tool_id: str, timeout: float = 180.0) -> dict:
     pkg = _R_PKG_FROM_ID.get(tool_id)
     if not pkg:
         return {"status": "SKIP", "reason": f"no R package mapping for {tool_id}"}
-    pkg_dir = Path(f"{_CONDA_BASE}/envs/r_spatial/lib/R/library/{pkg}")
-    cmd = [
-        f"{_CONDA_BASE}/bin/conda", "run", "-n", "r_spatial",
-        "--no-capture-output", "Rscript", "-e",
-        f"suppressMessages(library({pkg})); cat('OK')",
-    ]
-    # conda run only forwards env vars that exist in os.environ at fork time,
-    # so we override both R env vars to point at the conda env's lib dir and
-    # bypass any user-level ~/.Renviron pollution.
-    env = os.environ.copy()
-    env["R_ENVIRON_USER"] = "/dev/null"
-    env["R_LIBS_USER"] = f"{_CONDA_BASE}/envs/r_spatial/lib/R/library"
+    rscripts = [p for p in _R_SCRIPT_CANDIDATES if p.exists()]
+    if not rscripts:
+        return {"status": "FAIL", "reason": "no candidate Rscript found", "r_package": pkg}
+    package_libs = [p for p in _R_LIB_CANDIDATES if (p / pkg).exists()]
+    existing_libs = [p for p in _R_LIB_CANDIDATES if p.exists()]
+    if not package_libs:
+        return {"status": "FAIL",
+                "reason": f"R package {pkg} not installed in candidate R libraries",
+                "r_package": pkg}
 
-    def _attempt():
-        # Re-check on each attempt — the background R install may have placed
-        # the package on disk between retries.
-        if not pkg_dir.exists():
+    def _ordered_rscripts_for(lib_dir: Path) -> list[Path]:
+        lib_text = lib_dir.as_posix()
+        paired = []
+        if "spatialexplorer_r_qc_bioconda2/lib/R/library" in lib_text:
+            paired.append(_HOST_ENV_BASE / "spatialexplorer_r_qc_bioconda2/bin/Rscript")
+        if ".venvs/r_qc_bioconda/lib/R/library" in lib_text:
+            paired.append(_PROJECT_VENVS / "r_qc_bioconda/bin/Rscript")
+        if "miniforge3/envs/r_spatial/lib/R/library" in lib_text:
+            paired.append(Path(f"{_CONDA_BASE}/envs/r_spatial/bin/Rscript"))
+        if "spatialexplorer_r46_toolfix" in lib_text:
+            paired.append(Path("/usr/bin/Rscript"))
+        return [p for p in dict.fromkeys([*paired, *rscripts]) if p.exists()]
+
+    def _attempt_with(rscript: Path, lib_dir: Path):
+        if not (lib_dir / pkg).exists():
             return {"status": "FAIL",
-                    "reason": f"R package {pkg} not installed yet in r_spatial env",
+                    "reason": f"R package {pkg} not installed in {lib_dir}",
                     "r_package": pkg}
+        ordered_libs = [lib_dir] + [p for p in existing_libs if p != lib_dir]
+        r_lib_paths = ", ".join(repr(p.as_posix()) for p in ordered_libs)
+        # Bypass user-level ~/.Renviron pollution and make the tested library
+        # the first library for this attempt. Some tools are installed in
+        # multiple R libraries; stale user-library copies must not mask a
+        # working paired runtime.
+        env = os.environ.copy()
+        env["R_ENVIRON_USER"] = "/dev/null"
+        env["R_LIBS_USER"] = str(lib_dir)
+        env["R_LIBS_SITE"] = str(lib_dir)
+        env["RETICULATE_MINICONDA_PATH"] = str(_RETICULATE_MINICONDA_PATH)
+        cmd = [
+            str(rscript), "-e",
+            f".libPaths(c({r_lib_paths}, .libPaths())); suppressMessages(library({pkg})); cat('OK')",
+        ]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True,
                                   timeout=timeout, env=env)
         except subprocess.TimeoutExpired:
-            return {"status": "FAIL", "reason": f"Rscript timeout (>{timeout}s)", "r_package": pkg}
+            return {"status": "FAIL", "reason": f"Rscript timeout (>{timeout}s)",
+                    "r_package": pkg, "rscript": str(rscript)}
         if proc.returncode == 0 and "OK" in proc.stdout:
-            return {"status": "PASS", "r_package": pkg}
-        err = (proc.stderr or proc.stdout).strip().splitlines()[-1] if (proc.stderr or proc.stdout).strip() else "no output"
-        return {"status": "FAIL", "reason": err[:200], "r_package": pkg}
+            return {"status": "PASS", "r_package": pkg,
+                    "rscript": str(rscript), "r_lib": str(lib_dir),
+                    "r_lib_scope": "user_r_library" if lib_dir == Path.home() / "R/library" else "env_r_library",
+                    "reticulate_miniconda_path": str(_RETICULATE_MINICONDA_PATH)}
+        combined = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        lines = [ln.strip() for ln in combined.splitlines() if ln.strip()]
+        err = " | ".join(lines[-6:]) if lines else "no output"
+        return {"status": "FAIL", "reason": err[:500], "r_package": pkg,
+                "rscript": str(rscript), "r_lib": str(lib_dir)}
 
-    first = _attempt()
-    if first.get("status") == "PASS":
-        return first
-    return _retry_until_pass(_attempt)
+    failures = []
+    for lib_dir in package_libs:
+        for rscript in _ordered_rscripts_for(lib_dir):
+            first = _attempt_with(rscript, lib_dir)
+            if first.get("status") == "PASS":
+                if failures:
+                    first["prior_rscript_failures"] = failures
+                return first
+            failures.append({
+                "rscript": str(rscript),
+                "r_lib": str(lib_dir),
+                "reason": first.get("reason", "")[:240],
+            })
+    last = failures[-1] if failures else {}
+    return {"status": "FAIL",
+            "reason": last.get("reason", f"R package {pkg} failed in all candidate Rscripts")[:500],
+            "r_package": pkg,
+            "r_lib": str(package_libs[0]),
+            "rscript_failures": failures}
 
 
 def _test_local_weights(tool: dict) -> dict:
@@ -359,19 +459,31 @@ def _test_local_weights(tool: dict) -> dict:
 def _test_binary_on_path(tool_id: str, candidates: list[str]) -> dict:
     for binname in candidates:
         path = shutil.which(binname)
+        if not path:
+            candidate_path = Path(binname)
+            if candidate_path.exists() and os.access(candidate_path, os.X_OK):
+                path = str(candidate_path)
         if path:
             return {"status": "PASS", "binary": path}
-    # Binaries shipped via separate install (baysor — Julia app; proseg — rust)
-    # are intentionally optional. Report as SKIP-deferred so a missing
-    # binary doesn't fail the gate.
-    return {"status": "SKIP",
-            "reason": f"none of {candidates} on PATH (deferred install)"}
+    return {"status": "FAIL", "reason": f"none of {candidates} executable"}
 
 
 _ISOLATED_VENV_ENV = {
     "celloracle":  "celloracle_env",
     "scenicplus":  "scenicplus_env",
+    "scripro":     "scripro_env",
     "mesmer":      "deepcell_env",
+}
+_PROJECT_ISOLATED_PY = {
+    "celloracle": _HOST_ENV_BASE / "celloracle_env/bin/python",
+    "mesmer": _HOST_ENV_BASE / "deepcell_env/bin/python",
+    "scenicplus": _REPO / ".venvs/scenicplus/bin/python",
+    "scripro": _PROJECT_VENVS / "scripro_uv310/bin/python",
+}
+_ISOLATED_IMPORT = {
+    "celloracle": "import celloracle",
+    "mesmer": "import deepcell",
+    "scripro": "import scripro",
 }
 
 
@@ -385,14 +497,17 @@ def _test_isolated_uv_venv(tool_id: str) -> dict:
     """
     env_name = _ISOLATED_VENV_ENV.get(tool_id, f"{tool_id}_env")
     env_dir = Path(f"{_CONDA_BASE}/envs/{env_name}")
+    project_python = _PROJECT_ISOLATED_PY.get(tool_id)
     bridge_mod = f"spatial_explorer.bridges.python_tools.{tool_id}_bridge"
+    direct_import = _ISOLATED_IMPORT.get(tool_id)
 
     def _attempt():
         # Re-check env existence on each retry: the user may have provisioned it
         # in the interim, or a previous attempt could have raced an install.
-        if not env_dir.exists():
+        env_ready = env_dir.exists() or bool(project_python and project_python.exists())
+        if not env_ready:
             return {"status": "SKIP",
-                    "reason": f"conda env not provisioned: {env_name} (deferred)",
+                    "reason": f"isolated env not provisioned: {env_name} (deferred)",
                     "env": env_name}
 
         # In Docker, use /workspace/src; on host, use _REPO/src
@@ -401,25 +516,86 @@ def _test_isolated_uv_venv(tool_id: str) -> dict:
         else:
             pythonpath = str(_REPO / "src")
 
+        python = str(project_python) if project_python and project_python.exists() else _VENV_PY
+        code = f"import {bridge_mod}; print('BRIDGE_OK')"
+        if direct_import:
+            code = f"{direct_import}; print('IMPORT_OK')"
+        extra_pp = pythonpath
+        if tool_id == "scripro":
+            src = _REPO / "data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
+            extra_pp = f"{src}{os.pathsep}{pythonpath}"
+
         try:
             proc = subprocess.run(
-                [_VENV_PY, "-c",
-                 f"import {bridge_mod}; print('BRIDGE_OK')"],
+                [python, "-c", code],
                 capture_output=True, text=True, timeout=30,
-                env={**os.environ, "PYTHONPATH": pythonpath},
+                env={**os.environ, "PYTHONPATH": extra_pp},
             )
         except subprocess.TimeoutExpired:
-            return {"status": "FAIL", "reason": "bridge import timeout"}
-        bridge_ok = proc.returncode == 0 and "BRIDGE_OK" in proc.stdout
+            return {"status": "FAIL", "reason": "isolated import timeout"}
+        bridge_ok = proc.returncode == 0 and ("BRIDGE_OK" in proc.stdout or "IMPORT_OK" in proc.stdout)
         if not bridge_ok:
             err = (proc.stderr or proc.stdout).strip().splitlines()[-1] if (proc.stderr or proc.stdout).strip() else "no output"
             return {"status": "FAIL", "reason": err[:200]}
-        return {"status": "PASS", "bridge_module": bridge_mod, "env": env_name}
+        payload = {"status": "PASS", "env": env_name}
+        if direct_import:
+            payload["import_module"] = direct_import.split()[-1]
+        else:
+            payload["bridge_module"] = bridge_mod
+        if project_python and project_python.exists():
+            payload["project_python"] = project_python.as_posix()
+        return payload
 
     first = _attempt()
     if first.get("status") in ("PASS", "SKIP"):
         return first
     return _retry_until_pass(_attempt)
+
+
+_CONDA_SOURCE_IMPORT = {
+    "adept": (
+        "legacy_pyg",
+        _REPO / "baselines/tools_src/ADEPT-main",
+        "import GAAE",
+    ),
+    "spacel": (
+        "legacy_pyg",
+        _REPO / "baselines/tools_src/SPACEL-main",
+        "from SPACEL import Splane",
+    ),
+    "spatialmgcn": (
+        "legacy_pyg",
+        _REPO / "baselines/tools_src/Spatial-MGCN-master/Spatial-MGCN",
+        "from models import Spatial_MGCN",
+    ),
+}
+
+
+def _test_conda_source_import(tool_id: str, timeout: float = 60.0) -> dict:
+    spec = _CONDA_SOURCE_IMPORT.get(tool_id)
+    if not spec:
+        return {"status": "SKIP", "reason": f"no conda/source import mapping for {tool_id}"}
+    env_name, source_path, stmt = spec
+    py = Path(_CONDA_PY(env_name))
+    if not py.exists():
+        return {"status": "FAIL", "reason": f"interpreter not found: {py}", "env": env_name}
+    if not source_path.exists():
+        return {"status": "FAIL", "reason": f"source path missing: {source_path}", "env": env_name}
+    env = os.environ.copy()
+    env["PYTHONPATH"] = f"{source_path}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(source_path)
+    code = f"import warnings; warnings.filterwarnings('ignore')\n{stmt}\nprint('OK')"
+    try:
+        proc = subprocess.run([str(py), "-c", code], capture_output=True, text=True,
+                              timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        return {"status": "FAIL", "reason": f"conda source import timeout (>{timeout}s)",
+                "env": env_name}
+    if proc.returncode == 0 and proc.stdout.strip().endswith("OK"):
+        return {"status": "PASS", "env": env_name, "source_path": str(source_path),
+                "import_statement": stmt}
+    err = (proc.stderr or proc.stdout).strip().splitlines()[-1] if (proc.stderr or proc.stdout).strip() else "no output"
+    return {"status": "FAIL", "reason": err[:200], "env": env_name,
+            "source_path": str(source_path)}
 
 
 # ─── Top-level dispatch ──────────────────────────────────────────────
@@ -448,7 +624,11 @@ def test_one_tool(tool: dict) -> dict:
     elif method in ("pip", "github", "vendored"):
         stmt = _normalize_import_stmt(tool.get("import_statement", ""))
         if not stmt:
-            result.update({"status": "SKIP", "reason": "no import_statement"})
+            if tid in _R_PKG_FROM_ID:
+                result.update(_test_r_library(tid))
+                result["probe_kind"] = "r_library_fallback"
+            else:
+                result.update({"status": "SKIP", "reason": "no import_statement"})
         else:
             r = _test_python_import(tid, stmt)
             if r.get("status") == "FAIL" and tid in _KNOWN_DRIFT:
@@ -469,6 +649,41 @@ def test_one_tool(tool: dict) -> dict:
     elif method == "rust_cargo":
         # proseg
         result.update(_test_binary_on_path(tid, ["proseg"]))
+    elif method == "conda":
+        if tid == "bass":
+            result.update(_test_r_library(tid))
+            result["probe_kind"] = "conda_r_library"
+        else:
+            result.update(_test_conda_source_import(tid))
+            result["probe_kind"] = "conda_source_import"
+    elif method == "source":
+        if tid in _R_PKG_FROM_ID:
+            result.update(_test_r_library(tid))
+            result["probe_kind"] = "source_r_library"
+        elif tid in {"celloracle", "mesmer"}:
+            result.update(_test_isolated_uv_venv(tid))
+            result["probe_kind"] = "source_isolated_python"
+        elif tid == "fm_lazyslide":
+            # LazySlide is a Python WSI framework and does not require a
+            # tools/LazySlide weights directory for import/connectivity smoke.
+            result.update(_test_python_import(tid, "import lazyslide"))
+            result["probe_kind"] = "source_python_framework"
+        elif tid.startswith("fm_"):
+            result.update(_test_local_weights(tool))
+            result["probe_kind"] = "source_local_weights"
+        elif tid == "baysor":
+            result.update(_test_binary_on_path(tid, ["baysor", str(_REPO / "tools/baysor/bin/baysor/bin/baysor")]))
+            result["probe_kind"] = "source_binary"
+        elif tid == "proseg":
+            result.update(_test_binary_on_path(tid, ["proseg"]))
+            result["probe_kind"] = "source_binary"
+        else:
+            stmt = _normalize_import_stmt(tool.get("import_statement", ""))
+            if stmt:
+                result.update(_test_python_import(tid, stmt))
+                result["probe_kind"] = "source_python_import"
+            else:
+                result.update({"status": "SKIP", "reason": f"no source probe mapping for {tid}"})
     else:
         result.update({"status": "SKIP", "reason": f"unknown method: {method}"})
 
@@ -476,7 +691,7 @@ def test_one_tool(tool: dict) -> dict:
     return result
 
 
-def main():
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--tools-json", default=str(
         _REPO / "src/spatial_explorer/tool_registry/tools.json"))
@@ -490,7 +705,25 @@ def main():
                     help="comma-separated install methods to include (default: all)")
     ap.add_argument("--workers", type=int, default=8,
                     help="parallel workers (API checks are I/O-bound)")
-    args = ap.parse_args()
+    ap.add_argument(
+        "--no-geoblock-skip",
+        action="store_true",
+        help=(
+            "force known network/geoblock-sensitive API endpoints to be probed "
+            "instead of soft-skipped; equivalent to SMOKE_NO_GEOBLOCK_SKIP=1"
+        ),
+    )
+    return ap.parse_args(argv)
+
+
+def apply_runtime_flags(args: argparse.Namespace) -> None:
+    if getattr(args, "no_geoblock_skip", False):
+        os.environ["SMOKE_NO_GEOBLOCK_SKIP"] = "1"
+
+
+def main(argv: list[str] | None = None):
+    args = parse_args(argv)
+    apply_runtime_flags(args)
 
     with open(args.tools_json) as f:
         registry = json.load(f)

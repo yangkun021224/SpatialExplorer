@@ -33,14 +33,36 @@ from _common import runner_main, ensure_raw_counts, _R_ENV_OVERRIDE, _CONDA_BASE
 _DEFAULT_C = 20
 
 
+def _positive_int_env(name: str, default: int | None, *, minimum: int = 1) -> int | None:
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer, got {raw!r}") from exc
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value}")
+    return value
+
+
+def _bass_runtime_options() -> dict[str, int | None]:
+    return {
+        "min_cells": _positive_int_env("SE_BASS_MIN_CELLS", 50),
+        "timeout_sec": _positive_int_env("SE_BASS_TIMEOUT_SEC", 7200),
+        "c_celltypes": _positive_int_env("SE_BASS_C_CELLTYPES", None),
+    }
+
+
 def run(adata, n_clusters: int, seed: int):
     import numpy as np
     import pandas as pd
     import scanpy as sc
     from scipy.sparse import issparse
 
+    options = _bass_runtime_options()
     adata_b = ensure_raw_counts(adata)
-    sc.pp.filter_genes(adata_b, min_cells=50)
+    sc.pp.filter_genes(adata_b, min_cells=int(options["min_cells"]))
 
     # Spatial coords
     if "spatial" in adata_b.obsm:
@@ -55,7 +77,7 @@ def run(adata, n_clusters: int, seed: int):
 
     rscript = _HERE / "bass.R"
     R_domains = n_clusters
-    C_celltypes = max(_DEFAULT_C, n_clusters + 5)
+    C_celltypes = int(options["c_celltypes"] or max(_DEFAULT_C, n_clusters + 5))
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_p = Path(tmp)
@@ -79,14 +101,16 @@ def run(adata, n_clusters: int, seed: int):
         ]
         env = {**os.environ, **_R_ENV_OVERRIDE}
         print(f"[BASS] subprocess: C={C_celltypes} R={R_domains} "
-              f"genes={len(genes)} cells={len(cells)}")
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=7200, env=env)
+              f"genes={len(genes)} cells={len(cells)} "
+              f"min_cells={options['min_cells']} timeout={options['timeout_sec']}")
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=int(options["timeout_sec"]), env=env)
         sys.stdout.write(r.stdout)
         sys.stderr.write(r.stderr)
         if r.returncode != 0:
             raise RuntimeError(f"BASS R subprocess failed (rc={r.returncode})")
 
         labels = pd.read_csv(out_tsv, sep="\t")
+        labels["cell"] = labels["cell"].astype(str)
 
     s = labels.set_index("cell")["domain"].astype(str)
     col = "bass_domains"

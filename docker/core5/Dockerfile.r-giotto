@@ -1,0 +1,43 @@
+FROM r-base:latest
+
+LABEL org.opencontainers.image.title="SpatialExplorer Core5 R Giotto"
+LABEL org.opencontainers.image.description="Isolated R >= 4.5 environment for Giotto Suite."
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    gfortran \
+    libcurl4-openssl-dev \
+    libfontconfig1-dev \
+    libfreetype6-dev \
+    libfribidi-dev \
+    libgdal-dev \
+    libgeos-dev \
+    libharfbuzz-dev \
+    libhdf5-dev \
+    libjpeg-dev \
+    libmagick++-dev \
+    libpng-dev \
+    libproj-dev \
+    libssl-dev \
+    libtiff5-dev \
+    libudunits2-dev \
+    libuv1-dev \
+    libxml2-dev \
+    make \
+    pandoc \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN Rscript -e "install.packages(c('remotes'), repos='https://cloud.r-project.org')"
+
+COPY vendor/giotto-suite /opt/giotto-suite
+COPY install_giotto_suite_local.R /opt/install_giotto_suite_local.R
+
+RUN Rscript /opt/install_giotto_suite_local.R
+
+WORKDIR /workspace
+
+CMD ["Rscript", "--version"]

@@ -29,7 +29,13 @@ def run(adata, n_clusters: int, seed: int):
             adata, spatial_type="BallTree", use_morphological=False,
         )
         graph_dict = deepst._get_graph(adata.obsm["spatial"], distType="KDTree")
-        data = deepst._data_process(adata, pca_n_comps=200)
+        pca_n_comps = max(1, min(200, adata.n_obs - 1, adata.n_vars - 1))
+        if pca_n_comps < 200:
+            print(
+                f"[DeepST] reducing PCA components 200 -> {pca_n_comps} "
+                f"(n_obs={adata.n_obs}, n_vars={adata.n_vars})"
+            )
+        data = deepst._data_process(adata, pca_n_comps=pca_n_comps)
         emb = deepst._fit(data=data, graph_dict=graph_dict)
         adata.obsm["DeepST_embed"] = emb
         adata = deepst._get_cluster_data(adata, n_domains=n_clusters, priori=True)

@@ -13,7 +13,7 @@ runner via:
 
 Inputs/outputs (canonical contract, identical to scripts/run_baseline.py):
 
-- result.json — { dataset, tool, ari, nmi, n_clusters_target, n_clusters_actual,
+- result.json — { dataset, tool, ari, nmi, pas, n_clusters_target, n_clusters_actual,
                   elapsed_sec, seed, gated_out, gating_reason, error,
                   tool_version, n_obs, n_vars, platform, ground_truth_col,
                   method }
@@ -25,6 +25,7 @@ function and a `__main__` block calling `runner_main(run, tool_id)` below.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import random
@@ -64,11 +65,21 @@ def _gt_n_classes(series) -> int:
     return int(series[mask].astype("string").str.strip().nunique(dropna=True))
 
 
-def resolve_n_clusters(dataset: str, adata) -> int:
+def resolve_n_clusters(
+    dataset: str,
+    adata,
+    ground_truth_col: str | None = None,
+) -> int:
+    if ground_truth_col and ground_truth_col in adata.obs.columns:
+        n = _gt_n_classes(adata.obs[ground_truth_col])
+        if n >= 2:
+            return n
+
     gt_col = None
     for cand in (
         "ground_truth_layer", "ground_truth_region",
-        "ground_truth_cell_type", "annotation",
+        "ground_truth_cell_type", "annotation", "Region", "original_clusters",
+        "label", "tissue",
     ):
         if cand in adata.obs.columns:
             gt_col = cand
@@ -96,10 +107,6 @@ def resolve_n_clusters(dataset: str, adata) -> int:
         return 20
     if dataset == "xenium_janesick_visium_paired":
         return 11
-    if dataset == "xenium_v1_mouse_brain_section_3":
-        return 16
-    if dataset.startswith("xenium_v1_mouse_brain_section_"):
-        return 17
     return 7
 
 
@@ -169,9 +176,19 @@ def mclust_via_subprocess(
         emb_tsv = tmp_p / "embedding.tsv"
         out_tsv = tmp_p / "labels.tsv"
 
+        original_obs_names = [str(x) for x in obs_names]
+        # R read.table(row.names=1) rejects duplicate row names. Multi-slice
+        # combined datasets can legitimately have repeated barcodes, so use
+        # temporary unique row IDs for R and restore the original index on
+        # return. Mclust preserves input row order in its output.
+        if len(set(original_obs_names)) != len(original_obs_names):
+            r_obs_names = [f"obs_{i}" for i in range(len(original_obs_names))]
+        else:
+            r_obs_names = original_obs_names
+
         df = pd.DataFrame(
             emb,
-            index=list(obs_names),
+            index=r_obs_names,
             columns=[f"dim{i+1}" for i in range(emb.shape[1])],
         )
         df.index.name = "obs"
@@ -193,9 +210,10 @@ def mclust_via_subprocess(
             raise RuntimeError(f"mclust subprocess failed: returncode {r.returncode}")
 
         labels = pd.read_csv(out_tsv, sep="\t")
+        labels["obs"] = labels["obs"].astype(str)
 
-    s = labels.set_index("obs")["label"].astype(int)
-    return s.reindex(obs_names)
+    s = labels.set_index("obs")["label"].astype(int).reindex(r_obs_names)
+    return pd.Series(s.to_numpy(), index=original_obs_names, dtype=int)
 
 
 
@@ -244,6 +262,26 @@ def _looks_like_raw_counts(x) -> bool:
     return bool(np.all(np.abs(sample - np.round(sample)) < 1e-6))
 
 
+def _nonnegative_high_range(x) -> bool:
+    """Return True for non-negative matrices that are unlikely to be log1p data."""
+    import numpy as np
+    from scipy.sparse import issparse
+
+    if issparse(x):
+        data = x.data
+        if data.size == 0:
+            return True
+        mn = float(data.min())
+        mx = float(data.max())
+    else:
+        arr = np.asarray(x)
+        if arr.size == 0:
+            return True
+        mn = float(np.nanmin(arr))
+        mx = float(np.nanmax(arr))
+    return bool(mn >= 0 and mx > 30)
+
+
 def ensure_raw_counts(adata):
     """Return a NEW adata with raw counts in .X (does not mutate caller)."""
     import numpy as np
@@ -254,12 +292,25 @@ def ensure_raw_counts(adata):
         out.obsm = adata.obsm.copy()
         out.uns = adata.uns.copy()
         return out
-    if "counts" in adata.layers:
-        out = adata.copy()
-        out.X = out.layers["counts"].copy()
-        return out
+    for layer_name in (
+        "counts", "count", "raw_counts", "raw_count", "umi", "umis",
+        "UMI", "UMIs", "Count", "Counts",
+    ):
+        if layer_name in adata.layers:
+            candidate = adata.layers[layer_name]
+            if _looks_like_raw_counts(candidate):
+                out = adata.copy()
+                out.X = candidate.copy()
+                return out
     # If X already looks integer (raw counts), use as-is.
     if _looks_like_raw_counts(adata.X):
+        return adata.copy()
+    if _nonnegative_high_range(adata.X):
+        print(
+            "[runner] WARNING: no integer raw count layer; using non-negative "
+            "high-range X as pseudo-counts",
+            file=sys.stderr,
+        )
         return adata.copy()
     out = adata.copy()
     if issparse(out.X):
@@ -287,6 +338,115 @@ def compute_metrics(adata, gt_col: str, pred_col: str) -> dict[str, Any]:
         )), 4),
         "n_gt_evaluated": int(mask.sum()),
     }
+
+
+def _spatial_key(adata) -> str | None:
+    for key in ("spatial", "X_spatial", "spatial_coords", "X_spatial_coords"):
+        if key in adata.obsm:
+            return key
+    return None
+
+
+def _batch_col(adata) -> str | None:
+    for col in (
+        "slices",
+        "slice_id",
+        "source_experiment",
+        "Slice",
+        "slice",
+        "_batch",
+        "batch",
+    ):
+        if col in adata.obs.columns and adata.obs[col].nunique(dropna=False) > 1:
+            return col
+    return None
+
+
+def _pas_score(coords, labels, k: int = 10) -> tuple[float | None, int, int]:
+    import numpy as np
+    import pandas as pd
+    from sklearn.neighbors import NearestNeighbors
+
+    coords = np.asarray(coords)
+    labels = pd.Series(labels).astype("string").fillna("").astype(str).to_numpy()
+    n = int(coords.shape[0])
+    if n <= 1:
+        return None, 0, n
+
+    n_neighbors = min(k + 1, max(1, n - 1))
+    indices = NearestNeighbors(n_neighbors=n_neighbors).fit(coords).kneighbors(
+        return_distance=False
+    )
+    abnormal = 0
+    evaluated = 0
+    for i, row in enumerate(indices):
+        neigh = row[row != i][:k]
+        if len(neigh) == 0:
+            continue
+        evaluated += 1
+        if int(np.sum(labels[neigh] != labels[i])) > (len(neigh) / 2):
+            abnormal += 1
+    if evaluated == 0:
+        return None, 0, n
+    return round(float(abnormal / evaluated), 6), abnormal, evaluated
+
+
+def compute_pas_metrics(adata, pred_col: str, *, k: int = 10) -> dict[str, Any]:
+    spatial_key = _spatial_key(adata)
+    if spatial_key is None or pred_col not in adata.obs.columns:
+        return {}
+
+    batch_col = _batch_col(adata)
+    coords_all = adata.obsm[spatial_key]
+    labels_all = adata.obs[pred_col]
+
+    if batch_col is None:
+        pas, abnormal, evaluated = _pas_score(coords_all, labels_all, k=k)
+        return {
+            "pas": pas,
+            "pas_k": k,
+            "pas_spatial_key": spatial_key,
+            "pas_n_abnormal": abnormal,
+            "pas_n_evaluated": evaluated,
+        }
+
+    by_slice: dict[str, float | None] = {}
+    total_abnormal = 0
+    total_evaluated = 0
+    batch_values = adata.obs[batch_col].astype("string")
+    for slice_id in batch_values.dropna().unique().tolist():
+        mask = batch_values == slice_id
+        pas, abnormal, evaluated = _pas_score(
+            coords_all[mask.to_numpy()],
+            labels_all[mask],
+            k=k,
+        )
+        by_slice[str(slice_id)] = pas
+        total_abnormal += abnormal
+        total_evaluated += evaluated
+
+    numeric = [value for value in by_slice.values() if value is not None]
+    return {
+        "pas": round(float(total_abnormal / total_evaluated), 6) if total_evaluated else None,
+        "pas_k": k,
+        "pas_spatial_key": spatial_key,
+        "pas_batch_col": batch_col,
+        "pas_n_slices": len(by_slice),
+        "pas_macro_by_slice": round(float(sum(numeric) / len(numeric)), 6) if numeric else None,
+        "pas_by_slice": by_slice,
+        "pas_n_abnormal": total_abnormal,
+        "pas_n_evaluated": total_evaluated,
+    }
+
+
+def _load_istbench_metrics_module():
+    metrics_path = _REPO / "src" / "spatial_explorer" / "istbench_metrics.py"
+    spec = importlib.util.spec_from_file_location("_spatial_explorer_istbench_metrics", metrics_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"could not load iSTBench metrics from {metrics_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def write_result(out_dir: Path, result: dict) -> None:
@@ -348,7 +508,7 @@ def runner_main(
     adata.uns["_spatial_explorer_dataset"] = args.dataset
     adata.uns["_spatial_explorer_platform"] = platform
 
-    n_clusters = resolve_n_clusters(args.dataset, adata)
+    n_clusters = resolve_n_clusters(args.dataset, adata, gt_col)
     result["n_clusters_target"] = n_clusters
 
     t0 = time.time()
@@ -367,10 +527,24 @@ def runner_main(
     result["elapsed_sec"] = round(time.time() - t0, 2)
     result["n_clusters_actual"] = int(adata.obs[pred_col].nunique())
 
-    if gt_col and gt_col in adata.obs.columns:
-        result.update(compute_metrics(adata, gt_col, pred_col))
+    spatial_meta = adata.uns.get("spatial_metadata", {}) or {}
+    if str(spatial_meta.get("benchmark", "")).lower() == "istbench":
+        metrics_mod = _load_istbench_metrics_module()
+        result.update(
+            metrics_mod.compute_istbench_metrics(
+                adata,
+                pred_col,
+                gt_col=gt_col or "original_domain",
+                slice_col=str(spatial_meta.get("slice_col", "slices")),
+                spatial_key=str(spatial_meta.get("spatial_key", "spatial")),
+            )
+        )
     else:
-        result["ari"] = result["nmi"] = None
+        if gt_col and gt_col in adata.obs.columns:
+            result.update(compute_metrics(adata, gt_col, pred_col))
+        else:
+            result["ari"] = result["nmi"] = None
+        result.update(compute_pas_metrics(adata, pred_col))
 
     if not args.no_h5ad:
         try:

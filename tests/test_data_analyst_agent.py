@@ -154,6 +154,21 @@ class TestPlatformContext:
         assert ctx.resolution_category == "bead"
         assert ctx.has_he_image is False
 
+    def test_from_adata_preserves_coord_unit(self):
+        adata = _make_valid_adata(n_obs=300, n_vars=120)
+        adata.uns["spatial_metadata"]["platform"] = "benchmarkst_her2st"
+        adata.uns["spatial_metadata"]["coord_unit"] = "pixel"
+        ctx = PlatformContext.from_adata(adata, "benchmarkst_her2st")
+        assert ctx.platform == "visium"
+        assert ctx.coord_unit == "pixel"
+
+    def test_from_adata_canonicalizes_10x_visium(self):
+        adata = _make_valid_adata(n_obs=300, n_vars=3000)
+        adata.uns["spatial_metadata"]["platform"] = "10x_visium"
+        ctx = PlatformContext.from_adata(adata, "10x_visium")
+        assert ctx.platform == "visium"
+        assert ctx.resolution_category == "spot"
+
     def test_from_adata_with_ground_truth(self):
         adata = _make_valid_adata()
         adata.obs["Cell_class"] = np.random.choice(["A", "B", "C"], size=200)
@@ -237,9 +252,10 @@ class TestKnowledgeBase:
     def test_platforms_list(self):
         kb = KnowledgeBase()
         platforms = kb.platforms
-        assert len(platforms) == 7
+        assert len(platforms) == 8
         assert "xenium" in platforms
         assert "slide_seq" in platforms
+        assert "starmap" in platforms
 
     def test_archive_variant(self, tmp_path):
         # Copy knowledge dir to temp

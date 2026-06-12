@@ -9,6 +9,7 @@ import pandas as pd
 
 from spatial_explorer.ground_truth import (
     compute_ari_nmi,
+    compute_pas,
     ground_truth_n_classes,
     valid_gt_mask,
 )
@@ -32,3 +33,12 @@ def test_compute_ari_nmi_reports_labeled_row_count_only():
     assert out["n_gt_evaluated"] == 4
     assert out["ari"] == 1.0
     assert out["nmi"] == 1.0
+
+
+def test_compute_pas_flags_majority_different_neighbors():
+    coords = [[i, 0] for i in range(12)]
+    labels = ["A"] + ["B"] * 10 + ["A"]
+    out = compute_pas(labels, coords, k=10)
+    assert out["pas_n_evaluated"] == 12
+    assert out["pas_n_abnormal"] == 2
+    assert out["pas"] == round(2 / 12, 6)

@@ -14,6 +14,7 @@ Output format (per (dataset, tool) pair):
         "tool": str,
         "ari": float,
         "nmi": float,
+        "pas": float,
         "n_clusters_target": int,
         "n_clusters_actual": int,
         "elapsed_sec": float,
@@ -97,12 +98,22 @@ def _gt_n_classes(series) -> int:
     return int(series[mask].astype("string").str.strip().nunique(dropna=True))
 
 
-def _resolve_n_clusters(dataset: str, adata) -> int:
-    """Pick n_clusters from GT if available, else dataset hint."""
+def _resolve_n_clusters(
+    dataset: str,
+    adata,
+    ground_truth_col: str | None = None,
+) -> int:
+    """Pick n_clusters from configured GT if available, else dataset hint."""
+    if ground_truth_col and ground_truth_col in adata.obs.columns:
+        n = _gt_n_classes(adata.obs[ground_truth_col])
+        if n >= 2:
+            return n
+
     gt_col = None
     for cand in (
         "ground_truth_layer", "ground_truth_region",
-        "ground_truth_cell_type", "annotation",
+        "ground_truth_cell_type", "annotation", "Region", "original_clusters",
+        "label", "tissue",
     ):
         if cand in adata.obs.columns:
             gt_col = cand
@@ -130,11 +141,91 @@ def _resolve_n_clusters(dataset: str, adata) -> int:
         return 20
     if dataset == "xenium_janesick_visium_paired":
         return 11
-    if dataset == "xenium_v1_mouse_brain_section_3":
-        return 16
-    if dataset.startswith("xenium_v1_mouse_brain_section_"):
-        return 17
     return 7
+
+
+def _spatial_key(adata) -> str | None:
+    for key in ("spatial", "X_spatial", "spatial_coords", "X_spatial_coords"):
+        if key in adata.obsm:
+            return key
+    return None
+
+
+def _batch_col(adata) -> str | None:
+    for col in ("slices", "slice_id", "source_experiment", "Slice", "slice", "_batch", "batch"):
+        if col in adata.obs.columns and adata.obs[col].nunique(dropna=False) > 1:
+            return col
+    return None
+
+
+def _pas_score(coords, labels, k: int = 10) -> tuple[float | None, int, int]:
+    import pandas as pd
+    from sklearn.neighbors import NearestNeighbors
+
+    coords = np.asarray(coords)
+    labels = pd.Series(labels).astype("string").fillna("").astype(str).to_numpy()
+    n = int(coords.shape[0])
+    if n <= 1:
+        return None, 0, n
+    indices = NearestNeighbors(n_neighbors=min(k + 1, n)).fit(coords).kneighbors(
+        return_distance=False
+    )
+    abnormal = 0
+    evaluated = 0
+    for i, row in enumerate(indices):
+        neigh = row[row != i][:k]
+        if len(neigh) == 0:
+            continue
+        evaluated += 1
+        if int(np.sum(labels[neigh] != labels[i])) > (len(neigh) / 2):
+            abnormal += 1
+    if evaluated == 0:
+        return None, 0, n
+    return round(float(abnormal / evaluated), 6), abnormal, evaluated
+
+
+def _compute_pas_metrics(adata, pred_col: str, *, k: int = 10) -> dict[str, Any]:
+    spatial_key = _spatial_key(adata)
+    if spatial_key is None or pred_col not in adata.obs.columns:
+        return {}
+    batch_col = _batch_col(adata)
+    coords_all = adata.obsm[spatial_key]
+    labels_all = adata.obs[pred_col]
+    if batch_col is None:
+        pas, abnormal, evaluated = _pas_score(coords_all, labels_all, k=k)
+        return {
+            "pas": pas,
+            "pas_k": k,
+            "pas_spatial_key": spatial_key,
+            "pas_n_abnormal": abnormal,
+            "pas_n_evaluated": evaluated,
+        }
+    by_slice: dict[str, float | None] = {}
+    total_abnormal = 0
+    total_evaluated = 0
+    batch_values = adata.obs[batch_col].astype("string")
+    for slice_id in batch_values.dropna().unique().tolist():
+        mask = batch_values == slice_id
+        pas, abnormal, evaluated = _pas_score(
+            coords_all[mask.to_numpy()],
+            labels_all[mask],
+            k=k,
+        )
+        by_slice[str(slice_id)] = pas
+        total_abnormal += abnormal
+        total_evaluated += evaluated
+    numeric = [value for value in by_slice.values() if value is not None]
+    return {
+        "pas": round(float(total_abnormal / total_evaluated), 6) if total_evaluated else None,
+        "pas_k": k,
+        "pas_spatial_key": spatial_key,
+        "pas_batch_col": batch_col,
+        "pas_n_slices": len(by_slice),
+        "pas_macro_by_slice": round(float(sum(numeric) / len(numeric)), 6) if numeric else None,
+        "pas_by_slice": by_slice,
+        "pas_n_abnormal": total_abnormal,
+        "pas_n_evaluated": total_evaluated,
+    }
 
 
 # ── Gating: tools.json hard_requirements + platform_compatibility ───
@@ -179,6 +270,15 @@ def _check_gating(tool: str, n_obs: int, platform: str) -> tuple[bool, str | Non
     return False, None
 
 
+_DATASET_N_OBS_HINTS = {
+    # Janesick et al. 2023 Xenium breast cancer technical replicates.
+    # These hints let hard tool gates produce a skipped result even when the
+    # raw dataset is not present in the local checkout.
+    "xenium_janesick_breast_rep1": 167780,
+    "xenium_janesick_breast_rep2": 118752,
+}
+
+
 # ── Per-tool runners ─────────────────────────────────────────────────
 # Each runner returns the canonical column name it wrote into adata.obs.
 
@@ -213,6 +313,24 @@ def _looks_like_raw_counts(x) -> bool:
     return bool(np.all(np.abs(sample - np.round(sample)) < 1e-6))
 
 
+def _nonnegative_high_range(x) -> bool:
+    """Return True for non-negative matrices that are unlikely to be log1p data."""
+    from scipy.sparse import issparse
+    if issparse(x):
+        data = x.data
+        if data.size == 0:
+            return True
+        mn = float(data.min())
+        mx = float(data.max())
+    else:
+        arr = np.asarray(x)
+        if arr.size == 0:
+            return True
+        mn = float(np.nanmin(arr))
+        mx = float(np.nanmax(arr))
+    return bool(mn >= 0 and mx > 30)
+
+
 def _ensure_raw_counts(adata):
     """Return a NEW adata with raw counts in .X (does not mutate caller)."""
     from scipy.sparse import issparse
@@ -222,11 +340,23 @@ def _ensure_raw_counts(adata):
         out.obsm = adata.obsm.copy()
         out.uns = adata.uns.copy()
         return out
-    if "counts" in adata.layers:
-        out = adata.copy()
-        out.X = out.layers["counts"].copy()
-        return out
+    for layer_name in (
+        "counts", "count", "raw_counts", "raw_count", "umi", "umis",
+        "UMI", "UMIs", "Count", "Counts",
+    ):
+        if layer_name in adata.layers:
+            candidate = adata.layers[layer_name]
+            if _looks_like_raw_counts(candidate):
+                out = adata.copy()
+                out.X = candidate.copy()
+                return out
     if _looks_like_raw_counts(adata.X):
+        return adata.copy()
+    if _nonnegative_high_range(adata.X):
+        print(
+            "[baseline] WARNING: no integer raw count layer; using non-negative "
+            "high-range X as pseudo-counts"
+        )
         return adata.copy()
     out = adata.copy()
     if issparse(out.X):
@@ -237,6 +367,13 @@ def _ensure_raw_counts(adata):
     return out
 
 
+def _matrix_max(x) -> float:
+    from scipy.sparse import issparse
+    if issparse(x):
+        return float(x.data.max() if x.nnz else 0)
+    return float(np.asarray(x).max())
+
+
 def run_graphst(adata, n_clusters: int, seed: int):
     import scanpy as sc
     import torch
@@ -245,7 +382,7 @@ def run_graphst(adata, n_clusters: int, seed: int):
 
     _ensure_log_normalized(adata)  # populates adata.raw with counts if X was raw
     adata_gst = _ensure_raw_counts(adata)
-    print(f"[GraphST] raw-counts max={float(adata_gst.X.max() if not hasattr(adata_gst.X,'data') else adata_gst.X.data.max()):.1f}")
+    print(f"[GraphST] raw-counts max={_matrix_max(adata_gst.X):.1f}")
     sc.pp.filter_genes(adata_gst, min_cells=50)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -473,7 +610,14 @@ def _novae_checkpoint_pair(adata) -> tuple[str, str]:
     dataset = str(uns.get("_spatial_explorer_dataset", "")).lower()
     platform = str(uns.get("_spatial_explorer_platform", "")).lower()
     text = f"{dataset} {platform}"
-    mouse_tokens = ("mouse", "mosta", "stereo_seq")
+    mouse_tokens = (
+        "mouse",
+        "mosta",
+        "stereo_seq",
+        "benchmarkst_mhypo",
+        "benchmarkst_mpfc",
+        "benchmarkst_mvc",
+    )
     if any(tok in text for tok in mouse_tokens):
         return "MICS-Lab/novae-mouse-0", "MICS-Lab/novae-human-0"
     return "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
@@ -531,6 +675,18 @@ def run_one(dataset: str, tool: str, seed: int = 42,
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
 
+    n_obs_hint = _DATASET_N_OBS_HINTS.get(dataset)
+    if n_obs_hint is not None:
+        gated, reason = _check_gating(tool, int(n_obs_hint), platform)
+        if gated:
+            result["n_obs"] = int(n_obs_hint)
+            result["gated_out"] = True
+            result["gating_reason"] = reason
+            result["elapsed_sec"] = 0.0
+            print(f"[baseline] SKIP {dataset}/{tool}: {reason}")
+            _write_result(out_dir, result)
+            return result
+
     _set_seed(seed)
 
     try:
@@ -558,7 +714,7 @@ def run_one(dataset: str, tool: str, seed: int = 42,
         _write_result(out_dir, result)
         return result
 
-    n_clusters = _resolve_n_clusters(dataset, adata)
+    n_clusters = _resolve_n_clusters(dataset, adata, gt_col)
     result["n_clusters_target"] = n_clusters
 
     runner = _TOOLS[tool]
@@ -577,24 +733,39 @@ def run_one(dataset: str, tool: str, seed: int = 42,
     result["elapsed_sec"] = round(time.time() - t0, 2)
     result["n_clusters_actual"] = int(adata.obs[col].nunique())
 
-    if gt_col and gt_col in adata.obs.columns:
-        from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-        gt = adata.obs[gt_col]
-        pred = adata.obs[col]
-        pred_text = pred.astype("string").str.strip().str.lower()
-        mask = _valid_gt_mask(gt) & pred.notna() & ~pred_text.isin({"", "nan"})
-        if mask.sum() > 0:
-            result["ari"] = round(float(adjusted_rand_score(
-                gt[mask].astype(str), pred[mask].astype(str)
-            )), 4)
-            result["nmi"] = round(float(normalized_mutual_info_score(
-                gt[mask].astype(str), pred[mask].astype(str)
-            )), 4)
-            result["n_gt_evaluated"] = int(mask.sum())
+    spatial_meta = adata.uns.get("spatial_metadata", {}) or {}
+    if ds.get("benchmark") == "iSTBench" or str(spatial_meta.get("benchmark", "")).lower() == "istbench":
+        from spatial_explorer.istbench_metrics import compute_istbench_metrics
+
+        result.update(
+            compute_istbench_metrics(
+                adata,
+                col,
+                gt_col=gt_col or "original_domain",
+                slice_col=str(spatial_meta.get("slice_col", ds.get("slice_col", "slices"))),
+                spatial_key=str(spatial_meta.get("spatial_key", ds.get("spatial_key", "spatial"))),
+            )
+        )
+    else:
+        if gt_col and gt_col in adata.obs.columns:
+            from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+            gt = adata.obs[gt_col]
+            pred = adata.obs[col]
+            pred_text = pred.astype("string").str.strip().str.lower()
+            mask = _valid_gt_mask(gt) & pred.notna() & ~pred_text.isin({"", "nan"})
+            if mask.sum() > 0:
+                result["ari"] = round(float(adjusted_rand_score(
+                    gt[mask].astype(str), pred[mask].astype(str)
+                )), 4)
+                result["nmi"] = round(float(normalized_mutual_info_score(
+                    gt[mask].astype(str), pred[mask].astype(str)
+                )), 4)
+                result["n_gt_evaluated"] = int(mask.sum())
+            else:
+                result["ari"] = result["nmi"] = None
         else:
             result["ari"] = result["nmi"] = None
-    else:
-        result["ari"] = result["nmi"] = None
+        result.update(_compute_pas_metrics(adata, col))
 
     if not no_h5ad:
         out_h5ad = out_dir / "labels.h5ad"

@@ -192,8 +192,11 @@ AVAILABLE_PACKAGES = "scanpy, anndata, matplotlib, numpy, seaborn, pandas, scipy
 # ── DataScout import (Phase 3 Task 3.5-a) ───────────────────────
 from spatial_explorer.agents.column_naming import AGENT_COLUMN_TOKENS
 from spatial_explorer.data_scout import DataScoutAgent
-from spatial_explorer.ground_truth import compute_ari_nmi
+from spatial_explorer.ground_truth import compute_ari_nmi, compute_pas
+from spatial_explorer.core8_evidence_summary import discover_core8_evidence_summary
+from spatial_explorer.result_arbitration import arbitrate_sdd_results
 from spatial_explorer.tissue_aware import get_morphology_summary
+from spatial_explorer.tool_registry import ToolSelectionContract
 
 # ── Dataset definitions ─────────────────────────────────────────
 _BASE_QC_COLS = [
@@ -561,72 +564,6 @@ DATASETS = {
         "ground_truth_col": "annotation",
         "native_obs_cols": ["annotation"],
     },
-    # ── Xenium V1 Mouse Brain MultiSection 1 (10x official, same as Salas ms_brain_multisection1) ──
-    # 162,033 cells × 248 genes. Paper pairing: Salas et al. 2025 Nat Methods Fig 5h.
-    # GT: Salas's Allen Brain Atlas P56 manual annotation (Nature Methods standard).
-    # ~24,626 cells (15.2%) labeled with 17 brain regions; rest = "Unlabeled".
-    # ARI/NMI computed only on labeled cells (Salas convention).
-    "xenium_v1_mouse_brain_section_1": {
-        "h5ad_path": None,
-        "data_path": "data/datasets/xenium/mouse_brain_section_1/outs",
-        "platform": "xenium",
-        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 1)",
-        "tissue_type": "brain",
-        "paper_summary": (
-            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 1). "
-            "162,033 cells × 248 genes. Benchmarked by Salas et al. 2025 Nat Methods Fig 5h "
-            "with 7 domain-ID methods (Binning/BANKSY/Neighbor/SPACEL/STAGATE/SpaGCN/deepST). "
-            "GT = Salas's Allen Brain Atlas P56 manual annotation (24,626 cells / 17 regions), "
-            "extracted from SpatiaLabels_Xenium_new_rep1.csv via KDTree NN matching."
-        ),
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_1/ground_truth_salas.csv",
-        "native_obs_cols": _BASE_QC_COLS + [
-            "cell_id", "x_centroid", "y_centroid",
-            "transcript_counts", "control_probe_counts", "control_codeword_counts",
-            "cell_area", "nucleus_area",
-        ],
-    },
-    "xenium_v1_mouse_brain_section_2": {
-        "h5ad_path": None,
-        "data_path": "data/datasets/xenium/mouse_brain_section_2/outs",
-        "platform": "xenium",
-        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 2)",
-        "tissue_type": "brain",
-        "paper_summary": (
-            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 2). "
-            "154,654 cells × 248 genes. Technical replicate of MS1 (= Salas "
-            "ms_brain_multisection2). GT = Salas Allen Brain Atlas P56 manual "
-            "(24,454 cells / 17 regions)."
-        ),
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_2/ground_truth_salas.csv",
-        "native_obs_cols": _BASE_QC_COLS + [
-            "cell_id", "x_centroid", "y_centroid",
-            "transcript_counts", "control_probe_counts", "control_codeword_counts",
-            "cell_area", "nucleus_area",
-        ],
-    },
-    "xenium_v1_mouse_brain_section_3": {
-        "h5ad_path": None,
-        "data_path": "data/datasets/xenium/mouse_brain_section_3/outs",
-        "platform": "xenium",
-        "tissue_context": "Mouse brain coronal P56 (Xenium V1 FF MultiSection 3)",
-        "tissue_type": "brain",
-        "paper_summary": (
-            "10x Genomics Xenium V1 Fresh-Frozen Mouse Brain MultiSection (Replicate 3). "
-            "158,047 cells × 248 genes. Technical replicate of MS1 (= Salas "
-            "ms_brain_multisection3). GT = Salas Allen Brain Atlas P56 manual "
-            "(24,512 cells / 16 regions)."
-        ),
-        "ground_truth_col": "ground_truth_region",
-        "cell_type_csv": "data/datasets/xenium/mouse_brain_section_3/ground_truth_salas.csv",
-        "native_obs_cols": _BASE_QC_COLS + [
-            "cell_id", "x_centroid", "y_centroid",
-            "transcript_counts", "control_probe_counts", "control_codeword_counts",
-            "cell_area", "nucleus_area",
-        ],
-    },
     "xenium_janesick_breast_rep1": {
         "h5ad_path": None,
         "data_path": "data/datasets/xenium/janesick_breast_rep1/outs",
@@ -719,6 +656,27 @@ DATASETS = {
     },
 }
 
+from spatial_explorer.benchmarkst_registry import build_benchmarkst_datasets
+from spatial_explorer.istbench_registry import build_istbench_datasets
+from spatial_explorer.mender_registry import build_mender_validation_datasets
+from spatial_explorer.sdmbench_registry import build_sdmbench_datasets
+
+DATASETS.update(build_benchmarkst_datasets())
+DATASETS.update(build_istbench_datasets())
+DATASETS.update(build_sdmbench_datasets())
+DATASETS.update(build_mender_validation_datasets())
+
+
+def _resolve_tissue_type(ds):
+    """Return a stable tissue tag for planner/orchestrator prompts."""
+    tissue_type = ds.get("tissue_type")
+    if isinstance(tissue_type, str) and tissue_type.strip():
+        return tissue_type.strip()
+    tissue_context = ds.get("tissue_context")
+    if isinstance(tissue_context, str) and tissue_context.strip():
+        return tissue_context.strip()
+    return "unknown"
+
 
 _DATASET_PLATFORM = {
     "mouse_brain":           "visium",
@@ -751,14 +709,17 @@ _DATASET_PLATFORM = {
     "mosta_e16.5":                "stereo_seq",
     "mosta_e11.5":                "stereo_seq",
     "mosta_e12.5":                "stereo_seq",
-    "xenium_v1_mouse_brain_section_1": "xenium",
-    "xenium_v1_mouse_brain_section_2": "xenium",
-    "xenium_v1_mouse_brain_section_3": "xenium",
     "xenium_janesick_breast_rep1":   "xenium",
     "xenium_janesick_breast_rep2":   "xenium",
     "xenium_janesick_visium_paired": "visium",
     "cosmx_lung5_rep1":           "cosmx",
     "cosmx_lung5_rep2":           "cosmx",
+    "mender_merfish_frontal_cortex_31": "merfish",
+    **{
+        key: str(spec.get("platform", "visium"))
+        for key, spec in DATASETS.items()
+        if spec.get("benchmark") == "BenchmarkST"
+    },
 }
 
 
@@ -775,7 +736,14 @@ def _resolve_data_path(dataset_name: str, relpath: str) -> Path:
     This helper provides transparent compatibility with both layouts.
     """
     rel = Path(relpath)
+    if rel.is_absolute():
+        return rel
+    direct_path = PROJECT_ROOT / rel
+    if direct_path.exists():
+        return direct_path
     parts = rel.parts
+    if len(parts) >= 2 and parts[0] == "data" and parts[1] != "datasets":
+        return direct_path
     if len(parts) >= 2 and parts[0] == "data" and parts[1] == "datasets":
         tail = Path(*parts[2:])
     else:
@@ -850,20 +818,59 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
     ds = DATASETS[dataset_name]
     ds_platform = platform or ds.get("platform", _DATASET_PLATFORM.get(dataset_name, "visium"))
 
+    # ── Validation-specific loaders ─────────────────────────────────
+    if ds.get("loader_kind") == "mender_sodb_merfish_31":
+        from spatial_explorer.mender_loader import load_mender_sodb_merfish_31
+
+        data_path = _resolve_data_path(dataset_name, ds["data_path"])
+        cache_h5ad = _resolve_data_path(dataset_name, ds["cache_h5ad_path"])
+        print(
+            "  [_load_data] loading MENDER SODB MERFISH 31-slice validation "
+            f"set from {data_path}"
+        )
+        adata = load_mender_sodb_merfish_31(data_path, cache_h5ad)
+        h5ad_path = str(cache_h5ad)
+        adata.var_names_make_unique()
+
+    elif ds.get("loader_kind") in {
+        "istbench_combined_h5ad_multislice",
+        "istbench_tnbc_slice_representation_h5ad",
+    }:
+        from spatial_explorer.istbench_registry import load_istbench_dataset
+
+        data_path = _resolve_data_path(
+            dataset_name,
+            str(ds.get("combined_h5ad_path") or ds.get("data_path")),
+        )
+        print(f"  [_load_data] loading iSTBench combined h5ad: {data_path}")
+        adata = load_istbench_dataset(dataset_name)
+        adata.var_names_make_unique()
+        h5ad_path = str(data_path)
+
+    elif ds.get("loader_kind") == "h5ad_direct":
+        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
+        data_path = _resolve_data_path(dataset_name, ds[source_key])
+        if not data_path.exists():
+            raise FileNotFoundError(f"{source_key} not found: {data_path}")
+        print(f"  [_load_data] loading direct h5ad: {data_path}")
+        adata = sc.read_h5ad(str(data_path))
+        adata.var_names_make_unique()
+        h5ad_path = str(data_path)
+
     # ── Phase 6 Q0-1: non-Visium dispatch ───────────────────────────
-    if ds_platform and ds_platform != "visium" and (ds.get("data_path") or ds.get("h5ad_path")):
+    elif ds_platform and ds_platform != "visium" and (ds.get("data_path") or ds.get("h5ad_path")):
+        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
+        data_path = _resolve_data_path(dataset_name, ds[source_key])
         from spatial_explorer.data_io import load_dataset
         from spatial_explorer.data_io.hardware_budget import HardwareBudget
 
-        source_key = "data_path" if ds.get("data_path") else "h5ad_path"
-        data_path = _resolve_data_path(dataset_name, ds[source_key])
-        loader_kwargs = ds.get("loader_kwargs", {}) or {}
+        loader_kwargs = dict(ds.get("loader_kwargs", {}) or {})
 
         # Hardware-aware subsample: override static subsample_n if hardware allows more
         try:
             budget = HardwareBudget.detect()
             print(f"  {budget.summary()}")
-            dynamic_n = budget.safe_subsample_n(
+            _ = budget.safe_subsample_n(
                 n_obs=loader_kwargs.get("_hint_n_obs", 500000),
                 n_vars=loader_kwargs.get("_hint_n_vars", 20000),
                 platform=ds_platform,
@@ -887,7 +894,6 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
             f"data_io.load_dataset(platform={ds_platform})"
         )
         adata = load_dataset(data_path, platform=ds_platform, **loader_kwargs)
-        # No h5ad_path yet — will be populated after writing cached adata
         h5ad_path = str(data_path)
 
     elif dataset_name == "mouse_brain":
@@ -998,9 +1004,18 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
     # Build text summary for LLM
     obs_cols = list(adata.obs.columns)
     cat_cols = [c for c in obs_cols if hasattr(adata.obs[c], "cat")]
+    count_noun = {
+        "visium": "spots",
+        "stereo_seq": "bins",
+        "slide_seq": "beads",
+        "xenium": "cells",
+        "cosmx": "cells",
+        "merfish": "cells",
+        "starmap": "cells",
+    }.get(ds_platform, "items")
     summary_parts = [
         f"Dataset: {dataset_name} ({ds['tissue_context']})",
-        f"Shape: {adata.n_obs} spots x {adata.n_vars} genes",
+        f"Shape: {adata.n_obs} {count_noun} x {adata.n_vars} genes",
         f"obs columns: {obs_cols}",
     ]
     for c in cat_cols[:5]:
@@ -1016,7 +1031,8 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
 def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
                   analysis_name: str, output_dir: str, max_iterations: int = 3,
                   max_fix_attempts: int = 5,
-                  tool_selection_mode: str = "hybrid"):
+                  tool_selection_mode: str = "hybrid",
+                  candidate_tool_count: int = 5):
     """Construct all CellVoyager + SpatialExplorer agent components."""
     from cellvoyager.hypothesis import HypothesisGenerator
     from cellvoyager.execution.legacy import IdeaExecutor
@@ -1096,6 +1112,7 @@ def _build_agents(h5ad_path: str, adata_summary: str, paper_summary: str,
         sm,
         ts,
         tool_selection_mode=tool_selection_mode,
+        spatial_domain_candidate_count=candidate_tool_count,
     )
     analyst = AnalystAgent(hypothesis_generator, executor, ts)
     interpreter = InterpreterAgent()
@@ -1131,7 +1148,7 @@ _AGENT_PATTERNS: tuple[str, ...] = (
     "bayesspace", "mender", "prost",
     # Generic heuristic tokens
     "agent", "domain", "niche", "spatial_cluster", "spatial_domain",
-    "region", "leiden_spatial", "fallback",
+    "region", "leiden_spatial", "spatial_leiden", "fallback",
 )
 
 
@@ -1184,7 +1201,9 @@ def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
     # _EXCLUDED_COLS — the platform didn't have that column, so the agent
     # produced it as a fallback / clustering result.
     if original_cols is not None:
-        return col not in original_cols
+        if col in original_cols:
+            return False
+        return any(p in col_lower for p in _AGENT_PATTERNS)
 
     # No original_cols → name-pattern fallback (legacy path)
     if col in _EXCLUDED_COLS:
@@ -1223,6 +1242,57 @@ def _scan_agent_columns(h5ad_path: str, output_dir: str,
         except Exception:
             continue
     return found
+
+
+def _spatial_key(adata) -> str | None:
+    for key in ("spatial", "X_spatial", "spatial_coords", "X_spatial_coords"):
+        if key in adata.obsm:
+            return key
+    return None
+
+
+def _batch_col(adata) -> str | None:
+    for col in ("slices", "slice_id", "source_experiment", "Slice", "slice", "_batch", "batch"):
+        if col in adata.obs.columns and adata.obs[col].nunique(dropna=False) > 1:
+            return col
+    return None
+
+
+def _compute_pas_for_prediction(adata, pred_col: str) -> dict:
+    spatial_key = _spatial_key(adata)
+    if spatial_key is None or pred_col not in adata.obs.columns:
+        return {}
+    batch_col = _batch_col(adata)
+    if batch_col is None:
+        out = compute_pas(adata.obs[pred_col], adata.obsm[spatial_key], k=10)
+        return {**out, "pas_spatial_key": spatial_key}
+
+    batch_values = adata.obs[batch_col].astype("string")
+    by_slice = {}
+    total_abnormal = 0
+    total_evaluated = 0
+    for slice_id in batch_values.dropna().unique().tolist():
+        mask = batch_values == slice_id
+        out = compute_pas(
+            adata.obs.loc[mask, pred_col],
+            adata.obsm[spatial_key][mask.to_numpy()],
+            k=10,
+        )
+        by_slice[str(slice_id)] = out["pas"]
+        total_abnormal += int(out["pas_n_abnormal"])
+        total_evaluated += int(out["pas_n_evaluated"])
+    numeric = [value for value in by_slice.values() if value is not None]
+    return {
+        "pas": round(float(total_abnormal / total_evaluated), 6) if total_evaluated else None,
+        "pas_k": 10,
+        "pas_spatial_key": spatial_key,
+        "pas_batch_col": batch_col,
+        "pas_n_slices": len(by_slice),
+        "pas_macro_by_slice": round(float(sum(numeric) / len(numeric)), 6) if numeric else None,
+        "pas_by_slice": by_slice,
+        "pas_n_abnormal": total_abnormal,
+        "pas_n_evaluated": total_evaluated,
+    }
 
 
 def _find_accuracy(h5ad_path: str, output_dir: str,
@@ -1291,7 +1361,21 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
                 if not _is_agent_column(col, n_cats, original_cols):
                     continue
 
-                metrics = compute_ari_nmi(gt, adata.obs[col])
+                spatial_meta = adata.uns.get("spatial_metadata", {}) or {}
+                if str(spatial_meta.get("benchmark", "")).lower() == "istbench":
+                    from spatial_explorer.istbench_metrics import compute_istbench_metrics
+
+                    metrics = compute_istbench_metrics(
+                        adata,
+                        col,
+                        gt_col=ground_truth_col,
+                        slice_col=str(spatial_meta.get("slice_col", "slices")),
+                        spatial_key=str(spatial_meta.get("spatial_key", "spatial")),
+                    )
+                    pas_metrics = {}
+                else:
+                    metrics = compute_ari_nmi(gt, adata.obs[col])
+                    pas_metrics = _compute_pas_for_prediction(adata, col)
                 if metrics["n_gt_evaluated"] == 0:
                     continue
                 results.append({
@@ -1299,12 +1383,46 @@ def _find_accuracy(h5ad_path: str, output_dir: str,
                     "column": col,
                     "n_domains": n_cats,
                     **metrics,
+                    **pas_metrics,
                 })
         except Exception:
             continue
 
     results.sort(key=lambda x: x["ari"], reverse=True)
     return results
+
+
+def _attach_result_arbitration(
+    result: dict,
+    *,
+    source_result_path: str | None = None,
+) -> dict:
+    """Attach post-hoc SDD result arbitration to a run result payload."""
+
+    result["result_arbitration"] = arbitrate_sdd_results(
+        result,
+        source_result_path=source_result_path,
+    )
+    return result
+
+
+def _attach_core8_evidence_summary(result: dict, *, output_dir: str) -> dict:
+    """Attach report-ready Core8 evidence if this output dir has Core8 artifacts."""
+
+    try:
+        summary = discover_core8_evidence_summary(
+            Path(output_dir),
+            write_missing=True,
+        )
+    except Exception as exc:
+        result.setdefault("warnings", []).append(
+            f"core8_evidence_summary_attach_failed: {type(exc).__name__}: {exc}"
+        )
+        return result
+    if summary is None:
+        return result
+    result.setdefault("report", {})["core8_evidence_summary"] = summary
+    return result
 
 
 def _add_run_args(p: "argparse.ArgumentParser") -> None:
@@ -1341,6 +1459,25 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
             "'hybrid' = rule first, LLM fallback if rule hits < 4 (default, recommended)."
         ),
     )
+    p.add_argument(
+        "--candidate-tool-count",
+        type=int,
+        default=5,
+        help=(
+            "Number of spatial-domain candidate tools DataScout/Planner should "
+            "keep in the default pool (default 5). Increase for broader "
+            "benchmark sweeps; decrease for faster exploratory runs."
+        ),
+    )
+    p.add_argument(
+        "--tool-selection-report",
+        default=None,
+        help=(
+            "Optional path to a validated tool_selection_report JSON. When "
+            "provided, Planner receives it as a bounded candidate-pool "
+            "contract in addition to DataScout context."
+        ),
+    )
     p.add_argument("--clean-obs", action=argparse.BooleanOptionalAction,
                     default=True,
                     help="Drop non-native obs columns before run to prevent "
@@ -1349,7 +1486,8 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
         "--platform",
         choices=[
             "auto", "visium", "visium_hd", "xenium", "merfish",
-            "slide_seq", "stereo_seq", "cosmx",
+            "slide_seq", "stereo_seq", "starmap", "cosmx",
+            "benchmarkst_her2st", "benchmarkst_mhypo", "benchmarkst_mpfc",
         ],
         default="auto",
         help=(
@@ -1407,6 +1545,151 @@ def _eval_command(args) -> bool:
     _apply_api_config()
     from spatial_explorer.reproducibility.eval_harness import run_eval
     return run_eval(args)
+
+
+def _core8_preview_placeholder(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.write_text("no-execution core8 preview placeholder\n", encoding="utf-8")
+    return path
+
+
+def _core8_preview_resource(
+    *,
+    explicit: str | None,
+    enabled: bool,
+    placeholder_dir: Path,
+    filename: str,
+) -> Path | None:
+    if explicit:
+        return Path(explicit)
+    if enabled:
+        return _core8_preview_placeholder(placeholder_dir / filename)
+    return None
+
+
+def _core8_preview_profile_from_json(path: Path):
+    from spatial_explorer.data_scout.data_profile import DataProfile
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if "profile" in payload and isinstance(payload["profile"], dict):
+        payload = payload["profile"]
+    allowed = set(DataProfile.__dataclass_fields__)
+    filtered = {key: value for key, value in payload.items() if key in allowed}
+    return DataProfile(**filtered)
+
+
+def _core8_preview_synthetic_profile(*, spatial: bool, reference: bool):
+    from spatial_explorer.data_scout.data_profile import DataProfile
+
+    return DataProfile(
+        n_obs=1500,
+        n_vars=6000,
+        zero_ratio=0.9,
+        median_umi=2800.0,
+        spatial_bbox_width=1200.0 if spatial else 0.0,
+        spatial_bbox_height=900.0 if spatial else 0.0,
+        spot_density=0.001 if spatial else 0.0,
+        platform_guess="visium" if spatial else "unknown",
+        platform_confidence="high" if spatial else "low",
+        morans_I_top20_mean=0.25 if spatial else 0.0,
+        morans_I_top20_max=0.55 if spatial else 0.0,
+        morans_I_top20_min=0.07 if spatial else 0.0,
+        morans_I_top5_genes={"G1": 0.55} if spatial else {},
+        morans_computation_status="ok" if spatial else "failed_unknown",
+        has_reference_scrna=reference,
+        species_guess="human",
+        species_confidence="medium",
+        scale_bin="medium",
+        sparsity_bin="medium",
+        dataset_name="core8_synthetic_planning_profile",
+    )
+
+
+def _core8_preview_command(args) -> bool:
+    """Write a safe no-execution Core8 planning preview."""
+    from spatial_explorer.agent_runtime.core8_pipeline_blueprint import (
+        Core8PipelineResources,
+        build_core8_pipeline_blueprint,
+    )
+    from spatial_explorer.agents.orchestrator import Orchestrator
+
+    out_dir = Path(args.out_dir or PROJECT_ROOT / "outputs" / "core8_preview")
+    if not out_dir.is_absolute():
+        out_dir = PROJECT_ROOT / out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    placeholder_dir = out_dir / "_core8_preview_placeholders"
+
+    resources = Core8PipelineResources(
+        reference_h5ad=_core8_preview_resource(
+            explicit=args.reference_h5ad,
+            enabled=args.with_reference,
+            placeholder_dir=placeholder_dir,
+            filename="reference.h5ad",
+        ),
+        ligand_receptor_resource=_core8_preview_resource(
+            explicit=args.ligand_receptor_resource,
+            enabled=args.with_lr_resource,
+            placeholder_dir=placeholder_dir,
+            filename="ligand_receptor.tsv",
+        ),
+        pathway_gmt=_core8_preview_resource(
+            explicit=args.pathway_gmt,
+            enabled=args.with_pathway_gmt,
+            placeholder_dir=placeholder_dir,
+            filename="genesets.gmt",
+        ),
+        tf_list=_core8_preview_resource(
+            explicit=args.tf_list,
+            enabled=args.with_tf_list,
+            placeholder_dir=placeholder_dir,
+            filename="tfs.txt",
+        ),
+    )
+    profile = (
+        _core8_preview_profile_from_json(Path(args.profile_json))
+        if args.profile_json
+        else _core8_preview_synthetic_profile(
+            spatial=not args.no_spatial,
+            reference=bool(resources.reference_h5ad),
+        )
+    )
+    blueprint = build_core8_pipeline_blueprint(
+        profile,
+        resources,
+        top_n=max(1, int(args.top_n)),
+    )
+    blueprint_payload = blueprint.to_dict()
+
+    preview_report = Orchestrator.__new__(Orchestrator).preview_core8_pipeline(
+        blueprint
+    )
+    preview_payload = {
+        "schema_version": "agent_runtime_core8_pipeline_preview_report.v1",
+        "executes_tools": False,
+        "would_execute": False,
+        "blueprint_path": "agent_runtime_core8_pipeline_blueprint.v1.json",
+        "report": preview_report.to_dict(),
+    }
+
+    blueprint_path = out_dir / "agent_runtime_core8_pipeline_blueprint.v1.json"
+    preview_path = out_dir / "agent_runtime_core8_pipeline_preview_report.v1.json"
+    blueprint_path.write_text(
+        json.dumps(blueprint_payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    preview_path.write_text(
+        json.dumps(preview_payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        "core8-preview wrote "
+        f"{blueprint_path} and {preview_path}; "
+        f"functions={blueprint_payload['function_count']} "
+        f"status_counts={json.dumps(blueprint_payload['status_counts'], sort_keys=True)} "
+        "executes_tools=False would_execute=False"
+    )
+    return True
 
 
 def _build_top_parser() -> "argparse.ArgumentParser":
@@ -1475,6 +1758,27 @@ def _build_top_parser() -> "argparse.ArgumentParser":
         help="Disable checkpoint resume (default: resume from .state.json).",
     )
 
+    p_core8_preview = subparsers.add_parser(
+        "core8-preview",
+        help="Write a no-execution Core8 Agent pipeline preview.",
+        description=(
+            "Build the Core8 pipeline blueprint and Orchestrator preview report "
+            "without loading datasets, calling LLMs, or executing tools."
+        ),
+    )
+    p_core8_preview.add_argument("--out-dir", default=None)
+    p_core8_preview.add_argument("--top-n", type=int, default=4)
+    p_core8_preview.add_argument("--profile-json", default=None)
+    p_core8_preview.add_argument("--no-spatial", action="store_true")
+    p_core8_preview.add_argument("--with-reference", action="store_true")
+    p_core8_preview.add_argument("--with-lr-resource", action="store_true")
+    p_core8_preview.add_argument("--with-pathway-gmt", action="store_true")
+    p_core8_preview.add_argument("--with-tf-list", action="store_true")
+    p_core8_preview.add_argument("--reference-h5ad", default=None)
+    p_core8_preview.add_argument("--ligand-receptor-resource", default=None)
+    p_core8_preview.add_argument("--pathway-gmt", default=None)
+    p_core8_preview.add_argument("--tf-list", default=None)
+
     # Backward compat: also accept all run flags on the top-level parser. When
     # no subcommand is given (the historical invocation), we route to `run`.
     _add_run_args(parser)
@@ -1495,6 +1799,8 @@ def main():
         return _replay_command(args)
     if command == "eval":
         return _eval_command(args)
+    if command == "core8-preview":
+        return _core8_preview_command(args)
     parser.error(f"unknown command: {command}")
 
 
@@ -1516,6 +1822,8 @@ def _main_body(args, ds, output_dir):
     print(f"  Fast mode:    {args.fast_mode}")
     print(f"  Direct mode:  {args.direct_mode}")
     print(f"  Clean obs:    {args.clean_obs}")
+    if args.tool_selection_report:
+        print(f"  Tool report:  {args.tool_selection_report}")
     print("=" * 70)
 
     # ── 1. Load data ────────────────────────────────────────────
@@ -1595,15 +1903,19 @@ def _main_body(args, ds, output_dir):
     # Produces DataScoutReport (profile + topology + tool recommendations)
     # and saves to output_dir. PlannerAgent consumes scout_report to drive
     # data-feature-driven tool selection in Round 1 plan generation.
-    # --no-scout disables this and reverts to Phase 2 LLM-only selection.
+    # --no-scout disables this and lets the planner/orchestrator use its
+    # normal fallback selection path. In SDD-only direct fast path this can
+    # still be fully local and deterministic.
     scout_report = None
     if args.no_scout:
         print("\n[DataScout] DISABLED via --no-scout flag. "
-              "Planner will use Phase 2 LLM-only tool selection.")
+              "Using fallback planner/orchestrator tool selection.")
     else:
         print("\n[DataScout] Running scout...")
         try:
-            _scout = DataScoutAgent()
+            _scout = DataScoutAgent(
+                top_k_per_category=max(1, int(args.candidate_tool_count)),
+            )
             scout_report = _scout.scout(
                 adata=adata,
                 dataset_name=args.dataset,
@@ -1622,6 +1934,16 @@ def _main_body(args, ds, output_dir):
                   f"{type(_scout_err).__name__}: {_scout_err}")
             scout_report = None
 
+    tool_selection_contract = None
+    if args.tool_selection_report:
+        tool_selection_contract = ToolSelectionContract.from_path(
+            args.tool_selection_report
+        )
+        print(
+            "[tool-selection-report] loaded "
+            f"dataset={tool_selection_contract.dataset_id}"
+        )
+
     # ── 2. Build agents ─────────────────────────────────────────
     print("\n[2/4] Initializing agents...")
     orchestrator, interpreter = _build_agents(
@@ -1633,6 +1955,7 @@ def _main_body(args, ds, output_dir):
         max_iterations=args.max_iterations,
         max_fix_attempts=4 if args.fast_mode else 5,
         tool_selection_mode=args.tool_selection_mode,
+        candidate_tool_count=max(1, int(args.candidate_tool_count)),
     )
     print("  PlannerAgent, AnalystAgent, InterpreterAgent, KnowledgeValidator, Orchestrator ready")
 
@@ -1642,12 +1965,14 @@ def _main_body(args, ds, output_dir):
     report = orchestrator.run(
         user_goal=args.user_goal,
         adata_summary=adata_summary,
-        tissue_type=ds["tissue_type"],
+        tissue_type=_resolve_tissue_type(ds),
         max_steps=args.max_steps,
         direct_mode=args.direct_mode,
         scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
         morphology_summary=morphology_summary,  # Task 4.4-c: morphology plumbing
         platform_context=platform_context,  # Phase 6: DataAnalystAgent output
+        tool_selection_contract=tool_selection_contract,
+        max_rounds=args.max_debate_rounds,
     )
     elapsed = time.time() - t0
     print(f"\n  Pipeline completed in {elapsed:.1f}s")
@@ -1665,8 +1990,9 @@ def _main_body(args, ds, output_dir):
         print(f"  Found {len(accuracy_results)} agent-created domain column(s):")
         for ar in accuracy_results:
             flag = " *** LOW" if ar["ari"] < 0.2 else ""
+            pas_text = f", PAS={ar['pas']}" if "pas" in ar else ""
             print(f"    {ar['column']} ({ar['n_domains']} domains): "
-                  f"ARI={ar['ari']}, NMI={ar['nmi']}{flag}")
+                  f"ARI={ar['ari']}, NMI={ar['nmi']}{pas_text}{flag}")
 
     # Write accuracy section to notebook
     if report.notebook_path:
@@ -1676,12 +2002,12 @@ def _main_body(args, ds, output_dir):
                 nb_obj = nbformat.read(_f, as_version=4)
 
             if agent_produced_domains:
-                rows = ["| Column | Domains | ARI | NMI | Status |",
-                        "|--------|---------|-----|-----|--------|"]
+                rows = ["| Column | Domains | ARI | NMI | PAS | Status |",
+                        "|--------|---------|-----|-----|-----|--------|"]
                 for ar in accuracy_results:
                     status = "LOW" if ar["ari"] < 0.2 else ("OK" if ar["ari"] >= 0.3 else "FAIR")
                     rows.append(f"| {ar['column']} | {ar['n_domains']} | "
-                                f"{ar['ari']} | {ar['nmi']} | {status} |")
+                                f"{ar['ari']} | {ar['nmi']} | {ar.get('pas')} | {status} |")
                 md_text = ("## Accuracy Validation\n\n"
                            "Baseline expectation: ARI > 0.3, NMI > 0.4\n\n"
                            + "\n".join(rows))
@@ -1738,6 +2064,8 @@ def _main_body(args, ds, output_dir):
         },
     }
     result_path = os.path.join(output_dir, "result.json")
+    _attach_core8_evidence_summary(result, output_dir=output_dir)
+    _attach_result_arbitration(result, source_result_path=result_path)
     with open(result_path, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False, default=str)
     print(f"\n  Results saved: {result_path}")

@@ -64,3 +64,43 @@ def compute_ari_nmi(gt: Any, pred: Any) -> dict[str, Any]:
         )), 4),
         "n_gt_evaluated": n,
     }
+
+
+def compute_pas(labels: Any, spatial: Any, k: int = 10) -> dict[str, Any]:
+    """Compute Percentage of Abnormal Spots using MENDER's definition.
+
+    PAS is the fraction of observations whose predicted label differs from a
+    strict majority of their nearest spatial neighbors. MENDER uses 10 nearest
+    neighbors and counts a cell as abnormal when at least 6 of the 10 neighbors
+    have different labels.
+    """
+    import numpy as np
+    import pandas as pd
+    from sklearn.neighbors import NearestNeighbors
+
+    coords = np.asarray(spatial)
+    label_arr = pd.Series(labels).astype("string").fillna("").astype(str).to_numpy()
+    n = int(coords.shape[0])
+    if n <= 1:
+        return {"pas": None, "pas_k": k, "pas_n_abnormal": 0, "pas_n_evaluated": 0}
+
+    n_neighbors = min(k + 1, max(1, n - 1))
+    indices = NearestNeighbors(n_neighbors=n_neighbors).fit(coords).kneighbors(
+        return_distance=False
+    )
+    abnormal = 0
+    evaluated = 0
+    for i, row in enumerate(indices):
+        neigh = row[row != i][:k]
+        if len(neigh) == 0:
+            continue
+        evaluated += 1
+        if int(np.sum(label_arr[neigh] != label_arr[i])) > (len(neigh) / 2):
+            abnormal += 1
+
+    return {
+        "pas": round(float(abnormal / evaluated), 6) if evaluated else None,
+        "pas_k": k,
+        "pas_n_abnormal": abnormal,
+        "pas_n_evaluated": evaluated,
+    }

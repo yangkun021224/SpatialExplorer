@@ -1,7 +1,7 @@
 {
   "version": "2.4.0",
-  "description": "SpatialExplorer Tool Registry — 104 Verified Tools (82 pip + 22 API)",
-  "last_updated": "2026-05-29",
+  "description": "SpatialExplorer Tool Registry — 140 Verified Tools",
+  "last_updated": "2026-06-07",
   "tools": [
     {
       "id": "anndata",
@@ -1021,7 +1021,7 @@
         "command": "REST API (no install)",
         "layer": 0
       },
-      "import_statement": "import requests  # GET https://services.cancerimagingarchive.net/services/v4",
+      "import_statement": "import requests  # GET https://services.cancerimagingarchive.net/services/v4/TCIA/query/getCollectionValues",
       "trigger_conditions": [
         "query TCIA — Cancer Imaging Archive (DICOM)"
       ],
@@ -1115,7 +1115,7 @@
         "Want both cell-typing and domain segmentation from a single model (BANKSY provides both modes via lambda parameter)"
       ],
       "anti_conditions": [
-        "Tissue is continuous gradient (cortical layers) -> STAGATE/SpaGCN handle smooth gradients better via graph attention",
+        "Tissue is a smooth continuous gradient with no expected discrete domains -> compare against graph-attention methods such as STAGATE/SpaGCN",
         "Need zero-shot result without tuning lambda and k_geom hyperparameters -> use Novae",
         "Need H&E-informed domains -> use SpaGCN (BANKSY is expression-only)"
       ],
@@ -1142,7 +1142,7 @@
         "topology_fit": {
           "discrete_patches": "strong",
           "continuous_gradient": "weak",
-          "layered": "moderate",
+          "layered": "strong",
           "mixed": "moderate"
         },
         "scale_fit": {
@@ -1156,6 +1156,7 @@
           "visium",
           "xenium",
           "cosmx",
+          "starmap",
           "slide_seq",
           "merfish",
           "stereo_seq"
@@ -1488,7 +1489,7 @@
       "data_feature_match": {
         "hard_requirements": {
           "min_spots": 1000,
-          "max_spots": 15000,
+          "max_spots": 50000,
           "requires_he_image": false,
           "requires_reference_scrna": false,
           "requires_gpu": true
@@ -1496,19 +1497,21 @@
         "topology_fit": {
           "discrete_patches": "moderate",
           "continuous_gradient": "moderate",
-          "layered": "moderate",
+          "layered": "strong",
           "mixed": "moderate"
         },
         "scale_fit": {
           "small": "weak",
-          "medium": "moderate",
-          "large": "weak",
+          "medium": "strong",
+          "large": "moderate",
           "xlarge": "poor"
         },
         "sparsity_tolerance": "medium",
         "platform_compatibility": [
           "visium",
-          "slide_seq"
+          "slide_seq",
+          "merfish",
+          "starmap"
         ],
         "species_support": [
           "any"
@@ -1518,7 +1521,7 @@
           "mouse_brain_ARI": null
         },
         "paradigm": "graph_contrastive",
-        "metadata_confidence": "estimated"
+        "metadata_confidence": "verified"
       },
       "availability_status": "verified_linux"
     },
@@ -1997,7 +2000,11 @@
         },
         "sparsity_tolerance": "medium",
         "platform_compatibility": [
-          "visium"
+          "visium",
+          "stereo_seq",
+          "slide_seq",
+          "merfish",
+          "starmap"
         ],
         "species_support": [
           "any"
@@ -2202,7 +2209,11 @@
         },
         "sparsity_tolerance": "medium",
         "platform_compatibility": [
-          "visium"
+          "visium",
+          "stereo_seq",
+          "slide_seq",
+          "merfish",
+          "starmap"
         ],
         "species_support": [
           "any"
@@ -2212,7 +2223,7 @@
           "mouse_brain_ARI": null
         },
         "paradigm": "HE_fusion",
-        "metadata_confidence": "estimated"
+        "metadata_confidence": "verified"
       },
       "availability_status": "verified_linux"
     },
@@ -2224,8 +2235,10 @@
       "tier": "B",
       "install": {
         "method": "pip",
-        "command": "pip install dictys",
-        "layer": 2
+        "command": "mamba create -n dictys_env python=3.9 dictys pytorch torchvision torchaudio cpuonly",
+        "layer": 5,
+        "requires_env": "dictys_env",
+        "docker_image": "spatialexplorer/baselines-dictys:latest"
       },
       "import_statement": "import dictys",
       "trigger_conditions": [
@@ -2233,20 +2246,20 @@
         "Studying gene-gene regulatory relationships in spatial context"
       ],
       "anti_conditions": [
-        "Need pathway activity scores, not full network -> use decoupler",
-        "Need ligand-receptor interactions, not gene regulation -> use liana"
+        "Expression-only h5ad input is insufficient for a canonical Dictys GRN route",
+        "Do not substitute coexpression, GRNBoost, or import smoke under the Dictys name"
       ],
-      "code_template": "import dictys\n# Dictys dynamic GRN inference\ndictys.tl.network(adata)",
-      "input_format": "AnnData with normalized expression, optionally with TF database",
-      "output_format": "Gene regulatory network as DataFrame or graph object",
+      "code_template": "# Dictys must run through the heavy GRN Docker/conda route with matched chromatin-aware inputs.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/datasets/GRN/test_inputs/dictys_inputs/.\nraise RuntimeError('Dictys requires matched scRNA-seq plus scATAC/chromatin inputs; use the heavy GRN Agent contract route')",
+      "input_format": "Matched scRNA-seq plus scATAC/chromatin or trajectory-compatible multiomic inputs under data/datasets/GRN/test_inputs/dictys_inputs/",
+      "output_format": "Real Dictys network table converted to grn_result.v1.json and grn_edges.v1.csv",
       "alternatives": [
         "pyscenic",
         "decoupler"
       ],
-      "priority": "medium",
+      "priority": "high_when_multiome_inputs_available",
       "gpu_required": false,
       "publication": "Wang et al., Nature Methods 2023",
-      "availability_status": "deferred_phase6"
+      "availability_status": "deployment_in_progress_requires_multiome_input"
     },
     {
       "id": "dropletutils",
@@ -3926,7 +3939,7 @@
       "phase": "supplementary",
       "phase_tag": "p3_isolated",
       "tier": "A",
-      "availability_status": "verified_linux",
+      "availability_status": "deployment_in_progress_requires_multiome_and_cistarget_resources",
       "applicable_skill_category": [
         "regulatory_analysis"
       ],
@@ -3935,25 +3948,72 @@
         "single_cell"
       ],
       "install": {
-        "method": "source",
-        "command": "uv venv ~/envs/scenicplus_env --python 3.11 && uv pip install git+https://github.com/aertslab/scenicplus",
+        "method": "isolated_uv_venv",
+        "command": "python -m venv .venvs/scenicplus && .venvs/scenicplus/bin/python -m pip install data/derived/core5_tools/GRN/scenicplus-main/scenicplus-main",
         "layer": 5,
-        "requires_env": "scenicplus_env"
+        "requires_env": "scenicplus_env",
+        "python_path": ".venvs/scenicplus/bin/python",
+        "docker_image": "spatialexplorer/baselines-scenicplus:latest"
       },
       "import_statement": "from spatial_explorer.bridges.python_tools.scenicplus_bridge import run",
       "trigger_conditions": [
         "SCENIC+ — scRNA+scATAC regulon inference"
       ],
       "anti_conditions": [
-        "scenicplus_env venv not created"
+        "SCENIC+ requires paired or linked scRNA+scATAC resources plus species-matched cisTarget ranking/motif resources",
+        "Import bridge alone is not full eGRN evidence",
+        "Do not substitute pySCENIC GRNBoost2, coexpression, or import smoke under the SCENIC+ name"
       ],
-      "code_template": "from spatial_explorer.bridges.python_tools.scenicplus_bridge import run\nresult = run(adata_h5ad_path)",
-      "input_format": "AnnData .h5ad path",
-      "output_format": "dict with status/result/error",
+      "code_template": "# SCENIC+ must run through the heavy GRN Docker/conda route with multiome inputs and cisTarget resources.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md, data/datasets/GRN/test_inputs/scenicplus_inputs/, and data/datasets/GRN/runtime_resources/scenicplus_resources/.\nfrom spatial_explorer.bridges.python_tools.scenicplus_bridge import run\nresult = run(adata_h5ad_path)",
+      "input_format": "Matched or linked scRNA/scATAC input plus species-matched cisTarget resources",
+      "output_format": "Real SCENIC+ eGRN modules/edges converted to grn_result.v1.json and grn_edges.v1.csv",
       "alternatives": [],
       "priority": "high",
       "gpu_required": false,
       "publication": "Bravo Gonzalez-Blas et al. Nat Methods 2023 (SCENIC+)"
+    },
+    {
+      "id": "scripro",
+      "name": "SCRIPro",
+      "category": "gene_network",
+      "phase": "supplementary",
+      "phase_tag": "p3_heavy_grn",
+      "tier": "A",
+      "availability_status": "deployment_in_progress_requires_lisa_references",
+      "applicable_skill_category": [
+        "gene_network",
+        "regulatory_analysis"
+      ],
+      "applicable_resolutions": [
+        "spot",
+        "single_cell"
+      ],
+      "install": {
+        "method": "isolated_uv_venv",
+        "command": "mamba create -n scripro_env python=3.8 && mamba install -n scripro_env -c liulab-dfci lisa2 && pip install data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main",
+        "layer": 5,
+        "requires_env": "scripro_env",
+        "docker_image": "spatialexplorer/baselines-scripro:latest"
+      },
+      "import_statement": "import scripro",
+      "trigger_conditions": [
+        "SCRIPro — TR-centered GRN inference for single-cell or spatial multiome data"
+      ],
+      "anti_conditions": [
+        "SCRIPro requires lisa2 plus hg38/mm10 SCRIPro h5 references and TF_target_RP.h5",
+        "Do not substitute coexpression, GRNBoost, or import smoke under the SCRIPro name"
+      ],
+      "code_template": "# SCRIPro must run through the heavy GRN Docker/conda route with lisa2 references.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/datasets/GRN/runtime_resources/SCRIPro_references/.\nraise RuntimeError('SCRIPro requires lisa2 and SCRIPro runtime references; use the heavy GRN Agent contract route')",
+      "input_format": "scRNA feature matrix or multiome input plus SCRIPro/lisa reference files under data/datasets/GRN/runtime_resources/SCRIPro_references/",
+      "output_format": "Real SCRIPro TF-target output converted to grn_result.v1.json and grn_edges.v1.csv",
+      "alternatives": [
+        "scenicplus",
+        "dictys",
+        "pyscenic"
+      ],
+      "priority": "high_when_scripro_references_available",
+      "gpu_required": false,
+      "publication": "SCRIPro upstream documentation / Wang lab SCRIPro"
     },
     {
       "id": "scevan",
@@ -4158,7 +4218,7 @@
       "data_feature_match": {
         "hard_requirements": {
           "min_spots": 1000,
-          "max_spots": 15000,
+          "max_spots": 50000,
           "requires_he_image": false,
           "requires_reference_scrna": false,
           "requires_gpu": true
@@ -4178,7 +4238,9 @@
         "sparsity_tolerance": "medium",
         "platform_compatibility": [
           "visium",
-          "slide_seq"
+          "slide_seq",
+          "stereo_seq",
+          "merfish"
         ],
         "species_support": [
           "any"
@@ -4188,7 +4250,7 @@
           "mouse_brain_ARI": null
         },
         "paradigm": "graph_autoencoder",
-        "metadata_confidence": "estimated"
+        "metadata_confidence": "verified"
       },
       "availability_status": "verified_linux"
     },
@@ -4541,13 +4603,13 @@
       "data_feature_match": {
         "hard_requirements": {
           "min_spots": 1000,
-          "max_spots": 15000,
+          "max_spots": 50000,
           "requires_he_image": false,
           "requires_reference_scrna": false,
           "requires_gpu": true
         },
         "topology_fit": {
-          "discrete_patches": "poor",
+          "discrete_patches": "moderate",
           "continuous_gradient": "strong",
           "layered": "strong",
           "mixed": "weak"
@@ -4561,7 +4623,10 @@
         "sparsity_tolerance": "medium",
         "platform_compatibility": [
           "visium",
-          "slide_seq"
+          "slide_seq",
+          "stereo_seq",
+          "merfish",
+          "starmap"
         ],
         "species_support": [
           "any"
@@ -4571,7 +4636,7 @@
           "mouse_brain_ARI": null
         },
         "paradigm": "graph_contrastive",
-        "metadata_confidence": "estimated"
+        "metadata_confidence": "verified"
       },
       "availability_status": "verified_linux"
     },

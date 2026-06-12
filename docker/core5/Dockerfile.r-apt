@@ -1,0 +1,45 @@
+FROM ubuntu:24.04
+
+LABEL org.opencontainers.image.title="SpatialExplorer Core5 R Apt"
+LABEL org.opencontainers.image.description="Binary R/Bioconductor environment for Core5 tools."
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libfontconfig1-dev \
+    libfreetype-dev \
+    libmagick++-dev \
+    libnode-dev \
+    libuv1-dev \
+    r-base \
+    r-base-dev \
+    r-bioc-gsva \
+    r-bioc-singlecellexperiment \
+    r-bioc-summarizedexperiment \
+    r-cran-sf \
+    r-cran-sp \
+    r-cran-ggplot2 \
+    r-cran-reshape2 \
+    r-cran-rcolorbrewer \
+    r-cran-nnls \
+    r-cran-rann \
+    r-cran-fields \
+    r-cran-mcmcpack \
+    r-cran-nmf \
+    r-cran-pbmcapply \
+    r-cran-rcppml \
+    r-cran-spatstat.random \
+    r-cran-gtools \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY vendor/r-packages /opt/core5-r-packages
+COPY install_r_vendor_packages.R /opt/install_r_vendor_packages.R
+
+RUN Rscript /opt/install_r_vendor_packages.R
+
+RUN Rscript -e "pkgs <- c('GSVA','SpatialExperiment','nnSVG','CARD','SingleCellExperiment','SummarizedExperiment','msigdbr','sf','sp','ggplot2','reshape2','RColorBrewer','nnls','RANN','fields','MCMCpack','NMF','pbmcapply','RcppML','spatstat.random','gtools','wrMisc','concaveman','scatterpie','ggcorrplot'); for (p in pkgs) { if (!requireNamespace(p, quietly=TRUE)) stop(p); cat(p, as.character(utils::packageVersion(p)), '\n') }"
+
+WORKDIR /workspace
+
+CMD ["Rscript", "--version"]

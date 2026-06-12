@@ -13,6 +13,11 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import scanpy as sc
+
+from spatial_explorer._compat import configure_dask_dataframe_backend
+
+configure_dask_dataframe_backend()
+
 import squidpy as sq
 from anndata import AnnData
 

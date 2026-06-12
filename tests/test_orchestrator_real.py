@@ -186,7 +186,7 @@ _EXCLUDED_PATTERNS = ("gt_", "_gt", "ground_truth", "manual", "annotation",
 _AGENT_PATTERNS = (
     "spagcn", "stagate", "banksy", "bayesspace", "graphst",
     "agent", "domain", "niche", "spatial_cluster", "spatial_domain",
-    "region", "leiden_spatial", "mender", "prost",
+    "region", "leiden_spatial", "spatial_leiden", "mender", "prost",
 )
 
 
@@ -197,7 +197,9 @@ def _is_agent_column(col: str, n_cats: int, original_cols: set | None) -> bool:
     if not (3 <= n_cats <= 30):
         return False
     if original_cols is not None:
-        return col not in original_cols
+        if col in original_cols:
+            return False
+        return any(p in col_lower for p in _AGENT_PATTERNS)
     if any(p in col_lower for p in _EXCLUDED_PATTERNS):
         return False
     return any(p in col_lower for p in _AGENT_PATTERNS)

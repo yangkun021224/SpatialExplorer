@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-06-04T17:39:04.462289+00:00Z",
+  "git": {
+    "sha": "57fc5a088e364fbf98d945f37c156275be30b65c",
+    "branch": "master",
+    "dirty": true
+  },
+  "host": {
+    "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "python_version": "3.11.15",
+    "uname": "Linux DESKTOP-UNGPV71 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux",
+    "docker_version": "Docker version 29.1.3, build 29.1.3-0ubuntu3~22.04.2",
+    "nvidia_smi_version": "596.49",
+    "wsl_version": "Ubuntu-22.04"
+  },
+  "registry": {
+    "tools_json_path": "src/spatial_explorer/tool_registry/tools.json",
+    "tools_json_sha256": "2a5162c26436988bbda21a564901e7c70bb8eb0c3e9f5dc1deaf101bd6e2378a",
+    "tool_count": 139
+  },
+  "docker_files": {
+    "Dockerfile.base": "ad51a25dc2c71d394038b2e02663d0bdc624c1a773818ff8aea14e942222a5be",
+    "Dockerfile.cellcharter": "d8a2a6dc4cb4c62be1ec1992a47b35227369a8e776dcf0dd88dfbacb8be68781",
+    "Dockerfile.celloracle": "ee3b3daf3e544304495e68ee536aef29e8007358842a99749d48c6fea96ae9a2",
+    "Dockerfile.deepcell": "992064eb504c38abe6ab75c5f1127b2de9e78854c128ad70dda7dc7b80207753",
+    "Dockerfile.legacy_pyg": "c052ef27202c10cc18372774bf10d1148b3340d41840d1dea103da6b7b58fe08",
+    "Dockerfile.main": "c7b5d05ba5d9d04f75db94fc0b43280f1af990d0c9ced3453c407e6ae32c098a",
+    "Dockerfile.mender": "578540ece247b59864b50aae90df0f024324cac4df1d331fd18d397b6df8537c",
+    "Dockerfile.modern_pyg": "1dbd4a705c7e5ddae9f185a10a9b785b2ffafa04102404b132bee97c33c3489b",
+    "Dockerfile.nicheformer": "eefefdee85b8c512c0635e660318c81f1d404c098819536ba2575d5318fda27c",
+    "Dockerfile.r_spatial": "fbf7a5dbe9c68708f78038048a0d3bbbf747283c326f11e1ab7b84b6d9e213a6",
+    "Dockerfile.r_tools_full": "5e3d14b566a33676ff4380a3349554f0a3142cf5bf3e263fdf20d28a5d27d79e",
+    "Dockerfile.scenicplus": "c15917028af81a4e287d8539e744b7b73959edb7ec622dbcd4bb2bc0e1f3d3f0",
+    "docker-compose.yml": "c4d0bf3d6280af3e16a7bef2f358dee41eedb1ac9473afc430d06018228472dc"
+  },
+  "envs": [
+    {
+      "env": "spatial-explorer",
+      "status": "locked",
+      "pip_freeze_path": "baselines/envs/locks/spatial-explorer.pip.txt",
+      "pip_freeze_sha256": "b009ac122c3c70048bbdf17620a595004807a1d8a1a08211f4b5d57aab84edc3",
+      "pip_pkg_count": 722
+    },
+    {
+      "env": "cellcharter_env",
+      "conda_explicit_path": "baselines/envs/locks/cellcharter_env.conda-explicit.txt",
+      "conda_explicit_sha256": "856f148491501377903788d20954cd4b5c3ad1bfe0663c1d55fd9722c2918806",
+      "conda_pkg_count": 226,
+      "pip_freeze_path": "baselines/envs/locks/cellcharter_env.pip.txt",
+      "pip_freeze_sha256": "112e16c6562c4000f6d406d803c0d1da85e5519fc991e9ed27b6c0cd6112876e",
+      "pip_pkg_count": 180,
+      "yml_path": "baselines/envs/cellcharter.yml",
+      "yml_sha256": "914927edbcde9976d290d7d03a25671067f583b85cbeeb1c572e5766bb8b5e03",
+      "status": "locked"
+    },
+    {
+      "env": "legacy_pyg",
+      "conda_explicit_path": "baselines/envs/locks/legacy_pyg.conda-explicit.txt",
+      "conda_explicit_sha256": "5f683dac67247aca6fd9a6d6cd1391fc13ee7d6638659b16513d45e6c0e11404",
+      "conda_pkg_count": 242,
+      "pip_freeze_path": "baselines/envs/locks/legacy_pyg.pip.txt",
+      "pip_freeze_sha256": "61305fd2a653679c43066ac1be78a6325d04ab2d74bb7ae97d91fe8eae6e2704",
+      "pip_pkg_count": 217,
+      "yml_path": "baselines/envs/legacy_pyg.yml",
+      "yml_sha256": "d8dd40024a845e4a8b57155e96fd44008d3aa64c347523e87eaed589d41b5f2b",
+      "status": "locked"
+    },
+    {
+      "env": "mender_env",
+      "conda_explicit_path": "baselines/envs/locks/mender_env.conda-explicit.txt",
+      "conda_explicit_sha256": "e5a0ff012a84c4557221d92a6b15d70096d60db29218cd18f798e8d79edb7917",
+      "conda_pkg_count": 291,
+      "pip_freeze_path": "baselines/envs/locks/mender_env.pip.txt",
+      "pip_freeze_sha256": "df49581035449a85178f512cd20f06fa10238c9705ee37c306e26c4530e1664d",
+      "pip_pkg_count": 142,
+      "yml_path": "baselines/envs/mender.yml",
+      "yml_sha256": "02f86ff186b834868c02ddf738c9476a9726eb9184a19b039d92c6449dd6fbb5",
+      "status": "locked"
+    },
+    {
+      "env": "modern_pyg",
+      "conda_explicit_path": "baselines/envs/locks/modern_pyg.conda-explicit.txt",
+      "conda_explicit_sha256": "ab71f68da601a883f438024f8ecd5abb04d4c3a41079372ad06a1722940b7d51",
+      "conda_pkg_count": 245,
+      "pip_freeze_path": "baselines/envs/locks/modern_pyg.pip.txt",
+      "pip_freeze_sha256": "5f6d83a7ad99077e39fc7989c7526f4641ef749c68e1d98e903f2d1f09c95470",
+      "pip_pkg_count": 134,
+      "yml_path": "baselines/envs/modern_pyg.yml",
+      "yml_sha256": "d7cabcceec0ab7f5d8cf2ecd70c90cfe9f14ab62a3f871962605f34fbb79f2d2",
+      "status": "locked"
+    },
+    {
+      "env": "nicheformer_env",
+      "conda_explicit_path": "baselines/envs/locks/nicheformer_env.conda-explicit.txt",
+      "conda_explicit_sha256": "e29389cd280ca4c0b6c1c498b5f764b80c6804333e3fa3cc8d353b6626d11d2e",
+      "conda_pkg_count": 187,
+      "pip_freeze_path": "baselines/envs/locks/nicheformer_env.pip.txt",
+      "pip_freeze_sha256": "9cbe05cc89cf0b8a3ba07e09e2e652a59394f0cbb15871f59b1793171ae043c2",
+      "pip_pkg_count": 180,
+      "yml_path": "baselines/envs/nicheformer.yml",
+      "yml_sha256": "d63abce4f8e91c2c9dce49e4e4b341379d9a81b76939835f7787ab4c958ec367",
+      "status": "locked"
+    },
+    {
+      "env": "r_spatial",
+      "conda_explicit_path": "baselines/envs/locks/r_spatial.conda-explicit.txt",
+      "conda_explicit_sha256": "34c3218efad95a72da3d9a223b4c1e31d57dcaf56e579e97b8c58965dd802e3d",
+      "conda_pkg_count": 555,
+      "pip_freeze_path": "baselines/envs/locks/r_spatial.pip.txt",
+      "pip_freeze_sha256": "d5a22d7c2d4d85aec048150c41cf3e8614002dacb3ad9526af413487c37aa07f",
+      "pip_pkg_count": 61,
+      "yml_path": "baselines/envs/r_spatial.yml",
+      "yml_sha256": "986ba8da46fb09c4bf11f47820bed4e6fb8ac65b5e38181bd6ed6027a470de10",
+      "status": "locked"
+    }
+  ],
+  "smoke_summary": {}
+}

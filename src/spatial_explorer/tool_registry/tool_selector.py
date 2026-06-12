@@ -44,6 +44,8 @@ import json
 import os
 import re
 
+from spatial_explorer.data_io.platform_aliases import canonical_platform
+
 _TOOLS_JSON_PATH = os.path.join(os.path.dirname(__file__), "tools.json")
 
 # Tools that are always available (core spatial analysis stack)
@@ -296,6 +298,59 @@ class ToolSelector:
     SPARSITY_FIT_WEIGHT = 1.0
     PLATFORM_FIT_WEIGHT = 1.0
 
+    # Pilot-derived priors are intentionally small and only used to break the
+    # "global checkpoint" bias on large, platform-specific datasets. They are
+    # not paper claims; they are a lightweight prior based on this repo's
+    # representative SDMBench pilot outcomes and should be read as a ranking
+    # hint, not a hard rule.
+    _PILOT_PLATFORM_PRIOR = {
+        "visium": {
+            "stagate": 0.9,
+            "banksy": 0.8,
+            "sedr": 0.6,
+            "const": 0.5,
+            "ccst": 0.3,
+            "novae": -0.2,
+        },
+        "stereo_seq": {
+            "bass": 1.0,
+            "stagate": 0.7,
+            "deepst": 0.6,
+            "spaceflow": 0.5,
+            "sedr": 0.4,
+            "graphst": 0.3,
+            "novae": -0.5,
+        },
+        "slide_seq": {
+            "bass": 1.0,
+            "ccst": 0.7,
+            "spaceflow": 0.6,
+            "deepst": 0.5,
+            "stagate": 0.4,
+            "sedr": 0.3,
+            "banksy": -0.4,
+            "novae": -0.2,
+        },
+        "merfish": {
+            "bass": 1.2,
+            "spaceflow": 0.8,
+            "deepst": 0.6,
+            "ccst": 0.4,
+            "sedr": 0.3,
+            "banksy": -0.4,
+            "novae": -0.3,
+        },
+        "starmap": {
+            "banksy": 1.2,
+            "graphst": 1.0,
+            "stagate": 0.4,
+            "ccst": 0.2,
+            "bass": 0.1,
+            "deepst": 0.1,
+            "novae": -0.4,
+        },
+    }
+
     _FIT_SCORE_MAP = {
         "strong": 1.0,
         "moderate": 0.6,
@@ -315,11 +370,9 @@ class ToolSelector:
         """Check if a tool's hard_requirements are satisfied by the data profile."""
         fm = tool.get("data_feature_match")
         if not fm:
-            if tool.get("category") == "spatial_domain_detection":
-                return False, [
-                    f"[{tool.get('id')}] no data_feature_match for spatial_domain_detection"
-                ]
-            return True, [f"[{tool.get('id')}] no data_feature_match — included by default"]
+            return True, [
+                f"[{tool.get('id')}] no data_feature_match — included with neutral confidence"
+            ]
 
         hard = fm.get("hard_requirements", {})
         reasons = []
@@ -399,7 +452,7 @@ class ToolSelector:
         )
 
         platforms = fm.get("platform_compatibility", [])
-        profile_platform = profile_dict.get("platform_guess", "unknown")
+        profile_platform = canonical_platform(profile_dict.get("platform_guess", "unknown"))
         if profile_platform == "unknown":
             platform_score = 0.5
             note = "unknown platform, neutral"
@@ -407,8 +460,11 @@ class ToolSelector:
             platform_score = 1.0
             note = f"{profile_platform} in supported list"
         else:
-            platform_score = 0.0
-            note = f"{profile_platform} NOT in {platforms}"
+            # Platform compatibility is advisory, not a hard gate.
+            # Cross-platform tools can still be strong on a new platform,
+            # so we apply a soft penalty instead of suppressing them.
+            platform_score = 0.6 if platforms else 0.5
+            note = f"{profile_platform} NOT in {platforms} (soft match)"
             warnings.append(
                 f"platform: data is {profile_platform}, tool supports {platforms}"
             )
@@ -425,6 +481,16 @@ class ToolSelector:
                 f"metadata_confidence={confidence} -> {penalty:+.2f}"
             )
         score += penalty
+
+        pilot_prior = self._PILOT_PLATFORM_PRIOR.get(profile_platform, {}).get(
+            str(tool.get("id", "")).lower(),
+            0.0,
+        )
+        if pilot_prior:
+            score += pilot_prior
+            rationale.append(
+                f"pilot_prior[{profile_platform}]={pilot_prior:+.2f}"
+            )
 
         if fm.get("hard_requirements", {}).get("requires_gpu"):
             warnings.append("requires GPU (runtime not checked by matcher)")

@@ -59,7 +59,15 @@ def _checkpoint_pair(adata) -> tuple[str, str]:
     dataset = str(uns.get("_spatial_explorer_dataset", "")).lower()
     platform = str(uns.get("_spatial_explorer_platform", "")).lower()
     text = f"{dataset} {platform}"
-    if any(tok in text for tok in ("mouse", "mosta", "stereo_seq")):
+    mouse_tokens = (
+        "mouse",
+        "mosta",
+        "stereo_seq",
+        "benchmarkst_mhypo",
+        "benchmarkst_mpfc",
+        "benchmarkst_mvc",
+    )
+    if any(tok in text for tok in mouse_tokens):
         return "MICS-Lab/novae-mouse-0", "MICS-Lab/novae-human-0"
     return "MICS-Lab/novae-human-0", "MICS-Lab/novae-mouse-0"
 

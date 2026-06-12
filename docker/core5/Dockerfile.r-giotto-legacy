@@ -1,0 +1,25 @@
+FROM spatialexplorer/core5-r-apt:latest
+
+LABEL org.opencontainers.image.title="SpatialExplorer Core5 R Giotto Legacy"
+LABEL org.opencontainers.image.description="Isolated R environment for local legacy Giotto 1.1.2 source."
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    libfftw3-dev \
+    libgsl-dev \
+    libglpk-dev \
+    libicu-dev \
+    libx11-dev \
+    pandoc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY vendor/giotto/Giotto-master /opt/giotto-legacy/Giotto-master
+COPY install_giotto_legacy.R /opt/install_giotto_legacy.R
+
+RUN Rscript /opt/install_giotto_legacy.R
+
+WORKDIR /workspace
+
+CMD ["Rscript", "--version"]

@@ -22,15 +22,30 @@ def run(adata, n_clusters: int, seed: int):
 
     ensure_log_normalized(adata)
 
-    # Proxy "cell type": leiden on PCA (MENDER unsupervised mode)
-    sc.pp.highly_variable_genes(adata, n_top_genes=2000, flavor="seurat")
-    sc.pp.pca(adata, n_comps=30, random_state=seed)
-    sc.pp.neighbors(adata, n_neighbors=15, random_state=seed)
-    sc.tl.leiden(adata, resolution=0.5, key_added="ct", random_state=seed)
-    adata.obs["ct"] = adata.obs["ct"].astype("category")
+    if "clust_annot" in adata.obs.columns:
+        adata.obs["ct"] = adata.obs["clust_annot"].astype(str).astype("category")
+        ct_source = "clust_annot"
+    elif "cell_type" in adata.obs.columns:
+        adata.obs["ct"] = adata.obs["cell_type"].astype(str).astype("category")
+        ct_source = "cell_type"
+    else:
+        # Proxy "cell type": leiden on PCA (MENDER unsupervised mode)
+        sc.pp.highly_variable_genes(adata, n_top_genes=2000, flavor="seurat")
+        sc.pp.pca(adata, n_comps=30, random_state=seed)
+        sc.pp.neighbors(adata, n_neighbors=15, random_state=seed)
+        sc.tl.leiden(adata, resolution=0.5, key_added="ct", random_state=seed)
+        adata.obs["ct"] = adata.obs["ct"].astype("category")
+        ct_source = "leiden_proxy"
 
-    # MENDER expects a "batch_obs" — single slice → put a constant.
-    adata.obs["_batch"] = "0"
+    batch_source = None
+    for candidate in ("slice_id", "source_experiment", "Slice", "slice", "batch"):
+        if candidate in adata.obs.columns and adata.obs[candidate].nunique(dropna=False) > 1:
+            batch_source = candidate
+            break
+    if batch_source is None:
+        adata.obs["_batch"] = "0"
+    else:
+        adata.obs["_batch"] = adata.obs[batch_source].astype(str)
     adata.obs["_batch"] = adata.obs["_batch"].astype("category")
 
     mender = MENDER.MENDER(adata, batch_obs="_batch", ct_obs="ct",
@@ -69,7 +84,7 @@ def run(adata, n_clusters: int, seed: int):
     s = s.reindex(adata.obs_names).fillna("unassigned")
     print(f"[MENDER] reindex hit rate: {(s != 'unassigned').sum()}/{len(s)}")
     adata.obs["mender_domains"] = s.astype("category")
-    return "mender_domains", f"MENDER+leiden(k={n_clusters})"
+    return "mender_domains", f"MENDER+{ct_source}+batch={batch_source or 'single'}(k={n_clusters})"
 
 
 if __name__ == "__main__":
