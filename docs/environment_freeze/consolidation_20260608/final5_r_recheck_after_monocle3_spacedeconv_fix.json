@@ -1,0 +1,77 @@
+{
+  "tested_at": "2026-06-09T01:29:59",
+  "tools_json": "/mnt/f/resource/spatialexplorer_standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 5,
+  "results": [
+    {
+      "id": "monocle3",
+      "category": "trajectory_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "monocle3",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 5.19
+    },
+    {
+      "id": "nichenetr",
+      "category": "cell_communication",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "nichenetr",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 5.33
+    },
+    {
+      "id": "numbat",
+      "category": "cnv_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "numbat",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 2.16
+    },
+    {
+      "id": "spacedeconv",
+      "category": "deconvolution",
+      "install_method": "github",
+      "availability_status": "deferred_requires_r44",
+      "status": "PASS",
+      "r_package": "spacedeconv",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 14.6
+    },
+    {
+      "id": "rliger",
+      "category": "batch_correction",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "rliger",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 3.28
+    }
+  ]
+}

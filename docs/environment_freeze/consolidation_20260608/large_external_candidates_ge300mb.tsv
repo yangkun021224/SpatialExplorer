@@ -1,0 +1,152 @@
+35192958114	data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.rankings.feather
+13882267682	data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.scores.feather
+11282334638	data/datasets/GRN/runtime_resources/SCRIPro_references/hg38_scripro.h5
+10734919221	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/scripts.zip
+7662370634	tools/Loki/checkpoint.pt
+7073746719	data/datasets/GRN/runtime_resources/SCRIPro_references/mm10_scripro.h5
+7049569951	data/datasets/SDD/NAR2025_Benchmark/NAR2025_Benchmark_dataset/10X Visium.zip
+5872639722	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/stereo_seq_mouse_embryo/E16.5_E1S3_cell_bin.h5ad
+4539305018	tools/H-optimus-0/pytorch_model.bin
+3697245126	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/data.zip
+3224003365	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/ST_mouse_brain/mouse_brain_st.h5ad
+2725669217	tools/UNI2-h/pytorch_model.bin
+2525130534	tools/Virchow2/pytorch_model.bin
+2525001112	tools/Virchow2/model.safetensors
+2416968882	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_all_data/Slices_combind_data.h5ad
+2382475390	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/stereo_seq_mouse_embryo/mouse_embryo_all_slices.h5ad
+2138337539	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/DLPFC dataset for ST studies.zip
+2094904309	data/datasets/SDD/NAR2025_Benchmark/NAR2025_Benchmark_dataset/Spatial Transcript.zip
+2029630218	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_all_data/Slices_combind_data.h5ad
+1914397446	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_all_data/Slices_combind_data.h5ad
+1734112241	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/ST_mouse_brain/scRNA_Mouse_Nervous_System.h5ad
+1666372768	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/visium_human_DLPFC/human_MTG_snrna_norm_by_exon.h5ad
+1647677988	data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/atac_fragments.tsv.gz
+1498590338	data/datasets/SDD/NAR2025_Benchmark/NAR2025_Benchmark_dataset/STARmap.zip
+1422228435	data/datasets/Cell_Type_Annotation/data/Slide_tags_cortex.zip
+1410649371	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E10.5_E1S3.MOSTA.h5ad
+1406656875	data/datasets/SDD/NAR2025_Benchmark/NAR2025_Benchmark_dataset/Stereo.zip
+1406160351	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E10.5_E1S1.MOSTA.h5ad
+1332379263	data/datasets/SDD/SDMBench/new SDMBench dataset/10x visium datasets.zip
+1324089387	baselines/envs/bioc_data_cache/baysor-x86_x64-linux-v0.7.1_build.zip
+1275952640	data/datasets/Deconvolution/补充数据集/olfactory bulb/Mouse_olfa_S1.h5ad
+1269945640	outputs/overnight_core8_20260604_2224/cci_dlpfc151509_cellphonedb_paper_aligned_full_20260605/adapter/cellphonedb_normalized_counts.h5ad
+1234016488	outputs/overnight_core8_20260604_2224/cci_dlpfc151510_cellphonedb_paper_aligned_full_20260605/adapter/cellphonedb_normalized_counts.h5ad
+1226956806	tools/Conchv1_5/pytorch_model_vision.bin
+1224549846	tools/TITAN/conch_v1_5_pytorch_model.bin
+1214686200	tools/Hibou-L/model.safetensors
+1214165559	data/datasets/Deconvolution/补充数据集/olfactory bulb/Mouse_olfa_S2.h5ad
+1147386568	outputs/overnight_core8_20260604_2224/cci_dlpfc151508_cellphonedb_paper_aligned_full_20260605/adapter/cellphonedb_normalized_counts.h5ad
+1146683824	data/datasets/Cell_Type_Annotation/data/MERFISH_MOP.zip
+1144886562	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf24_stereoseq.h5ad
+1122710600	outputs/overnight_core8_20260604_2224/cci_dlpfc151507_cellphonedb_paper_aligned_full_20260605/adapter/cellphonedb_normalized_counts.h5ad
+1111633308	data/datasets/GRN/test_inputs/dictys_inputs/inference-test.tar.xz
+1055221720	data/derived/unpacked_benchmarks/NAR2025/031_NAR2025_Spatial_Transcript_233925d053/ST/ST_PDAC_B.h5ad
+1031419626	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 25–29/doi_10_5061_dryad_8t8s248__v20181103.zip
+1031419626	data/datasets/Deconvolution/补充数据集/doi_10_5061_dryad_8t8s248__v20181103.zip
+1031419408	data/derived/unpacked_benchmarks/SDMBench/007_SDMBench_doi_10_5061_dryad_8t8s248__v20181103_85f8c2f6ab/Moffitt_and_Bambah-Mukku_et_al_merfish_all_cells.csv
+996919298	data/datasets/SVG/SVG_Benchmarking_data/her2st-master.zip
+989518203	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E10.5_E1S2.MOSTA.h5ad
+939085304	tools/baysor/bin/baysor/lib/julia/sys.so
+764155767	data/datasets/GRN/source_archives/CellOracle-master.zip
+749291520	data/datasets/Deconvolution/补充数据集/GSE111672/GSE111672_RAW.tar
+742244487	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf12_scRNA.h5ad
+673372517	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/BaristaSeq/IntergrationRe/GraphST.h5ad
+671123517	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/BaristaSeq/IntergrationRe/GraphSTwithPASTE.h5ad
+665683699	data/datasets/GRN/test_inputs/dictys_inputs/inference-test/genome/hg19.full.annotation
+663294016	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf3_scRNA.h5ad
+660518324	outputs/core7_realdata_rerun_full_20260608_1200/quality_control/cellbender/csv/qc_adapter_bridge/cellbender/ckpt.tar.gz
+660517621	outputs/overnight_agent_tool_integration_20260605/qc_cellbender_dlpfc_raw_20260606/csv/qc_adapter_bridge/cellbender/ckpt.tar.gz
+660512129	outputs/qc_cellbender_local_source_probe_20260606/ckpt.tar.gz
+655925114	data/derived/cell_type_annotation_trial_assets/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad
+644594576	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad
+644538864	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data_rotate/slices1.h5ad
+644538864	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices1.h5ad
+635494504	tools/TITAN/model.safetensors
+623621615	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/HER2 Positive Breast Tumors.zip
+618654260	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad
+618614310	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data_rotate/slices4.h5ad
+618614310	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices4.h5ad
+605241933	tools/PLIP/pytorch_model.bin
+602746453	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf18_scRNA.h5ad
+595659137	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf10_scRNA.h5ad
+589927756	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad
+589879370	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data_rotate/slices3.h5ad
+589879370	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices3.h5ad
+568425420	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad
+568404490	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data_rotate/slices2.h5ad
+568404490	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices2.h5ad
+558580916	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf24_scRNA.h5ad
+556783768	data/derived/unpacked_benchmarks/NAR2025/032_NAR2025_Stereo_88ef70b08d/Stereo/Stereo_DPI.h5ad
+556783768	data/derived/unpacked_benchmarks/NAR2025/024_NAR2025_STARmap_9769cc0882/Stereo/Stereo_DPI.h5ad
+551235020	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad
+551191818	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data_rotate/slices3.h5ad
+551191818	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices3.h5ad
+538314288	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/visium_human_breast_cancer/human_bc_scrna.h5ad
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151676/spatial/151676_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151675/spatial/151675_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151674/spatial/151674_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151673/spatial - 副本/151673_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151672/spatial/151672_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151671/spatial/151671_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151669/spatial/51654782_151669_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151669/spatial/51654758_151669_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151510/spatial/151510_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151509/spatial/151509_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151508/spatial/151508_full_image.tif
+533413090	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/DLPFC/151507/spatial/151507_full_image.tif
+523700256	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad
+523677128	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data_rotate/slices4.h5ad
+523677128	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices4.h5ad
+504303241	data/derived/unpacked_benchmarks/NAR2025/031_NAR2025_Spatial_Transcript_233925d053/ST/ST_Hippocampus_2.h5ad
+500725826	data/derived/unpacked_benchmarks/NAR2025/031_NAR2025_Spatial_Transcript_233925d053/ST/ST_Hippocampus_1.h5ad
+497993014	data/datasets/GRN/test_inputs/dictys_inputs/inference-test/genome/hg19.repeats
+493046160	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf5_scRNA.h5ad
+489856400	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad
+489805040	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data_rotate/slices2.h5ad
+489805040	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices2.h5ad
+489722164	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad
+489670822	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data_rotate/slices4.h5ad
+489670822	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices4.h5ad
+486492308	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
+486449590	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data_rotate/slices2.h5ad
+486449590	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices2.h5ad
+482551199	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/Mouse/original_data/mouse_brain_mop64.h5ad
+480451688	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad
+480434356	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data_rotate/slices1.h5ad
+480434356	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices1.h5ad
+469436144	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad
+469399808	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data_rotate/slices1.h5ad
+469399808	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices1.h5ad
+463449741	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E9.5_E1S1.MOSTA.h5ad
+462317540	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad
+462278062	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data_rotate/slices3.h5ad
+462278062	data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices3.h5ad
+452767079	data/derived/unpacked_benchmarks/NAR2025/032_NAR2025_Stereo_88ef70b08d/Stereo/Stereo_mouse_brain.h5ad
+452767079	data/derived/unpacked_benchmarks/NAR2025/024_NAR2025_STARmap_9769cc0882/Stereo/Stereo_mouse_brain.h5ad
+450944168	data/datasets/Cell_Communication/data/Xenium5K_cropped_exprsn_df.csv
+424608800	data/datasets/Deconvolution/tools/spacexr-master.zip
+424443498	baselines/envs/gh_tarball_cache/spacexr-HEAD.tar.gz
+424370376	data/datasets/Cell_Type_Annotation/data/Nanostring_liver.zip
+420319960	data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic.zip
+417631017	data/derived/unpacked_benchmarks/BenchmarkST/016_BenchmarkST_Mouse_Brain_Section_2_Sagittal_Anterior_and_Posterior_30d2d40eda/mMAMP__extracted_59bb3af9b8/mMAMP/MP/MP1.digital_expression.txt
+411713101	data/datasets/SVG/SVG_Benchmarking_data/simulation_data.zip
+404788976	data/derived/unpacked_benchmarks/BenchmarkST/016_BenchmarkST_Mouse_Brain_Section_2_Sagittal_Anterior_and_Posterior_30d2d40eda/mMAMP__extracted_59bb3af9b8/mMAMP/MA/MA_full_image.tif
+400197383	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E10.5_E2S1.MOSTA.h5ad
+399096440	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E9.5_E2S1.MOSTA.h5ad
+397105518	data/derived/unpacked_benchmarks/NAR2025/032_NAR2025_Stereo_88ef70b08d/Stereo/Stereo_AB.h5ad
+397105518	data/derived/unpacked_benchmarks/NAR2025/024_NAR2025_STARmap_9769cc0882/Stereo/Stereo_AB.h5ad
+395689019	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior.zip
+389716120	data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf18_stereoseq.h5ad
+385385609	data/datasets/Cell_Type_Annotation/data/SeqFish+_cortex.zip
+384513476	data/datasets/Cell_Type_Annotation/data/STARmap_cortex.zip
+381742459	data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv
+366395337	data/datasets/SDD/SDMBench/old SDMBench dataset/SDMBench 13–21/E9.5_E2S3.MOSTA.h5ad
+349783750	data/datasets/SDD/BenchmarkST/BenchmarkST_dataset/Human Breast Cancer Block A.zip
+342727089	outputs/nightly_core_function_contract_agent_smoke_goalaware_budgeted_20260603/data/adata_cache.h5ad
+341922874	data/datasets/Deconvolution/补充数据集/olfactory bulb/Mouse_olfa_S1_GEM_bin1.tsv.gz
+336229407	data/derived/unpacked_benchmarks/BenchmarkST/016_BenchmarkST_Mouse_Brain_Section_2_Sagittal_Anterior_and_Posterior_30d2d40eda/mMAMP__extracted_59bb3af9b8/mMAMP/MA/MA1.digital_expression.txt
+329343626	data/derived/unpacked_benchmarks/NAR2025/023_NAR2025_10X_Visium_d0779b4f74/10X Visium/Mouse_brain/MouseBrain_15_squipy.h5ad
+325547852	baselines/envs/bioc_data_cache/Orthology.eg.db_3.18.0.tar.gz
+318669341	data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv
+318510912	data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/merfish_mouse_brain/merfish_mouse_brain.h5ad
+317528468	outputs/overnight_core8_20260604_2224/cci_dlpfc151509_spacci_paper_aligned_full_timeout3600_20260605/adapter/spacci_gene_spot_expression.csv

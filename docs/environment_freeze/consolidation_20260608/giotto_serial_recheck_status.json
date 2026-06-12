@@ -1,0 +1,37 @@
+{
+  "tested_at": "2026-06-08T22:54:53",
+  "tools_json": "/mnt/f/resource/spatialexplorer_standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 1,
+  "results": [
+    {
+      "id": "giotto",
+      "category": "core_framework",
+      "install_method": "github",
+      "availability_status": "deferred_requires_r44",
+      "status": "FAIL",
+      "reason": "Error: This is R 4.4.3, package \u2018GiottoClass\u2019 needs >= 4.5.0 | In addition: Warning message: | package \u2018Giotto\u2019 was built under R version 4.6.0 | Execution halted",
+      "r_package": "Giotto",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Rscript timeout (>60.0s)"
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "Error: This is R 4.3.3, package \u2018Giotto\u2019 needs >= 4.4.1 | Execution halted"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "Error: This is R 4.4.3, package \u2018GiottoClass\u2019 needs >= 4.5.0 | In addition: Warning message: | package \u2018Giotto\u2019 was built under R version 4.6.0 | Execution halted"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "Error: This is R 4.4.3, package \u2018GiottoClass\u2019 needs >= 4.5.0 | In addition: Warning message: | package \u2018Giotto\u2019 was built under R version 4.6.0 | Execution halted"
+        }
+      ],
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 60.99
+    }
+  ]
+}

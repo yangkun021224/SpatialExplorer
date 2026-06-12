@@ -1,0 +1,1620 @@
+{
+  "schema_version": "overnight_agent_realdata_status.v2",
+  "generated_at": "2026-06-08T16:19:34.795793+00:00",
+  "scope": "fresh real-data Agent/pathway contracts from overnight 20260608-20260609 output roots; latest PASS preferred per function/tool/evidence_type",
+  "output_roots": [
+    "outputs/core7_realdata_rerun_tonight_small_20260608",
+    "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609",
+    "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609",
+    "outputs/core7_realdata_rerun_retry_failures_after_rfix_20260609",
+    "outputs/core7_realdata_rerun_singlecelltk_route_check_20260609",
+    "outputs/grn_tonight_small_20260608"
+  ],
+  "tool_count": 49,
+  "passed_tool_count": 49,
+  "function_status_counts": {
+    "cell_communication": {
+      "passed": 6
+    },
+    "cell_type_annotation": {
+      "passed": 8
+    },
+    "deconvolution": {
+      "passed": 12
+    },
+    "gene_regulatory_network": {
+      "passed": 2
+    },
+    "pathway_enrichment": {
+      "passed": 6
+    },
+    "quality_control": {
+      "passed": 3
+    },
+    "spatial_domain_detection": {
+      "passed": 4
+    },
+    "spatial_variable_genes": {
+      "passed": 8
+    }
+  },
+  "rows": [
+    {
+      "function": "cell_communication",
+      "tool": "cellchat",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/cell_communication/cellchat/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells": 48,
+        "n_genes": 19377,
+        "n_candidate_interactions": 0,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "bounded CellChat spatial probability bridge trial",
+          "CellChat p-values are stored as cellchat_pvalue, not generic pvalue, so bounded runs are not treated as paper-level claim-ready pathway F1",
+          "nboot=50 is below paper-scale resampling; use as route/scorer evidence only"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/cellchat/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "bounded CellChat spatial probability bridge trial",
+        "CellChat p-values are stored as cellchat_pvalue, not generic pvalue, so bounded runs are not treated as paper-level claim-ready pathway F1",
+        "nboot=50 is below paper-scale resampling; use as route/scorer evidence only"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_communication",
+      "tool": "cellnest",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/cell_communication/cellnest/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "cellnest_bounded_attention",
+        "n_cells": 48,
+        "n_genes": 128,
+        "n_candidate_interactions": 60,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "bounded CellNEST preprocess plus one-run attention bridge; route/schema evidence only",
+          "CellNEST attention scores are exposed as score but no generic pvalue/qvalue is generated",
+          "this does not run the full recommended multi-run CellNEST ensemble or CCI leaderboard workflow"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/cellnest/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "bounded CellNEST preprocess plus one-run attention bridge; route/schema evidence only",
+        "CellNEST attention scores are exposed as score but no generic pvalue/qvalue is generated",
+        "this does not run the full recommended multi-run CellNEST ensemble or CCI leaderboard workflow"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_communication",
+      "tool": "cellphonedb",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_communication/cellphonedb/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells": 48,
+        "n_genes": 19377,
+        "n_candidate_interactions": 60,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "bounded CellPhoneDB statistical-analysis bridge trial",
+          "CellPhoneDB p-values are stored as cpdb_pvalue, not generic pvalue, so low-iteration bounded runs are not treated as paper-level claim-ready pathway F1",
+          "iterations=50 is below the typical paper-scale 1000 permutations; use as route/scorer evidence only"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/cellphonedb/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "bounded CellPhoneDB statistical-analysis bridge trial",
+        "CellPhoneDB p-values are stored as cpdb_pvalue, not generic pvalue, so low-iteration bounded runs are not treated as paper-level claim-ready pathway F1",
+        "iterations=50 is below the typical paper-scale 1000 permutations; use as route/scorer evidence only"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_communication",
+      "tool": "commot_lr_coexpression",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/cell_communication/commot/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells": null,
+        "n_genes": 19377,
+        "n_candidate_interactions": 8,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "COMMOT import verified; this adapter uses LR coexpression scoring, not full COMMOT optimal transport"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/commot_lr_coexpression/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "COMMOT import verified; this adapter uses LR coexpression scoring, not full COMMOT optimal transport"
+      ],
+      "n_contracts_found": 2,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_communication",
+      "tool": "spacci",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_communication/spacci/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells": 48,
+        "n_genes": 19377,
+        "n_candidate_interactions": 60,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "bounded SpaCCI global pvalue bridge trial",
+          "SpaCCI p-values are exposed as generic pvalue only for scorer plumbing; paper-aligned claim gate still requires full unbounded scale and method config provenance"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/spacci/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "bounded SpaCCI global pvalue bridge trial",
+        "SpaCCI p-values are exposed as generic pvalue only for scorer plumbing; paper-aligned claim gate still requires full unbounded scale and method config provenance"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_communication",
+      "tool": "spatialdm",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_communication/spatialdm/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells": 48,
+        "n_genes": 19377,
+        "n_candidate_interactions": 60,
+        "metrics_claim": "route_schema_evidence_only",
+        "warnings": [
+          "bounded SpatialDM global z-score bridge trial using package CellChatDB resources",
+          "z_pval is retained as SpatialDM diagnostic output but not exposed as generic pvalue; do not treat this bounded run as full Benchmarking-CCI significance/permutation performance"
+        ]
+      },
+      "result_json": "csv/cell_communication_adapter_bridge/spatialdm/cci_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "CCI single-function route evidence is not a CCI leaderboard or paper-aligned claim",
+        "bounded SpatialDM global z-score bridge trial using package CellChatDB resources",
+        "z_pval is retained as SpatialDM diagnostic output but not exposed as generic pvalue; do not treat this bounded run as full Benchmarking-CCI significance/permutation performance"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "celltypist",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/celltypist/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [],
+        "n_joined_cells": 120,
+        "accuracy": 0.48333333333333334,
+        "macro_f1": 0.3064338181923758,
+        "weighted_f1": 0.41799712568591585
+      },
+      "result_json": "csv/cell_type_adapter_bridge/celltypist/celltypist_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim."
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "rctd",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/rctd/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded RCTD adapter: max_reference_cells=1000, max_spatial_cells=500, max_genes=400, prediction uses RCTD results_df first_type as dominant label"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.8,
+        "macro_f1": 0.5013075000879879,
+        "weighted_f1": 0.771066662560565
+      },
+      "result_json": "csv/cell_type_adapter_bridge/rctd/rctd_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded RCTD adapter: max_reference_cells=1000, max_spatial_cells=500, max_genes=400, prediction uses RCTD results_df first_type as dominant label"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "scanpy",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_type_annotation/scanpy/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "scanpy_ingest_reference_label_transfer",
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded Scanpy ingest adapter: n_pcs=30, n_neighbors=15, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400",
+          "Scanpy ingest is reference label transfer route evidence, not a standalone marker-discovery benchmark"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.55,
+        "macro_f1": 0.3914489900444957,
+        "weighted_f1": 0.49701338871282696
+      },
+      "result_json": "csv/cell_type_adapter_bridge/scanpy/scanpy_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded Scanpy ingest adapter: n_pcs=30, n_neighbors=15, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400",
+        "Scanpy ingest is reference label transfer route evidence, not a standalone marker-discovery benchmark"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "scanvi",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/scanvi/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded scANVI adapter: scvi_epochs=20, scanvi_epochs=20, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.6833333333333333,
+        "macro_f1": 0.482728539140747,
+        "weighted_f1": 0.6090896672050334
+      },
+      "result_json": "csv/cell_type_adapter_bridge/scanvi/scanvi_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded scANVI adapter: scvi_epochs=20, scanvi_epochs=20, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "seurat",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_type_annotation/seurat/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "seurat_reference_label_transfer",
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded Seurat reference transfer adapter: max_reference_cells=1000, max_spatial_cells=2000, max_genes=400",
+          "Seurat route uses FindTransferAnchors/TransferData reference label transfer; this is not an Azimuth benchmark"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.6833333333333333,
+        "macro_f1": 0.5665603590833924,
+        "weighted_f1": 0.6936717458067565
+      },
+      "result_json": "csv/cell_type_adapter_bridge/seurat/seurat_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded Seurat reference transfer adapter: max_reference_cells=1000, max_spatial_cells=2000, max_genes=400",
+        "Seurat route uses FindTransferAnchors/TransferData reference label transfer; this is not an Azimuth benchmark"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "singler",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/cell_type_annotation/singler/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [],
+        "n_joined_cells": 120,
+        "accuracy": 0.6916666666666667,
+        "macro_f1": 0.4504580780816354,
+        "weighted_f1": 0.7102237471513345
+      },
+      "result_json": "csv/cell_type_adapter_bridge/singler/singler_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim."
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "stamapper",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/stamapper/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded STAMapper adapter: epochs=20, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.5833333333333334,
+        "macro_f1": 0.4472512689367161,
+        "weighted_f1": 0.5325352146588062
+      },
+      "result_json": "csv/cell_type_adapter_bridge/stamapper/stamapper_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded STAMapper adapter: epochs=20, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "tangram",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/tangram/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": null,
+        "n_cells_predicted": 120,
+        "n_reference_cells": null,
+        "n_spatial_locations": null,
+        "n_genes_used": 400,
+        "label_column": "celltype",
+        "mapped_coordinates_csv": null,
+        "metrics_claim": "bounded_cell_type_route_metric_evidence",
+        "benchmark_claim_ready": false,
+        "leaderboard_claim_ready": false,
+        "warnings": [
+          "bounded Tangram adapter: epochs=100, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+        ],
+        "n_joined_cells": 120,
+        "accuracy": 0.4666666666666667,
+        "macro_f1": 0.27799999999999997,
+        "weighted_f1": 0.5237777777777778
+      },
+      "result_json": "csv/cell_type_adapter_bridge/tangram/tangram_cell_type_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "Cell Type accuracy/F1 metrics are bounded truth-label route metrics only; not a paper-aligned leaderboard claim.",
+        "bounded Tangram adapter: epochs=100, max_reference_cells=1000, max_spatial_cells=2000, max_genes=400"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "card",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/card/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "card_ref",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 132,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded CARD deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160",
+          "CARD createCARDObject/CARD_deconvolution used with minCountGene/minCountSpot relaxed for bounded contract execution",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/card/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "cell2location",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/cell2location/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "cell2location_regression_abundance",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 160,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded cell2location deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, regression_epochs=20, cell2location_epochs=40",
+          "output contract CSV is row-normalized spot-by-cell-type proportions; raw posterior abundance is stored separately",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/cell2location/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "destvi",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/destvi/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "scvi_destvi",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 160,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded DestVI deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, condscvi_epochs=20, destvi_epochs=20",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/destvi/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "nmfreg",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/deconvolution/nmfreg/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "nmfreg_nmf_nnls_original",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 132,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded NMFreg original-style NMF+NNLS trial: max_spots=30, max_reference_cells=800, max_genes=160, n_components=20, max_iter=200",
+          "implements the NMFreg tutorial core algorithm: NMF basis on labeled reference followed by NNLS regression of spatial spots",
+          "factor-to-cell-type mapping is inferred from labeled reference cells assigned to each NMF factor",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/nmfreg/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "rctd",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/rctd/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "doublet",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 120,
+        "n_cell_types": 50,
+        "n_genes": 300,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded RCTD deconvolution trial: max_spots=120, max_reference_cells=800, max_genes=300, mode=doublet",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",
+          "assigned 3 zero-composition RCTD reject rows to explicit unassigned column"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/rctd/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spatialdecon",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/spatialdecon/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "spatialdecon_profile_matrix",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 132,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded SpatialDecon deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160",
+          "profile matrix is derived by averaging the bounded reference h5ad by label; this is not a GeoMx paper-faithful background/profile bundle",
+          "uses a constant low background floor because Visium h5ad inputs do not include GeoMx negative probe background",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/spatialdecon/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spatialdwls",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/deconvolution/spatialdwls/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "giotto_dwls_direct",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 132,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded Giotto SpatialDWLS deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160",
+          "uses Giotto makeSignMatrixDWLSfromMatrix and internal optimize_deconvolute_dwls on matrix inputs",
+          "host R route is used because current Giotto Docker images lack quadprog for DWLS",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/spatialdwls/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spotlight",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/spotlight/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "nnls_after_nmf",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 159,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded SPOTlight deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, top_markers_per_type=20",
+          "marker genes are inferred from the bounded reference subset by label-wise mean expression enrichment",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/spotlight/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stdeconvolve",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/stdeconvolve/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "reference_free_lda_topics",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 80,
+        "n_cell_types": 4,
+        "n_genes": 12,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded STdeconvolve reference-free trial: max_spots=80, max_genes=500, Ks=2:4",
+          "STdeconvolve outputs latent LDA topics; topic_* columns are not named biological cell types without downstream annotation",
+          "output matrix is normalized spot-by-topic proportions under the deconvolution_result.v1 shape contract",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/stdeconvolve/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stereoscope",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/deconvolution/stereoscope/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "stereoscope_original",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 132,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded stereoscope original deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, sc_epochs=10, st_epochs=10",
+          "uses local stereoscope stsc.run entrypoint, not retained prediction CSV",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/stereoscope/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stride",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/stride/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "stride_topic_model_original",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 49,
+        "n_genes": 160,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded STRIDE original deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, ntopics=[49]",
+          "uses local STRIDE source package and topic-model deconvolve entrypoint, not retained prediction CSV",
+          "output matrix is normalized spot-by-cell-type proportions",
+          "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/stride/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "deconvolution",
+      "tool": "tangram",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/tangram/agent_function_result_contract.v1.json",
+      "metrics": {
+        "mode": "clusters",
+        "matrix_orientation": "spots_by_cell_types",
+        "n_spots": 30,
+        "n_cell_types": 46,
+        "n_genes": 160,
+        "metrics_claim": "blocked_without_verified_ground_truth_composition",
+        "warnings": [
+          "bounded Tangram deconvolution trial: max_spots=30, max_reference_cells=800, max_genes=160, epochs=20",
+          "output matrix is normalized spot-by-cell-type proportions"
+        ]
+      },
+      "result_json": "csv/deconvolution_adapter_bridge/tangram/deconvolution_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "gene_regulatory_network",
+      "tool": "arboreto_grnboost2",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/grn_tonight_small_20260608/arboreto/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_edges": 79,
+        "n_tfs_used": 1,
+        "n_genes_used": 80,
+        "n_clusters_used": null,
+        "metrics_claim": "route_schema_evidence_only"
+      },
+      "result_json": "csv/grn_adapter_bridge/arboreto_grnboost2/grn_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "GRN evidence is route/schema/interpretation evidence unless a prior-network truth audit marks it claim-ready",
+        "bounded GRNBoost2 smoke: max_cells=80, max_genes=80, max_tfs=50; no motif pruning"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "gene_regulatory_network",
+      "tool": "genie3",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/grn_tonight_small_20260608/genie3_rerun_true/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_edges": 833,
+        "n_tfs_used": 7,
+        "n_genes_used": 120,
+        "n_clusters_used": null,
+        "metrics_claim": "route_schema_evidence_only"
+      },
+      "result_json": "csv/grn_adapter_bridge/genie3/grn_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "GRN evidence is route/schema/interpretation evidence unless a prior-network truth audit marks it claim-ready",
+        "bounded GENIE3 smoke: max_cells=60, max_genes=120, max_tfs=40, n_trees=100; no motif pruning"
+      ],
+      "n_contracts_found": 3,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "aucell",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/aucell/pathway_aucell_result.v1.json",
+      "metrics": {
+        "n_activity_pathways": 2
+      },
+      "result_json": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/aucell/pathway_aucell_result.v1.json",
+      "warnings": [
+        "bounded AUCell pathway activity contract using SVG rank scores as a one-sample gene-score matrix; biological benchmark truth still depends on dataset-specific expected pathways",
+        "AUCell here is an interpretation score over ranked SVG genes, not a pathway paper leaderboard",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "clusterprofiler",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/clusterprofiler/pathway_clusterprofiler_gsea_result.v1.json",
+      "metrics": {
+        "n_prerank_pathways": 2,
+        "permutations": 20
+      },
+      "result_json": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/clusterprofiler/pathway_clusterprofiler_gsea_result.v1.json",
+      "warnings": [
+        "bounded clusterProfiler GSEA contract using local GMT; biological benchmark truth still depends on dataset-specific expected pathways",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "decoupler",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/pathway_enrichment/decoupler/pathway_decoupler_ora_result.v1.json",
+      "metrics": {
+        "n_ora_pathways": 2
+      },
+      "result_json": "outputs/core7_realdata_rerun_tonight_small_20260608/pathway_enrichment/decoupler/pathway_decoupler_ora_result.v1.json",
+      "warnings": [
+        "bounded decoupler ORA contract using top-ranked SVG genes and local GMT; biological benchmark truth still depends on dataset-specific expected pathways",
+        "decoupler ORA uses a one-row binary top-gene matrix derived from the ranking; treat this as pathway enrichment/activity proxy",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "fgsea",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/fgsea/pathway_fgsea_result.v1.json",
+      "metrics": {
+        "n_prerank_pathways": 2,
+        "permutations": 20
+      },
+      "result_json": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/fgsea/pathway_fgsea_result.v1.json",
+      "warnings": [
+        "bounded fgsea prerank contract using local GMT; biological benchmark truth still depends on dataset-specific expected pathways",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "gseapy",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/pathway_enrichment/gseapy/pathway_dual_result.v1.json",
+      "metrics": {
+        "n_prerank_pathways": 2,
+        "n_ora_pathways": 12
+      },
+      "result_json": "outputs/core7_realdata_rerun_tonight_small_20260608/pathway_enrichment/gseapy/pathway_dual_result.v1.json",
+      "warnings": [
+        "bounded pathway contract using local GMT; biological benchmark truth still depends on dataset-specific expected pathways",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "gsva",
+      "status": "passed",
+      "evidence_type": "pathway_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/gsva/pathway_gsva_result.v1.json",
+      "metrics": {
+        "n_activity_pathways": 2
+      },
+      "result_json": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/pathway_enrichment/gsva/pathway_gsva_result.v1.json",
+      "warnings": [
+        "bounded GSVA/ssGSEA pathway activity contract using SVG rank scores as a one-sample gene-score matrix; biological benchmark truth still depends on dataset-specific expected pathways",
+        "GSVA here uses ssgseaParam over ranked SVG genes, so treat it as pathway activity interpretation evidence, not a pathway paper leaderboard",
+        "pathway ranking collapsed many rows onto repeated gene symbols (37 unique genes from 300 rows); verify that the input is a biological gene-level ranking, not a simulation feature ranking",
+        "gene symbols were uppercased before pathway enrichment because exact GMT overlap was 0 and uppercase overlap was 12; treat this as bounded cross-species symbol normalization, not ortholog validation"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "quality_control",
+      "tool": "scdblfinder",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_retry_failures_after_rfix_20260609/quality_control/scdblfinder/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_scored_cells": 240,
+        "n_predicted_doublets": 13,
+        "predicted_doublet_rate": 0.05416666666666667,
+        "median_doublet_score": 0.27204525470733654,
+        "max_doublet_score": 0.99394553899765
+      },
+      "result_json": "csv/qc_adapter_bridge/scdblfinder/qc_scdblfinder_doublets.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "QC metrics are bounded route/schema evidence unless an audit explicitly marks them claim-ready",
+        "bounded scDblFinder route; no doublet ground truth is available for this dataset"
+      ],
+      "n_contracts_found": 2,
+      "has_passed_contract": true
+    },
+    {
+      "function": "quality_control",
+      "tool": "scrublet",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/quality_control/scrublet/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_scored_cells": 240,
+        "n_predicted_doublets": 40,
+        "predicted_doublet_rate": 0.16666666666666666,
+        "median_doublet_score": 0.18918918918918917,
+        "max_doublet_score": 0.3999999999999999,
+        "n_prin_comps": 30,
+        "min_counts": 1,
+        "min_cells": 1,
+        "min_gene_variability_pctl": 0
+      },
+      "result_json": "csv/qc_adapter_bridge/scrublet/qc_scrublet_doublets.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "QC metrics are bounded route/schema evidence unless an audit explicitly marks them claim-ready",
+        "bounded scrublet trial; no doublet ground truth available for this dataset"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "quality_control",
+      "tool": "singlecelltk",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_singlecelltk_route_check_20260609/quality_control/singlecelltk/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_scored_cells": 240,
+        "median_total_counts": 834.5,
+        "median_detected_genes": 60.0,
+        "min_total_counts": 139.0,
+        "max_total_counts": 2282.0
+      },
+      "result_json": "csv/qc_adapter_bridge/singlecelltk/qc_singlecelltk_per_cell_qc.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract",
+        "QC metrics are bounded route/schema evidence unless an audit explicitly marks them claim-ready",
+        "bounded singleCellTK runPerCellQC route; no QC ground truth is available for this dataset",
+        "per-cell QC metrics are route/schema evidence rather than a paper leaderboard claim"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "banksy",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_domain_detection/banksy/agent_function_result_contract.v1.json",
+      "metrics": {
+        "domain_column": "banksy_domains",
+        "n_domains": 5,
+        "ari": 0.6831,
+        "nmi": 0.8198,
+        "pas": 0.0,
+        "pas_k": 10,
+        "n_clusters_actual": 5,
+        "n_obs": 160,
+        "n_vars": 300,
+        "elapsed_sec": 15.06,
+        "metrics_claim": "bounded_real_banksy_route_metric_evidence"
+      },
+      "result_json": "banksy_result.json",
+      "warnings": [
+        "single-function Agent-style SDD contract evidence; not a full Core8 chained contract",
+        "bounded banksy execution is route/output-contract evidence unless separately promoted into a paper-aligned benchmark table"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "mender",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_domain_detection/mender/agent_function_result_contract.v1.json",
+      "metrics": {
+        "domain_column": "mender_domains",
+        "n_domains": 5,
+        "ari": 0.3108,
+        "nmi": 0.4885,
+        "pas": 0.11875,
+        "pas_k": 10,
+        "n_clusters_actual": 5,
+        "n_obs": 160,
+        "n_vars": 300,
+        "elapsed_sec": 3.53,
+        "metrics_claim": "bounded_real_mender_route_metric_evidence"
+      },
+      "result_json": "mender_result.json",
+      "warnings": [
+        "single-function Agent-style SDD contract evidence; not a full Core8 chained contract",
+        "bounded mender execution is route/output-contract evidence unless separately promoted into a paper-aligned benchmark table"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "stagate",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_domain_detection/stagate/agent_function_result_contract.v1.json",
+      "metrics": {
+        "domain_column": "stagate_domains",
+        "n_domains": 7,
+        "ari": 0.0186,
+        "nmi": 0.2684,
+        "pas": 0.15625,
+        "pas_k": 10,
+        "n_clusters_actual": 7,
+        "n_obs": 160,
+        "n_vars": 300,
+        "elapsed_sec": 3.56,
+        "metrics_claim": "bounded_real_stagate_route_metric_evidence"
+      },
+      "result_json": "stagate_result.json",
+      "warnings": [
+        "single-function Agent-style SDD contract evidence; not a full Core8 chained contract",
+        "bounded stagate execution is route/output-contract evidence unless separately promoted into a paper-aligned benchmark table"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "stlearn",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_domain_detection/stlearn/agent_function_result_contract.v1.json",
+      "metrics": {
+        "domain_column": "stlearn_domains",
+        "n_domains": 7,
+        "ari": 0.1021,
+        "nmi": 0.2204,
+        "pas": 0.7625,
+        "pas_k": 10,
+        "n_clusters_actual": 7,
+        "n_obs": 160,
+        "n_vars": 300,
+        "elapsed_sec": 0.09,
+        "metrics_claim": "bounded_real_stlearn_route_metric_evidence"
+      },
+      "result_json": "stlearn_result.json",
+      "warnings": [
+        "single-function Agent-style SDD contract evidence; not a full Core8 chained contract",
+        "bounded stlearn execution is route/output-contract evidence unless separately promoted into a paper-aligned benchmark table"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "moran_i",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_variable_genes/moran_i/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Nnat",
+            "score": 0.10503138153574157
+          },
+          {
+            "gene": "Spink8",
+            "score": 0.10217470626503643
+          },
+          {
+            "gene": "Prkcd",
+            "score": 0.08139331512291087
+          },
+          {
+            "gene": "Hpca",
+            "score": 0.08019715534342385
+          },
+          {
+            "gene": "Ptgds",
+            "score": 0.06686548284835356
+          },
+          {
+            "gene": "Ddn",
+            "score": 0.04982200537553982
+          },
+          {
+            "gene": "Ttr",
+            "score": 0.04809678165846856
+          },
+          {
+            "gene": "Bc1",
+            "score": 0.04728415567172337
+          },
+          {
+            "gene": "1500015O10Rik",
+            "score": 0.04661529247147237
+          },
+          {
+            "gene": "Agrp",
+            "score": 0.03994160228039015
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/moran_i/moran_i_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "nnsvg",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/nnsvg/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Ttr",
+            "score": 6.85528222240657
+          },
+          {
+            "gene": "Cck",
+            "score": 6.27930858479255
+          },
+          {
+            "gene": "Mbp",
+            "score": 5.52590097910922
+          },
+          {
+            "gene": "Enpp2",
+            "score": 5.43412024808703
+          },
+          {
+            "gene": "Ttr",
+            "score": 4.52906010620694
+          },
+          {
+            "gene": "Hcrt",
+            "score": 3.86593829808328
+          },
+          {
+            "gene": "Mbp",
+            "score": 3.67094355458732
+          },
+          {
+            "gene": "Bc1",
+            "score": 3.36455708651819
+          },
+          {
+            "gene": "Enpp2",
+            "score": 3.27712137934731
+          },
+          {
+            "gene": "Pmch",
+            "score": 3.12517853316291
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/nnsvg/nnsvg_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "scgco",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/scgco/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Ttr",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Enpp2",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Pmch",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Mbp",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Pcp4",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Ptgds",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Nrgn",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Mobp",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Pmch",
+            "score": 1.0710205777215174
+          },
+          {
+            "gene": "Nrgn",
+            "score": 1.0710205777215174
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/scgco/scgco_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "somde",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/somde/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Ptgds",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Ptgds",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Camk2n1",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Hcrt",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Camk2n1",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "6330403K07Rik",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Bc1",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Hpca",
+            "score": 0.03155010160716238
+          },
+          {
+            "gene": "Camk2n1",
+            "score": 0.03155010160716238
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/somde/somde_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spanve",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/spanve/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Bc1",
+            "score": 2.0504239805683886
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.9773418268661733
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.8683714181268682
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.8536066360314185
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.5706491763727031
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.5640724258057221
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.515580621758278
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.4759763557773842
+          },
+          {
+            "gene": "Nrgn",
+            "score": 0.4482940083620175
+          },
+          {
+            "gene": "Nrgn",
+            "score": 0.4091701457519616
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/spanve/spanve_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spark",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/spark/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Pmch",
+            "score": 1.37345102382659
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.345765195536203
+          },
+          {
+            "gene": "Mbp",
+            "score": 1.3101575029799426
+          },
+          {
+            "gene": "Ttr",
+            "score": 1.2635925175926408
+          },
+          {
+            "gene": "Ptgds",
+            "score": 1.1584070180963466
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.1338961348671373
+          },
+          {
+            "gene": "Enpp2",
+            "score": 1.1206521413174835
+          },
+          {
+            "gene": "Mbp",
+            "score": 1.119761570711702
+          },
+          {
+            "gene": "Mobp",
+            "score": 1.1179048791954582
+          },
+          {
+            "gene": "Hcrt",
+            "score": 1.0406119401943594
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/spark/spark_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "sparkx",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_tonight_small_20260608/spatial_variable_genes/sparkx/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Pmch",
+            "score": 1.5204976295881039
+          },
+          {
+            "gene": "Bc1",
+            "score": 1.3880498005308026
+          },
+          {
+            "gene": "Pmch",
+            "score": 1.3734248835020202
+          },
+          {
+            "gene": "Hcrt",
+            "score": 1.0023270443167045
+          },
+          {
+            "gene": "Pmch",
+            "score": 0.9375057313456815
+          },
+          {
+            "gene": "Pmch",
+            "score": 0.9089192981393694
+          },
+          {
+            "gene": "Hcrt",
+            "score": 0.8739583397748591
+          },
+          {
+            "gene": "6330403K07Rik",
+            "score": 0.7445322218161581
+          },
+          {
+            "gene": "Bc1",
+            "score": 0.6010191822706763
+          },
+          {
+            "gene": "Olfm1",
+            "score": 0.6002378936429559
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/sparkx/sparkx_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spatialde",
+      "status": "passed",
+      "evidence_type": "agent_function_contract",
+      "path": "outputs/core7_realdata_rerun_missing_svg_cci_pathway_20260609/spatial_variable_genes/spatialde/agent_function_result_contract.v1.json",
+      "metrics": {
+        "n_genes_ranked": 60,
+        "top_genes": [
+          {
+            "gene": "Cck",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Ttr",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Nrgn",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Bc1",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Enpp2",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Mbp",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Nrgn",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Olfm1",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Ttr",
+            "score": 0.2097025855308192
+          },
+          {
+            "gene": "Camk2n1",
+            "score": 0.2097025855308192
+          }
+        ]
+      },
+      "result_json": "csv/svg_adapter_bridge/spatialde/spatialde_svg_result.v1.json",
+      "warnings": [
+        "single-function Agent direct template evidence; not a full Core8 chained contract"
+      ],
+      "n_contracts_found": 1,
+      "has_passed_contract": true
+    }
+  ],
+  "guardrails": [
+    "Agent/pathway contract pass means real-data bounded execution with retained output, not necessarily paper leaderboard parity.",
+    "data/ and outputs/ are evidence/runtime inputs, not environment payload.",
+    "TCIA forced network probe is tracked separately because default smoke geoblock-protects it."
+  ]
+}

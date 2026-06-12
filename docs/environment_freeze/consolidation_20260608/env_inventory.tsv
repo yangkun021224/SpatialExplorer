@@ -1,0 +1,15 @@
+env_id	path	size_human	type	python_or_r_hint
+cellbender-qc	/home/indulge/envs/cellbender-qc	708M	venv	Python_3.11.15
+celloracle_env	/home/indulge/envs/celloracle_env	1.5G	venv	Python_3.10.20
+deepcell_env	/home/indulge/envs/deepcell_env	2.2G	venv	Python_3.10.20
+scenicplus_env	/home/indulge/envs/scenicplus_env	2.0G	venv	Python_3.11.15
+spatial-explorer	/home/indulge/envs/spatial-explorer	17G	venv	Python_3.11.15
+spatialexplorer_r_qc_bioconda	/home/indulge/envs/spatialexplorer_r_qc_bioconda	14M	conda	unknown
+spatialexplorer_r_qc_bioconda2	/home/indulge/envs/spatialexplorer_r_qc_bioconda2	4.4G	conda	Python_3.14.5;R_present
+spatialexplorer_r_qc_userlib	/home/indulge/envs/spatialexplorer_r_qc_userlib	4.0K	unknown	unknown
+.venv	.venv	1.4G	venv	Python_3.11.15
+r_qc_bioc318	.venvs/r_qc_bioc318	0	unknown	unknown
+r_qc_bioconda	.venvs/r_qc_bioconda	2.9G	conda	Python_3.14.5;R_present
+scenicplus	.venvs/scenicplus	1.5G	venv	Python_3.11.15
+scripro_uv310	.venvs/scripro_uv310	18G	venv	Python_3.10.20
+stamapper	.venvs/stamapper	1.5G	venv	Python_3.11.15

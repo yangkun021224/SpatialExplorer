@@ -1,0 +1,1065 @@
+{
+  "canonical_directories": [
+    {
+      "name": "grn_dataset_root",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "source archives, runtime resources, and test inputs for GRN tools"
+    },
+    {
+      "name": "grn_source_archives",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/source_archives",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "canonical shelf for downloaded GRN tool source archives"
+    },
+    {
+      "name": "grn_runtime_resources",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/runtime_resources",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "canonical shelf for mounted heavyweight runtime resources"
+    },
+    {
+      "name": "grn_test_inputs",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/test_inputs",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "canonical shelf for lightweight and tutorial validation inputs"
+    },
+    {
+      "name": "grn_dataset_docs",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/docs",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "GRN-specific dataset and tool notes"
+    },
+    {
+      "name": "grn_derived_sources",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "extracted source trees and local source patches"
+    },
+    {
+      "name": "scripro_references",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/runtime_resources/SCRIPro_references",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "SCRIPro/LISA h5 reference files"
+    },
+    {
+      "name": "dictys_inputs",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/test_inputs/dictys_inputs",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "Dictys official tutorial and future chromatin-aware inputs"
+    },
+    {
+      "name": "scenicplus_inputs",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/test_inputs/scenicplus_inputs",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "SCENIC+ multiome test inputs"
+    },
+    {
+      "name": "scenicplus_resources",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/runtime_resources/scenicplus_resources",
+        "size_bytes": null
+      },
+      "required": true,
+      "responsibility": "SCENIC+ cisTarget/motif/runtime resources"
+    }
+  ],
+  "compatibility_aliases": [
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/SCRIPro_references",
+        "size_bytes": null
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "runtime_resources/SCRIPro_references"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/scenicplus_resources",
+        "size_bytes": null
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "runtime_resources/scenicplus_resources"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/dictys_inputs",
+        "size_bytes": null
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "test_inputs/dictys_inputs"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/scenicplus_inputs",
+        "size_bytes": null
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "test_inputs/scenicplus_inputs"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/GRN_FINAL_CLEAN.md",
+        "size_bytes": 11540
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "docs/GRN_FINAL_CLEAN.md"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/arboreto-master.zip",
+        "size_bytes": 66374935
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/arboreto-master.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/pySCENIC-master.zip",
+        "size_bytes": 27759016
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/pySCENIC-master.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/GENIE3-master.zip",
+        "size_bytes": 30176
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/GENIE3-master.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/CellOracle-master.zip",
+        "size_bytes": 764155767
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/CellOracle-master.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/SCING-main.zip",
+        "size_bytes": 73001330
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/SCING-main.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/dictys-master.zip",
+        "size_bytes": 10030787
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/dictys-master.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/SCRIPro-main.zip",
+        "size_bytes": 8596806
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/SCRIPro-main.zip"
+    },
+    {
+      "alias": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/scenicplus-main.zip",
+        "size_bytes": 13119680
+      },
+      "is_symlink": true,
+      "resolved_exists": true,
+      "target": "source_archives/scenicplus-main.zip"
+    }
+  ],
+  "docker_mounts": [
+    {
+      "container_path": "/opt/spatialexplorer/resources/grn/scripro_references",
+      "group": "scripro_references",
+      "host_path": "data/datasets/GRN/runtime_resources/SCRIPro_references",
+      "mode": "ro",
+      "reason": "large SCRIPro/LISA reference h5 files; mount, do not bake into image"
+    },
+    {
+      "container_path": "/opt/spatialexplorer/resources/grn/dictys_inputs",
+      "group": "dictys_inputs",
+      "host_path": "data/datasets/GRN/test_inputs/dictys_inputs",
+      "mode": "ro",
+      "reason": "official Dictys tutorial/input bundle used by bounded and future chromatin-aware routes"
+    },
+    {
+      "container_path": "/opt/spatialexplorer/resources/grn/scenicplus_inputs",
+      "group": "scenicplus_inputs",
+      "host_path": "data/datasets/GRN/test_inputs/scenicplus_inputs",
+      "mode": "ro",
+      "reason": "10x multiome input files for SCENIC+ validation"
+    },
+    {
+      "container_path": "/opt/spatialexplorer/resources/grn/scenicplus_resources",
+      "group": "scenicplus_resources",
+      "host_path": "data/datasets/GRN/runtime_resources/scenicplus_resources",
+      "mode": "ro",
+      "reason": "large cisTarget feather databases and motif resources; mount, do not bake into image"
+    },
+    {
+      "container_path": "/opt/spatialexplorer/outputs",
+      "group": "grn_contract_outputs",
+      "host_path": "outputs",
+      "mode": "rw",
+      "reason": "retained Agent contracts and future Docker-generated contract outputs"
+    }
+  ],
+  "generated_at": "2026-06-07T19:35:17",
+  "historical_blocked_agent_contracts": [
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus/agent_function_result_contract.v1.json",
+        "size_bytes": 3127
+      },
+      "csv_rows": null,
+      "expected_status": "blocked",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "agent_route_blocked_no_algorithm_output",
+        "n_edges": 0,
+        "n_genes_used": 6,
+        "n_tfs_used": 0
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus",
+        "size_bytes": null
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus/csv/grn_adapter_bridge/scenicplus/grn_result.v1.json",
+        "size_bytes": 2811
+      },
+      "role": "historical_blocked_agent_contract",
+      "status": "blocked",
+      "tool": "scenicplus",
+      "valid": true
+    }
+  ],
+  "policy": {
+    "canonical_paths_are_code_referenced": true,
+    "do_not_move_large_resources_during_active_download": true,
+    "large_resources_are_mounted_read_only": true,
+    "old_root_paths_are_compatibility_aliases": true,
+    "scenicplus_rankings_download_in_progress": false,
+    "source_archives_are_not_runtime_mounts": true
+  },
+  "retained_agent_contracts": [
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_arboreto_fresh2/agent_function_result_contract.v1.json",
+        "size_bytes": 1078
+      },
+      "csv_rows": 158,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 158,
+        "n_genes_used": 80,
+        "n_tfs_used": 2
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_arboreto_fresh2/csv/grn_adapter_bridge/arboreto_grnboost2/grn_edges.v1.csv",
+        "size_bytes": 4803
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_arboreto_fresh2/csv/grn_adapter_bridge/arboreto_grnboost2/grn_result.v1.json",
+        "size_bytes": 3040
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "arboreto_grnboost2",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_pyscenic_fresh2/agent_function_result_contract.v1.json",
+        "size_bytes": 1149
+      },
+      "csv_rows": 158,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 158,
+        "n_genes_used": 80,
+        "n_tfs_used": 2
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_pyscenic_fresh2/csv/grn_adapter_bridge/pyscenic_grnboost2/grn_edges.v1.csv",
+        "size_bytes": 4803
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_pyscenic_fresh2/csv/grn_adapter_bridge/pyscenic_grnboost2/grn_result.v1.json",
+        "size_bytes": 3679
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "pyscenic_grnboost2",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_genie3_fresh2/agent_function_result_contract.v1.json",
+        "size_bytes": 1051
+      },
+      "csv_rows": 120,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 120,
+        "n_genes_used": 60,
+        "n_tfs_used": 3
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_genie3_fresh2/csv/grn_adapter_bridge/genie3/grn_edges.v1.csv",
+        "size_bytes": 3630
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_genie3_fresh2/csv/grn_adapter_bridge/genie3/grn_result.v1.json",
+        "size_bytes": 3034
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "genie3",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_celloracle_fresh3/agent_function_result_contract.v1.json",
+        "size_bytes": 1144
+      },
+      "csv_rows": 200,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": 2,
+        "n_edges": 200,
+        "n_genes_used": 1400,
+        "n_tfs_used": 87
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_celloracle_fresh3/csv/grn_adapter_bridge/celloracle/grn_edges.v1.csv",
+        "size_bytes": 14800
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_celloracle_fresh3/csv/grn_adapter_bridge/celloracle/grn_result.v1.json",
+        "size_bytes": 7767
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "celloracle",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scing_fresh2/agent_function_result_contract.v1.json",
+        "size_bytes": 1107
+      },
+      "csv_rows": 120,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 120,
+        "n_genes_used": 40,
+        "n_tfs_used": 27
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scing_fresh2/csv/grn_adapter_bridge/scing/grn_edges.v1.csv",
+        "size_bytes": 3949
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scing_fresh2/csv/grn_adapter_bridge/scing/grn_result.v1.json",
+        "size_bytes": 3570
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "scing",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_dictys_fresh_executable_osmfish2/agent_function_result_contract.v1.json",
+        "size_bytes": 1178
+      },
+      "csv_rows": 152,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 152,
+        "n_genes_used": 20,
+        "n_tfs_used": 8
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_dictys_fresh_executable_osmfish2/csv/grn_adapter_bridge/dictys/grn_edges.v1.csv",
+        "size_bytes": 7544
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_dictys_fresh_executable_osmfish2/csv/grn_adapter_bridge/dictys/grn_result.v1.json",
+        "size_bytes": 4831
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "dictys",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scripro_fresh_executable/agent_function_result_contract.v1.json",
+        "size_bytes": 1241
+      },
+      "csv_rows": 160,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 160,
+        "n_genes_used": 60,
+        "n_tfs_used": 8
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scripro_fresh_executable/csv/grn_adapter_bridge/scripro/grn_edges.v1.csv",
+        "size_bytes": 14062
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scripro_fresh_executable/csv/grn_adapter_bridge/scripro/grn_result.v1.json",
+        "size_bytes": 8930
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "scripro",
+      "valid": true
+    },
+    {
+      "benchmark_claim_ready": false,
+      "contract": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus_fresh_executable/agent_function_result_contract.v1.json",
+        "size_bytes": 1515
+      },
+      "csv_rows": 632,
+      "expected_status": "passed",
+      "leaderboard_claim_ready": false,
+      "metrics": {
+        "metrics_claim": "route_schema_evidence_only",
+        "n_clusters_used": null,
+        "n_edges": 632,
+        "n_genes_used": 80,
+        "n_tfs_used": 8
+      },
+      "result_csv": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus_fresh_executable/csv/grn_adapter_bridge/scenicplus/grn_edges.v1.csv",
+        "size_bytes": 64395
+      },
+      "result_json": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "outputs/grn_agent_lightcheck_20260607_scenicplus_fresh_executable/csv/grn_adapter_bridge/scenicplus/grn_result.v1.json",
+        "size_bytes": 10342
+      },
+      "role": "retained_agent_contract",
+      "status": "passed",
+      "tool": "scenicplus",
+      "valid": true
+    }
+  ],
+  "root": "/mnt/f/Resource/SpatialExplorer_Standalone",
+  "runtime_resources": [
+    {
+      "description": "about 11.28 GB; required for human SCRIPro/LISA runs",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scripro_references",
+      "name": "hg38_scripro.h5",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/SCRIPro_references/hg38_scripro.h5",
+        "size_bytes": 11282334638
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scripro"
+    },
+    {
+      "description": "about 7.07 GB; required for mouse SCRIPro/LISA runs",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scripro_references",
+      "name": "mm10_scripro.h5",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/SCRIPro_references/mm10_scripro.h5",
+        "size_bytes": 7073746719
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scripro"
+    },
+    {
+      "description": "about 67 MB; required by SCRIPro reference installation",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scripro_references",
+      "name": "TF_target_RP.h5",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/SCRIPro_references/TF_target_RP.h5",
+        "size_bytes": 67253042
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scripro"
+    },
+    {
+      "description": "about 3.1 MB; cisTarget helper binary",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scenicplus_resources",
+      "name": "cbust",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/scenicplus_resources/programs/cbust",
+        "size_bytes": 3209632
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "about 89 MB; motif collection archive",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scenicplus_resources",
+      "name": "v10nr_clust_public.zip",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/scenicplus_resources/aertslab_motif_collection/v10nr_clust_public.zip",
+        "size_bytes": 89706219
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "about 13.88 GB; hg38 region-based scores database",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scenicplus_resources",
+      "name": "hg38_screen_v10_clust.regions_vs_motifs.scores.feather",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.scores.feather",
+        "size_bytes": 13882267682
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "33-35 GB; hg38 region-based rankings database required for retained bounded SCENIC+ execution",
+      "manual_download_note": null,
+      "may_be_absent_until_manual_download": false,
+      "mount_group": "scenicplus_resources",
+      "name": "hg38_screen_v10_clust.regions_vs_motifs.rankings.feather",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.rankings.feather",
+        "size_bytes": 35192958114
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "runtime_resource",
+      "tool": "scenicplus"
+    }
+  ],
+  "schema_version": "grn_resource_layout_manifest.v1",
+  "source_archives": [
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/arboreto-master.zip",
+        "size_bytes": 66374935
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/arboreto-master/arboreto-master",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "arboreto_grnboost2"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/pySCENIC-master.zip",
+        "size_bytes": 27759016
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "pyscenic_grnboost2"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/GENIE3-master.zip",
+        "size_bytes": 30176
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/GENIE3-master/GENIE3-master",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "genie3"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/CellOracle-master.zip",
+        "size_bytes": 764155767
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/CellOracle-master/CellOracle-master",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "celloracle"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/SCING-main.zip",
+        "size_bytes": 73001330
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/SCING-main/SCING-main",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "scing"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/dictys-master.zip",
+        "size_bytes": 10030787
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/dictys-master/dictys-master",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "dictys"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/SCRIPro-main.zip",
+        "size_bytes": 8596806
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "scripro"
+    },
+    {
+      "archive": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/source_archives/scenicplus-main.zip",
+        "size_bytes": 13119680
+      },
+      "cleanup_policy": "canonical source archive shelf; old root-level archive paths are compatibility symlinks only",
+      "derived_source_dir": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/derived/core5_tools/GRN/scenicplus-main/scenicplus-main",
+        "size_bytes": null
+      },
+      "docker_policy": "not mounted at runtime; use only when rebuilding/installing tool sources",
+      "role": "source_archive",
+      "tool": "scenicplus"
+    }
+  ],
+  "summary": {
+    "compatibility_alias_count": 13,
+    "historical_blocked_contract_count": 1,
+    "retained_contract_count": 8,
+    "retained_contract_valid_count": 8,
+    "runtime_resource_count": 7,
+    "scenicplus_rankings_exists": true,
+    "source_archive_count": 8,
+    "test_input_count": 6
+  },
+  "test_inputs": [
+    {
+      "description": "official Dictys tutorial inference-test tarball",
+      "mount_group": "dictys_inputs",
+      "name": "inference-test.tar.xz",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/test_inputs/dictys_inputs/inference-test.tar.xz",
+        "size_bytes": 1111633308
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "dictys"
+    },
+    {
+      "description": "extracted Dictys tutorial inference-test directory",
+      "mount_group": "dictys_inputs",
+      "name": "inference-test",
+      "path_status": {
+        "exists": true,
+        "is_dir": true,
+        "is_file": false,
+        "path": "data/datasets/GRN/test_inputs/dictys_inputs/inference-test",
+        "size_bytes": null
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "dictys"
+    },
+    {
+      "description": "10x human brain 3k ATAC fragments",
+      "mount_group": "scenicplus_inputs",
+      "name": "human_brain_3k_atac_fragments",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/atac_fragments.tsv.gz",
+        "size_bytes": 1647677988
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "tabix index for 10x ATAC fragments",
+      "mount_group": "scenicplus_inputs",
+      "name": "human_brain_3k_atac_fragments_index",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/atac_fragments.tsv.gz.tbi",
+        "size_bytes": 944619
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "10x human brain 3k filtered feature matrix tarball",
+      "mount_group": "scenicplus_inputs",
+      "name": "human_brain_3k_filtered_feature_bc_matrix",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/filtered_feature_bc_matrix.tar.gz",
+        "size_bytes": 170112442
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "scenicplus"
+    },
+    {
+      "description": "Aerts lab tutorial cell annotations",
+      "mount_group": "scenicplus_inputs",
+      "name": "human_cerebellum_cell_annotations",
+      "path_status": {
+        "exists": true,
+        "is_dir": false,
+        "is_file": true,
+        "path": "data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/cell_data_human_cerebellum.tsv",
+        "size_bytes": 309204
+      },
+      "required_for_current_bounded_stage": true,
+      "role": "test_input",
+      "tool": "scenicplus"
+    }
+  ],
+  "validation": {
+    "errors": [],
+    "passed": true,
+    "warnings": []
+  }
+}

@@ -1,0 +1,7 @@
+check	exit_code	detail
+main_cellbender_import	0	ok
+stamapper_source_import	0	ok
+project_scenicplus_import	0	ok
+scripro_source_import	0	ok
+r_qc_project_Rscript	0	R version 4.4.3 (2025-02-28)
+r_qc_home_Rscript	0	R version 4.4.3 (2025-02-28)

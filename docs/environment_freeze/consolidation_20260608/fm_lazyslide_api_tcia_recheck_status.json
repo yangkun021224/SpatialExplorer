@@ -1,0 +1,35 @@
+{
+  "tested_at": "2026-06-08T23:59:32",
+  "tools_json": "/mnt/f/resource/spatialexplorer_standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 2,
+  "results": [
+    {
+      "id": "api_tcia",
+      "category": "rest_api",
+      "install_method": "api",
+      "availability_status": "deferred_phase6",
+      "status": "FAIL",
+      "reason": "err:URLError:<urlopen error _ssl.c:999: The handshake operation timed out>",
+      "attempts": 4,
+      "prior_failures": [
+        "err:URLError:<urlopen error _ssl.c:999: The handshake operation timed out>",
+        "err:URLError:<urlopen error _ssl.c:999: The handshake operation timed out>",
+        "err:URLError:<urlopen error _ssl.c:999: The handshake operation timed out>",
+        "err:URLError:<urlopen error _ssl.c:999: The handshake operation timed out>"
+      ],
+      "curl_reason": "curl: (28) Operation timed out after 25001 milliseconds with 0 bytes received",
+      "url": "https://services.cancerimagingarchive.net/services/v4",
+      "elapsed_sec": 91.57
+    },
+    {
+      "id": "fm_lazyslide",
+      "category": "wsi_analysis",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/home/indulge/envs/spatial-explorer/bin/python",
+      "probe_kind": "source_python_framework",
+      "elapsed_sec": 20.65
+    }
+  ]
+}

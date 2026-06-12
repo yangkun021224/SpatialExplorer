@@ -1,0 +1,15 @@
+env_id	path	python_executable	python_version	pip_module	site_packages_hint	probe_status
+cellbender-qc	/home/indulge/envs/cellbender-qc	/home/indulge/envs/cellbender-qc/bin/python	Python 3.11.15	no:/home/indulge/envs/cellbender-qc/bin/python: No module named pip	/home/indulge/envs/cellbender-qc/lib/python3.11/site-packages	ok
+celloracle_env	/home/indulge/envs/celloracle_env	/home/indulge/envs/celloracle_env/bin/python	Python 3.10.20	no:/home/indulge/envs/celloracle_env/bin/python: No module named pip	/home/indulge/envs/celloracle_env/lib/python3.10/site-packages	ok
+deepcell_env	/home/indulge/envs/deepcell_env	/home/indulge/envs/deepcell_env/bin/python	Python 3.10.20	no:/home/indulge/envs/deepcell_env/bin/python: No module named pip	/home/indulge/envs/deepcell_env/lib/python3.10/site-packages	ok
+scenicplus_env	/home/indulge/envs/scenicplus_env	/home/indulge/envs/scenicplus_env/bin/python	Python 3.11.15	no:/home/indulge/envs/scenicplus_env/bin/python: No module named pip	/home/indulge/envs/scenicplus_env/lib/python3.11/site-packages	ok
+spatial-explorer	/home/indulge/envs/spatial-explorer	/home/indulge/envs/spatial-explorer/bin/python	Python 3.11.15	yes	/home/indulge/envs/spatial-explorer/lib/python3.11/site-packages	ok
+spatialexplorer_r_qc_bioconda	/home/indulge/envs/spatialexplorer_r_qc_bioconda	missing				no_python
+spatialexplorer_r_qc_bioconda2	/home/indulge/envs/spatialexplorer_r_qc_bioconda2	/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/python	Python 3.14.5	yes	/home/indulge/envs/spatialexplorer_r_qc_bioconda2/lib/python3.14/site-packages	ok
+spatialexplorer_r_qc_userlib	/home/indulge/envs/spatialexplorer_r_qc_userlib	missing				no_python
+.venv	.venv	.venv/bin/python	Python 3.11.15	no:/mnt/f/resource/spatialexplorer_standalone/.venv/bin/python: No module named pip	/mnt/f/resource/spatialexplorer_standalone/.venv/lib/python3.11/site-packages	ok
+r_qc_bioc318	.venvs/r_qc_bioc318	missing				no_python
+r_qc_bioconda	.venvs/r_qc_bioconda	.venvs/r_qc_bioconda/bin/python	Python 3.14.5	yes	/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/lib/python3.14/site-packages	ok
+scenicplus	.venvs/scenicplus	.venvs/scenicplus/bin/python	Python 3.11.15	yes	/mnt/f/resource/spatialexplorer_standalone/.venvs/scenicplus/lib/python3.11/site-packages	ok
+scripro_uv310	.venvs/scripro_uv310	.venvs/scripro_uv310/bin/python	Python 3.10.20	no:/mnt/f/resource/spatialexplorer_standalone/.venvs/scripro_uv310/bin/python: No m	/mnt/f/resource/spatialexplorer_standalone/.venvs/scripro_uv310/lib/python3.10/site-packages	ok
+stamapper	.venvs/stamapper	.venvs/stamapper/bin/python	Python 3.11.15	yes	/mnt/f/resource/spatialexplorer_standalone/.venvs/stamapper/lib/python3.11/site-packages	ok

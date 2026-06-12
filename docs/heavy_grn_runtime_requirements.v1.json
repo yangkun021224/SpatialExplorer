@@ -1,0 +1,264 @@
+{
+  "schema_version": "heavy_grn_runtime_requirements.v1",
+  "generated_at": "2026-06-07T19:36:23",
+  "policy": {
+    "goal": "SCRIPro, Dictys, and SCENIC+ must be deployable and eventually produce real Agent GRN contracts.",
+    "default_environment": "Do not install these heavy stacks into the default SpatialExplorer environment.",
+    "docker_reproducibility": "Document independent Docker/conda routes, required resources, mount paths, and validation commands."
+  },
+  "tools": {
+    "scripro": {
+      "tool": "scripro",
+      "status": "ready_bounded_rna_lisa_reference_stage",
+      "default_agent_policy": "auto_select_for_bounded_rna_lisa_reference_stage_only",
+      "source_dir": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main",
+        "exists": true,
+        "is_file": false,
+        "is_dir": true,
+        "size_bytes": null
+      },
+      "environment": {
+        "recommended": "isolated conda/venv env, python=3.8-3.10, lisa2 installed from liulab-dfci/PyPI",
+        "probe_python": "/mnt/f/Resource/SpatialExplorer_Standalone/.venvs/scripro_uv310/bin/python",
+        "import_status": {
+          "importable": true,
+          "module": "scripro",
+          "version": "unknown",
+          "module_file": "/mnt/f/Resource/SpatialExplorer_Standalone/data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main/scripro/__init__.py"
+        }
+      },
+      "required_resources": [
+        {
+          "name": "hg38_scripro.h5",
+          "url": "https://zenodo.org/api/records/11343637/files/hg38_scripro.h5/content",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/hg38_scripro.h5",
+          "size_note": "about 11.28 GB; required for human runs",
+          "manual_download_required": false
+        },
+        {
+          "name": "TF_target_RP.h5",
+          "url": "https://zenodo.org/api/records/11343637/files/TF_target_RP.h5/content",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/TF_target_RP.h5",
+          "size_note": "about 67 MB; required by SCRIPro reference installation",
+          "manual_download_required": false
+        },
+        {
+          "name": "mm10_scripro.h5",
+          "url": "https://zenodo.org/api/records/11343637/files/mm10_scripro.h5/content",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/mm10_scripro.h5",
+          "size_note": "about 7.07 GB; required for mouse runs",
+          "manual_download_required": false
+        }
+      ],
+      "reference_status": {
+        "hg38_scripro.h5": {
+          "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/hg38_scripro.h5",
+          "exists": true,
+          "is_file": true,
+          "is_dir": false,
+          "size_bytes": 11282334638
+        },
+        "TF_target_RP.h5": {
+          "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/TF_target_RP.h5",
+          "exists": true,
+          "is_file": true,
+          "is_dir": false,
+          "size_bytes": 67253042
+        },
+        "mm10_scripro.h5": {
+          "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/SCRIPro_references/mm10_scripro.h5",
+          "exists": true,
+          "is_file": true,
+          "is_dir": false,
+          "size_bytes": 7073746719
+        }
+      },
+      "references_ready": true,
+      "agent_stage_status": "bounded_rna_lisa_reference_stage_executable; full_metacell_isd_or_multiome_workflow_not_claimed",
+      "retained_agent_contract_example": "outputs/grn_agent_lightcheck_20260607_scripro_fresh_executable/agent_function_result_contract.v1.json",
+      "required_to_execute_tool": true,
+      "benchmark_only_resources": false
+    },
+    "dictys": {
+      "tool": "dictys",
+      "status": "ready_bounded_network_reconstruct",
+      "default_agent_policy": "auto_select_for_bounded_network_reconstruct_only",
+      "environment": {
+        "recommended": "isolated conda env, python=3.9, dictys with PyTorch CPU/GPU and non-Python dependencies",
+        "probe_python": "/home/indulge/envs/spatial-explorer/bin/python",
+        "import_status": {
+          "importable": true,
+          "module": "dictys",
+          "version": "unknown",
+          "module_file": "/home/indulge/envs/spatial-explorer/lib/python3.11/site-packages/dictys/__init__.py"
+        }
+      },
+      "required_inputs": [
+        {
+          "name": "dictys_inference_test_tarball",
+          "url": "https://zenodo.org/api/records/7226859/files/inference-test.tar.xz/content",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs/inference-test.tar.xz",
+          "size_note": "about 1.1 GB; official Dictys tutorial inference-test data",
+          "manual_download_required": false,
+          "post_download_action": "extract under /mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs/inference-test before counting Dictys ready"
+        },
+        {
+          "name": "dictys_optional_analysis_skin_tarball",
+          "url": "https://zenodo.org/api/records/7226859/files/analysis-skin.tar.xz/content",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs/analysis-skin.tar.xz",
+          "size_note": "about 72 MB; downstream analysis tutorial data, useful for parser/output checks but not a full inference substitute",
+          "manual_download_required": false,
+          "post_download_action": "optional; extract only if validating downstream tutorial analysis outputs"
+        }
+      ],
+      "input_dir": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs",
+        "exists": true,
+        "is_file": false,
+        "is_dir": true,
+        "size_bytes": null
+      },
+      "recommended_inference_tarball": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs/inference-test.tar.xz",
+        "exists": true,
+        "is_file": true,
+        "is_dir": false,
+        "size_bytes": 1111633308
+      },
+      "recommended_inference_unpacked_dir": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/dictys_inputs/inference-test",
+        "exists": true,
+        "is_file": false,
+        "is_dir": true,
+        "size_bytes": null
+      },
+      "has_candidate_input_files": true,
+      "official_inference_test_ready": true,
+      "agent_stage_status": "bounded_network_reconstruct_stage_executable; full_chromatin_pipeline_not_claimed",
+      "retained_agent_contract_example": "outputs/grn_agent_lightcheck_20260607_dictys_fresh_executable_osmfish2/agent_function_result_contract.v1.json",
+      "required_to_execute_tool": true,
+      "benchmark_only_resources": false
+    },
+    "scenicplus": {
+      "tool": "scenicplus",
+      "status": "ready",
+      "default_agent_policy": "auto_select_for_bounded_tf_to_gene_eregulon_stage_only",
+      "environment": {
+        "recommended": "isolated conda env or Docker image spatialexplorer/baselines-scenicplus",
+        "python": "/mnt/f/Resource/SpatialExplorer_Standalone/.venvs/scenicplus/bin/python",
+        "import_status": {
+          "importable": true,
+          "module": "scenicplus",
+          "version": "1.0a2",
+          "module_file": "/mnt/f/Resource/SpatialExplorer_Standalone/.venvs/scenicplus/lib/python3.11/site-packages/scenicplus/__init__.py"
+        }
+      },
+      "required_resources": [
+        {
+          "name": "cbust_binary",
+          "url": "https://resources.aertslab.org/cistarget/programs/cbust",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/programs/cbust",
+          "size_note": "about 3.1 MB; required for custom cisTarget database generation",
+          "manual_download_required": false,
+          "post_download_action": "make executable on Linux/WSL with chmod +x"
+        },
+        {
+          "name": "v10nr_clust_public_motif_collection",
+          "url": "https://resources.aertslab.org/cistarget/motif_collections/v10nr_clust_public/v10nr_clust_public.zip",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/aertslab_motif_collection/v10nr_clust_public.zip",
+          "size_note": "about 86 MB; contains human and mouse motif-to-TF annotation tables",
+          "manual_download_required": false,
+          "post_download_action": "unzip under scenicplus_resources/aertslab_motif_collection"
+        },
+        {
+          "name": "hg38_screen_region_based_rankings_direct_db",
+          "url": "https://resources.aertslab.org/cistarget/databases/homo_sapiens/hg38/screen/mc_v10_clust/region_based/hg38_screen_v10_clust.regions_vs_motifs.rankings.feather",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.rankings.feather",
+          "size_note": "about 35.19 GB; direct precomputed human hg38 region-based ranking database for cisTarget",
+          "manual_download_required": false,
+          "post_download_action": "preferred short-term route for reproducible Agent execution; keep mounted, not baked into Docker"
+        },
+        {
+          "name": "hg38_screen_region_based_scores_direct_db",
+          "url": "https://resources.aertslab.org/cistarget/databases/homo_sapiens/hg38/screen/mc_v10_clust/region_based/hg38_screen_v10_clust.regions_vs_motifs.scores.feather",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.scores.feather",
+          "size_note": "about 13.88 GB; direct precomputed human hg38 region-based score database for DEM",
+          "manual_download_required": false,
+          "post_download_action": "needed if the selected SCENIC+ route runs DEM in addition to cisTarget"
+        }
+      ],
+      "required_inputs": [
+        {
+          "name": "human_brain_3k_atac_fragments",
+          "url": "https://cf.10xgenomics.com/samples/cell-arc/1.0.0/human_brain_3k/human_brain_3k_atac_fragments.tsv.gz",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/atac_fragments.tsv.gz",
+          "size_note": "about 1.5 GB; official 10x human brain 3k multiome ATAC fragments",
+          "manual_download_required": false,
+          "post_download_action": "keep compressed and colocate the .tbi index"
+        },
+        {
+          "name": "human_brain_3k_atac_fragments_index",
+          "url": "https://cf.10xgenomics.com/samples/cell-arc/1.0.0/human_brain_3k/human_brain_3k_atac_fragments.tsv.gz.tbi",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/atac_fragments.tsv.gz.tbi",
+          "size_note": "about 922 KB",
+          "manual_download_required": false,
+          "post_download_action": "must remain next to atac_fragments.tsv.gz"
+        },
+        {
+          "name": "human_brain_3k_filtered_feature_bc_matrix",
+          "url": "https://cf.10xgenomics.com/samples/cell-arc/2.0.0/human_brain_3k/human_brain_3k_filtered_feature_bc_matrix.tar.gz",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/filtered_feature_bc_matrix.tar.gz",
+          "size_note": "about 162 MB; official 10x human brain 3k GEX matrix",
+          "manual_download_required": false,
+          "post_download_action": "extract under human_brain_3k/filtered_feature_bc_matrix before full SCENIC+ route"
+        },
+        {
+          "name": "human_cerebellum_cell_annotations",
+          "url": "https://raw.githubusercontent.com/aertslab/pycisTopic/polars/data/cell_data_human_cerebellum.tsv",
+          "target_path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/scenicplus_inputs/human_brain_3k/cell_data_human_cerebellum.tsv",
+          "size_note": "about 302 KB; Aerts lab tutorial cell annotations",
+          "manual_download_required": false,
+          "post_download_action": "use only with matching tutorial route; not a substitute for modality input"
+        }
+      ],
+      "resource_dir": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources",
+        "exists": true,
+        "is_file": false,
+        "is_dir": true,
+        "size_bytes": null
+      },
+      "input_dir": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/test_inputs/scenicplus_inputs",
+        "exists": true,
+        "is_file": false,
+        "is_dir": true,
+        "size_bytes": null
+      },
+      "recommended_hg38_rankings": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.rankings.feather",
+        "exists": true,
+        "is_file": true,
+        "is_dir": false,
+        "size_bytes": 35192958114
+      },
+      "recommended_hg38_scores": {
+        "path": "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/GRN/runtime_resources/scenicplus_resources/hg38_screen_v10_clust.regions_vs_motifs.scores.feather",
+        "exists": true,
+        "is_file": true,
+        "is_dir": false,
+        "size_bytes": 13882267682
+      },
+      "has_cistarget_resources": true,
+      "has_any_cistarget_resource_files": true,
+      "has_hg38_rankings": true,
+      "has_hg38_scores": true,
+      "has_multiome_inputs": true,
+      "agent_stage_status": "bounded_tf_to_gene_eregulon_stage_executable; full_enhancer_cistrome_dem_workflow_not_claimed",
+      "required_to_execute_tool": true,
+      "benchmark_only_resources": false
+    }
+  },
+  "all_ready": false
+}

@@ -1,0 +1,10 @@
+path	size_human	resource_type	package_decision	restore_guidance
+tools/Conchv1_5	1.2G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/H-optimus-0	4.3G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/Hibou-L	1.2G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/Loki	7.2G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/PLIP	580M	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/TITAN	1.9G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/UNI2-h	2.6G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/Virchow2	4.8G	model_weight_or_foundation_model_resource	external_runtime_resource_not_env	large model/checkpoint files; should be mounted or downloaded separately
+tools/baysor	3.8G	tool_binary_runtime_tree	external_tool_resource_or_rebuild_in_docker	contains Julia binary/runtime tree including large sys.so; do not bake into minimal env package without explicit need

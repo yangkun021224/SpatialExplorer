@@ -1,0 +1,5 @@
+source_path	quarantine_path	size_before	reason	moved_at
+/home/indulge/envs/spatialexplorer_r_qc_userlib	/mnt/f/Resource/SpatialExplorer_Quarantine_20260608/home_indulge_envs/spatialexplorer_r_qc_userlib	4.0K	empty 4K stub env; no files below maxdepth2; no references found	2026-06-08Tmanual
+/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioc318	/mnt/f/Resource/SpatialExplorer_Quarantine_20260608/project_venvs/r_qc_bioc318	0	0-size empty project env; no references found	2026-06-08Tmanual
+/home/indulge/envs/spatialexplorer_r_qc_bioconda	/mnt/f/Resource/SpatialExplorer_Quarantine_20260608/home_indulge_envs/spatialexplorer_r_qc_bioconda	14M	14M incomplete conda stub; no python/Rscript; working R QC envs remain	2026-06-08Tmanual
+/home/indulge/envs/cellbender-qc	/mnt/f/Resource/SpatialExplorer_Quarantine_20260608/home_indulge_envs/cellbender-qc	708M	708M side env cannot import cellbender; main spatial-explorer env imports cellbender	2026-06-08Tmanual

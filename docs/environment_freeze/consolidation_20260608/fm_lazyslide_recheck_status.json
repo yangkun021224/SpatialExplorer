@@ -1,0 +1,17 @@
+{
+  "tested_at": "2026-06-08T23:41:39",
+  "tools_json": "/mnt/f/Resource/SpatialExplorer_Standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 1,
+  "results": [
+    {
+      "id": "fm_lazyslide",
+      "category": "wsi_analysis",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/home/indulge/envs/spatial-explorer/bin/python",
+      "probe_kind": "source_python_framework",
+      "elapsed_sec": 3.7
+    }
+  ]
+}

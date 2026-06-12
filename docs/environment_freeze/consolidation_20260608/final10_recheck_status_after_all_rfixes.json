@@ -1,0 +1,161 @@
+{
+  "tested_at": "2026-06-09T01:30:35",
+  "tools_json": "/mnt/f/resource/spatialexplorer_standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 10,
+  "results": [
+    {
+      "id": "api_tcia",
+      "category": "rest_api",
+      "install_method": "api",
+      "availability_status": "deferred_phase6",
+      "status": "SKIP",
+      "reason": "geo-blocked from CN (re-test on unblocked network)",
+      "url": "https://services.cancerimagingarchive.net/services/v4",
+      "elapsed_sec": 0.0
+    },
+    {
+      "id": "monocle3",
+      "category": "trajectory_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "monocle3",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 5.1
+    },
+    {
+      "id": "nichenetr",
+      "category": "cell_communication",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "nichenetr",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 4.74
+    },
+    {
+      "id": "numbat",
+      "category": "cnv_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "numbat",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 2.15
+    },
+    {
+      "id": "spacedeconv",
+      "category": "deconvolution",
+      "install_method": "github",
+      "availability_status": "deferred_requires_r44",
+      "status": "PASS",
+      "r_package": "spacedeconv",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 14.37
+    },
+    {
+      "id": "dropletutils",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "DropletUtils",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 5.33
+    },
+    {
+      "id": "fm_lazyslide",
+      "category": "wsi_analysis",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/home/indulge/envs/spatial-explorer/bin/python",
+      "probe_kind": "source_python_framework",
+      "elapsed_sec": 6.25
+    },
+    {
+      "id": "rliger",
+      "category": "batch_correction",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "rliger",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 3.21
+    },
+    {
+      "id": "scdblfinder",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "scDblFinder",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 7.98
+    },
+    {
+      "id": "singlecelltk",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "singleCellTK",
+      "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/lib/R/library",
+      "r_lib_scope": "env_r_library",
+      "reticulate_miniconda_path": "/home/indulge/miniforge3",
+      "prior_rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "r_lib": "/home/indulge/R/library",
+          "reason": "Error: package or namespace load failed for \u2018singleCellTK\u2019: | object \u2018SparseArraySeed\u2019 is not exported by 'namespace:DelayedArray' | Execution halted"
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "r_lib": "/home/indulge/R/library",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "r_lib": "/home/indulge/R/library",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "r_lib": "/home/indulge/R/library",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        }
+      ],
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 16.81
+    }
+  ]
+}

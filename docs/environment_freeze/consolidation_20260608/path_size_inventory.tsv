@@ -1,0 +1,16 @@
+path	size_human	class
+/home/indulge/envs	27G	env_candidate
+.venv	1.4G	project_path
+.venvs	24G	project_path
+baselines/envs	2.7G	project_path
+tools	28G	project_path
+vendored	499M	project_path
+data	197G	project_path
+outputs	16G	project_path
+/mnt/f/Resource/SpatialExplorer_Standalone	271G	legacy_standalone
+/mnt/f/Resource/SpatialExplorer_Standalone/data	214G	legacy_data
+/mnt/f/Resource/SpatialExplorer_Standalone/outputs	16G	legacy_outputs
+/mnt/f/Resource/SpatialExplorer_Standalone/tools	28G	legacy_tools
+/mnt/f/Resource/SpatialExplorer_Standalone/baselines	3.8G	legacy_baselines
+/mnt/f/Resource/SpatialExplorer_Core8_Runtime_Freeze_20260608	137G	archive_freeze
+/mnt/f/Resource/SpatialExplorer_Core8_Minimal_Repro_20260608	380K	minimal_repro

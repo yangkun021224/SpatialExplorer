@@ -1,0 +1,11 @@
+env_id	path	probe	status	detail
+cellbender-qc	/home/indulge/envs/cellbender-qc/bin/python	python_import	fail	Traceback (most recent call last): |   File "<string>", line 1, in <module> | ModuleNotFoundError: No module named 'cellbender'
+celloracle_env	/home/indulge/envs/celloracle_env/bin/python	python_import	pass	celloracle_import_ok
+deepcell_env	/home/indulge/envs/deepcell_env/bin/python	python_import	pass	deepcell_import_ok
+scenicplus_env	/home/indulge/envs/scenicplus_env/bin/python	python_import	pass	scenicplus_import_ok
+project_scenicplus	.venvs/scenicplus/bin/python	python_import	pass	scenicplus_import_ok
+scripro_uv310	.venvs/scripro_uv310/bin/python	python_import	pass	scripro_import_ok
+stamapper	.venvs/stamapper/bin/python	python_import	fail	Traceback (most recent call last): |   File "<string>", line 1, in <module> | ModuleNotFoundError: No module named 'STAMarker'
+spatialexplorer_r_qc_bioconda2	/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript	Rscript_version	pass	R version 4.4.3 (2025-02-28)
+r_qc_bioconda	.venvs/r_qc_bioconda/bin/Rscript	Rscript_version	pass	R version 4.4.3 (2025-02-28)
+spatialexplorer_r_qc_bioconda	/home/indulge/envs/spatialexplorer_r_qc_bioconda/bin/Rscript	Rscript_version	missing	Rscript not found

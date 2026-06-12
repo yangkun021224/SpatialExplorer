@@ -1,0 +1,214 @@
+{
+  "tested_at": "2026-06-09T00:11:16",
+  "tools_json": "/mnt/f/resource/spatialexplorer_standalone/src/spatial_explorer/tool_registry/tools.json",
+  "n_tested": 10,
+  "results": [
+    {
+      "id": "api_tcia",
+      "category": "rest_api",
+      "install_method": "api",
+      "availability_status": "deferred_phase6",
+      "status": "SKIP",
+      "reason": "geo-blocked from CN (re-test on unblocked network)",
+      "url": "https://services.cancerimagingarchive.net/services/v4",
+      "elapsed_sec": 0.0
+    },
+    {
+      "id": "monocle3",
+      "category": "trajectory_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "Error: package \u2018Biobase\u2019 could not be loaded | In addition: Warning messages: | 1: package \u2018Biobase\u2019 was built under R version 4.6.0 | 2: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | Execution halted",
+      "r_package": "monocle3",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018monocle3\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/nloptr/libs/nloptr.so': | libnlopt.so.0: cannot open shared object file: No such file "
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "Error: package \u2018Biobase\u2019 could not be loaded | In addition: Warning messages: | 1: package \u2018Biobase\u2019 was built under R version 4.6.0 | 2: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | Execution halted"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "Error: package \u2018Biobase\u2019 could not be loaded | In addition: Warning messages: | 1: package \u2018Biobase\u2019 was built under R version 4.6.0 | 2: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | Execution halted"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "Error: package \u2018Biobase\u2019 could not be loaded | In addition: Warning messages: | 1: package \u2018Biobase\u2019 was built under R version 4.6.0 | 2: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | Execution halted"
+        }
+      ],
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 7.02
+    },
+    {
+      "id": "nichenetr",
+      "category": "cell_communication",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "Error: package or namespace load failed for \u2018nichenetr\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_",
+      "r_package": "nichenetr",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018nichenetr\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/readr/libs/readr.so': | /usr/lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not"
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018nichenetr\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018nichenetr\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018nichenetr\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_"
+        }
+      ],
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 5.86
+    },
+    {
+      "id": "numbat",
+      "category": "cnv_analysis",
+      "install_method": "github",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "Error: package or namespace load failed for \u2018numbat\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get",
+      "r_package": "numbat",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018numbat\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/parallelDist/libs/parallelDist.so': | /usr/lib/x86_64-linux-gnu/libc.so.6: version `GLIB"
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018numbat\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018numbat\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018numbat\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        }
+      ],
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 4.21
+    },
+    {
+      "id": "spacedeconv",
+      "category": "deconvolution",
+      "install_method": "github",
+      "availability_status": "deferred_requires_r44",
+      "status": "FAIL",
+      "reason": "R package spacedeconv not installed in candidate R libraries",
+      "r_package": "spacedeconv",
+      "probe_kind": "r_library_fallback",
+      "elapsed_sec": 0.01
+    },
+    {
+      "id": "dropletutils",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "DropletUtils",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 5.18
+    },
+    {
+      "id": "fm_lazyslide",
+      "category": "wsi_analysis",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "interpreter": "/home/indulge/envs/spatial-explorer/bin/python",
+      "probe_kind": "source_python_framework",
+      "elapsed_sec": 3.8
+    },
+    {
+      "id": "rliger",
+      "category": "batch_correction",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "Error: package or namespace load failed for \u2018rliger\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get",
+      "r_package": "rliger",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018rliger\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/rliger/libs/rliger.so': | /usr/lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not "
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018rliger\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018rliger\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018rliger\u2019 in dyn.load(file, DLLpath = DLLpath, ...): | unable to load shared object '/home/indulge/R/library/Rcpp/libs/Rcpp.so': | /home/indulge/R/library/Rcpp/libs/Rcpp.so: undefined symbol: R_get"
+        }
+      ],
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 5.79
+    },
+    {
+      "id": "scdblfinder",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "PASS",
+      "r_package": "scDblFinder",
+      "rscript": "/usr/bin/Rscript",
+      "r_lib": "/home/indulge/envs/spatialexplorer_r46_toolfix_minlib",
+      "r_lib_scope": "env_r_library",
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 7.75
+    },
+    {
+      "id": "singlecelltk",
+      "category": "quality_control",
+      "install_method": "source",
+      "availability_status": "verified_linux",
+      "status": "FAIL",
+      "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B",
+      "r_package": "singleCellTK",
+      "r_lib": "/home/indulge/R/library",
+      "rscript_failures": [
+        {
+          "rscript": "/usr/bin/Rscript",
+          "reason": "Error: package or namespace load failed for \u2018singleCellTK\u2019: | object \u2018SparseArraySeed\u2019 is not exported by 'namespace:DelayedArray' | Execution halted"
+        },
+        {
+          "rscript": "/home/indulge/miniforge3/envs/r_spatial/bin/Rscript",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        },
+        {
+          "rscript": "/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        },
+        {
+          "rscript": "/mnt/f/resource/spatialexplorer_standalone/.venvs/r_qc_bioconda/bin/Rscript",
+          "reason": "4: package \u2018BiocGenerics\u2019 was built under R version 4.6.0 | 5: package \u2018S4Vectors\u2019 was built under R version 4.6.0 | 6: package \u2018IRanges\u2019 was built under R version 4.6.0 | 7: package \u2018Seqinfo\u2019 was built under R version 4.6.0 | 8: package \u2018B"
+        }
+      ],
+      "probe_kind": "source_r_library",
+      "elapsed_sec": 9.37
+    }
+  ]
+}
