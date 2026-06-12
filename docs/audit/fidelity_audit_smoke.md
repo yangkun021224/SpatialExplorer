@@ -2,6 +2,11 @@
 
 > Pre-flight reproducibility check before claiming "we beat the paper baselines".
 > All 24 cells run on the canonical 12-slice DLPFC cohort at seed=42.
+>
+> 2026-06-05 closeout: this file is historical DLPFC runner-fidelity evidence,
+> not the current Core8 claim matrix. Current decision-grade status lives in
+> `docs/CURRENT_PROJECT_STATUS.md`, `docs/CORE8_FUNCTION_STATUS_MATRIX.md`,
+> `docs/validation_audits/`, and `docs/tool_strategy/`.
 
 ## TL;DR — apparatus is paper-faithful
 

@@ -1,0 +1,1091 @@
+{
+  "schema_version": "agent_runtime_core8_pipeline_blueprint.v1",
+  "dataset_name": "core8_synthetic_planning_profile",
+  "platform_guess": "visium",
+  "function_count": 8,
+  "top_n": 4,
+  "capabilities": {
+    "expression_matrix": true,
+    "spatial_coordinates": true,
+    "he_image": false,
+    "reference_h5ad": true,
+    "ligand_receptor_resource": true,
+    "pathway_gmt": true,
+    "tf_list": true,
+    "atac_fragments": false,
+    "peak_matrix": false,
+    "cis_target_resource": false,
+    "enough_cells_for_grn": true
+  },
+  "status_counts": {
+    "ready": 8
+  },
+  "recommended_order": [
+    "quality_control",
+    "spatial_domain_detection",
+    "spatial_variable_genes",
+    "cell_type_annotation",
+    "deconvolution",
+    "pathway_enrichment",
+    "cell_communication",
+    "gene_regulatory_network"
+  ],
+  "blocked_functions": [],
+  "warnings": [],
+  "executes_tools": false,
+  "would_execute": false,
+  "functions": {
+    "quality_control": {
+      "function": "quality_control",
+      "status": "ready",
+      "route": "scanpy_qc_plus_optional_doublet_detection",
+      "depends_on": [],
+      "input_requirements": {
+        "expression_matrix": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "scrublet",
+          "runtime_tool_id": "scrublet",
+          "rank": 1,
+          "selector_score": 7.5,
+          "selection_reason": "base_prior[quality_control]=7.00; objective_metric[doublet_rate]=+0.50",
+          "expected_output_contract": "qc_metrics+clean_h5ad",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "scrublet",
+            "registry_tool_id": "scrublet",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "quality_control",
+            "expected_registry_category": "quality_control",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "scdblfinder",
+          "runtime_tool_id": "scdblfinder",
+          "rank": 2,
+          "selector_score": 7.1,
+          "selection_reason": "base_prior[quality_control]=6.70; objective_metric[doublet_rate]=+0.40",
+          "expected_output_contract": "qc_metrics+clean_h5ad",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "scdblfinder",
+            "registry_tool_id": "scdblfinder",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "quality_control",
+            "expected_registry_category": "quality_control",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "dropletutils",
+          "runtime_tool_id": "dropletutils",
+          "rank": 3,
+          "selector_score": 6.5,
+          "selection_reason": "base_prior[quality_control]=6.30; objective_metric[ambient_contamination]=+0.20",
+          "expected_output_contract": "qc_metrics+clean_h5ad",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "dropletutils",
+            "registry_tool_id": "dropletutils",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "quality_control",
+            "expected_registry_category": "quality_control",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "soupx",
+          "runtime_tool_id": "soupx",
+          "rank": 4,
+          "selector_score": 6.3,
+          "selection_reason": "base_prior[quality_control]=5.80; objective_metric[ambient_contamination]=+0.50",
+          "expected_output_contract": "qc_metrics+clean_h5ad",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "soupx",
+            "registry_tool_id": "soupx",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "quality_control",
+            "expected_registry_category": "quality_control",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "spatial_domain_detection": {
+      "function": "spatial_domain_detection",
+      "status": "ready",
+      "route": "sdd_topn_agent_contract",
+      "depends_on": [
+        "quality_control"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "spatial_coordinates": "satisfied",
+        "he_image": "optional_missing"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "graphst",
+          "runtime_tool_id": "graphst",
+          "rank": 1,
+          "selector_score": 7.5,
+          "selection_reason": "base_prior[spatial_domain_detection]=7.00; objective_metric[ARI]=+0.30; objective_metric[NMI]=+0.20",
+          "expected_output_contract": "sdd_domain_labels+sdd_metric_table",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "graphst",
+            "registry_tool_id": "graphst",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "spatial_domain_detection",
+            "expected_registry_category": "spatial_domain_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "banksy",
+          "runtime_tool_id": "banksy",
+          "rank": 2,
+          "selector_score": 6.7,
+          "selection_reason": "base_prior[spatial_domain_detection]=6.50; objective_metric[ARI]=+0.20",
+          "expected_output_contract": "sdd_domain_labels+sdd_metric_table",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "banksy",
+            "registry_tool_id": "banksy",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "spatial_domain_detection",
+            "expected_registry_category": "spatial_domain_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "stagate",
+          "runtime_tool_id": "stagate",
+          "rank": 3,
+          "selector_score": 6.2,
+          "selection_reason": "base_prior[spatial_domain_detection]=6.00; objective_metric[NMI]=+0.20",
+          "expected_output_contract": "sdd_domain_labels+sdd_metric_table",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "stagate",
+            "registry_tool_id": "stagate",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "spatial_domain_detection",
+            "expected_registry_category": "spatial_domain_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "spagcn",
+          "runtime_tool_id": "spagcn",
+          "rank": 4,
+          "selector_score": 5.4,
+          "selection_reason": "base_prior[spatial_domain_detection]=5.40",
+          "expected_output_contract": "sdd_domain_labels+sdd_metric_table",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "spagcn",
+            "registry_tool_id": "spagcn",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "spatial_domain_detection",
+            "expected_registry_category": "spatial_domain_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "spatial_variable_genes": {
+      "function": "spatial_variable_genes",
+      "status": "ready",
+      "route": "svg_topn_agent_contract",
+      "depends_on": [
+        "quality_control"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "spatial_coordinates": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "sparkx",
+          "runtime_tool_id": "sparkx",
+          "rank": 1,
+          "selector_score": 8.3,
+          "selection_reason": "base_prior[spatial_variable_genes]=7.00; dataset_hint[visium]=+0.70; objective_metric[auPRC]=+0.60",
+          "expected_output_contract": "svg_ranked_gene_table+svg_leaderboard_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "sparkx",
+            "registry_tool_id": "sparkx",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": true,
+            "registry_category": "svg_detection",
+            "expected_registry_category": "svg_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [
+            "registry_alias_used"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "moran_i",
+          "runtime_tool_id": "moran_i",
+          "rank": 2,
+          "selector_score": 7.8,
+          "selection_reason": "base_prior[spatial_variable_genes]=6.70; dataset_hint[visium]=+0.60; objective_metric[Kendall]=+0.50",
+          "expected_output_contract": "svg_ranked_gene_table+svg_leaderboard_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "moran_i",
+            "registry_tool_id": "moran_i",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": true,
+            "registry_category": "svg_detection",
+            "expected_registry_category": "svg_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [
+            "registry_alias_used"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "spanve",
+          "runtime_tool_id": "spanve",
+          "rank": 3,
+          "selector_score": 6.7,
+          "selection_reason": "base_prior[spatial_variable_genes]=6.10; dataset_hint[visium]=+0.30; objective_metric[Kendall]=+0.30",
+          "expected_output_contract": "svg_ranked_gene_table+svg_leaderboard_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "spanve",
+            "registry_tool_id": "spanve",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "svg_detection",
+            "expected_registry_category": "svg_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "nnsvg",
+          "runtime_tool_id": "nnsvg",
+          "rank": 4,
+          "selector_score": 6.3,
+          "selection_reason": "base_prior[spatial_variable_genes]=5.90; dataset_hint[visium]=+0.20; objective_metric[Kendall]=+0.20",
+          "expected_output_contract": "svg_ranked_gene_table+svg_leaderboard_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "nnsvg",
+            "registry_tool_id": "nnsvg",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "svg_detection",
+            "expected_registry_category": "svg_detection",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "cell_type_annotation": {
+      "function": "cell_type_annotation",
+      "status": "ready",
+      "route": "cell_type_reference_agent_contract",
+      "depends_on": [
+        "quality_control"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "reference_h5ad": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "stamapper",
+          "runtime_tool_id": "stamapper",
+          "rank": 1,
+          "selector_score": 7.5,
+          "selection_reason": "base_prior[cell_type_annotation]=7.00; objective_metric[Accuracy]=+0.50",
+          "expected_output_contract": "cell_type_prediction_table+cell_type_accuracy_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "stamapper",
+            "registry_tool_id": "stamapper",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "cell_type_annotation",
+            "expected_registry_category": "cell_type_annotation",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "rctd",
+          "runtime_tool_id": "rctd",
+          "rank": 2,
+          "selector_score": 6.6,
+          "selection_reason": "base_prior[cell_type_annotation]=6.40; objective_metric[Accuracy]=+0.20",
+          "expected_output_contract": "cell_type_prediction_table+cell_type_accuracy_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "rctd",
+            "registry_tool_id": "rctd",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_type_annotation",
+            "expected_registry_category": "cell_type_annotation",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "tangram",
+          "runtime_tool_id": "tangram",
+          "rank": 3,
+          "selector_score": 6.0,
+          "selection_reason": "base_prior[cell_type_annotation]=6.00",
+          "expected_output_contract": "cell_type_prediction_table+cell_type_accuracy_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "tangram",
+            "registry_tool_id": "tangram",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_type_annotation",
+            "expected_registry_category": "cell_type_annotation",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "singler",
+          "runtime_tool_id": "singler",
+          "rank": 4,
+          "selector_score": 5.5,
+          "selection_reason": "base_prior[cell_type_annotation]=5.50",
+          "expected_output_contract": "cell_type_prediction_table+cell_type_accuracy_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "singler",
+            "registry_tool_id": "singler",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_type_annotation",
+            "expected_registry_category": "cell_type_annotation",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "deconvolution": {
+      "function": "deconvolution",
+      "status": "ready",
+      "route": "deconvolution_reference_agent_contract",
+      "depends_on": [
+        "quality_control",
+        "cell_type_annotation"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "spatial_coordinates": "satisfied",
+        "reference_h5ad": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "spatialdwls",
+          "runtime_tool_id": "spatialdwls",
+          "rank": 1,
+          "selector_score": 7.8,
+          "selection_reason": "base_prior[deconvolution]=7.00; objective_metric[JSD]=+0.40; objective_metric[RMSE]=+0.40",
+          "expected_output_contract": "deconvolution_composition_matrix+deconvolution_jsd_rmse_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "spatialdwls",
+            "registry_tool_id": "spatialdwls",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "deconvolution",
+            "expected_registry_category": "deconvolution",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "rctd",
+          "runtime_tool_id": "rctd",
+          "rank": 2,
+          "selector_score": 6.8,
+          "selection_reason": "base_prior[deconvolution]=6.60; objective_metric[JSD]=+0.20",
+          "expected_output_contract": "deconvolution_composition_matrix+deconvolution_jsd_rmse_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "rctd",
+            "registry_tool_id": "rctd",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "deconvolution",
+            "expected_registry_category": "deconvolution",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "card",
+          "runtime_tool_id": "card",
+          "rank": 3,
+          "selector_score": 6.4,
+          "selection_reason": "base_prior[deconvolution]=6.20; objective_metric[RMSE]=+0.20",
+          "expected_output_contract": "deconvolution_composition_matrix+deconvolution_jsd_rmse_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "card",
+            "registry_tool_id": "card",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "deconvolution",
+            "expected_registry_category": "deconvolution",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "cell2location",
+          "runtime_tool_id": "cell2location",
+          "rank": 4,
+          "selector_score": 5.5,
+          "selection_reason": "base_prior[deconvolution]=5.80; resource_or_runtime_risk=-0.30",
+          "expected_output_contract": "deconvolution_composition_matrix+deconvolution_jsd_rmse_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "cell2location",
+            "registry_tool_id": "cell2location",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "deconvolution",
+            "expected_registry_category": "deconvolution",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [
+            "resource_or_runtime_risk"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "pathway_enrichment": {
+      "function": "pathway_enrichment",
+      "status": "ready",
+      "route": "pathway_from_svg_gene_ranking",
+      "depends_on": [
+        "spatial_variable_genes"
+      ],
+      "input_requirements": {
+        "gene_ranking": "satisfied",
+        "pathway_gmt": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "gseapy",
+          "runtime_tool_id": "gseapy_dual",
+          "rank": 1,
+          "selector_score": 7.5,
+          "selection_reason": "base_prior[pathway_enrichment]=7.00; objective_metric[known_pathway_recovery]=+0.50",
+          "expected_output_contract": "pathway_enrichment_table+pathway_scores",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "gseapy",
+            "registry_tool_id": "gseapy",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "enrichment_analysis",
+            "expected_registry_category": "enrichment_analysis",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "decoupler",
+          "runtime_tool_id": "decoupler_ora",
+          "rank": 2,
+          "selector_score": 6.8,
+          "selection_reason": "base_prior[pathway_enrichment]=6.50; objective_metric[known_pathway_recovery]=+0.30",
+          "expected_output_contract": "pathway_enrichment_table+pathway_scores",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "decoupler",
+            "registry_tool_id": "decoupler",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "regulatory_analysis",
+            "expected_registry_category": "enrichment_analysis",
+            "registry_category_matches_function": false,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "registry_category_mismatch",
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "clusterprofiler",
+          "runtime_tool_id": "clusterprofiler_gsea",
+          "rank": 3,
+          "selector_score": 6.0,
+          "selection_reason": "base_prior[pathway_enrichment]=6.00",
+          "expected_output_contract": "pathway_enrichment_table+pathway_scores",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "clusterprofiler",
+            "registry_tool_id": "clusterprofiler",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "enrichment_analysis",
+            "expected_registry_category": "enrichment_analysis",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "fgsea",
+          "runtime_tool_id": "fgsea",
+          "rank": 4,
+          "selector_score": 5.7,
+          "selection_reason": "base_prior[pathway_enrichment]=5.70",
+          "expected_output_contract": "pathway_enrichment_table+pathway_scores",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "fgsea",
+            "registry_tool_id": "fgsea",
+            "registry_source": "tools_json",
+            "registry_tool_found": false,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "",
+            "expected_registry_category": "enrichment_analysis",
+            "registry_category_matches_function": false,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "registry_tool_missing",
+            "registry_category_mismatch",
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "cell_communication": {
+      "function": "cell_communication",
+      "status": "ready",
+      "route": "cci_ligand_receptor_agent_contract",
+      "depends_on": [
+        "quality_control",
+        "spatial_domain_detection",
+        "cell_type_annotation"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "spatial_coordinates": "satisfied",
+        "ligand_receptor_resource": "satisfied"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "spacci",
+          "runtime_tool_id": "spacci",
+          "rank": 1,
+          "selector_score": 7.6,
+          "selection_reason": "base_prior[cell_communication]=7.00; objective_metric[F1]=+0.40; objective_metric[Recall]=+0.20",
+          "expected_output_contract": "cci_interaction_table+cci_f1_precision_recall_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "spacci",
+            "registry_tool_id": "spacci",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "cell_communication",
+            "expected_registry_category": "cell_communication",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "cellphonedb",
+          "runtime_tool_id": "cellphonedb",
+          "rank": 2,
+          "selector_score": 6.9,
+          "selection_reason": "base_prior[cell_communication]=6.40; objective_metric[F1]=+0.30; objective_metric[Precision]=+0.20",
+          "expected_output_contract": "cci_interaction_table+cci_f1_precision_recall_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "cellphonedb",
+            "registry_tool_id": "cellphonedb",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_communication",
+            "expected_registry_category": "cell_communication",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "commot",
+          "runtime_tool_id": "commot",
+          "rank": 3,
+          "selector_score": 6.5,
+          "selection_reason": "base_prior[cell_communication]=6.10; objective_metric[F1]=+0.20; objective_metric[Recall]=+0.20",
+          "expected_output_contract": "cci_interaction_table+cci_f1_precision_recall_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "commot",
+            "registry_tool_id": "commot",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_communication",
+            "expected_registry_category": "cell_communication",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "spatialdm",
+          "runtime_tool_id": "spatialdm",
+          "rank": 4,
+          "selector_score": 6.0,
+          "selection_reason": "base_prior[cell_communication]=5.80; objective_metric[Precision]=+0.20",
+          "expected_output_contract": "cci_interaction_table+cci_f1_precision_recall_metrics",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "spatialdm",
+            "registry_tool_id": "spatialdm",
+            "registry_source": "runtime_overlay",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "cell_communication",
+            "expected_registry_category": "cell_communication",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": true,
+            "data_feature_match_ready_for_ranking": true
+          },
+          "risks": [],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    "gene_regulatory_network": {
+      "function": "gene_regulatory_network",
+      "status": "ready",
+      "route": "grn_expression_agent_contract",
+      "depends_on": [
+        "quality_control"
+      ],
+      "input_requirements": {
+        "expression_matrix": "satisfied",
+        "tf_list": "satisfied",
+        "enough_cells_for_grn": "satisfied",
+        "atac_fragments": "optional_missing",
+        "peak_matrix": "optional_missing",
+        "cis_target_resource": "optional_missing"
+      },
+      "selected_tools": [
+        {
+          "tool_id": "arboreto_grnboost2",
+          "runtime_tool_id": "arboreto_grnboost2",
+          "rank": 1,
+          "selector_score": 7.4,
+          "selection_reason": "base_prior[gene_regulatory_network]=7.00; objective_metric[edge_recovery]=+0.40",
+          "expected_output_contract": "grn_edge_table+module_summary",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "arboreto_grnboost2",
+            "registry_tool_id": "arboreto_grnboost2",
+            "registry_source": "tools_json",
+            "registry_tool_found": false,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "",
+            "expected_registry_category": "gene_network",
+            "registry_category_matches_function": false,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "registry_tool_missing",
+            "registry_category_mismatch",
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "pyscenic",
+          "runtime_tool_id": "pyscenic_grnboost2",
+          "rank": 2,
+          "selector_score": 6.9,
+          "selection_reason": "base_prior[gene_regulatory_network]=6.50; objective_metric[motif_support]=+0.40",
+          "expected_output_contract": "grn_edge_table+module_summary",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "pyscenic",
+            "registry_tool_id": "pyscenic",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "gene_network",
+            "expected_registry_category": "gene_network",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "genie3",
+          "runtime_tool_id": "genie3",
+          "rank": 3,
+          "selector_score": 6.5,
+          "selection_reason": "base_prior[gene_regulatory_network]=6.20; objective_metric[edge_recovery]=+0.30",
+          "expected_output_contract": "grn_edge_table+module_summary",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "genie3",
+            "registry_tool_id": "genie3",
+            "registry_source": "tools_json",
+            "registry_tool_found": false,
+            "tools_json_tool_found": false,
+            "registry_alias_found": false,
+            "registry_category": "",
+            "expected_registry_category": "gene_network",
+            "registry_category_matches_function": false,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "registry_tool_missing",
+            "registry_category_mismatch",
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        },
+        {
+          "tool_id": "celloracle",
+          "runtime_tool_id": "celloracle",
+          "rank": 4,
+          "selector_score": 5.9,
+          "selection_reason": "base_prior[gene_regulatory_network]=5.70; objective_metric[motif_support]=+0.20",
+          "expected_output_contract": "grn_edge_table+module_summary",
+          "selection_source": "agent_runtime_selection_policy.v1",
+          "selection_basis": "static_prior_with_capability_audit",
+          "capability_audit": {
+            "policy_tool_id": "celloracle",
+            "registry_tool_id": "celloracle",
+            "registry_source": "tools_json",
+            "registry_tool_found": true,
+            "tools_json_tool_found": true,
+            "registry_alias_found": false,
+            "registry_category": "gene_network",
+            "expected_registry_category": "gene_network",
+            "registry_category_matches_function": true,
+            "runner_available": true,
+            "has_data_feature_match": false,
+            "data_feature_match_ready_for_ranking": false
+          },
+          "risks": [
+            "data_feature_match_missing"
+          ],
+          "executes_tools": false,
+          "would_execute": false
+        }
+      ],
+      "blocked_reasons": [],
+      "warnings": [],
+      "executes_tools": false,
+      "would_execute": false
+    }
+  }
+}

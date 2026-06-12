@@ -1,0 +1,5 @@
+dataset,benchmark,platform,real_best_tool,real_best_col,real_best_ari,real_best_nmi,real_best_pas,dryrun_top1_tool,dryrun_top1_score,dryrun_top3_tools,top1_matches_real_best,real_best_rank_in_dryrun,interpretation
+sdmbench_09_151673,SDMBench,Visium,graphst,graphst_domains,0.6465,0.7445,0.019511,graphst,11.64,graphst;banksy;stagate,True,1,aligned_top1
+benchmarkst_mvc,BenchmarkST,STARmap,banksy,banksy_domains,0.5587,0.6769,0.01657,banksy,11.48,banksy;bass;graphst,True,1,aligned_top1
+istbench_starmap,iSTBench,STARmap,banksy,banksy_domains,0.6361,0.6065,0.030359,banksy,11.48,banksy;bass;graphst,True,1,aligned_top1
+benchmarkst_mhypo_0_04,BenchmarkST,MERFISH,banksy,banksy_domains,0.4304,0.5644,0.046101,banksy,11.48,banksy;adept;bass,True,1,aligned_top1

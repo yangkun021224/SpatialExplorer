@@ -1,0 +1,176 @@
+{
+  "schema_version": "agent_runtime_selection_handoff_review.v1",
+  "review_status": "manual_review_required",
+  "recommended_action": "keep_static_selector_until_hybrid_policy_reviewed",
+  "changed_task_count": 2,
+  "source_paths": {
+    "selection_report": "docs/leaderboard10_20260609/agent_runtime_selection_report.v1.json",
+    "shadow_ranking": "docs/leaderboard10_20260609/agent_runtime_selection_shadow_ranking.v1.json",
+    "handoff_gate": "docs/leaderboard10_20260609/agent_runtime_selection_handoff_gate.v1.json"
+  },
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "changed_tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "shadow_data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "top_static_tool": "graphst",
+      "top_shadow_tool": "stagate",
+      "top_static_score": 8.9,
+      "top_shadow_score": 7.9,
+      "top_static_rationale": [
+        "base_prior[spatial_domain_detection]=7.00",
+        "dataset_hint[dlpfc]=+1.20",
+        "objective_metric[ARI]=+0.30",
+        "objective_metric[NMI]=+0.20",
+        "prior_agent_evidence_available=+0.20"
+      ],
+      "top_shadow_rationale": [
+        "topology=layered fit=strong -> +3.00",
+        "scale=medium fit=strong -> +2.00",
+        "sparsity data=medium tool=medium (OK) -> +1.00",
+        "platform data=visium (visium in supported list) -> +1.00",
+        "pilot_prior[visium]=+0.90"
+      ],
+      "top_shadow_warnings": [
+        "requires GPU (runtime not checked by matcher)"
+      ],
+      "profile_assumptions": {
+        "source": "manifest_text_conservative_assumption",
+        "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+        "function": "spatial_domain_detection",
+        "topology": "layered",
+        "topology_source": "target_filter",
+        "n_obs": 4000,
+        "n_obs_source": "per_slice_dlpfc_assumption",
+        "n_vars": 20000,
+        "zero_ratio": 0.9,
+        "sparsity_source": "visium_or_default_medium_sparsity_prior",
+        "median_umi": 1000.0,
+        "spatial_bbox_width": 100.0,
+        "spatial_bbox_height": 100.0,
+        "spot_density": 1.0,
+        "platform_guess": "visium",
+        "platform_source": "target_filter",
+        "platform_confidence": "medium",
+        "morans_I_top20_mean": 0.1,
+        "morans_I_top20_max": 0.2,
+        "morans_I_top20_min": 0.0,
+        "morans_I_top5_genes": {},
+        "morans_computation_status": "not_computed_shadow_assumption",
+        "has_he_image": false,
+        "has_reference_scrna": false,
+        "has_ground_truth": true,
+        "ground_truth_col": null,
+        "ground_truth_n_classes": null,
+        "species_guess": "unknown",
+        "species_confidence": "low",
+        "scale_bin": "medium",
+        "sparsity_bin": "medium",
+        "dataset_name": "sdd_dlpfc_12_slices_crossbenchmark"
+      },
+      "review_decision": "do_not_auto_promote",
+      "review_notes": [
+        "Static selector and data-feature shadow selector disagree on the top tool (graphst vs stagate).",
+        "Static order is driven by curated base/dataset/objective priors.",
+        "Shadow order is influenced by ToolSelector pilot platform priors.",
+        "Shadow top tool has warnings that must be reviewed before promotion: requires GPU (runtime not checked by matcher)",
+        "Do not replace the retained selector until a hybrid policy is reviewed."
+      ]
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "shadow_data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "top_static_tool": "graphst",
+      "top_shadow_tool": "stagate",
+      "top_static_score": 9.4,
+      "top_shadow_score": 7.9,
+      "top_static_rationale": [
+        "base_prior[spatial_domain_detection]=7.00",
+        "dataset_hint[dlpfc]=+1.20",
+        "dataset_hint[istbench]=+0.50",
+        "objective_metric[ARI]=+0.30",
+        "objective_metric[NMI]=+0.20",
+        "prior_agent_evidence_available=+0.20"
+      ],
+      "top_shadow_rationale": [
+        "topology=layered fit=strong -> +3.00",
+        "scale=medium fit=strong -> +2.00",
+        "sparsity data=medium tool=medium (OK) -> +1.00",
+        "platform data=visium (visium in supported list) -> +1.00",
+        "pilot_prior[visium]=+0.90"
+      ],
+      "top_shadow_warnings": [
+        "requires GPU (runtime not checked by matcher)"
+      ],
+      "profile_assumptions": {
+        "source": "manifest_text_conservative_assumption",
+        "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+        "function": "spatial_domain_detection",
+        "topology": "layered",
+        "topology_source": "target_filter",
+        "n_obs": 4000,
+        "n_obs_source": "per_slice_dlpfc_assumption",
+        "n_vars": 20000,
+        "zero_ratio": 0.9,
+        "sparsity_source": "visium_or_default_medium_sparsity_prior",
+        "median_umi": 1000.0,
+        "spatial_bbox_width": 100.0,
+        "spatial_bbox_height": 100.0,
+        "spot_density": 1.0,
+        "platform_guess": "visium",
+        "platform_source": "target_filter",
+        "platform_confidence": "medium",
+        "morans_I_top20_mean": 0.1,
+        "morans_I_top20_max": 0.2,
+        "morans_I_top20_min": 0.0,
+        "morans_I_top5_genes": {},
+        "morans_computation_status": "not_computed_shadow_assumption",
+        "has_he_image": false,
+        "has_reference_scrna": false,
+        "has_ground_truth": true,
+        "ground_truth_col": null,
+        "ground_truth_n_classes": null,
+        "species_guess": "unknown",
+        "species_confidence": "low",
+        "scale_bin": "medium",
+        "sparsity_bin": "medium",
+        "dataset_name": "sdd_istbench_dlpfc_block_f"
+      },
+      "review_decision": "do_not_auto_promote",
+      "review_notes": [
+        "Static selector and data-feature shadow selector disagree on the top tool (graphst vs stagate).",
+        "Static order is driven by curated base/dataset/objective priors.",
+        "Shadow order is influenced by ToolSelector pilot platform priors.",
+        "Shadow top tool has warnings that must be reviewed before promotion: requires GPU (runtime not checked by matcher)",
+        "Do not replace the retained selector until a hybrid policy is reviewed."
+      ]
+    }
+  ]
+}

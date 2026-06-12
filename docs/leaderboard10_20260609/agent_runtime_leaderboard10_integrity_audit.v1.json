@@ -1,0 +1,865 @@
+{
+  "schema_version": "agent_runtime_leaderboard10_integrity_audit.v1",
+  "generated_at": "2026-06-10T16:11:54+00:00",
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "leaderboard_count": 10,
+  "paper_target_verified_count": 10,
+  "planned_leaderboard_count": 9,
+  "blocked_leaderboard_count": 1,
+  "formal_run_completed_count": 0,
+  "formal_run_status_counts": {
+    "not_run": 10
+  },
+  "resource_status_counts": {
+    "blocked_missing_truth": 1,
+    "resource_mapping_verified": 9
+  },
+  "paper_source_status_counts": {
+    "source_verified": 2,
+    "source_verified_with_cautions": 8
+  },
+  "overall_status": "blocked_merfish_missing_truth",
+  "deconvolution_zip_audit": {
+    "audit_root": "/mnt/f/resource/spatialexplorer_standalone/data/derived/deconvolution_zip_audit_20260610",
+    "audit_files_present": true,
+    "unpacked_file_count": 577,
+    "key_file_hit_count": 9,
+    "key_text_hit_count": 12,
+    "rds_hits": [
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/ST/PDAC_GSM4100721.rds",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/stereoseq_mouse/scRNA_seq_ob.RDS",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/stereoseq_mouse/stereoseq_ob.RDS"
+    ],
+    "sim_merfish_rds_found": false,
+    "gt_spot_topics_file_found": false,
+    "gt_spot_topics_reference_found": true,
+    "merfish_count_location_files_found": [
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_100_st_count.csv",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_100_st_location.csv",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_20_st_count.csv",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_20_st_location.csv",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_50_st_count.csv",
+      "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_50_st_location.csv"
+    ]
+  },
+  "stdeconv_benchmark_main_zip_audit": {
+    "audit_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/stdeconv_benchmark_main_zip_audit_20260610/stdeconv_benchmark_main_zip_audit.v1.json",
+    "audit_present": true,
+    "schema_version": "stdeconv_benchmark_main_zip_audit.v1",
+    "zip_path": "/mnt/f/STdeconv_benchmark-main.zip",
+    "zip_size_bytes": 9463793,
+    "unpacked_file_count": 102,
+    "has_sim_merfish_20_rds": false,
+    "has_gt_spot_topics_file": false,
+    "has_merfish_result_dir": false,
+    "has_merfish_prediction_csv": false,
+    "has_merfish_metric_csv": false,
+    "seqfish_10000_result_csv_count": 16,
+    "conclusion": "code_and_seqfish_example_results_only_merfish_truth_still_missing"
+  },
+  "deconvolution_supplement_audit": {
+    "audit_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/deconvolution_supplement_audit_20260610/deconvolution_supplement_resource_audit.v1.json",
+    "audit_present": true,
+    "schema_version": "deconvolution_supplement_resource_audit.v1",
+    "status": "raw_single_cell_available_reconstruction_required",
+    "dryad_row_count": 1027848,
+    "dryad_class_count": 16,
+    "dryad_bregma_count": 12,
+    "bin_100_spot_count": 17338,
+    "simMERFISH_20_RDS_present": false,
+    "gtSpotTopics_present": false,
+    "ready_for_paper_exact_scoring": false,
+    "note": "Dryad raw single-cell MERFISH is present, but current Figure 3B Agent validation remains blocked until a validated paper-exact spot-level composition truth is reconstructed or recovered."
+  },
+  "leaderboards": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "paper_target_row_count": 8,
+      "expected_target_row_count": 8,
+      "metric_counts": {
+        "ARI": 2,
+        "NMI": 2,
+        "PAS": 2,
+        "CHAOS": 2
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "definition_check_required"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/crossbenchmark/target_to_beat_summary.csv"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "CrossBenchmark target-to-beat summary"
+        ],
+        "benchmark_values": [
+          "BenchmarkST",
+          "NAR2025",
+          "SDMBench"
+        ],
+        "comparison_status_counts": {
+          "definition_check_required": 4,
+          "ready": 4
+        },
+        "evidence_tier_counts": {
+          "figure_verified": 1,
+          "raw_numeric_table": 4,
+          "raw_source_data": 3
+        },
+        "source_table_or_figure_counts": {
+          "CrossBenchmark block A": 2,
+          "CrossBenchmark block B": 2,
+          "CrossBenchmark block C": 4
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "docs/leaderboard10_20260609/truth/sdd/sdd_dlpfc_12_slices_crossbenchmark_truth.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "docs/leaderboard10_20260609/truth/sdd/sdd_dlpfc_12_slices_crossbenchmark_truth.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/docs/leaderboard10_20260609/truth/sdd/sdd_dlpfc_12_slices_crossbenchmark_truth.csv",
+          "exists": true,
+          "size_bytes": 5064265,
+          "format": "csv",
+          "columns": [
+            "spot_id",
+            "ground_truth",
+            "raw_spot_id",
+            "subjob_id",
+            "sample_id",
+            "slice_id"
+          ],
+          "column_count": 6,
+          "row_count": 47329
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "paper_target_row_count": 7,
+      "expected_target_row_count": 7,
+      "metric_counts": {
+        "ARI": 1,
+        "NMI": 1,
+        "PAS": 1,
+        "CHAOS": 1,
+        "bASW": 1,
+        "iLISI": 1,
+        "GC": 1
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "separate_axis"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/crossbenchmark/target_to_beat_summary.csv"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "CrossBenchmark target-to-beat summary"
+        ],
+        "benchmark_values": [
+          "iSTBench"
+        ],
+        "comparison_status_counts": {
+          "separate_axis": 7
+        },
+        "evidence_tier_counts": {
+          "official_repo_analysis_csv": 7
+        },
+        "source_table_or_figure_counts": {
+          "CrossBenchmark block F": 7
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "docs/leaderboard10_20260609/truth/sdd/sdd_istbench_dlpfc_block_f_truth.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "docs/leaderboard10_20260609/truth/sdd/sdd_istbench_dlpfc_block_f_truth.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/docs/leaderboard10_20260609/truth/sdd/sdd_istbench_dlpfc_block_f_truth.csv",
+          "exists": true,
+          "size_bytes": 4726085,
+          "format": "csv",
+          "columns": [
+            "spot_id",
+            "ground_truth",
+            "raw_spot_id",
+            "subjob_id",
+            "sample_id",
+            "slice_id"
+          ],
+          "column_count": 6,
+          "row_count": 47329
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "paper_target_row_count": 28,
+      "expected_target_row_count": 28,
+      "metric_counts": {
+        "Kendall": 14,
+        "auPRC": 14
+      },
+      "paper_source_status": "source_verified",
+      "paper_source_cautions": [],
+      "paper_source_audit": {
+        "source_files": [
+          "data/datasets/SVG/13059_2025_3731_MOESM2_ESM.xlsx"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "SVG Benchmarking supplementary Excel"
+        ],
+        "benchmark_values": [
+          "Genome Biology 2025 SVG benchmark supplementary table"
+        ],
+        "comparison_status_counts": {
+          "paper_table_target_per_method_dataset": 28
+        },
+        "evidence_tier_counts": {
+          "paper_supplement_excel": 28
+        },
+        "source_table_or_figure_counts": {
+          "Table S1: Kendall correlation; row=BOOST-GP; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=GPcounts; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=Moran's I; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SOMDE; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SPARK-X; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SPARK; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=Sepal; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SpaGCN; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SpaGFT; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=Spanve; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SpatialDE2; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=SpatialDE; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=nnSVG; column=01_10x_Visium_mouse_brain": 1,
+          "Table S1: Kendall correlation; row=scGCO; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=BOOST-GP; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=GPcounts; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=Moran's I; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SOMDE; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SPARK-X; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SPARK; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=Sepal; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SpaGCN; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SpaGFT; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=Spanve; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SpatialDE2; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=SpatialDE; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=nnSVG; column=01_10x_Visium_mouse_brain": 1,
+          "Table S2: auPRC; row=scGCO; column=01_10x_Visium_mouse_brain": 1
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/01_10x_Visium_mouse_brain.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/01_10x_Visium_mouse_brain.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/01_10x_Visium_mouse_brain.csv",
+          "exists": true,
+          "size_bytes": 167938,
+          "format": "csv",
+          "columns": [
+            "feature_name",
+            "I",
+            "pval_norm",
+            "var_norm",
+            "pval_z_sim",
+            "pval_sim",
+            "var_sim",
+            "pval_norm_fdr_bh",
+            "pval_z_sim_fdr_bh",
+            "pval_sim_fdr_bh",
+            "gene",
+            "spatial_var"
+          ],
+          "column_count": 12,
+          "row_count": 1050
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "paper_target_row_count": 28,
+      "expected_target_row_count": 28,
+      "metric_counts": {
+        "Kendall": 14,
+        "auPRC": 14
+      },
+      "paper_source_status": "source_verified",
+      "paper_source_cautions": [],
+      "paper_source_audit": {
+        "source_files": [
+          "data/datasets/SVG/13059_2025_3731_MOESM2_ESM.xlsx"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "SVG Benchmarking supplementary Excel"
+        ],
+        "benchmark_values": [
+          "Genome Biology 2025 SVG benchmark supplementary table"
+        ],
+        "comparison_status_counts": {
+          "paper_table_target_per_method_dataset": 28
+        },
+        "evidence_tier_counts": {
+          "paper_supplement_excel": 28
+        },
+        "source_table_or_figure_counts": {
+          "Table S1: Kendall correlation; row=BOOST-GP; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=GPcounts; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=Moran's I; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SOMDE; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SPARK-X; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SPARK; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=Sepal; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SpaGCN; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SpaGFT; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=Spanve; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SpatialDE2; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=SpatialDE; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=nnSVG; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S1: Kendall correlation; row=scGCO; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=BOOST-GP; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=GPcounts; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=Moran's I; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SOMDE; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SPARK-X; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SPARK; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=Sepal; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SpaGCN; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SpaGFT; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=Spanve; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SpatialDE2; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=SpatialDE; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=nnSVG; column=02_10x_Visium_Human_Heart_MI": 1,
+          "Table S2: auPRC; row=scGCO; column=02_10x_Visium_Human_Heart_MI": 1
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/02_10x_Visium_Human_Heart_MI.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/02_10x_Visium_Human_Heart_MI.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/02_10x_Visium_Human_Heart_MI.csv",
+          "exists": true,
+          "size_bytes": 174881,
+          "format": "csv",
+          "columns": [
+            "feature_name",
+            "I",
+            "pval_norm",
+            "var_norm",
+            "pval_z_sim",
+            "pval_sim",
+            "var_sim",
+            "pval_norm_fdr_bh",
+            "pval_z_sim_fdr_bh",
+            "pval_sim_fdr_bh",
+            "gene",
+            "spatial_var"
+          ],
+          "column_count": 12,
+          "row_count": 1050
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "paper_target_row_count": 1,
+      "expected_target_row_count": 1,
+      "metric_counts": {
+        "Accuracy": 1
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "bounded_baseline_target"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "docs/archive/20260609_closeout/CELL_TYPE_ANNOTATION_CONTRACT_TRIAL.md"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "STAMapper paper baseline recorded in contract trial"
+        ],
+        "benchmark_values": [
+          "Cell Type Annotation selected benchmark"
+        ],
+        "comparison_status_counts": {
+          "bounded_baseline_target": 1
+        },
+        "evidence_tier_counts": {
+          "paper_baseline_from_project_audit": 1
+        },
+        "source_table_or_figure_counts": {
+          "Selected benchmark datasets": 1
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv",
+          "exists": true,
+          "size_bytes": 3084501,
+          "format": "csv",
+          "columns": [
+            "cell_id",
+            "celltype"
+          ],
+          "column_count": 2,
+          "row_count": 64373
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "paper_target_row_count": 1,
+      "expected_target_row_count": 1,
+      "metric_counts": {
+        "median_Accuracy": 1
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "bounded_baseline_target"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "docs/archive/20260609_closeout/CELL_TYPE_ANNOTATION_CONTRACT_TRIAL.md"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "STAMapper paper baseline recorded in contract trial"
+        ],
+        "benchmark_values": [
+          "Cell Type Annotation selected benchmark"
+        ],
+        "comparison_status_counts": {
+          "bounded_baseline_target": 1
+        },
+        "evidence_tier_counts": {
+          "paper_baseline_from_project_audit": 1
+        },
+        "source_table_or_figure_counts": {
+          "Selected benchmark datasets": 1
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv",
+          "exists": true,
+          "size_bytes": 279801,
+          "format": "csv",
+          "columns": [
+            "cell_id",
+            "celltype"
+          ],
+          "column_count": 2,
+          "row_count": 10842
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "paper_target_row_count": 36,
+      "expected_target_row_count": 36,
+      "metric_counts": {
+        "JSD": 18,
+        "RMSE": 18
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "paper_baseline_target_new_output_scoring_requires_gt"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "41467_2023_37168_MOESM6_ESM.xlsx"
+        ],
+        "benchmark_values": [
+          "Deconvolution benchmark article / STdeconv supplementary workbook"
+        ],
+        "comparison_status_counts": {
+          "paper_baseline_target_new_output_scoring_requires_gt": 36
+        },
+        "evidence_tier_counts": {
+          "paper_reported_metric_table": 36
+        },
+        "source_table_or_figure_counts": {
+          "Figure 3A seqFISH+ 10000 genes": 36
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "supplemental_not_paper_exact",
+      "truth_inputs": [
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+          "exists": true,
+          "size_bytes": 3994,
+          "format": "csv",
+          "columns": [
+            "celltype",
+            "iNeuron",
+            "eNeuron",
+            "Olig",
+            "astrocytes",
+            "endo.mural",
+            "microglia"
+          ],
+          "column_count": 7,
+          "row_count": 71
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "paper_target_row_count": 36,
+      "expected_target_row_count": 36,
+      "metric_counts": {
+        "JSD": 18,
+        "RMSE": 18
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "paper_baseline_target_new_output_scoring_requires_gt"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "41467_2023_37168_MOESM6_ESM.xlsx"
+        ],
+        "benchmark_values": [
+          "Deconvolution benchmark article / STdeconv supplementary workbook"
+        ],
+        "comparison_status_counts": {
+          "paper_baseline_target_new_output_scoring_requires_gt": 36
+        },
+        "evidence_tier_counts": {
+          "paper_reported_metric_table": 36
+        },
+        "source_table_or_figure_counts": {
+          "Figure 3B MERFISH 100 um": 36
+        }
+      },
+      "runner_input_status": "blocked_not_planned",
+      "runner_input_details": [],
+      "truth_status": "missing",
+      "truth_inputs": [],
+      "truth_resource_audit": [],
+      "resource_status": "blocked_missing_truth",
+      "planned_command_count": 0,
+      "blockers": [
+        "missing gtSpotTopics spot-level composition truth",
+        "missing matching MERFISH method prediction tables for paper-exact JSD/RMSE",
+        "missing simMERFISH_20.RDS",
+        "scorer truth input is missing"
+      ],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit.",
+      "deconvolution_zip_audit": {
+        "audit_root": "/mnt/f/resource/spatialexplorer_standalone/data/derived/deconvolution_zip_audit_20260610",
+        "audit_files_present": true,
+        "unpacked_file_count": 577,
+        "key_file_hit_count": 9,
+        "key_text_hit_count": 12,
+        "rds_hits": [
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/ST/PDAC_GSM4100721.rds",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/stereoseq_mouse/scRNA_seq_ob.RDS",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/stereoseq_mouse/stereoseq_ob.RDS"
+        ],
+        "sim_merfish_rds_found": false,
+        "gt_spot_topics_file_found": false,
+        "gt_spot_topics_reference_found": true,
+        "merfish_count_location_files_found": [
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_100_st_count.csv",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_100_st_location.csv",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_20_st_count.csv",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_20_st_location.csv",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_50_st_count.csv",
+          "data/derived/deconvolution_zip_audit_20260610/unpacked/MERFISH/simMERFISH_50_st_location.csv"
+        ]
+      },
+      "stdeconv_benchmark_main_zip_audit": {
+        "audit_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/stdeconv_benchmark_main_zip_audit_20260610/stdeconv_benchmark_main_zip_audit.v1.json",
+        "audit_present": true,
+        "schema_version": "stdeconv_benchmark_main_zip_audit.v1",
+        "zip_path": "/mnt/f/STdeconv_benchmark-main.zip",
+        "zip_size_bytes": 9463793,
+        "unpacked_file_count": 102,
+        "has_sim_merfish_20_rds": false,
+        "has_gt_spot_topics_file": false,
+        "has_merfish_result_dir": false,
+        "has_merfish_prediction_csv": false,
+        "has_merfish_metric_csv": false,
+        "seqfish_10000_result_csv_count": 16,
+        "conclusion": "code_and_seqfish_example_results_only_merfish_truth_still_missing"
+      },
+      "deconvolution_supplement_audit": {
+        "audit_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/deconvolution_supplement_audit_20260610/deconvolution_supplement_resource_audit.v1.json",
+        "audit_present": true,
+        "schema_version": "deconvolution_supplement_resource_audit.v1",
+        "status": "raw_single_cell_available_reconstruction_required",
+        "dryad_row_count": 1027848,
+        "dryad_class_count": 16,
+        "dryad_bregma_count": 12,
+        "bin_100_spot_count": 17338,
+        "simMERFISH_20_RDS_present": false,
+        "gtSpotTopics_present": false,
+        "ready_for_paper_exact_scoring": false,
+        "note": "Dryad raw single-cell MERFISH is present, but current Figure 3B Agent validation remains blocked until a validated paper-exact spot-level composition truth is reconstructed or recovered."
+      }
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "paper_target_row_count": 43,
+      "expected_target_row_count": 43,
+      "metric_counts": {
+        "Avg_F1": 9,
+        "F1": 34
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "paper_leaderboard_target_scoring_pending"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/cell_communication_trials/cell_communication_baselines.v1.json"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "CCI_Benchmark_Metrics.xlsx"
+        ],
+        "benchmark_values": [
+          "Spatial CCI benchmark / Benchmarking-CCI"
+        ],
+        "comparison_status_counts": {
+          "paper_leaderboard_target_scoring_pending": 43
+        },
+        "evidence_tier_counts": {
+          "paper_metric_workbook": 43
+        },
+        "source_table_or_figure_counts": {
+          "DLPFC_S36B": 43
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json",
+          "exists": true,
+          "size_bytes": 15990,
+          "format": "json",
+          "json_type": "dict",
+          "json_schema_version": "cell_communication_pathway_truth.v1",
+          "json_keys": [
+            "pathway_count",
+            "pathways",
+            "positive_count",
+            "schema_version",
+            "sheet_name",
+            "source_xlsx"
+          ],
+          "json_summary": {
+            "pathway_count": 107,
+            "positive_count": 28,
+            "schema_version": "cell_communication_pathway_truth.v1"
+          }
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "formal_run_status": "not_run",
+      "paper_target_status": "verified",
+      "paper_target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "paper_target_row_count": 39,
+      "expected_target_row_count": 39,
+      "metric_counts": {
+        "F1": 13,
+        "Precision": 13,
+        "Recall": 13
+      },
+      "paper_source_status": "source_verified_with_cautions",
+      "paper_source_cautions": [
+        "paper_leaderboard_target_scoring_pending",
+        "secondary_metric_target"
+      ],
+      "paper_source_audit": {
+        "source_files": [
+          "data/derived/cell_communication_trials/cell_communication_baselines.v1.json"
+        ],
+        "missing_source_files": [],
+        "paper_or_source_values": [
+          "CCI_Benchmark_Metrics.xlsx"
+        ],
+        "benchmark_values": [
+          "Spatial CCI benchmark / Benchmarking-CCI"
+        ],
+        "comparison_status_counts": {
+          "paper_leaderboard_target_scoring_pending": 13,
+          "secondary_metric_target": 26
+        },
+        "evidence_tier_counts": {
+          "paper_metric_workbook": 39
+        },
+        "source_table_or_figure_counts": {
+          "MOSTA_S37B_detail": 39
+        }
+      },
+      "runner_input_status": "resolved",
+      "runner_input_details": [],
+      "truth_status": "dispatch_ready",
+      "truth_inputs": [
+        "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+      ],
+      "truth_resource_audit": [
+        {
+          "path": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+          "resolved_path": "/mnt/f/resource/spatialexplorer_standalone/data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+          "exists": true,
+          "size_bytes": 19948,
+          "format": "json",
+          "json_type": "dict",
+          "json_schema_version": "cell_communication_pathway_truth.v1",
+          "json_keys": [
+            "pathway_count",
+            "pathways",
+            "positive_count",
+            "schema_version",
+            "sheet_name",
+            "source_xlsx"
+          ],
+          "json_summary": {
+            "pathway_count": 132,
+            "positive_count": 33,
+            "schema_version": "cell_communication_pathway_truth.v1"
+          }
+        }
+      ],
+      "resource_status": "resource_mapping_verified",
+      "planned_command_count": 4,
+      "blockers": [],
+      "strict_note": "Formal 10-leaderboard Agent validation has not been run; historical partial/bounded outputs are intentionally ignored by this audit."
+    }
+  ]
+}

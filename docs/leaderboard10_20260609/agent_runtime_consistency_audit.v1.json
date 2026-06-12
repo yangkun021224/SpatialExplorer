@@ -1,0 +1,358 @@
+{
+  "schema_version": "agent_runtime_consistency_audit.v1",
+  "audit_status": "passed",
+  "source_paths": {
+    "selection": "docs/leaderboard10_20260609/agent_runtime_selection_report.v1.json",
+    "dry_run": "docs/leaderboard10_20260609/agent_runtime_dry_run_plan.v1.json",
+    "readiness": "docs/leaderboard10_20260609/agent_runtime_readiness_report.v1.json",
+    "execution": "docs/leaderboard10_20260609/agent_runtime_execution_manifest.v1.json",
+    "scoring_gate": "docs/leaderboard10_20260609/agent_runtime_scoring_arbitration_gate.v1.json",
+    "scorer_preflight": "docs/leaderboard10_20260609/agent_runtime_scorer_preflight.v1.json",
+    "hybrid_policy_spec": "docs/leaderboard10_20260609/agent_runtime_selection_hybrid_policy_spec.v1.json"
+  },
+  "task_count": 10,
+  "status_counts": {
+    "blocked": 1,
+    "planned": 9
+  },
+  "issue_counts": {
+    "unsupported_metric": 3
+  },
+  "would_execute": false,
+  "would_score": false,
+  "executes_tools": false,
+  "global_issues": [],
+  "tasks": [
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "unsupported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": [
+        {
+          "issue_type": "unsupported_metric",
+          "severity": "warning",
+          "detail": "cci_dlpfc_s36b has 1 unsupported metric targets",
+          "layer": "scorer_preflight"
+        }
+      ]
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "status": "blocked",
+      "candidate_count": 0,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "blocked",
+        "dry_run": "blocked",
+        "readiness": "blocked",
+        "execution": "blocked",
+        "scoring_gate": "blocked",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 0,
+        "dry_run": 0,
+        "readiness": -1,
+        "execution": 0,
+        "scoring_gate": 0,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "unsupported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": [
+        {
+          "issue_type": "unsupported_metric",
+          "severity": "warning",
+          "detail": "sdd_dlpfc_12_slices_crossbenchmark has 2 unsupported metric targets",
+          "layer": "scorer_preflight"
+        }
+      ]
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "unsupported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": [
+        {
+          "issue_type": "unsupported_metric",
+          "severity": "warning",
+          "detail": "sdd_istbench_dlpfc_block_f has 4 unsupported metric targets",
+          "layer": "scorer_preflight"
+        }
+      ]
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "status": "planned",
+      "candidate_count": 4,
+      "layer_presence": {
+        "selection": true,
+        "dry_run": true,
+        "readiness": true,
+        "execution": true,
+        "scoring_gate": true,
+        "scorer_preflight": true
+      },
+      "layer_statuses": {
+        "selection": "planned",
+        "dry_run": "planned",
+        "readiness": "planned",
+        "execution": "planned",
+        "scoring_gate": "planned",
+        "scorer_preflight": "supported"
+      },
+      "layer_candidate_counts": {
+        "selection": 4,
+        "dry_run": 4,
+        "readiness": -1,
+        "execution": 4,
+        "scoring_gate": 4,
+        "scorer_preflight": -1
+      },
+      "issues": []
+    }
+  ]
+}

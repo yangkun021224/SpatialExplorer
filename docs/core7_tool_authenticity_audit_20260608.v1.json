@@ -1,0 +1,3056 @@
+{
+  "schema_version": "core7_tool_authenticity_audit.v1",
+  "scope": "core7_real_data_tool_authenticity_audit_excluding_grn",
+  "source_matrix": "docs/agent_tool_gap_matrix_20260606.v1.json",
+  "summary": {
+    "function_count": 7,
+    "tool_row_count": 85,
+    "agent_connected_count": 74,
+    "bounded_real_data_algorithm_execution_count": 61,
+    "bounded_real_data_algorithm_execution_with_caveat_count": 3,
+    "retained_prediction_validation_only_count": 4,
+    "bounded_route_schema_evidence_count": 1,
+    "bounded_bridge_or_proxy_metric_evidence_count": 1,
+    "coordinate_mapping_evidence_only_count": 1,
+    "proxy_or_fallback_not_counted_count": 3,
+    "support_or_resource_not_independent_tool_count": 5,
+    "blocked_missing_external_resource_count": 2,
+    "semantic_mismatch_not_counted_count": 1,
+    "needs_user_resource_count": 2,
+    "high_original_algorithm_rerun_count": 4
+  },
+  "functions": [
+    {
+      "function": "quality_control",
+      "tool_count": 6,
+      "agent_connected_count": 6,
+      "bounded_real_execution_count": 6,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 0,
+      "proxy_or_fallback_not_counted_count": 0,
+      "support_or_semantic_not_counted_count": 0
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool_count": 21,
+      "agent_connected_count": 19,
+      "bounded_real_execution_count": 19,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 1,
+      "proxy_or_fallback_not_counted_count": 0,
+      "support_or_semantic_not_counted_count": 1
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool_count": 10,
+      "agent_connected_count": 8,
+      "bounded_real_execution_count": 8,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 0,
+      "proxy_or_fallback_not_counted_count": 0,
+      "support_or_semantic_not_counted_count": 2
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool_count": 14,
+      "agent_connected_count": 12,
+      "bounded_real_execution_count": 8,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 1,
+      "proxy_or_fallback_not_counted_count": 1,
+      "support_or_semantic_not_counted_count": 0
+    },
+    {
+      "function": "deconvolution",
+      "tool_count": 19,
+      "agent_connected_count": 16,
+      "bounded_real_execution_count": 12,
+      "retained_prediction_validation_only_count": 4,
+      "needs_user_resource_count": 0,
+      "proxy_or_fallback_not_counted_count": 1,
+      "support_or_semantic_not_counted_count": 2
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool_count": 7,
+      "agent_connected_count": 6,
+      "bounded_real_execution_count": 6,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 0,
+      "proxy_or_fallback_not_counted_count": 0,
+      "support_or_semantic_not_counted_count": 1
+    },
+    {
+      "function": "cell_communication",
+      "tool_count": 8,
+      "agent_connected_count": 7,
+      "bounded_real_execution_count": 5,
+      "retained_prediction_validation_only_count": 0,
+      "needs_user_resource_count": 0,
+      "proxy_or_fallback_not_counted_count": 1,
+      "support_or_semantic_not_counted_count": 0
+    }
+  ],
+  "rows": [
+    {
+      "function": "quality_control",
+      "tool": "cellbender",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/cellbender",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/cellbender",
+        "outputs/overnight_20260609_fresh_full70/quality_control/cellbender",
+        "outputs/overnight_agent_tool_integration_20260605/qc_cellbender_dlpfc_raw_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/cellbender/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/cellbender/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/qc_cellbender_dlpfc_raw_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "quality_control",
+      "tool": "dropletutils",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/dropletutils",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/dropletutils",
+        "outputs/overnight_20260609_fresh_full70/quality_control/dropletutils",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_dropletutils_dlpfc151673_tiny_20260607_pass4"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/dropletutils/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/dropletutils/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_dropletutils_dlpfc151673_tiny_20260607_pass4/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "quality_control",
+      "tool": "scdblfinder",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scdblfinder",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scdblfinder",
+        "outputs/overnight_20260609_fresh_full70/quality_control/scdblfinder",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_scdblfinder_dlpfc151673_tiny_20260607_pass3"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scdblfinder/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/scdblfinder/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_scdblfinder_dlpfc151673_tiny_20260607_pass3/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "quality_control",
+      "tool": "scrublet",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scrublet",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scrublet",
+        "outputs/overnight_20260609_fresh_full70/quality_control/scrublet",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_scrublet_dlpfc151673_tiny_20260607",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_nnsvg_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/scrublet/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/scrublet/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_scrublet_dlpfc151673_tiny_20260607/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "quality_control",
+      "tool": "singlecelltk",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/singlecelltk",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/singlecelltk",
+        "outputs/overnight_20260609_fresh_full70/quality_control/singlecelltk",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_singlecelltk_dlpfc151673_tiny_20260607_mito_preserved"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/singlecelltk/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/singlecelltk/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_singlecelltk_dlpfc151673_tiny_20260607_mito_preserved/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "quality_control",
+      "tool": "soupx",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_raw_or_spatial_count_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_qc_contract_metric_no_gt_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/soupx",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/soupx",
+        "outputs/overnight_20260609_fresh_full70/quality_control/soupx",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_soupx_dlpfc151673_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/quality_control/soupx/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/quality_control/soupx/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_qc_soupx_dlpfc151673_tiny_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "adept",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/contract_direct_sdd_smoke_adept_benchmarkst_mvc_tiny_20260606",
+      "agent_evidence": [
+        "outputs/contract_direct_sdd_smoke_adept_benchmarkst_mvc_tiny_20260606",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/adept",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/adept"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/contract_direct_sdd_smoke_adept_benchmarkst_mvc_tiny_20260606/result.json",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/adept/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/adept/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "banksy",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/contract_direct_sdd_smoke_benchmarkst_mhypo_0_04_20260602",
+      "agent_evidence": [
+        "outputs/contract_direct_sdd_smoke_benchmarkst_mhypo_0_04_20260602",
+        "outputs/contract_direct_sdd_smoke_benchmarkst_mvc_rerun_20260602",
+        "outputs/contract_direct_sdd_smoke_istbench_starmap_20260602",
+        "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/banksy"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/contract_direct_sdd_smoke_benchmarkst_mhypo_0_04_20260602/result.json",
+        "outputs/contract_direct_sdd_smoke_benchmarkst_mvc_rerun_20260602/result.json",
+        "outputs/contract_direct_sdd_smoke_istbench_starmap_20260602/result.json",
+        "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602/result.json",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/banksy/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "bass",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bass",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bass",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/bass",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_sdd_bass_bounded_mvc_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bass/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/bass/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_sdd_bass_bounded_mvc_tiny_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "bayesspace",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bayesspace",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bayesspace",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/bayesspace",
+        "outputs/sdd_agent_contract_batch_20260606/bayesspace_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/bayesspace/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/bayesspace/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/bayesspace_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "bayestme",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "BayesTME is installed, but the local BayesTME 1.0.0 API exposes reference-free deconvolution and spatial transcriptional program workflows, not a native spatial-domain clustering output. A forced cell-type-probability argmax route would be a proxy and must not be counted as canonical SDD Agent evidence.",
+      "authenticity_status": "semantic_mismatch_not_counted",
+      "real_algorithm_execution": "not_applicable_to_claimed_function",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "blocked_semantic_decision",
+      "risk_flags": [
+        "semantic_mismatch"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Installed BayesTME API exposes deconvolution/spatial transcriptional programs, not native SDD domain clustering."
+      ]
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "ccst",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/ccst",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/ccst",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/ccst",
+        "outputs/sdd_agent_contract_batch_20260606/ccst_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/ccst/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/ccst/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/ccst_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "const",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/const",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/const",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/const",
+        "outputs/sdd_agent_contract_batch_20260606/const_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/const/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/const/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/const_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "deepst",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/deepst",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/deepst",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/deepst",
+        "outputs/sdd_agent_contract_batch_20260606/deepst_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/deepst/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/deepst/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/deepst_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "graphst",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602",
+      "agent_evidence": [
+        "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/graphst",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/graphst",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_cellchat_celltypist_tangram_gseapy_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602/result.json",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/graphst/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/graphst/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "mender",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution_with_caveat",
+      "real_algorithm_execution": "bounded_or_partial_native_execution",
+      "real_data_input": "real_benchmarkst_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded_with_caveat",
+      "metric_evidence_level": "bounded_retained_output_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_full_workflow_rerun",
+      "risk_flags": [
+        "bounded_caveat"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/mender",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/mender",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/mender",
+        "outputs/sdd_agent_contract_batch_20260606/mender_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/mender/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/mender/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/mender_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "nicheformer",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "agent_route_blocked_by_runtime_requirements",
+      "gap_matrix_reason": "Nicheformer has a real Agent route through `nicheformer_env`, and the local source/vocabulary are present, but native execution is blocked until the published pretrained checkpoint is supplied at `baselines/tools_src/nicheformer-main/data/pretrained_models/nicheformer.ckpt` or via `SE_NICHEFORMER_CHECKPOINT`. The old retained `Nicheformer-fallback(PCA+KMeans,k=7)` artifact is proxy-only and must not count as native Nicheformer evidence.",
+      "authenticity_status": "blocked_missing_external_resource",
+      "real_algorithm_execution": "blocked_before_native_output",
+      "real_data_input": "resource_blocked",
+      "bounded_subset": "planned_bounded",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": true,
+      "required_resources": [
+        "baselines/tools_src/nicheformer-main/data/pretrained_models/nicheformer.ckpt",
+        "Ensembl-aligned input h5ad or reliable gene-symbol-to-Ensembl mapping"
+      ],
+      "rerun_priority": "needs_user_resource_then_rerun",
+      "risk_flags": [
+        "missing_external_resource"
+      ],
+      "primary_evidence": "outputs/sdd_agent_contract_batch_20260606/nicheformer_mvc_tiny",
+      "agent_evidence": [
+        "outputs/sdd_agent_contract_batch_20260606/nicheformer_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [
+        "outputs/sdd_agent_contract_batch_20260607/nicheformer_mvc_blocked_checkpoint",
+        "outputs/sdd_agent_contract_batch_20260607/nicheformer_mvc_blocked_checkpoint_probe_20260607"
+      ],
+      "metric_evidence": [],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "novae",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/novae",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/novae",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/novae",
+        "outputs/sdd_agent_contract_batch_20260606/novae_mvc_650"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/novae/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/novae/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/novae_mvc_650/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "precast",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/precast",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/precast",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/precast",
+        "outputs/sdd_agent_contract_batch_20260606/precast_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/precast/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/precast/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/precast_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "sedr",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/sedr",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/sedr",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/sedr",
+        "outputs/sdd_agent_contract_batch_20260606/sedr_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/sedr/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/sedr/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/sedr_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "spaceflow",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution_with_caveat",
+      "real_algorithm_execution": "bounded_or_partial_native_execution",
+      "real_data_input": "real_benchmarkst_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded_with_caveat",
+      "metric_evidence_level": "bounded_retained_output_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_full_workflow_rerun",
+      "risk_flags": [
+        "bounded_caveat"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spaceflow",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spaceflow",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spaceflow",
+        "outputs/sdd_agent_contract_batch_20260606/spaceflow_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spaceflow/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spaceflow/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/spaceflow_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "spacel",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spacel",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spacel",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spacel",
+        "outputs/sdd_agent_contract_batch_20260606/spacel_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spacel/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spacel/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/spacel_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "spagcn",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spagcn",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spagcn",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spagcn",
+        "outputs/sdd_agent_contract_batch_20260606/spagcn_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spagcn/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spagcn/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/spagcn_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "spatialmgcn",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialmgcn",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialmgcn",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spatialmgcn",
+        "outputs/sdd_agent_contract_batch_20260606/spatialmgcn_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialmgcn/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spatialmgcn/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/spatialmgcn_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "spatialpca",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialpca",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialpca",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spatialpca",
+        "outputs/sdd_agent_contract_batch_20260606/spatialpca_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/spatialpca/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/spatialpca/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/spatialpca_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "stagate",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_benchmarkst_or_dlpfc_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stagate",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stagate",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/stagate",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv1_gsva_ssgsea_gobp_mouse_tf_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_decoupler_arboreto_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_gseapy_arboreto_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json",
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stagate/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/stagate/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_domain_detection",
+      "tool": "stlearn",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution_with_caveat",
+      "real_algorithm_execution": "bounded_or_partial_native_execution",
+      "real_data_input": "real_benchmarkst_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded_with_caveat",
+      "metric_evidence_level": "bounded_retained_output_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_full_workflow_rerun",
+      "risk_flags": [
+        "bounded_caveat"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stlearn",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stlearn",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/stlearn",
+        "outputs/sdd_agent_contract_batch_20260606/stlearn_mvc_tiny"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_domain_detection/stlearn/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/spatial_domain_detection/stlearn/agent_function_result_contract.v1.json",
+        "outputs/sdd_agent_contract_batch_20260606/stlearn_mvc_tiny/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "moran_i",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/moran_i",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/moran_i",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/moran_i",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_cellchat_celltypist_tangram_gseapy_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "nnsvg",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/nnsvg",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/nnsvg",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/nnsvg",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_nnsvg_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "scgco",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/scgco",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/scgco",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/scgco",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_svg_scgco_mouse_brain_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "somde",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/somde",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/somde",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/somde",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_svg_somde_mouse_brain_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spanve",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spanve",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spanve",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/spanve",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spanve_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spark",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spark",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spark",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/spark",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_svg_spark_mouse_brain_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "sparkx",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/sparkx",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/sparkx",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/sparkx",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_sparkx_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+        "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spatialde",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_expression_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spatialde",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/spatial_variable_genes/spatialde",
+        "outputs/overnight_20260609_fresh_full70/spatial_variable_genes/spatialde",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spatialde_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "spatialexperiment",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "SpatialExperiment is an R data container/resource for SVG workflows, not a standalone retained SVG Agent route.",
+      "authenticity_status": "support_or_resource_not_independent_tool",
+      "real_algorithm_execution": "not_independent_tool",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "not_applicable",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "not_a_standalone_rerun_target",
+      "risk_flags": [
+        "support_or_resource_row"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Support/resource/framework row; do not force-count as an independent tool."
+      ]
+    },
+    {
+      "function": "spatial_variable_genes",
+      "tool": "squidpy",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "Squidpy is a spatial graph/autocorrelation support package here; the retained standalone SVG route is tracked as moran_i, not a separate squidpy row.",
+      "authenticity_status": "support_or_resource_not_independent_tool",
+      "real_algorithm_execution": "not_independent_tool",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "not_applicable",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "not_a_standalone_rerun_target",
+      "risk_flags": [
+        "support_or_resource_row"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Support/resource/framework row; do not force-count as an independent tool."
+      ]
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "azimuth",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "Azimuth R package is importable, but no local Azimuth reference bundle with ref.Rds/idx.annoy or AzimuthData is available for a true RunAzimuth route; ordinary Seurat reference transfer is already tracked as `seurat` and must not be counted again as Azimuth.",
+      "authenticity_status": "blocked_missing_external_resource",
+      "real_algorithm_execution": "blocked_before_native_output",
+      "real_data_input": "resource_blocked",
+      "bounded_subset": "planned_bounded",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": true,
+      "required_resources": [
+        "Azimuth reference bundle containing ref.Rds and idx.annoy, or a local AzimuthData reference"
+      ],
+      "rerun_priority": "needs_user_resource_then_rerun",
+      "risk_flags": [
+        "missing_external_resource"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "celldex",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_route_output_metric_low_claim",
+      "real_algorithm_execution": "bounded_adapter_execution",
+      "real_data_input": "real_merfish_retina_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_truth_label_metric_not_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_quality_rerun_or_reference_alignment",
+      "risk_flags": [
+        "weak_label_space_match",
+        "not_leaderboard_claim"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celldex",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celldex",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/celldex",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_celldex_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celldex/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/celldex/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_celldex_retina_dv1_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "celltrek",
+      "agent_connected": true,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "agent_connected_coordinate_mapping_evidence",
+      "gap_matrix_reason": "Retained CellTrek Agent route maps scRNA-seq cells to ST coordinates; this is bounded coordinate-mapping evidence, not ST spot label-transfer Accuracy/Macro F1 evidence.",
+      "authenticity_status": "coordinate_mapping_evidence_only",
+      "real_algorithm_execution": "bounded_coordinate_mapping_route",
+      "real_data_input": "real_reference_and_spatial_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "partial",
+      "metric_evidence_level": "coordinate_mapping_no_spot_label_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_full_celltrek_workflow_if_needed",
+      "risk_flags": [
+        "not_spot_label_accuracy",
+        "coordinate_mapping_not_classification"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celltrek",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celltrek",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/celltrek",
+        "outputs/overnight_celltrek_agent_20260607_retina_dv1_bounded"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "CellTrek maps scRNA cells to spatial coordinates; do not compare as spot label Accuracy/F1."
+      ]
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "celltype_proxy_marker_summary",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "proxy_or_fallback_not_counted",
+      "gap_matrix_reason": "Retained contract contains a proxy/fallback route; this is tracked but not counted as a real Agent tool.",
+      "authenticity_status": "proxy_or_fallback_not_counted",
+      "real_algorithm_execution": "no_proxy_or_fallback",
+      "real_data_input": "not_claimed",
+      "bounded_subset": "not_claimed",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "do_not_count_without_native_route",
+      "risk_flags": [
+        "proxy_or_fallback"
+      ],
+      "primary_evidence": "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+      "agent_evidence": [
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_nnsvg_full8_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spanve_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_sparkx_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spatialde_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Tracked for provenance only; excluded from real-tool counts."
+      ]
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "celltypist",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celltypist",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celltypist",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/celltypist",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/celltypist",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_cellchat_celltypist_tangram_gseapy_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/celltypist/agent_function_result_contract.v1.json",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/celltypist/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/celltypist/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "rctd",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/rctd",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/rctd",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/rctd",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/rctd",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_rctd_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/rctd/agent_function_result_contract.v1.json",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/rctd/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/rctd/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_rctd_retina_dv1_20260606/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "scanpy",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanpy",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanpy",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/scanpy",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_scanpy_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanpy/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/scanpy/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_scanpy_retina_dv1_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "scanvi",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanvi",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanvi",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/scanvi",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/scanvi",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt4_scanvi_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_retina_wt3_scanvi_cci_resource_mouse_tf_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/scanvi/agent_function_result_contract.v1.json",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/scanvi/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/scanvi/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "sctype",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_route_output_metric_low_claim",
+      "real_algorithm_execution": "bounded_adapter_execution",
+      "real_data_input": "real_merfish_retina_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_truth_label_metric_not_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_quality_rerun_or_reference_alignment",
+      "risk_flags": [
+        "weak_label_space_match",
+        "not_leaderboard_claim"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/sctype",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/sctype",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/sctype",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_sctype_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/sctype/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/sctype/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_sctype_retina_dv1_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "seurat",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/seurat",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/seurat",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/seurat",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_seurat_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/seurat/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/seurat/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_seurat_retina_dv1_20260606/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "singler",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/singler",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/singler",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/singler",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic4_singler_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_decoupler_arboreto_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_gseapy_arboreto_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/singler/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/singler/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "spatialanno",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_route_output_metric_low_claim",
+      "real_algorithm_execution": "bounded_adapter_execution",
+      "real_data_input": "real_merfish_retina_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_truth_label_metric_not_leaderboard",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_quality_rerun_or_reference_alignment",
+      "risk_flags": [
+        "weak_label_space_match",
+        "not_leaderboard_claim"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/spatialanno",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/spatialanno",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/spatialanno",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_spatialanno_retina_dv1_20260606_retained2"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/spatialanno/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/spatialanno/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_spatialanno_retina_dv1_20260606_retained2/agent_function_result_contract.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "stamapper",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/stamapper",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/stamapper",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/stamapper",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/stamapper",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_tn2_stamapper_rctd_fgsea_genie3_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/stamapper/agent_function_result_contract.v1.json",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/stamapper/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/stamapper/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_type_annotation",
+      "tool": "tangram",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_merfish_retina_or_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/tangram",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/tangram",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/tangram",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/tangram",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_tangram_retina_dv1_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_type_annotation/tangram/agent_function_result_contract.v1.json",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/cell_type_annotation/tangram/agent_function_result_contract.v1.json",
+        "outputs/overnight_20260609_fresh_full70/cell_type_annotation/tangram/agent_function_result_contract.v1.json",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_celltype_tangram_retina_dv1_20260606/agent_function_result_contract.v1.json",
+        "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "berglund",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "retained_prediction_validation_only",
+      "real_algorithm_execution": "no_current_original_algorithm_execution",
+      "real_data_input": "retained_prediction_csv",
+      "bounded_subset": "seqfish10000_retained_predictions",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "real_gt_rescoring_of_retained_predictions",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "high_original_algorithm_rerun",
+      "risk_flags": [
+        "retained_prediction_csv",
+        "not_original_algorithm_rerun"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/berglund_original_fresh_matrixfix_134903",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/berglund_original_fresh_matrixfix_134903",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_berglund_seqfish10000_retained_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Validates and normalizes existing prediction tables; does not prove current original tool execution."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "card",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/card",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/card",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/card",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/card",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_card_bc_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "cell2location",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/cell2location",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/cell2location",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/cell2location",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/cell2location",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_cell2location_bc_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "destvi",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/destvi",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/destvi",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/destvi",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/destvi",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_destvi_bc_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "dstg",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "retained_prediction_validation_only",
+      "real_algorithm_execution": "no_current_original_algorithm_execution",
+      "real_data_input": "retained_prediction_csv",
+      "bounded_subset": "seqfish10000_retained_predictions",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "real_gt_rescoring_of_retained_predictions",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "high_original_algorithm_rerun",
+      "risk_flags": [
+        "retained_prediction_csv",
+        "not_original_algorithm_rerun"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/dstg_original_fresh",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/dstg_original_fresh",
+        "outputs/deconvolution_seqfish_gt_smoke/dstg_agent_fresh_142309",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_dstg_seqfish10000_retained_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Validates and normalizes existing prediction tables; does not prove current original tool execution."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "giotto",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "Giotto is a broad spatial framework/support row here; the Giotto DWLS deconvolution capability is counted under `spatialdwls` only when retained SpatialDWLS Agent contracts exist. Do not count generic `giotto` as a separate deconvolution route; seqFISH+ JSD/RMSE metric evidence is attributed to the scored method rows, not this framework row.",
+      "authenticity_status": "support_or_resource_not_independent_tool",
+      "real_algorithm_execution": "not_independent_tool",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "not_applicable",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "not_a_standalone_rerun_target",
+      "risk_flags": [
+        "support_or_resource_row"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Support/resource/framework row; do not force-count as an independent tool."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "nmfreg",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded_original_adapter",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_original_agent_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_20260609_fresh_full70/deconvolution/nmfreg/agent_function_result_contract.v1.json",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/nmfreg",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/nmfreg",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_nmfreg_seqfish10000_retained_20260606",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/nmfreg/agent_function_result_contract.v1.json"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Fresh bounded Agent run executed the NMFreg tutorial core NMF+NNLS algorithm and wrote deconvolution_result.v1."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "no_reference_fallback",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "proxy_or_fallback_not_counted",
+      "gap_matrix_reason": "Retained contract contains a proxy/fallback route; this is tracked but not counted as a real Agent tool.",
+      "authenticity_status": "proxy_or_fallback_not_counted",
+      "real_algorithm_execution": "no_proxy_or_fallback",
+      "real_data_input": "not_claimed",
+      "bounded_subset": "not_claimed",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "do_not_count_without_native_route",
+      "risk_flags": [
+        "proxy_or_fallback"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Tracked for provenance only; excluded from real-tool counts."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "rctd",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/rctd",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/rctd",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/rctd",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/rctd",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_rctd_fgsea_genie3_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic10_rctd_fgsea_genie3_native_cci_auto_casefix_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_rctd_breast_cancer_bounded_20260605/deconvolution_contract_trial_summary.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_rctd_breast_cancer_bounded_unassigned_20260605/deconvolution_contract_trial_summary.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_rctd_hypothalamic3_bounded_20260605/deconvolution_contract_trial_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "scvi",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "scvi-tools is a broad framework/support row here; the scvi-tools deconvolution capability is counted under `destvi` only when retained DestVI Agent contracts exist. Do not count generic `scvi` as a separate deconvolution route; seqFISH+ JSD/RMSE metric evidence is attributed to the scored method rows, not this framework row.",
+      "authenticity_status": "support_or_resource_not_independent_tool",
+      "real_algorithm_execution": "not_independent_tool",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "not_applicable",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "not_a_standalone_rerun_target",
+      "risk_flags": [
+        "support_or_resource_row"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Support/resource/framework row; do not force-count as an independent tool."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "sd2",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "retained_prediction_validation_only",
+      "real_algorithm_execution": "no_current_original_algorithm_execution",
+      "real_data_input": "retained_prediction_csv",
+      "bounded_subset": "seqfish10000_retained_predictions",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "real_gt_rescoring_of_retained_predictions",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "high_original_algorithm_rerun",
+      "risk_flags": [
+        "retained_prediction_csv",
+        "not_original_algorithm_rerun"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/sd2_original_fresh",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/sd2_original_fresh",
+        "outputs/deconvolution_seqfish_gt_smoke/sd2_agent_fresh_142418",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_sd2_seqfish10000_retained_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Validates and normalizes existing prediction tables; does not prove current original tool execution."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spatialdecon",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spatialdecon",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spatialdecon",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/spatialdecon",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/spatialdecon",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_spatialdecon_bc_tiny_20260606_fullgenes"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spatialdwls",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spatialdwls",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spatialdwls",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/spatialdwls",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_spatialdwls_bc_tiny_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spicemix",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "retained_prediction_validation_only",
+      "real_algorithm_execution": "no_current_original_algorithm_execution",
+      "real_data_input": "retained_prediction_csv",
+      "bounded_subset": "seqfish10000_retained_predictions",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "real_gt_rescoring_of_retained_predictions",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "high_original_algorithm_rerun",
+      "risk_flags": [
+        "retained_prediction_csv",
+        "not_original_algorithm_rerun"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spicemix_original_fresh_nospatial_134031",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spicemix_original_fresh_nospatial_134031",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_spicemix_seqfish10000_retained_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Validates and normalizes existing prediction tables; does not prove current original tool execution."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "spotlight",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spotlight",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/spotlight",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/spotlight",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/spotlight",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_spotlight_clusterprofiler_pyscenic_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic4_singler_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_spotlight_breast_cancer_bounded_20260605/deconvolution_contract_trial_summary.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_spotlight_hypothalamic3_bounded_20260605/deconvolution_contract_trial_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stdeconvolve",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/stdeconvolve",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/stdeconvolve",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/stdeconvolve",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/stdeconvolve",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_stdeconvolve_bc_tiny_20260606_rerun_fullvars",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_stdeconvolve_bc_tiny_20260606_spotid"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stereoscope",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded_original_adapter",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_original_agent_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_20260609_fresh_full70/deconvolution/stereoscope/agent_function_result_contract.v1.json",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/stereoscope",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/stereoscope",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_stereoscope_seqfish10000_retained_20260606",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/stereoscope/agent_function_result_contract.v1.json"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Fresh bounded Agent run executed the local stereoscope stsc.run entrypoint and wrote deconvolution_result.v1."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "stride",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded_original_adapter",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_original_agent_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_20260609_fresh_full70/deconvolution/stride/agent_function_result_contract.v1.json",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/stride",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/stride",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/stride",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_deconv_stride_seqfish10000_retained_20260606",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/stride/agent_function_result_contract.v1.json"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+      ],
+      "notes": [
+        "Fresh bounded Agent run executed the local STRIDE topic-model Deconvolve entrypoint and wrote deconvolution_result.v1."
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "tool": "tangram",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_spatial_reference_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/tangram",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/deconvolution/tangram",
+        "outputs/core7_realdata_rerun_missing_celltype_deconv_20260609/deconvolution/tangram",
+        "outputs/deconvolution_seqfish_gt_smoke/tangram_agent_fresh_142658",
+        "outputs/overnight_20260609_fresh_full70/deconvolution/tangram",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_tangram_breast_cancer_bounded/deconvolution_contract_trial_summary.v1.json",
+        "outputs/overnight_core8_20260604_2224/deconv_tangram_hypothalamic3_bounded_20260605/deconvolution_contract_trial_summary.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "aucell",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_aucell_go_bp_representative_svg_20260605/pathway_aucell_result.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "clusterprofiler",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_breast_spotlight_clusterprofiler_pyscenic_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_spotlight_clusterprofiler_pyscenic_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic4_singler_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt4_scanvi_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_clusterprofiler_go_bp_representative_svg_20260605/pathway_clusterprofiler_recovery_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "decoupler",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_breast_decoupler_activity_cellchat_celltypist_tangram_arboreto_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_decoupler_activity_cellchat_celltypist_tangram_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_decoupler_arboreto_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_decoupler_activity_go_bp_representative_svg_20260605/pathway_decoupler_activity_result.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_decoupler_ora_hypothalamic4_core8_ranking_20260605/pathway_decoupler_ora_result.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_decoupler_ora_retina_tn2_core8_ranking_20260605/pathway_decoupler_ora_result.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "fgsea",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_breast_rctd_fgsea_genie3_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_rctd_fgsea_genie3_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic10_rctd_fgsea_genie3_native_cci_auto_casefix_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_tn2_stamapper_rctd_fgsea_genie3_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt3_rctd_fgsea_genie3_casefix_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt3_rctd_fgsea_genie3_native_cci_auto_casefix_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_fgsea_go_bp_representative_svg_20260605/pathway_fgsea_recovery_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "gseapy",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+      "agent_evidence": [
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_nnsvg_full8_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spanve_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_sparkx_matched_gmt_20260606",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_spatialde_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_gseapy_dual_bounded_representative_svg/pathway_ora_recovery_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_gseapy_dual_bounded_representative_svg/pathway_prerank_recovery_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_gseapy_dual_go_bp_representative_svg_20260605/pathway_ora_recovery_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_gseapy_dual_go_bp_representative_svg_20260605/pathway_prerank_recovery_metrics.v1.json",
+        "outputs/overnight_core8_20260604_2224/pathway_gseapy_dual_kegg_representative_svg_20260605/pathway_ora_recovery_metrics.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "gsva",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_expression_plus_gene_sets",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_pathway_recovery_or_contract_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv1_gsva_ssgsea_gobp_mouse_tf_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv1_gsva_ssgsea_gobp_mouse_tf_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "outputs/overnight_core8_20260604_2224/pathway_gsva_ssgsea_representative_svg_20260605/pathway_gsva_result.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "pathway_enrichment",
+      "tool": "msigdbr",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "blocked_or_environment_only",
+      "gap_matrix_reason": "msigdbr is a gene-set resource package, not a standalone retained Pathway Agent route.",
+      "authenticity_status": "support_or_resource_not_independent_tool",
+      "real_algorithm_execution": "not_independent_tool",
+      "real_data_input": "not_applicable",
+      "bounded_subset": "not_applicable",
+      "from_raw_input_to_output": "not_applicable",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "not_a_standalone_rerun_target",
+      "risk_flags": [
+        "support_or_resource_row"
+      ],
+      "primary_evidence": "",
+      "agent_evidence": [],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Support/resource/framework row; do not force-count as an independent tool."
+      ]
+    },
+    {
+      "function": "cell_communication",
+      "tool": "cellchat",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_or_retained_cci_dataset_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellchat",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellchat",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/cellchat",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_aucell_cellchat_celltypist_tangram_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_cellchat_celltypist_tangram_gseapy_arboreto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_decoupler_activity_cellchat_celltypist_tangram_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "cellnest",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_route_schema_evidence",
+      "real_algorithm_execution": "bounded_adapter_execution",
+      "real_data_input": "real_or_retained_bounded_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "partial",
+      "metric_evidence_level": "route_schema_metric_table",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_full_workflow_or_benchmark_rerun",
+      "risk_flags": [
+        "not_full_leaderboard",
+        "route_schema_evidence_only"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellnest",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellnest",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/cellnest",
+        "outputs/overnight_agent_tool_integration_20260605/agent_function_cci_cellnest_bounded_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "cellphonedb",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_or_retained_cci_dataset_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellphonedb",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/cellphonedb",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/cellphonedb",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_cellphonedb_celltypist_tangram_gseapy_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "commot",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_or_retained_cci_dataset_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic10_rctd_fgsea_genie3_native_cci_auto_casefix_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic10_rctd_fgsea_genie3_native_cci_auto_casefix_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_hypothalamic4_singler_spotlight_clusterprofiler_pyscenic_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_decoupler_arboreto_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_dv2_singler_tangram_gseapy_arboreto_native_cci_auto_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_tn2_stamapper_rctd_fgsea_genie3_native_cci_auto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "commot_lr_coexpression",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_bridge_or_proxy_metric_evidence",
+      "real_algorithm_execution": "bridge_execution_not_full_native_algorithm",
+      "real_data_input": "real_or_retained_bounded_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "partial",
+      "metric_evidence_level": "bounded_proxy_pathway_recovery_metric",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "medium_native_algorithm_rerun",
+      "risk_flags": [
+        "bridge_proxy_metric",
+        "not_full_native_algorithm"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/commot",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/commot",
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/commot_lr_coexpression",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/commot",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/commot_lr_coexpression",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_svg_nnsvg_full8_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "spacci",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_or_retained_cci_dataset_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/spacci",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/spacci",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/spacci",
+        "outputs/overnight_agent_tool_integration_20260605/core8_agent_cci_spacci_matched_gmt_20260606"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+      ],
+      "notes": []
+    },
+    {
+      "function": "cell_communication",
+      "tool": "spatial_contact_proxy_fallback",
+      "agent_connected": false,
+      "metric_evidence_available": false,
+      "gap_matrix_status": "proxy_or_fallback_not_counted",
+      "gap_matrix_reason": "Retained contract contains a proxy/fallback route; this is tracked but not counted as a real Agent tool.",
+      "authenticity_status": "proxy_or_fallback_not_counted",
+      "real_algorithm_execution": "no_proxy_or_fallback",
+      "real_data_input": "not_claimed",
+      "bounded_subset": "not_claimed",
+      "from_raw_input_to_output": "no",
+      "metric_evidence_level": "none",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "do_not_count_without_native_route",
+      "risk_flags": [
+        "proxy_or_fallback"
+      ],
+      "primary_evidence": "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt3_rctd_fgsea_genie3_native_cci_casefix_20260605",
+      "agent_evidence": [
+        "outputs/overnight_core8_20260604_2224/core8_bridge_retina_wt3_rctd_fgsea_genie3_native_cci_casefix_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_hypothalamic27_mouse_tf_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_hypothalamic_mouse_tf_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_retina_dv3_mouse_tf_20260605",
+        "outputs/overnight_core8_20260604_2224/core8_combined_bridge_retina_wt2_mouse_tf_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [],
+      "notes": [
+        "Tracked for provenance only; excluded from real-tool counts."
+      ]
+    },
+    {
+      "function": "cell_communication",
+      "tool": "spatialdm",
+      "agent_connected": true,
+      "metric_evidence_available": true,
+      "gap_matrix_status": "agent_connected_with_metric_evidence",
+      "gap_matrix_reason": "Agent route and bounded metric/contract evidence are present; this is not a paper-aligned leaderboard claim unless explicitly marked claim-ready.",
+      "authenticity_status": "bounded_real_data_algorithm_execution",
+      "real_algorithm_execution": "yes_bounded",
+      "real_data_input": "real_or_retained_cci_dataset_subset",
+      "bounded_subset": "yes",
+      "from_raw_input_to_output": "yes_bounded",
+      "metric_evidence_level": "bounded_metric_or_contract_evidence",
+      "benchmark_claim_ready": false,
+      "leaderboard_claim_ready": false,
+      "needs_user_resource": false,
+      "required_resources": [],
+      "rerun_priority": "low_or_medium_expand_scale",
+      "risk_flags": [
+        "bounded_not_full_leaderboard"
+      ],
+      "primary_evidence": "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/spatialdm",
+      "agent_evidence": [
+        "outputs/core7_realdata_rerun_full_20260608_1200/cell_communication/spatialdm",
+        "outputs/overnight_20260609_fresh_full70/cell_communication/spatialdm",
+        "outputs/overnight_core8_20260604_2224/core8_bridge_breast_spatialdm_celltypist_tangram_gseapy_arboreto_20260605"
+      ],
+      "agent_blocked_evidence": [],
+      "metric_evidence": [
+        "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+      ],
+      "notes": []
+    }
+  ],
+  "guardrails": [
+    "Agent-connected is not automatically equivalent to full original-algorithm execution.",
+    "Retained prediction CSV contracts validate existing prediction tables and require separate original-algorithm reruns.",
+    "Coordinate-mapping, route/schema, bridge/proxy-metric, support/resource, and semantic-mismatch rows are explicitly separated.",
+    "External downloads expected to take more than two minutes should be requested from the user rather than started automatically."
+  ]
+}

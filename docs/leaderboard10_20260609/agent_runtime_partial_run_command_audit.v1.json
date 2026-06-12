@@ -1,0 +1,137 @@
+{
+  "schema_version": "agent_runtime_partial_run_command_audit.v1",
+  "audit_status": "blocked_no_runnable_commands",
+  "user_confirmed": false,
+  "task_count": 10,
+  "runnable_task_count": 0,
+  "skipped_task_count": 10,
+  "audited_command_count": 0,
+  "status_counts": {
+    "skipped": 10
+  },
+  "error_counts": {},
+  "warning_counts": {},
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "manifest_status": "blocked",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 0,
+      "status": "skipped",
+      "blockers": [
+        {
+          "blocker_type": "task_blocked",
+          "detail": "Missing spot-level composition ground truth or matching paper prediction resources.",
+          "command_id": "",
+          "input_name": ""
+        }
+      ],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "manifest_status": "planned",
+      "preflight_real_run_allowed": false,
+      "audit_action": "skip_preflight_blocked",
+      "command_count": 4,
+      "status": "skipped",
+      "blockers": [],
+      "commands": []
+    }
+  ]
+}

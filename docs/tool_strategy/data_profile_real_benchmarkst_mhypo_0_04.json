@@ -1,0 +1,30 @@
+{
+  "n_obs": 5488,
+  "n_vars": 155,
+  "zero_ratio": 0.5812482366218377,
+  "median_umi": 241.34844970703125,
+  "spatial_bbox_width": 1790.18298,
+  "spatial_bbox_height": 1787.2617849999997,
+  "spot_density": 0.001715254271270315,
+  "platform_guess": "merfish",
+  "platform_confidence": "definitive",
+  "morans_I_top20_mean": 0.0,
+  "morans_I_top20_max": 0.0,
+  "morans_I_top20_min": 0.0,
+  "morans_I_top5_genes": {},
+  "morans_computation_status": "skipped_dry_run",
+  "has_he_image": false,
+  "has_reference_scrna": false,
+  "has_ground_truth": true,
+  "ground_truth_col": "original_clusters",
+  "ground_truth_n_classes": 8,
+  "species_guess": "mouse",
+  "species_confidence": "high",
+  "scale_bin": "medium",
+  "sparsity_bin": "low",
+  "dataset_name": "benchmarkst_mhypo_0_04",
+  "input_loader_platform": "benchmarkst_mhypo",
+  "input_loader_kwargs": {
+    "section_id": "-0.04"
+  }
+}

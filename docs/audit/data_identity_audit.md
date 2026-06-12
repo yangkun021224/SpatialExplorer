@@ -1,5 +1,7 @@
 # Data Identity Audit — what the papers used vs what we have locally
 
+> Superseded note, 2026-06-02: this audit covers the older 18-slice GT roster. The current project status is maintained in `docs/CURRENT_PROJECT_STATUS.md`, `docs/tool_strategy/AGENT_WORKFLOW_AND_ROADMAP_20260602.md`, `docs/DATASETS.md`, and `docs/validation_audits/REPRESENTATIVE_EXECUTION_TABLE_20260602.md`. Keep this file only as historical evidence for DLPFC and earlier dataset decisions.
+
 > Goal: prove our datasets are bit-identical (or at minimum, biologically equivalent) to the canonical sources every benchmark and method paper used. We must close this BEFORE running our model — a 0.05 ARI gap is meaningless if we're benchmarking against a different data subset.
 
 Date: 2026-05-27
@@ -82,7 +84,7 @@ The agent's `accuracy.py` already uses `len(gt.unique())` per slice — that's t
 - Public release: 10x Genomics datasets portal (`xenium-output-bundle...zip`).
 - **No method paper we audited uses Janesick Xenium for ARI benchmarking** — the data has no per-cell GT layer label; only pathologist-annotated tumor regions and 17 unsupervised clusters.
 
-### Our local files (per HANDOFF.md)
+### Our local files (per historical handoff)
 - 18-slice GT roster includes "Xenium Janesick Rep1/Rep2/paired CytAssist" → registered in `run_agent.py::DATASETS`.
 - GT injection auto via `cell_type_csv` block in `_load_data`.
 
@@ -103,7 +105,7 @@ The agent's `accuracy.py` already uses `len(gt.unique())` per slice — that's t
 - Public release: CNGB CNP0001543 / MOSTA portal at https://db.cngb.org/stomics/mosta/.
 - **GB2024 explicitly uses MOSTA Embryo dataset** (E9.5/E11.5/E14.5/E16.5) for clustering benchmarking — this is the closest Tier-1 baseline.
 
-### Our local files (per HANDOFF.md)
+### Our local files (per historical handoff)
 - 18-slice GT roster includes MOSTA E9.5 / E14.5 / E16.5_E1S1.
 
 ### Cross-paper sanity check

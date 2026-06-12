@@ -1,0 +1,297 @@
+{
+  "schema_version": "agent_runtime_cci_multislice_runner_plan.v1",
+  "input_contract_path": "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+  "output_root": "outputs/agent_runtime_leaderboard10",
+  "task_count": 1,
+  "command_count": 4,
+  "status_counts": {
+    "adapter_planned": 1
+  },
+  "would_execute": false,
+  "executes_tools": false,
+  "tasks": [
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "adapter_status": "adapter_planned",
+      "subjob_strategy": "slicewise_prepared_h5ad_jobs",
+      "slice_count": 4,
+      "subjob_count": 4,
+      "metric_targets": [
+        {
+          "name": "Avg_F1",
+          "direction": "higher",
+          "paper_best_method": "CellPhoneDB_v3",
+          "paper_best_value": 0.494,
+          "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+        },
+        {
+          "name": "F1",
+          "direction": "higher",
+          "paper_best_method": "CellPhoneDB_v3",
+          "paper_best_value": 0.48,
+          "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+        },
+        {
+          "name": "F1",
+          "direction": "higher",
+          "paper_best_method": "CellPhoneDB_v3",
+          "paper_best_value": 0.47,
+          "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+        },
+        {
+          "name": "F1",
+          "direction": "higher",
+          "paper_best_method": "CellPhoneDB_v3",
+          "paper_best_value": 0.54,
+          "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+        },
+        {
+          "name": "F1",
+          "direction": "higher",
+          "paper_best_method": "CellPhoneDB_v3",
+          "paper_best_value": 0.49,
+          "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+        }
+      ],
+      "planned_commands": [
+        {
+          "command_id": "cci_dlpfc_s36b::01::spacci",
+          "leaderboard_id": "cci_dlpfc_s36b",
+          "tool_id": "spacci",
+          "runtime_tool_id": "spacci",
+          "rank": 1,
+          "runner_script": "scripts/run_agent_function_cci_multislice_contract.py",
+          "command_argv": [
+            "/home/indulge/envs/spatial-explorer/bin/python",
+            "scripts/run_agent_function_cci_multislice_contract.py",
+            "--tool",
+            "spacci",
+            "--leaderboard-id",
+            "cci_dlpfc_s36b",
+            "--input-contract",
+            "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+            "--subjob-strategy",
+            "slicewise_prepared_h5ad_jobs",
+            "--slice-ids",
+            "151507,151508,151509,151510",
+            "--out-dir",
+            "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci",
+            "--seed",
+            "13"
+          ],
+          "out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci",
+          "subjob_strategy": "slicewise_prepared_h5ad_jobs",
+          "subjob_count": 4,
+          "subjobs": [
+            {
+              "subjob_id": "cci_dlpfc_s36b::151507",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+              "slice_id": "151507"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151508",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+              "slice_id": "151508"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151509",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+              "slice_id": "151509"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151510",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+              "slice_id": "151510"
+            }
+          ],
+          "would_execute": false,
+          "executes_tools": false
+        },
+        {
+          "command_id": "cci_dlpfc_s36b::02::cellphonedb",
+          "leaderboard_id": "cci_dlpfc_s36b",
+          "tool_id": "cellphonedb",
+          "runtime_tool_id": "cellphonedb",
+          "rank": 2,
+          "runner_script": "scripts/run_agent_function_cci_multislice_contract.py",
+          "command_argv": [
+            "/home/indulge/envs/spatial-explorer/bin/python",
+            "scripts/run_agent_function_cci_multislice_contract.py",
+            "--tool",
+            "cellphonedb",
+            "--leaderboard-id",
+            "cci_dlpfc_s36b",
+            "--input-contract",
+            "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+            "--subjob-strategy",
+            "slicewise_prepared_h5ad_jobs",
+            "--slice-ids",
+            "151507,151508,151509,151510",
+            "--out-dir",
+            "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb",
+            "--seed",
+            "13"
+          ],
+          "out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb",
+          "subjob_strategy": "slicewise_prepared_h5ad_jobs",
+          "subjob_count": 4,
+          "subjobs": [
+            {
+              "subjob_id": "cci_dlpfc_s36b::151507",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+              "slice_id": "151507"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151508",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+              "slice_id": "151508"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151509",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+              "slice_id": "151509"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151510",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+              "slice_id": "151510"
+            }
+          ],
+          "would_execute": false,
+          "executes_tools": false
+        },
+        {
+          "command_id": "cci_dlpfc_s36b::03::commot",
+          "leaderboard_id": "cci_dlpfc_s36b",
+          "tool_id": "commot",
+          "runtime_tool_id": "commot",
+          "rank": 3,
+          "runner_script": "scripts/run_agent_function_cci_multislice_contract.py",
+          "command_argv": [
+            "/home/indulge/envs/spatial-explorer/bin/python",
+            "scripts/run_agent_function_cci_multislice_contract.py",
+            "--tool",
+            "commot",
+            "--leaderboard-id",
+            "cci_dlpfc_s36b",
+            "--input-contract",
+            "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+            "--subjob-strategy",
+            "slicewise_prepared_h5ad_jobs",
+            "--slice-ids",
+            "151507,151508,151509,151510",
+            "--out-dir",
+            "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot",
+            "--seed",
+            "13"
+          ],
+          "out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot",
+          "subjob_strategy": "slicewise_prepared_h5ad_jobs",
+          "subjob_count": 4,
+          "subjobs": [
+            {
+              "subjob_id": "cci_dlpfc_s36b::151507",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+              "slice_id": "151507"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151508",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+              "slice_id": "151508"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151509",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+              "slice_id": "151509"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151510",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+              "slice_id": "151510"
+            }
+          ],
+          "would_execute": false,
+          "executes_tools": false
+        },
+        {
+          "command_id": "cci_dlpfc_s36b::04::spatialdm",
+          "leaderboard_id": "cci_dlpfc_s36b",
+          "tool_id": "spatialdm",
+          "runtime_tool_id": "spatialdm",
+          "rank": 4,
+          "runner_script": "scripts/run_agent_function_cci_multislice_contract.py",
+          "command_argv": [
+            "/home/indulge/envs/spatial-explorer/bin/python",
+            "scripts/run_agent_function_cci_multislice_contract.py",
+            "--tool",
+            "spatialdm",
+            "--leaderboard-id",
+            "cci_dlpfc_s36b",
+            "--input-contract",
+            "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+            "--subjob-strategy",
+            "slicewise_prepared_h5ad_jobs",
+            "--slice-ids",
+            "151507,151508,151509,151510",
+            "--out-dir",
+            "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm",
+            "--seed",
+            "13"
+          ],
+          "out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm",
+          "subjob_strategy": "slicewise_prepared_h5ad_jobs",
+          "subjob_count": 4,
+          "subjobs": [
+            {
+              "subjob_id": "cci_dlpfc_s36b::151507",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+              "slice_id": "151507"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151508",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+              "slice_id": "151508"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151509",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+              "slice_id": "151509"
+            },
+            {
+              "subjob_id": "cci_dlpfc_s36b::151510",
+              "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
+              "expression_csv": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+              "slice_id": "151510"
+            }
+          ],
+          "would_execute": false,
+          "executes_tools": false
+        }
+      ],
+      "input_contract_path": "docs/leaderboard10_20260609/agent_runtime_cci_multislice_input_contract.v1.json",
+      "scientific_guardrails": [
+        "This is a no-execution adapter plan; commands are not run here.",
+        "Do not replace DLPFC S36B with a single slice.",
+        "Paper-aligned scoring must aggregate slice-level outputs before Avg_F1 claims."
+      ],
+      "would_execute": false,
+      "executes_tools": false
+    }
+  ]
+}
