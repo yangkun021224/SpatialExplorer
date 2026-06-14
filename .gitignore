@@ -25,6 +25,7 @@ Thumbs.db
 # Large data files (download separately)
 data/datasets/
 data/derived/
+data/raw_external/
 data/*.lnk
 data/spatial/*.h5ad
 data/spatial/dlpfc/*.h5ad

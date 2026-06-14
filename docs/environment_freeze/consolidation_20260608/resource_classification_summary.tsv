@@ -1,8 +1,0 @@
-class	path_or_group	local_size	needed_to_reproduce_environment	needed_to_run_own_data	needed_to_reproduce_original_experiments	notes
-environment_handoff	/mnt/f/Resource/SpatialExplorer_Core8_Consolidated_Runtime_20260608	<1M	yes	yes	yes	Docker/env specs, manifests, smoke evidence
-live_envs	/home/indulge/envs + .venv + .venvs	about 51-54G	no_prebuilt_only	no_if_rebuilt_from_specs	useful_for_local_execution	Current machine runtime, not public handoff payload
-local_benchmark_data	data/	about 214G	no	no	yes_for_exact_local_experiment_reproduction	Users can provide their own compatible data instead
-retained_outputs	outputs/	about 16G	no	no	yes_for_audit_evidence	Evidence/results, not downloadable runtime resource
-model_tool_resources	tools/	about 28G	no	only_for_tools_that_need_these_models	yes_if_original_runs_used_them	Externalize per tool
-build_caches	baselines/envs/gh_tarball_cache + bioc_data_cache	about 2.7G	no	no_if_online_rebuild_available	yes_for_offline_or_pinned_rebuild	Source/R/Bioc caches; document not package
-vendored_source	vendored/	about 500M	maybe_for_selected_vendored_tools	yes_for_vendored_routes	yes_if routes use vendored source	Source tree, not benchmark data

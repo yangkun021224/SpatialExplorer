@@ -1,4 +1,0 @@
-env_id	path	probe	status	detail
-main_cellbender	/home/indulge/envs/spatial-explorer/bin/python	python_import	pass	main_cellbender_import_ok
-cellbender_qc_direct	/home/indulge/envs/cellbender-qc/bin/python	python_import	fail	Traceback (most recent call last): |   File "<string>", line 1, in <module> | ModuleNotFoundError: No module named 'cellbender'
-stamapper_with_source	.venvs/stamapper/bin/python	python_import	pass	stamapper_source_import_ok
