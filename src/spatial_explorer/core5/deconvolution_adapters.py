@@ -644,6 +644,8 @@ def _select_hvg(adata: Any, max_genes: int) -> Any:
     if expressed.sum() < len(expressed):
         selected = selected[:, expressed].copy()
         x = _dense_matrix(selected.X)
+    if max_genes <= 0:
+        return selected
     if selected.n_vars <= max_genes:
         return selected
     variances = np.asarray(x.var(axis=0)).ravel()
@@ -3354,6 +3356,7 @@ read_expression <- function(path) {
   mat <- as.matrix(df)
   storage.mode(mat) <- "numeric"
   mat[mat < 0] <- 0
+  rownames(mat) <- as.character(rownames(mat))
   mat
 }
 
@@ -3369,8 +3372,16 @@ inputs <- fromJSON(Sys.getenv("SE_INPUT_JSON"))
 set.seed(as.integer(inputs$seed))
 ref_counts <- read_expression(inputs$reference_expr_csv)
 spatial_counts <- read_expression(inputs$spatial_expr_csv)
-labels_df <- read.csv(inputs$reference_labels_csv, check.names = FALSE)
-mgs <- read.csv(inputs$marker_csv, check.names = FALSE)
+labels_df <- read.csv(
+  inputs$reference_labels_csv,
+  check.names = FALSE,
+  colClasses = c(cell_id = "character", label = "character")
+)
+mgs <- read.csv(
+  inputs$marker_csv,
+  check.names = FALSE,
+  colClasses = c(gene = "character", cluster = "character", weight = "numeric")
+)
 if (!("label" %in% colnames(labels_df))) {
   stop("reference_labels_csv missing label column")
 }
@@ -3380,6 +3391,9 @@ if (ncol(ref_counts) != nrow(labels_df)) {
 if (!all(c("gene", "cluster", "weight") %in% colnames(mgs))) {
   stop("marker_csv must contain gene/cluster/weight columns")
 }
+mgs$gene <- as.character(mgs$gene)
+mgs$cluster <- as.character(mgs$cluster)
+mgs$weight <- as.numeric(mgs$weight)
 common_genes <- intersect(intersect(rownames(ref_counts), rownames(spatial_counts)), as.character(mgs$gene))
 if (length(common_genes) < as.integer(inputs$min_marker_genes)) {
   stop("not enough shared marker genes for SPOTlight deconvolution")

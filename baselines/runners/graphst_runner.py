@@ -43,6 +43,11 @@ def run(adata, n_clusters: int, seed: int):
           f"n_vars={adata_gst.n_vars}, n_clusters={n_clusters}")
     model = GraphST.GraphST(adata=adata_gst, device=device, random_seed=seed)
     adata_gst = model.train()
+    if "emb" in adata_gst.obsm:
+        adata.obsm["emb"] = pd.DataFrame(
+            adata_gst.obsm["emb"],
+            index=adata_gst.obs_names,
+        ).reindex(adata.obs_names).to_numpy()
 
     method_used = "mclust"
     try:

@@ -101,6 +101,7 @@ RUNNER_SUPPORTED_TOOLS = {
         "spacci",
         "cellphonedb",
         "commot",
+        "spatalk",
         "spatialdm",
         "commot_lr_coexpression",
         "cellchat",
@@ -134,6 +135,7 @@ REGISTRY_TOOL_ID = {
     "stamapper": "",
     "spatialdwls": "",
     "spacci": "",
+    "spatalk": "",
 }
 
 RUNTIME_TOOL_ID = RUNTIME_TOOL_ID_ALIASES
@@ -221,6 +223,7 @@ BASE_PRIORS = {
         "spacci": 7.0,
         "cellphonedb": 6.4,
         "commot": 6.1,
+        "spatalk": 5.5,
         "spatialdm": 5.8,
         "commot_lr_coexpression": 5.4,
         "cellchat": 4.8,
@@ -269,7 +272,7 @@ DATASET_PRIORS = {
         "spatialdwls": 0.5,
     },
     "seqfish": {"spatialdwls": 0.8, "rctd": 0.5, "card": 0.4},
-    "mosta": {"commot": 0.8, "spatialdm": 0.5, "cellchat": 0.3},
+    "mosta": {"commot": 0.8, "spatalk": 0.9, "spatialdm": 0.5, "cellchat": 0.3},
 }
 
 OBJECTIVE_PRIORS = {
@@ -284,7 +287,7 @@ OBJECTIVE_PRIORS = {
     "rmse": {"spatialdwls": 0.4, "card": 0.2},
     "f1": {"spacci": 0.4, "cellphonedb": 0.3, "commot": 0.2},
     "precision": {"cellphonedb": 0.2, "spatialdm": 0.2},
-    "recall": {"commot": 0.2, "spacci": 0.2},
+    "recall": {"spatalk": 0.7, "commot": 0.2, "spacci": 0.2},
     "known_pathway_recovery": {"gseapy": 0.5, "decoupler": 0.3},
     "edge_recovery": {"arboreto_grnboost2": 0.4, "genie3": 0.3},
     "motif_support": {"pyscenic": 0.4, "celloracle": 0.2},

@@ -1,7 +1,7 @@
 {
   "version": "2.4.0",
-  "description": "SpatialExplorer Tool Registry — 140 Verified Tools",
-  "last_updated": "2026-06-07",
+  "description": "SpatialExplorer Tool Registry — 150 Tools (140 verified + 10 paper-best/adapter entries)",
+  "last_updated": "2026-06-13",
   "tools": [
     {
       "id": "anndata",
@@ -5600,6 +5600,371 @@
         },
         "paradigm": "gcn_adversarial",
         "metadata_confidence": "verified"
+      }
+    },
+    {
+      "id": "spado",
+      "name": "Spado",
+      "category": "spatial_domain_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "pending_resource",
+      "metadata_confidence": "paper_only",
+      "install": {
+        "method": "source",
+        "command": "place Spado source under baselines/tools_src/Spado and add a runner before execution",
+        "layer": 4
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "Paper-best SDD reproduction for iSTBench DLPFC Block F CHAOS target"
+      ],
+      "anti_conditions": [
+        "Do not count as executable until a native Spado source checkout, environment, and runner are present"
+      ],
+      "code_template": "# Pending: add baselines/runners/spado_runner.py after source is collected.",
+      "input_format": "AnnData/H5AD with spatial coordinates and domain truth for paper-best reproduction",
+      "output_format": "domain label CSV compatible with SDD scorer",
+      "alternatives": [
+        "ccst",
+        "graphst",
+        "staligner",
+        "mender"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Paper-best method in active9 iSTBench DLPFC Block F CHAOS target",
+      "resource_paths": {
+        "source": "baselines/tools_src/Spado",
+        "external_assets": "data/raw_external/paper_best_tools/spado"
+      }
+    },
+    {
+      "id": "graphst_with_paste",
+      "name": "GraphST with PASTE",
+      "category": "spatial_domain_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "pending_runner",
+      "metadata_confidence": "paper_only",
+      "install": {
+        "method": "source",
+        "command": "requires existing graphst plus PASTE route; add combined GraphST+PASTE runner before execution",
+        "layer": 4
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "Paper-best SDD reproduction for iSTBench bASW and iLISI targets"
+      ],
+      "anti_conditions": [
+        "Do not treat plain graphst or plain paste_bio as this combined method"
+      ],
+      "code_template": "# Pending: add a combined alignment/domain runner that runs PASTE then GraphST under the paper protocol.",
+      "input_format": "Multi-slice AnnData/H5AD inputs with spatial coordinates",
+      "output_format": "integrated embedding and domain label CSV compatible with SDD/iSTBench scorer",
+      "alternatives": [
+        "graphst",
+        "paste_bio",
+        "staligner"
+      ],
+      "priority": "medium",
+      "gpu_required": true,
+      "publication": "Paper-best combined method in active9 iSTBench DLPFC Block F bASW/iLISI targets",
+      "resource_paths": {
+        "source": "baselines/tools_src/GraphSTwithPASTE",
+        "external_assets": "data/raw_external/paper_best_tools/graphst_with_paste"
+      }
+    },
+    {
+      "id": "gpcounts",
+      "name": "GPcounts",
+      "category": "svg_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "run through src/spatial_explorer/core5/svg_adapters.py::run_gpcounts_svg using .venvs/paperbest_tf_py310",
+        "layer": 4
+      },
+      "import_statement": "from spatial_explorer.core5.svg_adapters import run_gpcounts_svg",
+      "trigger_conditions": [
+        "Paper-best SVG reproduction for 01_10x_Visium_mouse_brain Kendall target"
+      ],
+      "anti_conditions": [
+        "Do not substitute GPcounts target with Moran I, nnSVG, or SpatialDE output",
+        "Synthetic adapter smoke is not a real active9 metric or paper reproduction claim",
+        "RobustGP conditional-variance inducing-point path is disabled unless the original implementation is restored"
+      ],
+      "code_template": "from spatial_explorer.core5.svg_adapters import run_gpcounts_svg",
+      "input_format": "H5AD expression matrix with spatial coordinates",
+      "output_format": "svg_result.v1 JSON and gene-ranking CSV with score/p_value/q_value",
+      "alternatives": [
+        "nnsvg",
+        "moran_i",
+        "spatialde2",
+        "spatialde"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Paper-best method for active9 SVG mouse-brain Kendall target",
+      "resource_paths": {
+        "source": "baselines/tools_src/GPcounts",
+        "external_assets": "data/raw_external/paper_best_tools/gpcounts"
+      }
+    },
+    {
+      "id": "spatialde2",
+      "name": "SpatialDE2",
+      "category": "svg_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "run through src/spatial_explorer/core5/svg_adapters.py::run_spatialde2_svg using .venvs/paperbest_tf_py310",
+        "layer": 4
+      },
+      "import_statement": "from spatial_explorer.core5.svg_adapters import run_spatialde2_svg",
+      "trigger_conditions": [
+        "Paper-best SVG reproduction for 01_10x_Visium_mouse_brain auPRC target"
+      ],
+      "anti_conditions": [
+        "Do not treat legacy SpatialDE as SpatialDE2",
+        "Synthetic adapter smoke is not a real active9 metric or paper reproduction claim"
+      ],
+      "code_template": "from spatial_explorer.core5.svg_adapters import run_spatialde2_svg",
+      "input_format": "H5AD expression matrix with spatial coordinates",
+      "output_format": "gene-level ranking/statistic CSV compatible with SVG scorer",
+      "alternatives": [
+        "spatialde",
+        "sparkx",
+        "nnsvg",
+        "moran_i"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "Paper-best method for active9 SVG mouse-brain auPRC target",
+      "resource_paths": {
+        "source": "baselines/tools_src/SpatialDE2",
+        "external_assets": "data/raw_external/paper_best_tools/spatialde2"
+      }
+    },
+    {
+      "id": "spanve",
+      "name": "Spanve",
+      "category": "svg_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "pip",
+        "command": "pip install Spanve",
+        "layer": 2
+      },
+      "import_statement": "from Spanve import Spanve",
+      "trigger_conditions": [
+        "SVG detection on Visium or other spatial expression matrices",
+        "Paper-best SVG reproduction for 02_10x_Visium_Human_Heart_MI Kendall target"
+      ],
+      "anti_conditions": [
+        "Use paper-exact full ranking settings before claiming reproduction of supplementary leaderboard values"
+      ],
+      "code_template": "from spatial_explorer.core5.svg_adapters import run_spanve_svg",
+      "input_format": "H5AD expression matrix with obsm[spatial]",
+      "output_format": "svg_result.v1 JSON and gene-ranking CSV",
+      "alternatives": [
+        "sparkx",
+        "nnsvg",
+        "moran_i",
+        "spatialde"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "Spanve paper/tool; paper-best method for active9 human-heart-MI Kendall target"
+    },
+    {
+      "id": "sparkx",
+      "name": "SPARK-X",
+      "category": "svg_detection",
+      "phase": "paper_best_reproduction",
+      "tier": "A",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "R package SPARK; adapter invokes SPARK::sparkx via Rscript",
+        "layer": 2
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "Scalable SVG detection using SPARK-X",
+        "Paper-best SVG reproduction for 02_10x_Visium_Human_Heart_MI auPRC target"
+      ],
+      "anti_conditions": [
+        "Keep separate from the older SPARK test when comparing paper targets"
+      ],
+      "code_template": "from spatial_explorer.core5.svg_adapters import run_sparkx_svg",
+      "input_format": "H5AD expression matrix with obsm[spatial]",
+      "output_format": "svg_result.v1 JSON and gene-ranking CSV",
+      "alternatives": [
+        "spark",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "SPARK-X; paper-best method for active9 human-heart-MI auPRC target"
+    },
+    {
+      "id": "stamapper",
+      "name": "STAMapper",
+      "category": "cell_type_annotation",
+      "phase": "paper_best_reproduction",
+      "tier": "A",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "source at data/derived/core5_tools/Cell_Type_Annotation/STAMapper-main/STAMapper-main; Python env .venvs/stamapper",
+        "layer": 3
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "MERFISH cell type annotation with paired scRNA reference",
+        "Paper-best reproduction for active9 MERFISH hypothalamic and retina accuracy targets"
+      ],
+      "anti_conditions": [
+        "Bounded epochs/subsampling are route evidence, not full paper-exact STAMapper reproduction"
+      ],
+      "code_template": "from spatial_explorer.core5.cell_type_adapters import run_stamapper_adapter",
+      "input_format": "spatial H5AD plus scRNA reference H5AD with label column",
+      "output_format": "cell_type_annotation_result.v1 JSON and prediction CSV",
+      "alternatives": [
+        "singler",
+        "celltypist",
+        "scanvi",
+        "seurat"
+      ],
+      "priority": "high",
+      "gpu_required": true,
+      "publication": "STAMapper; paper-best method for active9 MERFISH cell-type targets",
+      "resource_paths": {
+        "source": "data/derived/core5_tools/Cell_Type_Annotation/STAMapper-main/STAMapper-main",
+        "python_env": ".venvs/stamapper"
+      }
+    },
+    {
+      "id": "spicemix",
+      "name": "SpiceMix",
+      "category": "deconvolution",
+      "phase": "paper_best_reproduction",
+      "tier": "A",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "source at data/derived/core5_tools/deconvolution/SpiceMix-master/SpiceMix-master/SpiceMix",
+        "layer": 3
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "Spatial deconvolution / latent factor recovery",
+        "Paper-best reproduction for active9 seqFISH+ Figure 3A RMSE target"
+      ],
+      "anti_conditions": [
+        "Current adapter emits latent factors; named cell-type composition scoring still needs paper-exact mapping"
+      ],
+      "code_template": "from spatial_explorer.core5.deconvolution_adapters import run_spicemix_deconvolution_adapter",
+      "input_format": "spatial H5AD and optional scRNA reference H5AD",
+      "output_format": "deconvolution_result.v1 JSON and proportion/latent-factor CSV",
+      "alternatives": [
+        "rctd",
+        "sd2",
+        "spatialdwls",
+        "tangram"
+      ],
+      "priority": "high",
+      "gpu_required": true,
+      "publication": "SpiceMix; paper-best method for active9 seqFISH+ RMSE target",
+      "resource_paths": {
+        "source": "data/derived/core5_tools/deconvolution/SpiceMix-master/SpiceMix-master/SpiceMix"
+      }
+    },
+    {
+      "id": "spacci",
+      "name": "SpaCCI",
+      "category": "cell_communication",
+      "phase": "paper_best_reproduction",
+      "tier": "A",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "R package SpaCCI available to Rscript; adapter in spatial_explorer.core5.cci_adapters",
+        "layer": 3
+      },
+      "import_statement": "",
+      "trigger_conditions": [
+        "Cell-cell communication inference from spatial expression and cell-type composition",
+        "Paper-best reproduction for active9 MOSTA S37B F1 target"
+      ],
+      "anti_conditions": [
+        "Parser-fix or bounded max-cell runs are diagnostic unless full-scope output passes the paper claim gate"
+      ],
+      "code_template": "from spatial_explorer.core5.cci_adapters import run_spacci_cci_adapter",
+      "input_format": "expression CSV/H5AD with spatial coordinates and cell type composition",
+      "output_format": "cell_communication_result.v1 JSON and LR/pathway CSV",
+      "alternatives": [
+        "cellphonedb",
+        "spatialdm",
+        "commot"
+      ],
+      "priority": "high",
+      "gpu_required": false,
+      "publication": "SpaCCI; paper-best method for active9 MOSTA S37B F1 target"
+    },
+    {
+      "id": "spatalk",
+      "name": "SpaTalk",
+      "category": "cell_communication",
+      "phase": "paper_best_reproduction",
+      "tier": "B",
+      "availability_status": "agent_adapter_available_bounded",
+      "metadata_confidence": "verified",
+      "install": {
+        "method": "source",
+        "command": "run through src/spatial_explorer/core5/cci_adapters.py::run_spatalk_cci_adapter using installed SpaTalk R package",
+        "layer": 4
+      },
+      "import_statement": "from spatial_explorer.core5.cci_adapters import run_spatalk_cci_adapter",
+      "trigger_conditions": [
+        "Paper-best CCI reproduction for active9 MOSTA S37B recall target"
+      ],
+      "anti_conditions": [
+        "Do not substitute SpaTalk recall target with COMMOT/SpaCCI/SpatialDM output",
+        "Synthetic adapter smoke is not a real active9 metric or paper reproduction claim",
+        "Bounded permutation runs are route evidence only until full MOSTA S37B scorer and claim gate pass"
+      ],
+      "code_template": "from spatial_explorer.core5.cci_adapters import run_spatalk_cci_adapter",
+      "input_format": "expression matrix with spatial coordinates and/or cell type labels required by SpaTalk",
+      "output_format": "cell_communication_result.v1 JSON and LR/pathway CSV",
+      "alternatives": [
+        "spacci",
+        "cellphonedb",
+        "spatialdm",
+        "commot"
+      ],
+      "priority": "medium",
+      "gpu_required": false,
+      "publication": "SpaTalk; paper-best method for active9 MOSTA S37B recall target",
+      "resource_paths": {
+        "source": "baselines/tools_src/SpaTalk",
+        "external_assets": "data/raw_external/paper_best_tools/spatalk"
       }
     }
   ],

@@ -47,6 +47,7 @@ MOSTA_TOP4_METHOD_CONFIG = (
     "data/derived/cell_communication_trials/"
     "cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json"
 )
+MOSTA_PAPER_ALIGNED_CCI_TOOLS = {"spacci", "commot", "cellphonedb", "spatalk", "spatialdm"}
 
 RUNNER_SCRIPT_BY_FUNCTION = {
     "spatial_domain_detection": "scripts/run_agent_function_sdd_contract.py",
@@ -373,7 +374,7 @@ def _runner_args_for_function(
         task.function == "cell_communication"
         and task.leaderboard_id == "cci_mosta_s37b_detail"
         and candidate is not None
-        and candidate.tool_id in {"spacci", "commot", "cellphonedb", "spatialdm"}
+        and candidate.tool_id in MOSTA_PAPER_ALIGNED_CCI_TOOLS
     ):
         truth_json = resolution.inputs.get("truth_json")
         if truth_json is not None and truth_json.status == "resolved":
@@ -413,7 +414,7 @@ def _expected_artifacts(
     if (
         task.function == "cell_communication"
         and task.leaderboard_id == "cci_mosta_s37b_detail"
-        and candidate.tool_id in {"spacci", "commot", "cellphonedb", "spatialdm"}
+        and candidate.tool_id in MOSTA_PAPER_ALIGNED_CCI_TOOLS
     ):
         for artifact in artifacts:
             if artifact.get("artifact_type") == "prediction":

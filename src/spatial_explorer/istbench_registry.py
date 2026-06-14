@@ -6,7 +6,11 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-IST_ROOT = PROJECT_ROOT / "data" / "datasets" / "iSTBench"
+_IST_ROOT_CANDIDATES = (
+    PROJECT_ROOT / "data" / "datasets" / "SDD" / "iSTBench",
+    PROJECT_ROOT / "data" / "datasets" / "iSTBench",
+)
+IST_ROOT = next((path for path in _IST_ROOT_CANDIDATES if path.exists()), _IST_ROOT_CANDIDATES[0])
 IST_DATA_ROOT = IST_ROOT / "iSTBench_dataset" / "Data"
 
 

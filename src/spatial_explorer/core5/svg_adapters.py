@@ -17,6 +17,14 @@ SVG_RESULT_SCHEMA_VERSION = "svg_result.v1"
 SVGAdapter = Callable[[Path, Path, int, int, int], dict[str, Any]]
 
 
+def _svg_r_timeout_seconds() -> int | None:
+    value = os.environ.get("SPATIAL_EXPLORER_SVG_R_TIMEOUT_SECONDS", "").strip()
+    if not value:
+        return None
+    timeout = int(value)
+    return timeout if timeout > 0 else None
+
+
 def _write_json(path: Path, payload: dict[str, Any]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -133,6 +141,65 @@ def _format_spatialde_table(result_df: pd.DataFrame, var: pd.DataFrame) -> pd.Da
     if "spatial_var" in var.columns and "spatial_var" not in table.columns:
         table["spatial_var"] = table["feature_name"].map(var["spatial_var"])
     return table.sort_values(["score", "LLR"], ascending=False)
+
+
+def _format_spatialde2_table(result_df: pd.DataFrame, var: pd.DataFrame) -> pd.DataFrame:
+    table = result_df.rename(columns={"gene": "feature_name", "index": "feature_name", "padj": "qval"}).copy()
+    table["feature_name"] = table["feature_name"].astype(str)
+    feature_to_gene = _feature_to_gene(var)
+    table.insert(1, "gene", table["feature_name"].map(feature_to_gene).fillna(table["feature_name"]))
+    if "FSV" in table.columns:
+        table.insert(2, "score", pd.to_numeric(table["FSV"], errors="coerce").fillna(0.0))
+        if "pval" in table.columns:
+            table["pval"] = pd.to_numeric(table["pval"], errors="coerce").fillna(1.0).clip(0.0, 1.0)
+        if "qval" in table.columns:
+            table["qval"] = pd.to_numeric(table["qval"], errors="coerce").fillna(1.0).clip(0.0, 1.0)
+    else:
+        if "qval" not in table.columns:
+            table["qval"] = _benjamini_hochberg_qvalues(table.get("pval", pd.Series([1.0] * len(table))))
+        p_values = pd.to_numeric(table.get("pval", pd.Series([1.0] * len(table))), errors="coerce").fillna(1.0)
+        q_values = pd.to_numeric(table["qval"], errors="coerce").fillna(1.0).clip(lower=1e-300)
+        table.insert(2, "score", -np.log10(q_values))
+        table["pval"] = p_values.clip(lower=0.0, upper=1.0)
+        table["qval"] = q_values.clip(upper=1.0)
+    if "spatial_var" in var.columns and "spatial_var" not in table.columns:
+        table["spatial_var"] = table["feature_name"].map(var["spatial_var"])
+    sort_columns = ["score"]
+    ascending = [False]
+    if "pval" in table.columns:
+        sort_columns.append("pval")
+        ascending.append(True)
+    return table.sort_values(sort_columns, ascending=ascending)
+
+
+def _format_gpcounts_table(result_df: pd.DataFrame, var: pd.DataFrame) -> pd.DataFrame:
+    from scipy import stats
+
+    table = result_df.copy()
+    if "feature_name" not in table.columns:
+        table = table.reset_index().rename(columns={"index": "feature_name"})
+    table["feature_name"] = table["feature_name"].astype(str)
+    feature_to_gene = _feature_to_gene(var)
+    table.insert(1, "gene", table["feature_name"].map(feature_to_gene).fillna(table["feature_name"]))
+
+    llr = pd.to_numeric(
+        table.get("log_likelihood_ratio", pd.Series([0.0] * len(table), index=table.index)),
+        errors="coerce",
+    ).fillna(0.0)
+    table["log_likelihood_ratio"] = llr
+    computed_p = pd.Series(
+        1.0 - stats.chi2.cdf((2.0 * llr.clip(lower=0.0)).to_numpy(), df=1),
+        index=table.index,
+    ).clip(lower=0.0, upper=1.0)
+    table["p_value"] = pd.to_numeric(table.get("p_value", computed_p), errors="coerce").fillna(computed_p)
+    table["p_value"] = table["p_value"].clip(lower=0.0, upper=1.0)
+    if "q_value" not in table.columns:
+        table["q_value"] = _benjamini_hochberg_qvalues(table["p_value"])
+    table["q_value"] = pd.to_numeric(table["q_value"], errors="coerce").fillna(1.0).clip(lower=1e-300, upper=1.0)
+    table.insert(2, "score", -np.log10(table["q_value"].clip(lower=1e-300)))
+    if "spatial_var" in var.columns and "spatial_var" not in table.columns:
+        table["spatial_var"] = table["feature_name"].map(var["spatial_var"])
+    return table.sort_values(["score", "p_value"], ascending=[False, True])
 
 
 def _format_somde_table(result_df: pd.DataFrame, var: pd.DataFrame) -> pd.DataFrame:
@@ -375,7 +442,7 @@ def run_nnsvg_svg(
         _workspace_relative_path(raw_csv).as_posix(),
         "1",
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, timeout=_svg_r_timeout_seconds())
 
     raw = pd.read_csv(raw_csv).set_index("feature_name")
     table = _format_nnsvg_table(raw, adata.var)
@@ -459,6 +526,7 @@ def run_sparkx_svg(
             "1",
         ],
         check=True,
+        timeout=_svg_r_timeout_seconds(),
     )
 
     raw = pd.read_csv(raw_csv).set_index("feature_name")
@@ -556,6 +624,7 @@ def run_spark_svg(
             "1",
         ],
         check=True,
+        timeout=_svg_r_timeout_seconds(),
     )
 
     raw = pd.read_csv(raw_csv).set_index("feature_name")
@@ -628,6 +697,446 @@ def run_spatialde_svg(
         "output_csv": csv_path.as_posix(),
         "warnings": [
             f"bounded SpatialDE adapter: max_genes={max_genes}; p/q values computed with clipped chi-square and BH correction"
+        ],
+    }
+
+
+def _write_spatialde2_python_script(path: Path) -> None:
+    path.write_text(
+        r'''
+import argparse
+import os
+import sys
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+import NaiveDE
+
+
+def _parse_bool(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "y"}
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--source-root", required=True)
+parser.add_argument("--counts-csv", required=True)
+parser.add_argument("--coords-csv", required=True)
+parser.add_argument("--raw-csv", required=True)
+parser.add_argument("--seed", type=int, required=True)
+parser.add_argument("--mode", default="fit_fast_fsv")
+parser.add_argument("--omnibus", default="false")
+parser.add_argument("--obs-dist", default="NegativeBinomial")
+parser.add_argument("--stack-kernels", default="auto")
+args = parser.parse_args()
+
+sys.path.insert(0, args.source_root)
+import SpatialDE as sd  # noqa: E402
+
+np.random.seed(args.seed)
+tf.random.set_seed(args.seed)
+
+counts = pd.read_csv(args.counts_csv, index_col=0)
+coords = pd.read_csv(args.coords_csv, index_col=0)
+if not counts.index.equals(coords.index):
+    coords = coords.reindex(counts.index)
+if coords.isna().any().any():
+    raise ValueError("SpatialDE2 coordinates could not be aligned to count matrix rows")
+
+adata = ad.AnnData(
+    X=counts.to_numpy(dtype=float),
+    obs=pd.DataFrame(index=counts.index.astype(str)),
+    var=pd.DataFrame(index=counts.columns.astype(str)),
+)
+adata.obsm["spatial"] = coords.to_numpy(dtype=float)
+
+mode = args.mode.strip().lower()
+if mode == "fit_fast_fsv":
+    adata.layers["counts"] = counts.to_numpy(dtype=float)
+    adata.X = adata.layers["counts"].copy()
+    total_counts = pd.DataFrame({"total_counts": counts.sum(axis=1).astype(float)}, index=counts.index)
+    norm_expr = NaiveDE.stabilize(counts.T).T
+    adata.X = NaiveDE.regress_out(total_counts, norm_expr.T, "np.log(total_counts)").T
+    results = sd.fit(adata, normalized=True, control=None)
+    results = results.set_index("gene").loc[adata.var_names].reset_index()
+elif mode == "score_test":
+    stack_kernels = None
+    if args.stack_kernels.strip().lower() != "auto":
+        stack_kernels = _parse_bool(args.stack_kernels)
+    results, individual_results = sd.test(
+        adata,
+        omnibus=_parse_bool(args.omnibus),
+        obs_dist=args.obs_dist,
+        stack_kernels=stack_kernels,
+    )
+else:
+    raise ValueError(f"unknown SpatialDE2 adapter mode: {args.mode}")
+
+results.to_csv(args.raw_csv, index=False)
+'''.lstrip(),
+        encoding="utf-8",
+    )
+
+
+def run_spatialde2_svg(
+    h5ad_path: Path,
+    out_dir: Path,
+    max_genes: int = 2000,
+    n_perms: int = 100,
+    seed: int = 13,
+) -> dict[str, Any]:
+    """Run a bounded SpatialDE2 adapter in its isolated TensorFlow/gpflow environment."""
+    import anndata as ad
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    adata = ad.read_h5ad(h5ad_path)
+    if "spatial" not in adata.obsm:
+        raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
+    adata = _select_variance_input_genes(adata, max_genes=max_genes)
+
+    counts_layer = "counts" if "counts" in adata.layers else None
+    x = _dense_matrix(adata.layers[counts_layer] if counts_layer else adata.X).astype(float)
+    x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+    x[x < 0] = 0.0
+    expressed = x.sum(axis=0) > 0
+    variable = x.var(axis=0) > 1e-12
+    keep = expressed & variable
+    if keep.sum() == 0:
+        raise ValueError("SpatialDE2 adapter found no expressed variable genes after preprocessing")
+    if keep.sum() < len(keep):
+        adata = adata[:, keep].copy()
+        x = x[:, keep]
+
+    counts = pd.DataFrame(x, index=adata.obs_names.astype(str), columns=adata.var_names.astype(str))
+    coords = pd.DataFrame(
+        np.asarray(adata.obsm["spatial"])[:, :2].astype(float),
+        index=adata.obs_names.astype(str),
+        columns=["x", "y"],
+    )
+    coords = coords.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+
+    counts_csv = out_dir / "spatialde2_counts_spots_by_genes.csv"
+    coords_csv = out_dir / "spatialde2_coords.csv"
+    raw_csv = out_dir / "spatialde2_raw.csv"
+    script_path = out_dir / "run_spatialde2_adapter.py"
+    counts.to_csv(counts_csv)
+    coords.to_csv(coords_csv)
+    _write_spatialde2_python_script(script_path)
+
+    python_path = Path(
+        os.environ.get(
+            "SPATIAL_EXPLORER_SPATIALDE2_PYTHON",
+            ".venvs/paperbest_tf_py310/bin/python",
+        )
+    )
+    if not python_path.exists():
+        raise FileNotFoundError(
+            f"SpatialDE2 Python environment not found: {python_path}. "
+            "Set SPATIAL_EXPLORER_SPATIALDE2_PYTHON to a compatible environment."
+        )
+    source_root = Path(
+        os.environ.get("SPATIAL_EXPLORER_SPATIALDE2_SOURCE_ROOT", "baselines/tools_src/SpatialDE2")
+    )
+    if not source_root.exists():
+        raise FileNotFoundError(f"SpatialDE2 source root not found: {source_root}")
+
+    env = os.environ.copy()
+    env.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+    env.setdefault("MPLBACKEND", "Agg")
+    env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    threads = env.get("SPATIAL_EXPLORER_SPATIALDE2_THREADS", "").strip() or "4"
+    env["NSLOTS"] = threads
+    env.setdefault("OMP_NUM_THREADS", threads)
+    env.setdefault("OPENBLAS_NUM_THREADS", threads)
+    env.setdefault("MKL_NUM_THREADS", threads)
+    env.setdefault("VECLIB_MAXIMUM_THREADS", threads)
+    env.setdefault("NUMEXPR_NUM_THREADS", threads)
+    env.setdefault("TF_NUM_INTEROP_THREADS", threads)
+    env.setdefault("TF_NUM_INTRAOP_THREADS", threads)
+    mode = env.get("SPATIAL_EXPLORER_SPATIALDE2_MODE", "fit_fast_fsv")
+    omnibus = env.get("SPATIAL_EXPLORER_SPATIALDE2_OMNIBUS", "false")
+    obs_dist = env.get("SPATIAL_EXPLORER_SPATIALDE2_OBS_DIST", "NegativeBinomial")
+    stack_kernels = env.get("SPATIAL_EXPLORER_SPATIALDE2_STACK_KERNELS", "auto")
+    timeout_value = env.get("SPATIAL_EXPLORER_SPATIALDE2_TIMEOUT_SECONDS", "").strip()
+    timeout = int(timeout_value) if timeout_value else _svg_r_timeout_seconds()
+
+    cmd = [
+        python_path.as_posix(),
+        script_path.as_posix(),
+        "--source-root",
+        source_root.as_posix(),
+        "--counts-csv",
+        counts_csv.as_posix(),
+        "--coords-csv",
+        coords_csv.as_posix(),
+        "--raw-csv",
+        raw_csv.as_posix(),
+        "--seed",
+        str(seed),
+        "--mode",
+        mode,
+        "--omnibus",
+        omnibus,
+        "--obs-dist",
+        obs_dist,
+        "--stack-kernels",
+        stack_kernels,
+    ]
+    completed = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout, env=env)
+    (out_dir / "spatialde2_stdout.txt").write_text(completed.stdout, encoding="utf-8")
+    (out_dir / "spatialde2_stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    completed.check_returncode()
+
+    raw = pd.read_csv(raw_csv)
+    table = _format_spatialde2_table(raw, adata.var)
+    csv_path = out_dir / "spatialde2.csv"
+    table.to_csv(csv_path, index=False)
+    return {
+        "schema_version": SVG_RESULT_SCHEMA_VERSION,
+        "tool": "spatialde2",
+        "dataset": h5ad_path.as_posix(),
+        "n_genes_ranked": int(len(table)),
+        "top_genes": _normalize_top_genes(table),
+        "output_csv": csv_path.as_posix(),
+        "warnings": [
+            f"bounded SpatialDE2 adapter: max_genes={max_genes}; mode={mode}; obs_dist={obs_dist}; omnibus={omnibus}; stack_kernels={stack_kernels}; threads={threads}",
+            f"counts_layer_used={counts_layer or 'X'}; fit_fast_fsv mode ranks by FSV following the SVG benchmark wrapper",
+        ],
+    }
+
+
+def _write_gpcounts_python_script(path: Path) -> None:
+    path.write_text(
+        r'''
+import argparse
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from sklearn.cluster import KMeans
+
+
+def _parse_bool(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "y"}
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--source-root", required=True)
+parser.add_argument("--robustgp-source-root", required=True)
+parser.add_argument("--counts-csv", required=True)
+parser.add_argument("--coords-csv", required=True)
+parser.add_argument("--raw-csv", required=True)
+parser.add_argument("--work-dir", required=True)
+parser.add_argument("--seed", type=int, required=True)
+parser.add_argument("--likelihood", default="Negative_binomial")
+parser.add_argument("--transform", default="true")
+parser.add_argument("--safe-mode", default="false")
+parser.add_argument("--sparse", default="false")
+parser.add_argument("--m", type=int, default=0)
+parser.add_argument("--inducing-method", default="auto")
+args = parser.parse_args()
+
+sys.path.insert(0, args.robustgp_source_root)
+sys.path.insert(0, args.source_root)
+from GPcounts.GPcounts_Module import Fit_GPcounts  # noqa: E402
+
+np.random.seed(args.seed)
+tf.random.set_seed(args.seed)
+
+os.makedirs(args.work_dir, exist_ok=True)
+os.chdir(args.work_dir)
+
+counts = pd.read_csv(args.counts_csv, index_col=0)
+coords = pd.read_csv(args.coords_csv, index_col=0)
+if not counts.index.equals(coords.index):
+    coords = coords.reindex(counts.index)
+if coords.isna().any().any():
+    raise ValueError("GPcounts coordinates could not be aligned to count matrix rows")
+
+counts = counts.astype(float)
+coords = coords.astype(float)
+is_sparse = _parse_bool(args.sparse)
+model = Fit_GPcounts(
+    X=coords,
+    Y=counts.T,
+    sparse=is_sparse,
+    M=args.m,
+    safe_mode=_parse_bool(args.safe_mode),
+)
+if is_sparse:
+    inducing_method = args.inducing_method.strip().lower().replace("-", "_")
+    if inducing_method in {"", "auto"}:
+        inducing_method = "kmeans"
+    if inducing_method == "kmeans":
+        n_points = int(model.X.shape[0])
+        m_value = int(model.M or args.m or max(1, int((5 * n_points) / 100)))
+        m_value = max(1, min(m_value, n_points))
+        kmeans = KMeans(n_clusters=m_value, random_state=args.seed, n_init=10).fit(model.X)
+        model.M = m_value
+        model.Z = np.asarray(kmeans.cluster_centers_, dtype=float).reshape(m_value, model.X.shape[1])
+        model.conditional_variance = False
+    elif inducing_method == "conditional_variance":
+        model.conditional_variance = True
+    else:
+        raise ValueError(f"Unsupported GPcounts inducing method: {args.inducing_method}")
+results = model.One_sample_test(args.likelihood, transform=_parse_bool(args.transform))
+results.index.name = "feature_name"
+results.reset_index().to_csv(args.raw_csv, index=False)
+'''.lstrip(),
+        encoding="utf-8",
+    )
+
+
+def _configured_path(env_name: str, default: str) -> Path:
+    value = os.environ.get(env_name, "").strip() or default
+    path = Path(value)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    return Path(os.path.abspath(path))
+
+
+def run_gpcounts_svg(
+    h5ad_path: Path,
+    out_dir: Path,
+    max_genes: int = 2000,
+    n_perms: int = 100,
+    seed: int = 13,
+) -> dict[str, Any]:
+    """Run a bounded GPcounts adapter in its isolated TensorFlow/gpflow environment."""
+    import anndata as ad
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    adata = ad.read_h5ad(h5ad_path)
+    if "spatial" not in adata.obsm:
+        raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
+    adata = _select_variance_input_genes(adata, max_genes=max_genes)
+
+    counts_layer = "counts" if "counts" in adata.layers else None
+    x = _dense_matrix(adata.layers[counts_layer] if counts_layer else adata.X).astype(float)
+    x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+    x[x < 0] = 0.0
+    expressed = x.sum(axis=0) > 0
+    variable = x.var(axis=0) > 1e-12
+    keep = expressed & variable
+    if keep.sum() == 0:
+        raise ValueError("GPcounts adapter found no expressed variable genes after preprocessing")
+    if keep.sum() < len(keep):
+        adata = adata[:, keep].copy()
+        x = x[:, keep]
+
+    counts = pd.DataFrame(x, index=adata.obs_names.astype(str), columns=adata.var_names.astype(str))
+    coords = pd.DataFrame(
+        np.asarray(adata.obsm["spatial"])[:, :2].astype(float),
+        index=adata.obs_names.astype(str),
+        columns=["x", "y"],
+    )
+    coords = coords.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+
+    counts_csv = out_dir / "gpcounts_counts_spots_by_genes.csv"
+    coords_csv = out_dir / "gpcounts_coords.csv"
+    raw_csv = out_dir / "gpcounts_raw.csv"
+    script_path = out_dir / "run_gpcounts_adapter.py"
+    work_dir = out_dir / "gpcounts_work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    counts.to_csv(counts_csv)
+    coords.to_csv(coords_csv)
+    _write_gpcounts_python_script(script_path)
+
+    python_path = _configured_path("SPATIAL_EXPLORER_GPCOUNTS_PYTHON", ".venvs/paperbest_tf_py310/bin/python")
+    if not python_path.exists():
+        raise FileNotFoundError(
+            f"GPcounts Python environment not found: {python_path}. "
+            "Set SPATIAL_EXPLORER_GPCOUNTS_PYTHON to a compatible environment."
+        )
+    source_root = _configured_path("SPATIAL_EXPLORER_GPCOUNTS_SOURCE_ROOT", "baselines/tools_src/GPcounts")
+    if not source_root.exists():
+        raise FileNotFoundError(f"GPcounts source root not found: {source_root}")
+    robustgp_root = _configured_path("SPATIAL_EXPLORER_ROBUSTGP_SOURCE_ROOT", "baselines/tools_src/RobustGP")
+    if not robustgp_root.exists():
+        raise FileNotFoundError(f"RobustGP source root not found: {robustgp_root}")
+
+    env = os.environ.copy()
+    env.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+    threads = env.get("SPATIAL_EXPLORER_GPCOUNTS_THREADS", "").strip() or "2"
+    env["NSLOTS"] = threads
+    env.setdefault("OMP_NUM_THREADS", threads)
+    env.setdefault("OPENBLAS_NUM_THREADS", threads)
+    env.setdefault("MKL_NUM_THREADS", threads)
+    env.setdefault("VECLIB_MAXIMUM_THREADS", threads)
+    env.setdefault("NUMEXPR_NUM_THREADS", threads)
+    env.setdefault("TF_NUM_INTEROP_THREADS", threads)
+    env.setdefault("TF_NUM_INTRAOP_THREADS", threads)
+    likelihood = env.get("SPATIAL_EXPLORER_GPCOUNTS_LIKELIHOOD", "Negative_binomial")
+    transform = env.get("SPATIAL_EXPLORER_GPCOUNTS_TRANSFORM", "true")
+    safe_mode = env.get("SPATIAL_EXPLORER_GPCOUNTS_SAFE_MODE", "false")
+    sparse = env.get("SPATIAL_EXPLORER_GPCOUNTS_SPARSE", "false")
+    m_value = env.get("SPATIAL_EXPLORER_GPCOUNTS_M", "0").strip() or "0"
+    inducing_method = env.get("SPATIAL_EXPLORER_GPCOUNTS_INDUCING", "").strip() or "auto"
+    timeout_value = env.get("SPATIAL_EXPLORER_GPCOUNTS_TIMEOUT_SECONDS", "").strip()
+    timeout = int(timeout_value) if timeout_value else _svg_r_timeout_seconds()
+
+    cmd = [
+        python_path.as_posix(),
+        script_path.resolve().as_posix(),
+        "--source-root",
+        source_root.as_posix(),
+        "--robustgp-source-root",
+        robustgp_root.as_posix(),
+        "--counts-csv",
+        counts_csv.resolve().as_posix(),
+        "--coords-csv",
+        coords_csv.resolve().as_posix(),
+        "--raw-csv",
+        raw_csv.resolve().as_posix(),
+        "--work-dir",
+        work_dir.resolve().as_posix(),
+        "--seed",
+        str(seed),
+        "--likelihood",
+        likelihood,
+        "--transform",
+        transform,
+        "--safe-mode",
+        safe_mode,
+        "--sparse",
+        sparse,
+        "--m",
+        m_value,
+        "--inducing-method",
+        inducing_method,
+    ]
+    completed = subprocess.run(
+        cmd,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=env,
+        cwd=work_dir,
+    )
+    (out_dir / "gpcounts_stdout.txt").write_text(completed.stdout, encoding="utf-8")
+    (out_dir / "gpcounts_stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    completed.check_returncode()
+
+    raw = pd.read_csv(raw_csv)
+    table = _format_gpcounts_table(raw, adata.var)
+    csv_path = out_dir / "gpcounts.csv"
+    table.to_csv(csv_path, index=False)
+    return {
+        "schema_version": SVG_RESULT_SCHEMA_VERSION,
+        "tool": "gpcounts",
+        "dataset": h5ad_path.as_posix(),
+        "n_genes_ranked": int(len(table)),
+        "top_genes": _normalize_top_genes(table),
+        "output_csv": csv_path.as_posix(),
+        "warnings": [
+            f"bounded GPcounts adapter: max_genes={max_genes}; likelihood={likelihood}; transform={transform}; safe_mode={safe_mode}; sparse={sparse}; M={m_value}; inducing_method={inducing_method}; threads={threads}",
+            f"counts_layer_used={counts_layer or 'X'}; p/q values computed from GPcounts likelihood ratio via chi-square/BH",
+            "default sparse=false follows the GPcounts spatial tutorial path; sparse=true is a bounded acceleration route and must be labeled separately",
+            "sparse auto inducing uses k-means because the public RobustGP source in this workspace does not provide the historical ConditionalVariance.compute_initialisation API",
         ],
     }
 
@@ -791,6 +1300,8 @@ SVG_ADAPTERS: dict[str, SVGAdapter] = {
     "sparkx": run_sparkx_svg,
     "spark": run_spark_svg,
     "spatialde": run_spatialde_svg,
+    "spatialde2": run_spatialde2_svg,
+    "gpcounts": run_gpcounts_svg,
     "somde": run_somde_svg,
 }
 

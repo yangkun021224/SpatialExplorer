@@ -338,7 +338,24 @@ def build_native_pathway_predictions_from_lr(
     )
     pvalue_col = _first_existing_column(
         lr,
-        ("qvalue", "q_value", "adj_pvalue", "adj_p_value", "adjusted_pvalue", "adjusted_p_value", "pvalue", "p_value", "pval"),
+        (
+            "pathway_qvalue",
+            "pathway_q_value",
+            "pathway_adj_pvalue",
+            "pathway_adj_p_value",
+            "pathway_pvalue",
+            "pathway_p_value",
+            "spatalk_pathway_pvalue",
+            "qvalue",
+            "q_value",
+            "adj_pvalue",
+            "adj_p_value",
+            "adjusted_pvalue",
+            "adjusted_p_value",
+            "pvalue",
+            "p_value",
+            "pval",
+        ),
     )
     score_col = _first_existing_column(lr, ("score", "communication_score", "coexpression_score", "rank_score"))
     if id_col is None and pathway_col is None:
@@ -508,21 +525,42 @@ def build_native_pathway_predictions_from_lr(
 
 
 def _method_config_is_bounded(method_config: dict[str, Any]) -> bool:
+    bounded_limit_keys = {
+        "max_cells",
+        "max_obs",
+        "max_genes",
+        "max_vars",
+        "max_cell_types",
+        "max_interactions",
+        "max_lr_pairs",
+    }
+    explicit_bounded_keys = {
+        "bounded",
+        "is_bounded",
+        "bounded_run",
+        "diagnostic_bounded",
+    }
+
     def visit(value: Any, *, key: str = "") -> bool:
         key_lower = key.lower()
         if isinstance(value, dict):
-            if "bounded" in key_lower:
-                return True
             return any(visit(child, key=str(child_key)) for child_key, child in value.items())
         if isinstance(value, list):
             return any(visit(child, key=key) for child in value)
-        if "bounded" in key_lower and bool(value):
+        if key_lower in explicit_bounded_keys and bool(value):
             return True
-        if key_lower.startswith("max_cells") or key_lower.startswith("max_lr_pairs"):
+        is_limit_key = any(
+            key_lower == limit_key
+            or key_lower.startswith(f"{limit_key}_for_")
+            or key_lower.startswith(f"{limit_key}_arg")
+            or key_lower.startswith(f"{limit_key}_limit")
+            for limit_key in bounded_limit_keys
+        )
+        if is_limit_key:
             try:
                 return float(value) > 0
             except (TypeError, ValueError):
-                return bool(str(value).strip())
+                return False
         return False
 
     return visit(method_config)
@@ -1067,9 +1105,22 @@ def _native_pathway_text_match_rule(native_text: str, truth_text: str) -> str | 
     compact_native = native_text.replace(" ", "")
     compact_truth = truth_text.replace(" ", "")
     if compact_native and (compact_native in compact_truth or compact_truth in compact_native):
+        if _native_pathway_text_containment_blocked(native_text, truth_text):
+            return None
         return "text_containment" if len(compact_native) >= 3 and len(compact_truth) >= 3 else None
     for left, right_values in aliases.items():
         left_norm = left.replace(" ", "")
         if left_norm in compact_native and any(value.replace(" ", "") in compact_truth for value in right_values):
             return f"alias:{left}"
     return None
+
+
+def _native_pathway_text_containment_blocked(native_text: str, truth_text: str) -> bool:
+    """Block containment matches for distinct KEGG/Reactome pathway labels."""
+    generic_terms = {"signaling pathways"}
+    if native_text in generic_terms or truth_text in generic_terms:
+        return True
+    small_cell = "small cell lung cancer"
+    non_small_cell = "non small cell lung cancer"
+    labels = {native_text, truth_text}
+    return small_cell in labels and non_small_cell in labels

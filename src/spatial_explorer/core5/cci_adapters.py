@@ -496,6 +496,26 @@ def _cellphonedb_long_result(
     return result.reset_index(drop=True)
 
 
+def _empty_cellphonedb_result(*, expose_generic_pvalue: bool = False) -> pd.DataFrame:
+    columns = [
+        "ligand",
+        "receptor",
+        "sender_cell_type",
+        "receiver_cell_type",
+        "mean",
+        "cpdb_pvalue",
+        *(["pvalue"] if expose_generic_pvalue else []),
+        "interaction_score",
+        "score",
+        "significant",
+        "interaction_name",
+        "pathway",
+        "signaling_type",
+        "method_output_level",
+    ]
+    return pd.DataFrame(columns=columns)
+
+
 def _cellchat_result_rows(
     *,
     raw_csv: Path,
@@ -550,6 +570,7 @@ def _spacci_result_rows(
     *,
     max_interactions: int,
     pvalue_threshold: float,
+    pathway_evidence: pd.DataFrame | None = None,
     expose_generic_pvalue: bool = True,
 ) -> pd.DataFrame:
     """Normalize SpaCCI global pvalue_df rows to the common native LR schema."""
@@ -606,6 +627,150 @@ def _spacci_result_rows(
     if int(max_interactions) > 0:
         result = result.head(int(max_interactions))
     return result.reset_index(drop=True)
+
+
+def _spatalk_result_rows(
+    raw: pd.DataFrame,
+    *,
+    max_interactions: int,
+    pvalue_threshold: float,
+    pathway_evidence: pd.DataFrame | None = None,
+    expose_generic_pvalue: bool = True,
+) -> pd.DataFrame:
+    """Normalize SpaTalk object@lrpair rows to the common native LR schema."""
+    columns = [
+        "ligand",
+        "receptor",
+        "sender_cell_type",
+        "receiver_cell_type",
+        "interaction_name",
+        "pathway",
+        "spatalk_pathway_pvalue",
+        "pathway_gene_count",
+        "pathway_genes",
+        "score",
+        "spatalk_lr_co_exp_num",
+        "spatalk_lr_co_ratio",
+        "spatalk_lr_co_ratio_pvalue",
+        *(["pvalue"] if expose_generic_pvalue else []),
+        "significant",
+        "native_pathway_source",
+        "method_output_level",
+    ]
+    if raw.empty:
+        return pd.DataFrame(columns=columns)
+    required = {
+        "ligand",
+        "receptor",
+        "celltype_sender",
+        "celltype_receiver",
+        "lr_co_exp_num",
+        "lr_co_ratio",
+        "lr_co_ratio_pvalue",
+        "score",
+    }
+    missing = sorted(required - set(raw.columns))
+    if missing:
+        raise ValueError(f"SpaTalk lrpair output missing required columns: {missing}")
+    pvalues = pd.to_numeric(raw["lr_co_ratio_pvalue"], errors="coerce").fillna(1.0)
+    result_columns = {
+        "ligand": raw["ligand"].astype(str),
+        "receptor": raw["receptor"].astype(str),
+        "sender_cell_type": raw["celltype_sender"].astype(str),
+        "receiver_cell_type": raw["celltype_receiver"].astype(str),
+        "interaction_name": raw["ligand"].astype(str) + "_" + raw["receptor"].astype(str),
+        "pathway": raw.get("pathway", pd.Series(["SpaTalk"] * len(raw))).astype(str),
+        "spatalk_pathway_pvalue": np.nan,
+        "pathway_gene_count": np.nan,
+        "pathway_genes": "",
+        "score": pd.to_numeric(raw["score"], errors="coerce").fillna(0.0),
+        "spatalk_lr_co_exp_num": pd.to_numeric(raw["lr_co_exp_num"], errors="coerce").fillna(0.0),
+        "spatalk_lr_co_ratio": pd.to_numeric(raw["lr_co_ratio"], errors="coerce").fillna(0.0),
+        "spatalk_lr_co_ratio_pvalue": pvalues,
+        "significant": pvalues.le(float(pvalue_threshold)).fillna(False),
+        "native_pathway_source": "",
+        "method_output_level": "spatalk_lrpair",
+    }
+    if expose_generic_pvalue:
+        result_columns["pvalue"] = pvalues
+    base = pd.DataFrame(result_columns)
+    result = base
+    if pathway_evidence is not None and not pathway_evidence.empty:
+        evidence = pathway_evidence.copy()
+        evidence = evidence.rename(
+            columns={
+                "celltype_sender": "sender_cell_type",
+                "celltype_receiver": "receiver_cell_type",
+                "receptor_pathways": "pathway",
+                "pvalue": "spatalk_pathway_pvalue",
+                "gene_count": "pathway_gene_count",
+                "gene": "pathway_genes",
+            }
+        )
+        required_evidence = {"ligand", "receptor", "sender_cell_type", "receiver_cell_type", "pathway"}
+        missing_evidence = sorted(required_evidence - set(evidence.columns))
+        if missing_evidence:
+            raise ValueError(f"SpaTalk pathway evidence output missing required columns: {missing_evidence}")
+        if "spatalk_pathway_pvalue" not in evidence.columns:
+            evidence["spatalk_pathway_pvalue"] = np.nan
+        if "pathway_gene_count" not in evidence.columns:
+            evidence["pathway_gene_count"] = np.nan
+        if "pathway_genes" not in evidence.columns:
+            evidence["pathway_genes"] = ""
+        keys = ["ligand", "receptor", "sender_cell_type", "receiver_cell_type"]
+        for column in [*keys, "pathway", "pathway_genes"]:
+            evidence[column] = evidence[column].astype(str)
+        evidence["spatalk_pathway_pvalue"] = pd.to_numeric(
+            evidence["spatalk_pathway_pvalue"], errors="coerce"
+        )
+        evidence["pathway_gene_count"] = pd.to_numeric(evidence["pathway_gene_count"], errors="coerce")
+        evidence = evidence[
+            evidence["pathway"].str.len().gt(0)
+            & ~evidence["pathway"].str.lower().isin({"nan", "none", "na"})
+        ].copy()
+        if not evidence.empty:
+            evidence = evidence[
+                [
+                    *keys,
+                    "pathway",
+                    "spatalk_pathway_pvalue",
+                    "pathway_gene_count",
+                    "pathway_genes",
+                ]
+            ].drop_duplicates()
+            evidence["native_pathway_source"] = "spatalk_get_lr_path"
+            base_core = base.drop(
+                columns=[
+                    "pathway",
+                    "spatalk_pathway_pvalue",
+                    "pathway_gene_count",
+                    "pathway_genes",
+                    "native_pathway_source",
+                ]
+            )
+            result = base_core.merge(evidence, on=keys, how="left")
+            result["pathway"] = result["pathway"].fillna("SpaTalk")
+            result["pathway_genes"] = result["pathway_genes"].fillna("")
+            result["native_pathway_source"] = result["native_pathway_source"].fillna("")
+    result = result[
+        (result["ligand"].str.len() > 0)
+        & (result["receptor"].str.len() > 0)
+        & (result["sender_cell_type"].str.len() > 0)
+        & (result["receiver_cell_type"].str.len() > 0)
+    ].copy()
+    if result.empty:
+        return pd.DataFrame(columns=columns)
+    result["_has_native_pathway"] = result["native_pathway_source"].eq("spatalk_get_lr_path")
+    result["_pathway_pvalue_sort"] = pd.to_numeric(
+        result["spatalk_pathway_pvalue"], errors="coerce"
+    ).fillna(float("inf"))
+    result = result.sort_values(
+        ["significant", "_has_native_pathway", "_pathway_pvalue_sort", "spatalk_lr_co_ratio_pvalue", "score"],
+        ascending=[False, False, True, True, False],
+    ).drop(columns=["_has_native_pathway", "_pathway_pvalue_sort"])
+    if int(max_interactions) > 0:
+        result = result.head(int(max_interactions))
+    return result.reset_index(drop=True)[columns]
 
 
 def _split_spacci_interaction_name(value: str) -> tuple[str, str]:
@@ -735,7 +900,8 @@ def run_spacci_cci_adapter(
     feature_cols = _gene_feature_columns(expr)
     if not feature_cols:
         raise ValueError(f"no gene feature columns found in {expression_csv}")
-    spot_ids = expr["cell"].astype(str) if "cell" in expr.columns else pd.Series(expr.index.astype(str))
+    original_spot_ids = expr["cell"].astype(str) if "cell" in expr.columns else pd.Series(expr.index.astype(str))
+    spot_ids = pd.Series([f"S{i + 1}" for i in range(len(expr))])
     gene_spot_df = expr[feature_cols].apply(pd.to_numeric, errors="coerce").fillna(0.0).T
     gene_spot_df.columns = spot_ids.to_list()
     gene_spot_df.insert(0, "gene", gene_spot_df.index.astype(str))
@@ -928,6 +1094,541 @@ cat("spacci_rows=", nrow(result$pvalue_df), " possible_lr_pairs=", nrow(LRDB$pos
         "warnings": [
             "bounded SpaCCI global pvalue bridge trial",
             "SpaCCI p-values are exposed as generic pvalue only for scorer plumbing; paper-aligned claim gate still requires full unbounded scale and method config provenance",
+        ],
+    }
+    return _write_json(json_path, payload)
+
+
+def run_spatalk_cci_adapter(
+    *,
+    expression_csv: Path = DEFAULT_CCI_CSV,
+    out_dir: Path,
+    max_cells: int = 160,
+    max_cell_types: int = 0,
+    max_genes: int = 0,
+    max_interactions: int = 50,
+    species: str = "auto",
+    n_neighbor: int = 10,
+    min_pairs: int = 5,
+    min_pairs_ratio: float = 0.0,
+    per_num: int = 1000,
+    pvalue: float = 0.05,
+    co_exp_ratio: float = 0.1,
+    if_do_parallel: bool = False,
+    use_n_cores: int = 1,
+    max_hop: int | None = None,
+    pairwise: bool = False,
+    expose_generic_pvalue: bool = True,
+    timeout_seconds: int = 1800,
+) -> Path:
+    """Run SpaTalk CCI and write common LR rows.
+
+    The adapter uses SpaTalk's documented direct single-cell ST route by passing
+    observed ``cell_type`` labels to ``createSpaTalk(..., if_st_is_sc=TRUE)``.
+    It does not perform SpaTalk's deconvolution step.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    expr = pd.read_csv(expression_csv, nrows=max_cells if max_cells > 0 else None)
+    if expr.empty:
+        raise ValueError(f"SpaTalk adapter found no rows in {expression_csv}")
+    feature_cols = _gene_feature_columns(expr)
+    if not feature_cols:
+        raise ValueError(f"no gene feature columns found in {expression_csv}")
+    original_spot_ids = expr["cell"].astype(str) if "cell" in expr.columns else pd.Series(expr.index.astype(str))
+    if "cell_type" in expr.columns:
+        cell_type = expr["cell_type"].astype(str)
+        cell_type_source = "cell_type_column"
+    else:
+        composition_cols = [
+            column
+            for column in DLPFC_COMPOSITION_METADATA_COLUMNS
+            if column in expr.columns and pd.to_numeric(expr[column], errors="coerce").fillna(0.0).sum() > 0
+        ]
+        if not composition_cols:
+            raise ValueError("SpaTalk adapter requires a cell_type column or DLPFC composition columns")
+        cell_prop = expr[composition_cols].apply(pd.to_numeric, errors="coerce").fillna(0.0)
+        cell_type = cell_prop.idxmax(axis=1).astype(str)
+        cell_type_source = "composition_argmax"
+    keep_cells = cell_type.astype(str).str.len() > 0
+    keep_cells &= ~cell_type.astype(str).str.lower().isin({"nan", "none", "unknown", "unsure"})
+    expr = expr.loc[keep_cells].reset_index(drop=True)
+    cell_type = cell_type.loc[keep_cells].reset_index(drop=True)
+    original_spot_ids = original_spot_ids.loc[keep_cells].reset_index(drop=True)
+    spot_ids = pd.Series([f"C{i + 1}" for i in range(len(expr))])
+    if expr.empty:
+        raise ValueError(f"SpaTalk adapter found no rows with usable cell_type in {expression_csv}")
+    cell_type_counts_before_filter = {
+        str(row["cell_type"]): int(row["count"])
+        for _, row in (
+            cell_type.astype(str)
+            .value_counts()
+            .rename_axis("cell_type")
+            .reset_index(name="count")
+            .sort_values(["count", "cell_type"], ascending=[False, True])
+        ).iterrows()
+    }
+    dropped_cell_types: list[str] = []
+    if int(max_cell_types) > 0 and len(cell_type_counts_before_filter) > int(max_cell_types):
+        selected_cell_type_order = list(cell_type_counts_before_filter.keys())[: int(max_cell_types)]
+        selected_cell_type_set = set(selected_cell_type_order)
+        dropped_cell_types = sorted(set(cell_type_counts_before_filter) - selected_cell_type_set)
+        keep_selected_cell_types = cell_type.astype(str).isin(selected_cell_type_set)
+        expr = expr.loc[keep_selected_cell_types].reset_index(drop=True)
+        cell_type = cell_type.loc[keep_selected_cell_types].reset_index(drop=True)
+        original_spot_ids = original_spot_ids.loc[keep_selected_cell_types].reset_index(drop=True)
+        spot_ids = pd.Series([f"C{i + 1}" for i in range(len(expr))])
+        if expr.empty:
+            raise ValueError(
+                f"SpaTalk max_cell_types={max_cell_types} removed all rows in {expression_csv}"
+            )
+    selected_cell_type_counts = {
+        str(row["cell_type"]): int(row["count"])
+        for _, row in (
+            cell_type.astype(str)
+            .value_counts()
+            .rename_axis("cell_type")
+            .reset_index(name="count")
+            .sort_values(["count", "cell_type"], ascending=[False, True])
+        ).iterrows()
+    }
+
+    matrix = expr[feature_cols].apply(pd.to_numeric, errors="coerce").fillna(0.0)
+    nonzero_sum = matrix.sum(axis=0)
+    selected_genes = [str(column) for column in feature_cols if float(nonzero_sum.loc[column]) > 0.0]
+    if not selected_genes:
+        raise ValueError(f"SpaTalk adapter found no expressed gene columns in {expression_csv}")
+    if int(max_genes) > 0 and len(selected_genes) > int(max_genes):
+        stats = pd.DataFrame(
+            {
+                "nonzero_count": matrix[selected_genes].gt(0.0).sum(axis=0),
+                "mean": matrix[selected_genes].mean(axis=0),
+                "variance": matrix[selected_genes].var(axis=0),
+            }
+        )
+        selected_genes = (
+            stats.sort_values(["nonzero_count", "mean", "variance"], ascending=[False, False, False])
+            .head(int(max_genes))
+            .index.astype(str)
+            .tolist()
+        )
+    if not selected_genes:
+        raise ValueError(f"SpaTalk gene selection found no expressed features in {expression_csv}")
+
+    gene_cell_df = matrix[selected_genes].T
+    gene_cell_df.columns = spot_ids.to_list()
+    gene_cell_df.insert(0, "gene", gene_cell_df.index.astype(str))
+    gene_cell_csv = out_dir / "spatalk_gene_cell_expression.csv"
+    gene_cell_df.to_csv(gene_cell_csv, index=False)
+
+    meta = pd.DataFrame(
+        {
+            "cell": spot_ids.to_list(),
+            "original_cell": original_spot_ids.to_list(),
+            "x": pd.to_numeric(expr["x"], errors="coerce").fillna(0.0).to_numpy()
+            if "x" in expr.columns
+            else np.arange(len(expr), dtype=float),
+            "y": pd.to_numeric(expr["y"], errors="coerce").fillna(0.0).to_numpy()
+            if "y" in expr.columns
+            else np.zeros(len(expr), dtype=float),
+            "cell_type": cell_type.astype(str).to_numpy(),
+        }
+    )
+    meta_csv = out_dir / "spatalk_cell_metadata.csv"
+    meta.to_csv(meta_csv, index=False)
+
+    raw_csv = out_dir / "spatalk_raw_lrpair.csv"
+    pathway_evidence_csv = out_dir / "spatalk_raw_pathway_evidence.csv"
+    summary_csv = out_dir / "spatalk_summary.csv"
+    script_path = out_dir / "run_spatalk_adapter.R"
+    stdout_path = out_dir / "spatalk_stdout.log"
+    stderr_path = out_dir / "spatalk_stderr.log"
+    script_path.write_text(
+        r'''
+suppressPackageStartupMessages({
+  library(SpaTalk)
+  library(Matrix)
+})
+options(stringsAsFactors = FALSE)
+args <- commandArgs(trailingOnly = TRUE)
+gene_cell_csv <- args[[1]]
+meta_csv <- args[[2]]
+raw_csv <- args[[3]]
+summary_csv <- args[[4]]
+pathway_evidence_csv <- args[[5]]
+requested_species <- args[[6]]
+n_neighbor <- as.integer(args[[7]])
+min_pairs <- as.integer(args[[8]])
+min_pairs_ratio <- as.numeric(args[[9]])
+per_num <- as.integer(args[[10]])
+pvalue <- as.numeric(args[[11]])
+co_exp_ratio <- as.numeric(args[[12]])
+if_do_parallel <- tolower(args[[13]]) %in% c("1", "true", "yes", "on")
+use_n_cores_value <- suppressWarnings(as.integer(args[[14]]))
+use_n_cores <- if (is.na(use_n_cores_value) || use_n_cores_value <= 0) NULL else use_n_cores_value
+max_hop_value <- suppressWarnings(as.integer(args[[15]]))
+max_hop <- if (is.na(max_hop_value) || max_hop_value <= 0) NULL else max_hop_value
+pairwise <- tolower(args[[16]]) %in% c("1", "true", "yes", "on")
+
+gene_cell <- read.csv(gene_cell_csv, check.names = FALSE)
+rownames(gene_cell) <- gene_cell$gene
+st_data <- as.matrix(gene_cell[, setdiff(colnames(gene_cell), "gene"), drop = FALSE])
+storage.mode(st_data) <- "numeric"
+st_meta_full <- read.csv(meta_csv, check.names = FALSE)
+st_meta <- st_meta_full[, c("cell", "x", "y"), drop = FALSE]
+celltype <- as.character(st_meta_full$cell_type)
+data(lrpairs)
+data(pathways)
+
+gene_names <- rownames(st_data)
+count_candidates <- function(sp) {
+  lr <- lrpairs[lrpairs$species == sp, , drop = FALSE]
+  pw <- pathways[pathways$species == sp, , drop = FALSE]
+  lr <- lr[lr$ligand %in% gene_names & lr$receptor %in% gene_names, , drop = FALSE]
+  pw <- pw[pw$src %in% gene_names & pw$dest %in% gene_names, , drop = FALSE]
+  if (nrow(pw) > 0) {
+    lr <- lr[lr$receptor %in% unique(pw$src), , drop = FALSE]
+  } else {
+    lr <- lr[FALSE, , drop = FALSE]
+  }
+  nrow(lr)
+}
+human_candidates <- count_candidates("Human")
+mouse_candidates <- count_candidates("Mouse")
+species_arg <- tolower(requested_species)
+if (species_arg %in% c("auto", "infer", "auto_detect")) {
+  species <- if (mouse_candidates > human_candidates) "Mouse" else "Human"
+} else if (species_arg %in% c("mouse", "mm", "murine")) {
+  species <- "Mouse"
+} else {
+  species <- "Human"
+}
+
+obj <- createSpaTalk(
+  st_data = st_data,
+  st_meta = st_meta,
+  species = species,
+  if_st_is_sc = TRUE,
+  spot_max_cell = 1,
+  celltype = celltype
+)
+find_args <- list(object = obj, lrpairs = lrpairs, pathways = pathways, if_doParallel = FALSE)
+if (!is.null(max_hop)) {
+  find_args$max_hop <- max_hop
+}
+obj <- do.call(find_lr_path, find_args)
+
+pair_errors <- character()
+if (pairwise) {
+  cellnames <- unique(obj@meta$rawmeta$celltype)
+  for (sender in cellnames) {
+    for (receiver in cellnames) {
+      if (sender == receiver) {
+        next
+      }
+      obj <- tryCatch(
+        dec_cci(
+          obj,
+          celltype_sender = sender,
+          celltype_receiver = receiver,
+          n_neighbor = n_neighbor,
+          min_pairs = min_pairs,
+          min_pairs_ratio = min_pairs_ratio,
+          per_num = per_num,
+          pvalue = pvalue,
+          co_exp_ratio = co_exp_ratio,
+          if_doParallel = TRUE,
+          use_n_cores = if (is.null(use_n_cores)) 1L else use_n_cores
+        ),
+        error = function(e) {
+          pair_errors <<- c(pair_errors, paste(sender, receiver, conditionMessage(e), sep = " | "))
+          obj
+        }
+      )
+    }
+  }
+} else {
+  obj <- dec_cci_all(
+    obj,
+    n_neighbor = n_neighbor,
+    min_pairs = min_pairs,
+    min_pairs_ratio = min_pairs_ratio,
+    per_num = per_num,
+    pvalue = pvalue,
+    co_exp_ratio = co_exp_ratio,
+    if_doParallel = if_do_parallel,
+    use_n_cores = use_n_cores
+  )
+}
+raw <- obj@lrpair
+if (!is.data.frame(raw) || ncol(raw) == 0) {
+  raw <- data.frame(
+    ligand = character(),
+    receptor = character(),
+    species = character(),
+    celltype_sender = character(),
+    celltype_receiver = character(),
+    lr_co_exp_num = numeric(),
+    lr_co_ratio = numeric(),
+    lr_co_ratio_pvalue = numeric(),
+    score = numeric(),
+    stringsAsFactors = FALSE
+  )
+}
+pathway_errors <- character()
+pathway_evidence <- data.frame(
+  ligand = character(),
+  receptor = character(),
+  celltype_sender = character(),
+  celltype_receiver = character(),
+  pathway = character(),
+  spatalk_pathway_pvalue = numeric(),
+  pathway_gene_count = numeric(),
+  pathway_genes = character(),
+  stringsAsFactors = FALSE
+)
+if (nrow(raw) > 0) {
+  pathway_rows <- list()
+  for (i in seq_len(nrow(raw))) {
+    lr_row <- raw[i, , drop = FALSE]
+    lr_path <- tryCatch(
+      get_lr_path(
+        obj,
+        celltype_sender = as.character(lr_row$celltype_sender),
+        celltype_receiver = as.character(lr_row$celltype_receiver),
+        ligand = as.character(lr_row$ligand),
+        receptor = as.character(lr_row$receptor),
+        min_gene_num = 5
+      ),
+      error = function(e) {
+        pathway_errors <<- c(
+          pathway_errors,
+          paste(
+            "get_lr_path",
+            as.character(lr_row$celltype_sender),
+            as.character(lr_row$celltype_receiver),
+            as.character(lr_row$ligand),
+            as.character(lr_row$receptor),
+            conditionMessage(e),
+            sep = " | "
+          )
+        )
+        NULL
+      }
+    )
+    if (is.null(lr_path)) {
+      next
+    }
+    path_df <- NULL
+    if (!is.null(lr_path$path_pvalue) && is.data.frame(lr_path$path_pvalue)) {
+      path_df <- lr_path$path_pvalue
+    } else if (length(lr_path) >= 2 && is.data.frame(lr_path[[2]])) {
+      path_df <- lr_path[[2]]
+    }
+    if (is.null(path_df) || nrow(path_df) == 0 || !"receptor_pathways" %in% colnames(path_df)) {
+      next
+    }
+    n_path <- nrow(path_df)
+    pathway_rows[[length(pathway_rows) + 1]] <- data.frame(
+      ligand = rep(as.character(lr_row$ligand), n_path),
+      receptor = rep(as.character(lr_row$receptor), n_path),
+      celltype_sender = rep(as.character(lr_row$celltype_sender), n_path),
+      celltype_receiver = rep(as.character(lr_row$celltype_receiver), n_path),
+      pathway = as.character(path_df$receptor_pathways),
+      spatalk_pathway_pvalue = if ("pvalue" %in% colnames(path_df)) suppressWarnings(as.numeric(path_df$pvalue)) else rep(NA_real_, n_path),
+      pathway_gene_count = if ("gene_count" %in% colnames(path_df)) suppressWarnings(as.numeric(path_df$gene_count)) else rep(NA_real_, n_path),
+      pathway_genes = if ("gene" %in% colnames(path_df)) as.character(path_df$gene) else rep("", n_path),
+      stringsAsFactors = FALSE
+    )
+  }
+  if (length(pathway_rows) > 0) {
+    pathway_evidence <- unique(do.call(rbind, pathway_rows))
+  }
+}
+write.csv(raw, raw_csv, row.names = FALSE)
+write.csv(pathway_evidence, pathway_evidence_csv, row.names = FALSE)
+summary <- data.frame(
+  selected_species = species,
+  requested_species = requested_species,
+  human_lr_candidates = human_candidates,
+  mouse_lr_candidates = mouse_candidates,
+  lr_path_pairs = nrow(obj@lr_path$lrpairs),
+  lrpair_rows = nrow(raw),
+  pathway_evidence_rows = nrow(pathway_evidence),
+  cell_type_count = length(unique(celltype)),
+  pairwise = pairwise,
+  pair_error_count = length(pair_errors),
+  pair_errors = paste(pair_errors, collapse = " || "),
+  pathway_error_count = length(pathway_errors),
+  pathway_errors = paste(pathway_errors, collapse = " || "),
+  stringsAsFactors = FALSE
+)
+write.csv(summary, summary_csv, row.names = FALSE)
+cat("spatalk_species=", species, " lr_path_pairs=", nrow(obj@lr_path$lrpairs), " lrpair_rows=", nrow(raw), " pathway_rows=", nrow(pathway_evidence), "\n", sep = "")
+'''.lstrip(),
+        encoding="utf-8",
+    )
+    try:
+        proc = subprocess.run(
+            [
+                "Rscript",
+                script_path.as_posix(),
+                gene_cell_csv.as_posix(),
+                meta_csv.as_posix(),
+                raw_csv.as_posix(),
+                summary_csv.as_posix(),
+                pathway_evidence_csv.as_posix(),
+                species,
+                str(int(n_neighbor)),
+                str(int(min_pairs)),
+                str(float(min_pairs_ratio)),
+                str(int(per_num)),
+                str(float(pvalue)),
+                str(float(co_exp_ratio)),
+                "true" if if_do_parallel else "false",
+                str(int(use_n_cores)),
+                str(int(max_hop)) if max_hop is not None else "NA",
+                "true" if pairwise else "false",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired as exc:
+        stdout_path.write_text(str(exc.output or exc.stdout or ""), encoding="utf-8")
+        stderr_path.write_text(str(exc.stderr or ""), encoding="utf-8")
+        raise
+    stdout_path.write_text(proc.stdout or "", encoding="utf-8")
+    stderr_path.write_text(proc.stderr or "", encoding="utf-8")
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"SpaTalk adapter failed with exit code {proc.returncode}; see {stdout_path} and {stderr_path}"
+        )
+    if not raw_csv.exists():
+        raise FileNotFoundError(f"SpaTalk raw output was not written: {raw_csv}")
+
+    raw = pd.read_csv(raw_csv)
+    pathway_evidence = (
+        pd.read_csv(pathway_evidence_csv)
+        if pathway_evidence_csv.exists()
+        else pd.DataFrame()
+    )
+    result = _spatalk_result_rows(
+        raw,
+        max_interactions=max_interactions,
+        pvalue_threshold=pvalue,
+        pathway_evidence=pathway_evidence,
+        expose_generic_pvalue=expose_generic_pvalue,
+    )
+    summary = pd.read_csv(summary_csv).iloc[0].to_dict() if summary_csv.exists() else {}
+    csv_path = out_dir / "spatalk_lrpair_result.v1.csv"
+    json_path = out_dir / "cci_result.v1.json"
+    result.to_csv(csv_path, index=False)
+    selected_species = str(summary.get("selected_species", species))
+    pair_error_count = int(summary.get("pair_error_count", 0) or 0)
+    raw_pair_errors = summary.get("pair_errors", "")
+    pair_errors = "" if pd.isna(raw_pair_errors) else str(raw_pair_errors or "")
+    raw_pathway_errors = summary.get("pathway_errors", "")
+    pathway_errors = "" if pd.isna(raw_pathway_errors) else str(raw_pathway_errors or "")
+    pathway_error_count = int(summary.get("pathway_error_count", 0) or 0)
+    pathway_evidence_rows = int(summary.get("pathway_evidence_rows", len(pathway_evidence)) or 0)
+    payload = {
+        "schema_version": CCI_RESULT_SCHEMA_VERSION,
+        "tool": "spatalk_lrpair",
+        "mode": "spatalk_dec_cci_pairwise" if pairwise else "spatalk_dec_cci_all",
+        "dataset": expression_csv.as_posix(),
+        "requested_species": species,
+        "species": selected_species,
+        "species_match_counts": {
+            "Human": int(summary.get("human_lr_candidates", 0) or 0),
+            "Mouse": int(summary.get("mouse_lr_candidates", 0) or 0),
+        },
+        "n_cells": int(len(expr)),
+        "n_genes": int(len(selected_genes)),
+        "n_cell_types": int(meta["cell_type"].nunique()),
+        "max_cell_types": int(max_cell_types),
+        "selected_cell_type_counts": selected_cell_type_counts,
+        "dropped_cell_types": dropped_cell_types,
+        "pre_filter_cell_type_counts": cell_type_counts_before_filter,
+        "cell_type_source": cell_type_source,
+        "lr_path_pairs": int(summary.get("lr_path_pairs", 0) or 0),
+        "pathway_evidence_rows": pathway_evidence_rows,
+        "generic_pvalue_exposed": bool(expose_generic_pvalue),
+        "pvalue_threshold": float(pvalue),
+        "n_neighbor": int(n_neighbor),
+        "min_pairs": int(min_pairs),
+        "min_pairs_ratio": float(min_pairs_ratio),
+        "per_num": int(per_num),
+        "co_exp_ratio": float(co_exp_ratio),
+        "if_do_parallel": bool(if_do_parallel),
+        "use_n_cores": int(use_n_cores),
+        "max_hop": int(max_hop) if max_hop is not None else None,
+        "pairwise": bool(pairwise),
+        "pair_error_count": pair_error_count,
+        "pair_errors": pair_errors,
+        "pathway_error_count": pathway_error_count,
+        "pathway_errors": pathway_errors,
+        "timeout_seconds": int(timeout_seconds),
+        "n_candidate_interactions": int(len(result)),
+        "n_significant_rows": int(result["significant"].sum()) if "significant" in result.columns else 0,
+        "pathways": sorted(result["pathway"].astype(str).unique().tolist()) if "pathway" in result.columns else [],
+        "top_interactions": result.head(20).to_dict(orient="records"),
+        "output_csv": csv_path.as_posix(),
+        "raw_outputs": {
+            "r_script": script_path.as_posix(),
+            "gene_cell_expression_csv": gene_cell_csv.as_posix(),
+            "cell_metadata_csv": meta_csv.as_posix(),
+            "raw_lrpair_csv": raw_csv.as_posix(),
+            "raw_pathway_evidence_csv": pathway_evidence_csv.as_posix(),
+            "summary_csv": summary_csv.as_posix(),
+            "stdout": stdout_path.as_posix(),
+            "stderr": stderr_path.as_posix(),
+        },
+        "warnings": [
+            "SpaTalk direct single-cell ST bridge using provided cell_type labels; SpaTalk deconvolution step is skipped",
+            "SpaTalk lr_co_ratio_pvalue is exposed as generic pvalue for scorer plumbing; paper-aligned claim gate still requires full dataset scope and method config provenance",
+            *(
+                [
+                    f"SpaTalk bounded run retained top {max_cell_types} cell types by row count and dropped {len(dropped_cell_types)} cell types"
+                ]
+                if dropped_cell_types
+                else []
+            ),
+            *(
+                [
+                    f"per_num={per_num} is below paper-scale permutation settings; use as route/scorer evidence only"
+                ]
+                if int(per_num) < 1000
+                else []
+            ),
+            *(
+                [
+                    "pairwise dec_cci wrapper was used; this is a robustness route for SpaTalk package edge cases and should be documented separately from native dec_cci_all"
+                ]
+                if pairwise
+                else []
+            ),
+            *(
+                [
+                    f"SpaTalk pairwise route skipped {pair_error_count} sender/receiver pairs; see pair_errors and R logs"
+                ]
+                if pair_error_count > 0
+                else []
+            ),
+            *(
+                [
+                    "SpaTalk get_lr_path did not return native pathway evidence for retained LR rows; pathway F1 may remain zero without proxy inference"
+                ]
+                if pathway_evidence_rows == 0
+                else []
+            ),
+            *(
+                [
+                    f"SpaTalk get_lr_path skipped {pathway_error_count} LR rows; see pathway_errors and R logs"
+                ]
+                if pathway_error_count > 0
+                else []
+            ),
         ],
     }
     return _write_json(json_path, payload)
@@ -1817,37 +2518,53 @@ def run_cellphonedb_statistical_cci_adapter(
     meta_path = out_dir / "cellphonedb_meta.tsv"
     meta.to_csv(meta_path, sep="\t", index=False)
 
-    cpdb_statistical_analysis_method.call(
-        cpdb_file_path=cpdb_file_path.as_posix(),
-        meta_file_path=meta_path.as_posix(),
-        counts_file_path=counts_path.as_posix(),
-        counts_data="hgnc_symbol",
-        output_path=out_dir.as_posix(),
-        iterations=iterations,
-        threshold=threshold,
-        threads=threads,
-        debug_seed=seed,
-        result_precision=3,
-        pvalue=pvalue,
-        separator=separator,
-        score_interactions=score_interactions,
-    )
-    means_path = _first_matching_file(out_dir, "statistical_analysis_means*.txt")
-    pvalues_path = _first_matching_file(out_dir, "statistical_analysis_pvalues*.txt")
-    scores_path = None
+    no_interactions_warning = ""
     try:
-        scores_path = _first_matching_file(out_dir, "statistical_analysis_interaction_scores*.txt")
-    except FileNotFoundError:
-        scores_path = None
-    result = _cellphonedb_long_result(
-        means_path=means_path,
-        pvalues_path=pvalues_path,
-        scores_path=scores_path,
-        separator=separator,
-        pvalue_threshold=pvalue,
-        max_interactions=max_interactions,
-        expose_generic_pvalue=expose_generic_pvalue,
-    )
+        cpdb_statistical_analysis_method.call(
+            cpdb_file_path=cpdb_file_path.as_posix(),
+            meta_file_path=meta_path.as_posix(),
+            counts_file_path=counts_path.as_posix(),
+            counts_data="hgnc_symbol",
+            output_path=out_dir.as_posix(),
+            iterations=iterations,
+            threshold=threshold,
+            threads=threads,
+            debug_seed=seed,
+            result_precision=3,
+            pvalue=pvalue,
+            separator=separator,
+            score_interactions=score_interactions,
+        )
+    except KeyError as exc:
+        key = str(exc).strip("'\"")
+        if key != "significant_means":
+            raise
+        no_interactions_warning = (
+            "CellPhoneDB statistical analysis returned no significant_means table; "
+            "this usually means the input gene identifiers/database produced no "
+            "CellPhoneDB interactions. An empty native result table was retained "
+            "instead of falling back to a spatial-contact proxy."
+        )
+
+    means_path = pvalues_path = scores_path = None
+    if no_interactions_warning:
+        result = _empty_cellphonedb_result(expose_generic_pvalue=False)
+    else:
+        means_path = _first_matching_file(out_dir, "statistical_analysis_means*.txt")
+        pvalues_path = _first_matching_file(out_dir, "statistical_analysis_pvalues*.txt")
+        try:
+            scores_path = _first_matching_file(out_dir, "statistical_analysis_interaction_scores*.txt")
+        except FileNotFoundError:
+            scores_path = None
+        result = _cellphonedb_long_result(
+            means_path=means_path,
+            pvalues_path=pvalues_path,
+            scores_path=scores_path,
+            separator=separator,
+            pvalue_threshold=pvalue,
+            max_interactions=max_interactions,
+            expose_generic_pvalue=expose_generic_pvalue,
+        )
     csv_path = out_dir / "cellphonedb_statistical_result.v1.csv"
     json_path = out_dir / "cci_result.v1.json"
     result.to_csv(csv_path, index=False)
@@ -1861,7 +2578,9 @@ def run_cellphonedb_statistical_cci_adapter(
         "n_cell_types": int(meta["cell_type"].nunique()),
         "metadata_columns_excluded": excluded_metadata_columns,
         "extra_metadata_columns": sorted(_as_metadata_columns(metadata_columns)),
-        "generic_pvalue_exposed": bool(expose_generic_pvalue),
+        "generic_pvalue_exposed": bool(expose_generic_pvalue and not no_interactions_warning),
+        "requested_generic_pvalue_exposed": bool(expose_generic_pvalue),
+        "no_cellphonedb_interactions": bool(no_interactions_warning),
         "iterations": int(iterations),
         "threshold": float(threshold),
         "pvalue_threshold": float(pvalue),
@@ -1872,16 +2591,17 @@ def run_cellphonedb_statistical_cci_adapter(
         "raw_outputs": {
             "counts_h5ad": counts_path.as_posix(),
             "meta_tsv": meta_path.as_posix(),
-            "means": means_path.as_posix(),
-            "pvalues": pvalues_path.as_posix(),
+            "means": means_path.as_posix() if means_path is not None else None,
+            "pvalues": pvalues_path.as_posix() if pvalues_path is not None else None,
             "interaction_scores": scores_path.as_posix() if scores_path is not None else None,
         },
         "warnings": [
+            *([no_interactions_warning] if no_interactions_warning else []),
             *(
                 [
                     "paper-aligned CellPhoneDB statistical-analysis candidate with generic pvalue exposed for claim-gate scoring"
                 ]
-                if expose_generic_pvalue
+                if expose_generic_pvalue and not no_interactions_warning
                 else [
                     "bounded CellPhoneDB statistical-analysis bridge trial",
                     "CellPhoneDB p-values are stored as cpdb_pvalue, not generic pvalue, so low-iteration bounded runs are not treated as paper-level claim-ready pathway F1",

@@ -258,6 +258,16 @@ def load_dataset(dataset: str):
                 if cand in adata.obs.columns:
                     gt_col = cand
                     break
+        if (
+            "slices" in adata.obs.columns
+            and "original_domain" in adata.obs.columns
+            and "spatial" in adata.obsm
+        ):
+            adata.uns["spatial_metadata"] = {
+                "benchmark": "istbench",
+                "slice_col": "slices",
+                "spatial_key": "spatial",
+            }
         return adata, gt_col or None, os.environ.get("SE_RUNNER_PLATFORM", "visium")
 
     ds = get_dataset_spec(dataset)

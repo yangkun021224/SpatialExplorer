@@ -107,7 +107,7 @@ RUNTIME_SELECTION_CAPABILITY_OVERLAY: dict[str, dict[str, dict[str, Any]]] = {
     },
     "cell_communication": {
         tool_id: _card(tool_id=tool_id, category="cell_communication")
-        for tool_id in ("spacci", "cellphonedb", "commot", "spatialdm")
+        for tool_id in ("spacci", "cellphonedb", "commot", "spatalk", "spatialdm")
     },
 }
 

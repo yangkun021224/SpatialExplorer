@@ -993,6 +993,7 @@ class AnalystAgent:
             "cpdb": "cellphonedb",
             "spacci_global_pvalue": "spacci",
             "cellnest_bounded_attention": "cellnest",
+            "spatalk_lrpair": "spatalk",
         }
         for raw in selected_tools or []:
             key = str(raw).strip().lower().replace(" ", "_").replace("-", "_")
@@ -1013,7 +1014,7 @@ class AnalystAgent:
             + AnalystAgent._direct_output_dirs_code()
             + "\n"
             "_CCI_SELECTED_TOOLS = " + repr(selected) + "\n"
-            "_CCI_KNOWN_TOOLS = {'commot_lr_coexpression', 'commot_native_spatial_communication', 'cellchat', 'cellphonedb', 'spatialdm', 'spacci', 'cellnest'}\n"
+            "_CCI_KNOWN_TOOLS = {'commot_lr_coexpression', 'commot_native_spatial_communication', 'cellchat', 'cellphonedb', 'spatialdm', 'spacci', 'cellnest', 'spatalk'}\n"
             "_cci_adapter_done = False\n"
             "_cci_expr_csv = os.getenv('SPATIAL_EXPLORER_CCI_EXPRESSION_CSV', '').strip()\n"
             "_cci_tool_env = os.getenv('SPATIAL_EXPLORER_CCI_TOOL', '').strip().lower().replace('-', '_')\n"
@@ -1029,6 +1030,8 @@ class AnalystAgent:
             "    _cci_tool_env = 'spacci'\n"
             "if _cci_tool_env in {'cellnest_bounded_attention'}:\n"
             "    _cci_tool_env = 'cellnest'\n"
+            "if _cci_tool_env in {'spatalk_lrpair'}:\n"
+            "    _cci_tool_env = 'spatalk'\n"
             "_cci_tool_order = []\n"
             "if _cci_tool_env:\n"
             "    _cci_tool_order.append(_cci_tool_env)\n"
@@ -1189,6 +1192,49 @@ class AnalystAgent:
             "        _cci_table = pd.read_csv(_cci_payload['output_csv'])\n"
             "        if not {'ligand', 'receptor', 'score'}.issubset(set(_cci_table.columns)):\n"
             "            raise ValueError('CellNEST CCI output CSV missing ligand/receptor/score columns')\n"
+            "        _cci_table = _cci_table.sort_values('score', ascending=False).reset_index(drop=True)\n"
+            "        adata.uns['cell_communication'] = _cci_table.head(100).to_dict('list')\n"
+            "        adata.uns['cell_communication_adapter'] = {\n"
+            "            'tool': _cci_payload.get('tool'),\n"
+            "            'result_json': str(_cci_result),\n"
+            "            'output_csv': str(_cci_payload['output_csv']),\n"
+            "            'n_genes': int(_cci_payload.get('n_genes', 0)),\n"
+            "            'n_candidate_interactions': int(_cci_payload.get('n_candidate_interactions', len(_cci_table))),\n"
+            "            'warnings': _cci_payload.get('warnings', []),\n"
+            "        }\n"
+            "        print(f'CCI_ADAPTER_EVIDENCE: tool={_cci_payload.get(\"tool\")} interactions={_cci_payload.get(\"n_candidate_interactions\")} genes={_cci_payload.get(\"n_genes\")} result={_cci_result} csv={_cci_payload[\"output_csv\"]}')\n"
+            "        _cci_adapter_done = True\n"
+            "    except Exception as _cci_adapter_err:\n"
+            "        print(f'CCI_ADAPTER_FALLBACK: {type(_cci_adapter_err).__name__}: {_cci_adapter_err}')\n"
+            "elif _cci_expr_csv and Path(_cci_expr_csv).exists() and _cci_tool_order and _cci_tool_order[0] == 'spatalk':\n"
+            "    try:\n"
+            "        import spatial_explorer.core5.cci_adapters as _cci_adapters\n"
+            "        _cci_dir = CSV_DIR / 'cell_communication_adapter_bridge' / 'spatalk'\n"
+            "        _cci_result = _cci_adapters.run_spatalk_cci_adapter(\n"
+            "            expression_csv=Path(_cci_expr_csv),\n"
+            "            out_dir=_cci_dir,\n"
+            "            max_cells=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_CELLS', os.getenv('SPATIAL_EXPLORER_CCI_NATIVE_MAX_CELLS', '160'))),\n"
+            "            max_cell_types=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_CELL_TYPES', '0')),\n"
+            "            max_genes=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_GENES', '0')),\n"
+            "            max_interactions=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_INTERACTIONS', os.getenv('SPATIAL_EXPLORER_CCI_MAX_INTERACTIONS', '50'))),\n"
+            "            species=os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_SPECIES', 'auto'),\n"
+            "            n_neighbor=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_N_NEIGHBOR', '10')),\n"
+            "            min_pairs=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MIN_PAIRS', '5')),\n"
+            "            min_pairs_ratio=float(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MIN_PAIRS_RATIO', '0')),\n"
+            "            per_num=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_PER_NUM', '1000')),\n"
+            "            pvalue=float(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_PVALUE', '0.05')),\n"
+            "            co_exp_ratio=float(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_CO_EXP_RATIO', '0.1')),\n"
+            "            if_do_parallel=os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_DO_PARALLEL', '0').strip().lower() in {'1', 'true', 'yes', 'on'},\n"
+            "            use_n_cores=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_USE_N_CORES', '1')),\n"
+            "            max_hop=(int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_HOP')) if os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_MAX_HOP') else None),\n"
+            "            pairwise=os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_PAIRWISE', '0').strip().lower() in {'1', 'true', 'yes', 'on'},\n"
+            "            expose_generic_pvalue=os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_EXPOSE_GENERIC_PVALUE', '1').strip().lower() in {'1', 'true', 'yes', 'on'},\n"
+            "            timeout_seconds=int(os.getenv('SPATIAL_EXPLORER_CCI_SPATALK_TIMEOUT_SECONDS', '1800')),\n"
+            "        )\n"
+            "        _cci_payload = json.loads(Path(_cci_result).read_text(encoding='utf-8'))\n"
+            "        _cci_table = pd.read_csv(_cci_payload['output_csv'])\n"
+            "        if not {'ligand', 'receptor', 'score'}.issubset(set(_cci_table.columns)):\n"
+            "            raise ValueError('SpaTalk CCI output CSV missing ligand/receptor/score columns')\n"
             "        _cci_table = _cci_table.sort_values('score', ascending=False).reset_index(drop=True)\n"
             "        adata.uns['cell_communication'] = _cci_table.head(100).to_dict('list')\n"
             "        adata.uns['cell_communication_adapter'] = {\n"
@@ -1374,6 +1420,8 @@ class AnalystAgent:
             "morans_i": "moran_i",
             "moran_i": "moran_i",
             "scgco": "scgco",
+            "gp_counts": "gpcounts",
+            "gpcounts": "gpcounts",
         }
         for raw in selected_tools or []:
             key = str(raw).strip().lower().replace(" ", "_")
@@ -1381,7 +1429,7 @@ class AnalystAgent:
             if key and key not in selected:
                 selected.append(key)
         if not selected:
-            selected = ["sparkx", "moran_i", "spanve", "nnsvg", "spatialde", "somde"]
+            selected = ["sparkx", "moran_i", "spanve", "nnsvg", "spatialde", "spatialde2", "gpcounts", "somde"]
         return (
             "# Deterministic local SVG adapter bridge with heuristic fallback\n"
             "import os\n"
@@ -1393,8 +1441,9 @@ class AnalystAgent:
             + AnalystAgent._direct_output_dirs_code()
             + "\n"
             "_SVG_SELECTED_TOOLS = " + repr(selected) + "\n"
-            "_SVG_KNOWN_TOOLS = {'sparkx', 'moran_i', 'spanve', 'nnsvg', 'spark', 'spatialde', 'somde', 'scgco'}\n"
+            "_SVG_KNOWN_TOOLS = {'sparkx', 'moran_i', 'spanve', 'nnsvg', 'spark', 'spatialde', 'spatialde2', 'gpcounts', 'somde', 'scgco'}\n"
             "_svg_adapter_done = False\n"
+            "_svg_require_adapter = os.getenv('SPATIAL_EXPLORER_SVG_REQUIRE_ADAPTER', '').strip().lower() in {'1', 'true', 'yes', 'y'}\n"
             "_svg_tool_env = os.getenv('SPATIAL_EXPLORER_SVG_TOOL', '').strip().lower().replace('-', '_')\n"
             "if _svg_tool_env == 'spark_x':\n"
             "    _svg_tool_env = 'sparkx'\n"
@@ -1440,8 +1489,12 @@ class AnalystAgent:
             "        _svg_adapter_done = True\n"
             "    except Exception as _svg_adapter_err:\n"
             "        print(f'SVG_ADAPTER_FALLBACK: {type(_svg_adapter_err).__name__}: {_svg_adapter_err}')\n"
+            "        if _svg_require_adapter:\n"
+            "            raise\n"
             "else:\n"
             "    print('SVG_ADAPTER_FALLBACK: no valid SVG adapter tool configured; using heuristic Moran fallback')\n"
+            "    if _svg_require_adapter:\n"
+            "        raise ValueError('SPATIAL_EXPLORER_SVG_REQUIRE_ADAPTER is set but no valid SVG adapter tool was configured')\n"
             "if not _svg_adapter_done:\n"
             + textwrap.indent(AnalystAgent._direct_svg_fallback_body(), "    ")
         )
