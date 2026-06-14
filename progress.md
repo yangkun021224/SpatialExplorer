@@ -39,7 +39,17 @@
 - **1.3 ✅** `Orchestrator.run_core8_pipeline()`:门控 blueprint → 步骤 → 执行循环 → `core8_evidence_summary`。编译+导入验证。
 - 可执行 core8 多功能流水线的**核心已就位且回归安全**。
 
-### 下一步(Phase 1 收尾)
-- **1.4** CLI:`run_agent.py` 加 `pipeline` 子命令(低风险:新子命令/小函数,复用 _load_data/_build_agents,少动 _main_body),wire 到 run_core8_pipeline。
-- **1.5** 真实数据(sonnet+5key)端到端跑一个富功能集 → 多功能报告;自查门控/各功能输出/报告连贯。
-- 之后 Phase 2(工具 L3 广度)、Phase 3(串联+门控稳健)、Phase 4(报告成品化)。
+- **1.4 ✅** `--core8-pipeline` flag wire 到 run_core8_pipeline(复用既有 setup,只换最后一步)。编译+help+单测 OK。
+- **1.5 ✅** istbench_starmap 端到端跑通(270s,6/6步100%)。门控 {ready:4,proxy:1,blocked:3};执行 QC/SDD/SVG/pathway/CCI;gate 掉 cell_type/deconv/GRN。真实工件:scrublet/sparkx/gseapy(HALLMARK)/spacci + main+6 notebook + result.json(core8_evidence_summary 落盘)。FIX步 + 5-key failover 生效。
+
+### Phase 1 完成 ✅ —— 可执行 Core8 多功能流水线已建成并真实跑通
+产品核心"输入数据集→门控支持功能→逐功能自主分析→真实产出"已实现。
+
+### 遗留/发现
+- SVG→pathway 数据交接不畅(pathway 未读到 SVG 输出 → 触发 FIX 补算)→ Phase 3 加固功能间 handoff。
+- 9527code.com 偶发 EmptyLLMResponse/524 → 5-key failover 兜住(慢但成)。
+
+### 下一步
+- **Phase 4(报告成品化 G4)**:把 core8_evidence_summary + 各功能产出聚合成"可解释置信度报告"(结果+为什么+证据+置信度)。
+- **Phase 3**:功能间 handoff 加固 + 换异构数据集(含有参考 scRNA 的,验 cell_type/deconv 门控为 ready)验证。
+- **Phase 2**:工具 L3 广度(经 Agent 真实跑通更多工具)。
