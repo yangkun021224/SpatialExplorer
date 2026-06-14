@@ -1448,6 +1448,11 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                     help="Reduce max_fix_attempts from 5 to 3 for speed")
     p.add_argument("--direct-mode", action="store_true",
                     help="Bypass HypothesisGenerator; generate code directly from plan goals")
+    p.add_argument("--core8-pipeline", action="store_true",
+                    help="Run the executable Core8 multi-function pipeline: gate "
+                         "which of the 8 functions the dataset supports, then run "
+                         "each supported function and aggregate, instead of a "
+                         "single user-goal debate plan (Phase 1 / G3)")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -1962,18 +1967,39 @@ def _main_body(args, ds, output_dir):
     # ── 3. Run Orchestrator ─────────────────────────────────────
     print("\n[3/4] Running Orchestrator pipeline...")
     t0 = time.time()
-    report = orchestrator.run(
-        user_goal=args.user_goal,
-        adata_summary=adata_summary,
-        tissue_type=_resolve_tissue_type(ds),
-        max_steps=args.max_steps,
-        direct_mode=args.direct_mode,
-        scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
-        morphology_summary=morphology_summary,  # Task 4.4-c: morphology plumbing
-        platform_context=platform_context,  # Phase 6: DataAnalystAgent output
-        tool_selection_contract=tool_selection_contract,
-        max_rounds=args.max_debate_rounds,
-    )
+    if getattr(args, "core8_pipeline", False):
+        # Phase 1 / G3: executable Core8 multi-function pipeline. Gate which
+        # functions the dataset supports (blueprint), run each supported one,
+        # aggregate. Reuses all setup above; only the final call differs.
+        if scout_report is None:
+            raise SystemExit(
+                "--core8-pipeline requires DataScout profiling; do not pass --no-scout"
+            )
+        print("  [Core8] Running executable multi-function pipeline (gated)...")
+        report, _core8_blueprint = orchestrator.run_core8_pipeline(
+            profile=scout_report.profile,
+            scout_report=scout_report,
+            platform_context=platform_context,
+            tool_selection_contract=tool_selection_contract,
+            tissue_type=_resolve_tissue_type(ds),
+        )
+        _ev = report.core8_evidence_summary or {}
+        print(f"  [Core8] gating status_counts={_ev.get('status_counts')}")
+        print(f"  [Core8] executed_functions={_ev.get('executed_functions')}")
+        print(f"  [Core8] blocked_functions={_ev.get('blocked_functions')}")
+    else:
+        report = orchestrator.run(
+            user_goal=args.user_goal,
+            adata_summary=adata_summary,
+            tissue_type=_resolve_tissue_type(ds),
+            max_steps=args.max_steps,
+            direct_mode=args.direct_mode,
+            scout_report=scout_report,  # Task 3.5-b-1: pipeline plumbing
+            morphology_summary=morphology_summary,  # Task 4.4-c: morphology plumbing
+            platform_context=platform_context,  # Phase 6: DataAnalystAgent output
+            tool_selection_contract=tool_selection_contract,
+            max_rounds=args.max_debate_rounds,
+        )
     elapsed = time.time() - t0
     print(f"\n  Pipeline completed in {elapsed:.1f}s")
     print(f"  Steps: {report.completed_steps}/{report.total_steps} completed")
