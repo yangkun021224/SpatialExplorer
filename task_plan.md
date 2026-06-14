@@ -51,20 +51,28 @@
 
 ### 【短期】Phase 0 — 对齐与现状基线  〔in_progress〕
 目的:用真实证据摸清"现在到底能跑到哪",不靠猜。
-- [ ] 0.1 处置 Q-DIRTY(固化核心代码基线)
-- [ ] 0.2 重跑 `scripts/smoke_test_all_tools.py` → 当前 150 工具 import 连通性快照(之前结果被清,需重建。纯连通探针,非 mock)
-- [ ] 0.3 用既有 orchestrator 在 1 个小真实数据集(默认 `mouse_brain`)端到端跑一次 → 诊断:门控对不对、几个功能真跑了、报告长什么样、断点在哪
-- **交付**:连通性底图 + 流程现状诊断报告(写入 progress/findings)
-- **成功判据**:能清楚说出"产品流程当前能走到哪一步、缺什么"
+- [x] 0.1 处置 Q-DIRTY(固化核心代码基线)— 3 个逻辑 commit,树已干净
+- [x] 0.2 重跑 import 连通性 → **140 PASS / 10 SKIP / 0 FAIL**(L1 健康)。10 SKIP=4 CN墙API+6 无探针映射(sparkx/spacci/stamapper 等,经adapter/R调用,非坏)
+- [x] 0.3 端到端诊断(istbench_starmap,sonnet 配置前用 opus 跑的一次性探针)→ **轨道A核心流程端到端可跑**(详见 findings §10)
+- **交付**:连通性底图 `baselines/docs/SMOKE_TOOL_STATUS.*` + 流程现状诊断(findings §10)
+- **成功判据**:✅ 已能说清流程现状与缺口(G3 总驱动 / G4 报告聚合 / pathway 证据缺失等)
 
-### 【短期】Phase 1 — 单数据集全链路打通(深度优先垂直切片)  〔pending〕
-目的:把整条产品流水线在 1 个数据集上端到端做扎实,踩完所有坑。
-- [ ] 1.1 选定富功能数据集(Q-FIRST-DATASET)
-- [ ] 1.2 功能门控:Agent 正确判断该集支持哪些功能(基于 `dataset_intake.py`)
-- [ ] 1.3 逐个支持的功能:Agent 自主选工具 → 写代码 → 真实数据跑出输出(修 orchestrator/analyst 断点)
-- [ ] 1.4 汇总成一份初版可解释报告
-- **交付**:1 个数据集被自主流水线完整分析 + 报告
-- **成功判据**:输入该数据集,一条命令跑完所有支持功能并产出连贯报告(指标不论对错,流程要顺、要合理)
+> API 配置(本会话):`.env.local`(gitignored)已设 model=claude-sonnet-4-6 + 5-key 轮询池(SE_API_1..5,均 9527code.com)。**所有真实运行用 sonnet+5key;密钥仅在 .env.local,不入任何提交/文档。**
+
+### 【短期】Phase 1 — 可执行 core8 多功能流水线(G3+G4 垂直切片)  〔in_progress〕
+目的:把整条产品流水线在 1 个数据集上端到端做扎实。**核心 = 把现有"无执行 blueprint"变成可执行。**
+
+**已知地基**(findings §3/§10):`build_core8_pipeline_blueprint(profile,resources)` 已做 8 功能门控(ready/proxy/blocked)+ 每功能选工具;`Orchestrator.preview_core8_pipeline` 只预览不执行;`AnalysisReport` 已有 `core8_evidence_summary` 槽位;orchestrator.run() 有可复用的步骤执行循环(~815-980)。
+
+**设计(G3 可执行驱动):**
+- [x] 1.1 安全增量:纯函数 `build_core8_steps(blueprint)` —— ready/proxy 功能按 DAG 序转 `AnalysisStep`(skill_category=function, selected_tools=blueprint选的), blocked 跳过。+ 确定性测试。〔本会话做〕
+- [ ] 1.2 抽取 orchestrator 步骤执行循环为 `_execute_steps(steps,...)`(**有风险核心重构,聚焦做、带回归**);run() 与新驱动共用
+- [ ] 1.3 新增 `Orchestrator.run_core8_pipeline(...)`:profile→blueprint→build_core8_steps→_execute_steps→聚合 `core8_evidence_summary`
+- [ ] 1.4 CLI:`run_agent.py` 加 `--core8-pipeline` 或子命令 `pipeline`,真实数据 → run_core8_pipeline
+- [ ] 1.5 在 1 个富功能真实数据集上端到端跑通(sonnet+5key),产出多功能报告
+- **交付**:一条命令对 1 个数据集跑完所有"支持的"功能 + 聚合报告
+- **成功判据**:门控正确、支持功能逐个真跑出输出、blocked 优雅跳过并说明、报告连贯(指标不论对错)
+- **注**:1.2 是核心代码手术,务必小步 + 回归测试(`tests/` 有 orchestrator 测试),避免破坏既有 run()。
 
 ### 【中期】Phase 2 — 工具接入广度(走向"150 可被 Agent 正常使用")  〔pending〕
 目的:把"工具经 Agent + 真实数据真跑出输出"扩到尽可能多的工具。

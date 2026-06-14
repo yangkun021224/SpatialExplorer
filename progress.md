@@ -20,9 +20,19 @@
 - Q-FIRST-DATASET:Phase 1 用哪个富功能数据集(Phase 0 诊断后定)。
 - 是否同意先执行 Phase 0(重跑 import 连通性 + mouse_brain 端到端诊断)。
 
-### 测试 / 运行结果
-- 静态:run_agent.py / orchestrator.py / executor.py 编译通过;tools.json 加载 150。
-- 尚未做任何真实数据端到端运行(等用户确认 Phase 0)。
+### Phase 0 执行结果(已完成)
+- **0.1 基线固化**:3 commit(docs handoff / 核心代码 +2110行 / 规划),树干净。
+- **0.2 import 连通性**:140 PASS / 10 SKIP / 0 FAIL(`baselines/docs/SMOKE_TOOL_STATUS.*`)。SKIP=4 CN墙API + 6 无探针(sparkx/spacci/stamapper 等经adapter/R调用)。
+- **0.3 端到端诊断**(istbench_starmap,opus 一次性探针):轨道A端到端可跑,产出 scout_report/DE csv/figure/notebooks。详见 findings §10。
+  - 确认缺口:G3(无多功能总驱动)、G5(门控未接入live)、G4(报告聚合)、plan超预算丢SVG步、pathway证据缺失。
 
-### 下一步
-→ 等用户对 Q-DIRTY 与"启动 Phase 0"拍板,然后执行 Phase 0.1→0.3。
+### API 配置(本会话)
+- `.env.local`(gitignored):model=claude-sonnet-4-6,5-key 轮询池(SE_API_1..5,均 9527code.com)。密钥仅在 .env.local,不入提交/文档。
+- **运营发现**:9527code.com 偶发 Cloudflare 524 origin timeout(>120s),`llm_utils` 的 5-key failover+backoff 兜住。长并行任务需依赖此 failover。
+
+### 当前对话模型 vs 项目模型
+- 对话(Claude Code)= Opus 4.8;项目 Agent = claude-sonnet-4-6(已切)。
+
+### 下一步(Phase 1 / G3)
+→ 建"可执行 core8 多功能流水线":blueprint 门控 → 转 AnalysisStep → 复用 orchestrator 执行循环 → 聚合报告。
+  安全增量先行(纯函数 converter + 测试),再做 orchestrator 执行循环抽取(有风险,聚焦做)。

@@ -71,3 +71,17 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - DATASET_PRIORS 硬编码 `dlpfc→graphst +1.2`、`auprc→sparkx +0.6` 等 = 数据集/指标→最优工具查表 = **隐性 tool leakage**(`selection_policy.py:252-294`)。
 - 策略文档 Stage B "从排行榜第 1 名开始" = 显式 tool leakage;与愿景"盲选"矛盾 → 必须分离主张①复现 vs ②盲选发现。
 - Stage C LLM 针对该数据集改算法 = test-set 过拟合风险 → 需公平评估协议。
+
+## 10. Phase 0 流程诊断结论(2026-06-14, istbench_starmap, opus 探针)
+
+**轨道 A 核心机器端到端可跑,且产出真实工件:**
+- load(3190×166, GT=original_domain 4类, slices=3) → DataAnalyst(passed) → Morphology(无H&E优雅跳过) → DataScout(profile: scale=medium/sparsity=low/platform=starmap/species=mouse; topology=layered高置信; SDD工具排名 BANKSY8.2/GraphST7.6/CCST/BASS/STAGATE) → 辩论(Planner4步→Analyst9/10→Moderator8.0,1轮批准) → 3步执行(SDD BANKSY+GraphST 29s / DE 5s / niche CellVoyager) → 产出 scout_report.json、domain_signatures.csv、rank_genes.png、step1/2 notebook、adata_cache。
+
+**确认的缺口/问题(Phase 0 产出):**
+- **G3 坐实**:当前是"单目标→计划→步骤",**不是**"门控出支持功能→自动跑全部支持的功能→聚合"。scout_report 只为 SDD 一个功能给了 tool_recommendations。
+- **G5 坐实**:`dataset_intake.py` 的 8 功能 readiness 存在但**未接入** live 流程。
+- **plan 超预算**:4>max_steps=3,丢了 preprocessing/SVG 步(说明步预算/功能覆盖需为产品重设计)。
+- **pathway 证据缺失**:Step2 DE 跑通但 "no pathway-enrichment evidence found"(功能质量问题)。
+- **R2 在轨道A也存在**:tool_selector 用 `pilot_prior[starmap]=+1.20` 等平台→工具先验(产品层OK,Tier2盲选需处理)。
+
+**结论**:不必重建轨道 A;Phase 1 重点是在其上加 **G3 多功能总驱动**(接 dataset_intake 门控 → 跑所有支持功能 → 聚合报告 G4),并修步预算/pathway 等步级问题。
