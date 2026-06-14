@@ -1,0 +1,73 @@
+# SpatialExplorer 架构理解与发现 (findings)
+
+> 持久研究记录,供跨会话恢复。创建于 2026-06-14。
+
+## 1. 系统是"两条轨道"
+
+- **轨道 A — Live 自主分析流水线**(`run_agent.py` → `agents/orchestrator.py`):真正的"自主分析"。
+  DataScout 剖析数据(只读,不看标签)→ Planner/Analyst/Moderator 辩论计划(≤3 轮)→ Analyst 生成 Python 代码在 Jupyter kernel 真跑(失败自动让 LLM 修,≤5 次)→ Interpreter + VLM 跨模态校验 + KnowledgeValidator → 跑完才读 GT 算指标。LLM = Claude Sonnet 4.6(flashapi 代理,多 provider failover)。
+  → **这是 Tier 1 产品的主体。**
+- **轨道 B — Benchmark Harness**(`agent_runtime/`,~60 模块):确定性、可审计、默认 dry-run。
+  selection_policy 选候选 → execution_manifest → executor(唯一真跑,需过 preflight gate)→ scorer_dispatch → scored_candidate_arbitration → claim gate → paper_target 比对。
+  → **这是 Tier 2 指标战的主体。**
+
+## 2. Agent 如何"真实调用工具"(关键)
+
+Analyst 生成代码后在 Jupyter kernel 真执行,三种落地形态:
+- adapter 直调:如 SVG → `from spatial_explorer.core5.svg_adapters import run_svg_adapter`(`analyst_agent.py:1459`)
+- 注册表 code_template:取 `tool["code_template"]` + 运行时覆盖后执行(`analyst_agent.py:3438`)
+- subprocess → baselines runner:如 SDD graphst/adept(`analyst_agent.py:2641-2760`);R 工具走 `mclust_via_subprocess`/r_spatial bridge
+→ "工具是否接入 Agent" = 有无可用 code_template/adapter/runner,被 Agent 生成的代码真跑出输出。
+
+## 3. 8 功能 + 门控机制(产品核心)
+
+- 8 功能(`selection_policy.RUNNER_SUPPORTED_TOOLS`):QC、spatial_domain_detection、spatial_variable_genes、cell_type_annotation、deconvolution、cell_communication、pathway_enrichment、gene_regulatory_network。(可扩充)
+- **门控机制已存在**:`data_scout/dataset_intake.py` 为每功能产出 `FunctionReadiness(status=ready/blocked/proxy, route, reason, depends_on)` + `recommended_order` + `blocked_functions`,依据 has_spatial / has_reference_scrna / has_gmt / has_he_image 等。→ Phase 1/3 验证并补全它。
+
+## 4. 9 榜单(Tier 2,后置)
+
+`agent_runtime/leaderboard_scope.py`:9 active(SDD×2、SVG×2、cell-type×2、deconv×1、CCI×2),1 excluded(deconv_merfish_figure3b,GT 未验证)。每榜单**单功能**。paper target 存 `data/datasets/targets/{function}/*.csv`(含 best_method+target_value),**只在评分时读,不进 LLM prompt**。
+保留的 3 个超越 paper 的结果:SPARK-X auPRC(heart_mi)、STAligner NMI/GC(istbench_dlpfc_block_f)——疑似来自 baseline 直跑而非 Agent 盲选,待 Tier2 厘清。
+
+## 5. 现有可复用资产 vs 缺口
+
+**可复用(补全,不重造):**
+- orchestrator 多步规划+执行循环;planner/analyst/moderator/interpreter/vlm/knowledge_validator
+- dataset_intake 门控;data_scout 剖析+拓扑+防泄露
+- tool_registry(150 工具,带 code_template)+ tool_selector(rule/llm/hybrid + data_feature 匹配)
+- core5 adapters + baselines/runners(30)+ bridges(R/Julia/python-env/FM,"永不抛异常")
+- result_arbitration / claim gate / reproducibility 模块
+- `scripts/smoke_test_all_tools.py`(import 连通性)、DATASETS(benchmarkst/istbench/sdmbench/mender 注册的大批真实集)
+
+**缺口(要建):**
+- G1 当前"实际能跑"地图(旧 smoke 结果随 outputs/docs 被清)
+- G2 L3:"Agent→真实数据→真调用→真输出"逐工具验证(最大工程量)
+- G3 产品总驱动:数据集→门控→跑所有支持功能→聚合(orchestrator 现在未必"自动跑全 8 功能并聚合")
+- G4 可解释置信度报告成品层
+- G5 门控在异构数据类型上的稳健性
+- G6 gpt-image2 可视化层(最后)
+
+## 6. 当前未提交核心改动(基线事实,R1)
+
+工作区 dirty(非收尾噪声,是真实功能开发,未 commit):
+- 大改:`core5/cci_adapters.py +790`、`svg_adapters.py +513`、`tool_registry/tools.json +369`、`istbench_metrics.py +159`、`baselines/runners/staligner_runner.py +169`、`agents/analyst_agent.py +59`、`core5/cci_metrics.py +63`、`deconvolution_adapters.py +18` 等(14 文件 +2110 行)
+- 新增未跟踪:`baselines/runners/{graphst_with_paste,spado}_runner.py`、`agent_runtime/all_feasible_sweep_{execution_package,preflight,summary}.py`(后者属"不要恢复"的 all-feasible scope)
+→ 建产品前必须先固化基线(task_plan Q-DIRTY)。
+
+## 7. 既有测试设施的"层级"与局限(重要区分)
+
+- L1 连通性 `smoke_test_all_tools.py`:只验 import/R-library/API-ping/FM 权重目录在。**不经 Agent、不碰数据。**
+- L2 合成功能 `functional_smoke.py`:50-spot **合成** AnnData 跑 ~25 工具。**用合成数据 → 违反"严禁模拟",排除。**
+- L3 = 用户真正要的:**Agent + 真实数据 + 真输出**。**目前不存在,是 G2。**
+
+## 8. 工具异构性(150 ≠ 同质)
+
+按 category:rest_api 31、spatial_domain_detection 23、wsi_analysis 10、cell_communication 9、svg_detection 9、deconvolution 8、cell_segmentation 6、quality_control 6、batch_correction 5、gene_network 5、trajectory 5、…
+availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~132 声明可跑;其余 ~18 deferred/pending/deprecated/deployment_in_progress。GPU 需求 30 个。
+→ "150 全绿"不现实;按类别定不同"可用"判据(分析工具=吃 h5ad 出结果;api=连通;wsi=吃切片图)。
+
+## 9. 关键科学风险(Tier 2 必须解决)
+
+- DATASET_PRIORS 硬编码 `dlpfc→graphst +1.2`、`auprc→sparkx +0.6` 等 = 数据集/指标→最优工具查表 = **隐性 tool leakage**(`selection_policy.py:252-294`)。
+- 策略文档 Stage B "从排行榜第 1 名开始" = 显式 tool leakage;与愿景"盲选"矛盾 → 必须分离主张①复现 vs ②盲选发现。
+- Stage C LLM 针对该数据集改算法 = test-set 过拟合风险 → 需公平评估协议。
