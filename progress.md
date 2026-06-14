@@ -33,6 +33,13 @@
 ### 当前对话模型 vs 项目模型
 - 对话(Claude Code)= Opus 4.8;项目 Agent = claude-sonnet-4-6(已切)。
 
-### 下一步(Phase 1 / G3)
-→ 建"可执行 core8 多功能流水线":blueprint 门控 → 转 AnalysisStep → 复用 orchestrator 执行循环 → 聚合报告。
-  安全增量先行(纯函数 converter + 测试),再做 orchestrator 执行循环抽取(有风险,聚焦做)。
+### Phase 1 进展(本会话)
+- **1.1 ✅** `core8_pipeline_runner.build_core8_steps`(纯函数 converter)+ 5 单测 pass。
+- **1.2 ✅** `Orchestrator.run()` 加 `preset_steps`(低风险,替代原计划的高风险循环抽取)。回归 60 passed。
+- **1.3 ✅** `Orchestrator.run_core8_pipeline()`:门控 blueprint → 步骤 → 执行循环 → `core8_evidence_summary`。编译+导入验证。
+- 可执行 core8 多功能流水线的**核心已就位且回归安全**。
+
+### 下一步(Phase 1 收尾)
+- **1.4** CLI:`run_agent.py` 加 `pipeline` 子命令(低风险:新子命令/小函数,复用 _load_data/_build_agents,少动 _main_body),wire 到 run_core8_pipeline。
+- **1.5** 真实数据(sonnet+5key)端到端跑一个富功能集 → 多功能报告;自查门控/各功能输出/报告连贯。
+- 之后 Phase 2(工具 L3 广度)、Phase 3(串联+门控稳健)、Phase 4(报告成品化)。

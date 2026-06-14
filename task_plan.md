@@ -65,11 +65,11 @@
 **已知地基**(findings §3/§10):`build_core8_pipeline_blueprint(profile,resources)` 已做 8 功能门控(ready/proxy/blocked)+ 每功能选工具;`Orchestrator.preview_core8_pipeline` 只预览不执行;`AnalysisReport` 已有 `core8_evidence_summary` 槽位;orchestrator.run() 有可复用的步骤执行循环(~815-980)。
 
 **设计(G3 可执行驱动):**
-- [x] 1.1 安全增量:纯函数 `build_core8_steps(blueprint)` —— ready/proxy 功能按 DAG 序转 `AnalysisStep`(skill_category=function, selected_tools=blueprint选的), blocked 跳过。+ 确定性测试。〔本会话做〕
-- [ ] 1.2 抽取 orchestrator 步骤执行循环为 `_execute_steps(steps,...)`(**有风险核心重构,聚焦做、带回归**);run() 与新驱动共用
-- [ ] 1.3 新增 `Orchestrator.run_core8_pipeline(...)`:profile→blueprint→build_core8_steps→_execute_steps→聚合 `core8_evidence_summary`
-- [ ] 1.4 CLI:`run_agent.py` 加 `--core8-pipeline` 或子命令 `pipeline`,真实数据 → run_core8_pipeline
-- [ ] 1.5 在 1 个富功能真实数据集上端到端跑通(sonnet+5key),产出多功能报告
+- [x] 1.1 纯函数 `build_core8_steps(blueprint)`(ready/proxy→AnalysisStep,DAG序,blocked跳过,proxy标注)+ 5 单测 ✅
+- [x] 1.2 **改用低风险方案**:给 `Orchestrator.run()` 加可选 `preset_steps` 参数(传入则跳过辩论/规划、直接跑既有执行循环)。回归 60 passed,既有 run() 行为零变化 ✅
+- [x] 1.3 `Orchestrator.run_core8_pipeline(profile,...)`:build_blueprint→build_core8_steps→run(preset_steps,max_steps=0)→聚合 `core8_evidence_summary`。编译+导入验证 ✅
+- [ ] 1.4 CLI:`run_agent.py` 加 `pipeline` 子命令(真实数据→load→scout→build_agents→run_core8_pipeline)。**低风险方式:优先加新子命令/小函数,少动 _main_body**
+- [ ] 1.5 在 1 个富功能真实数据集上端到端跑通(sonnet+5key),产出多功能报告 + 自查门控/各功能输出/报告连贯
 - **交付**:一条命令对 1 个数据集跑完所有"支持的"功能 + 聚合报告
 - **成功判据**:门控正确、支持功能逐个真跑出输出、blocked 优雅跳过并说明、报告连贯(指标不论对错)
 - **注**:1.2 是核心代码手术,务必小步 + 回归测试(`tests/` 有 orchestrator 测试),避免破坏既有 run()。

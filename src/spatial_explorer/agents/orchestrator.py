@@ -593,6 +593,7 @@ class Orchestrator:
         platform_context=None,
         tool_selection_contract=None,
         max_rounds: int = 3,
+        preset_steps=None,
     ) -> AnalysisReport:
         """Run the full analysis pipeline.
 
@@ -651,9 +652,21 @@ class Orchestrator:
             scout_report_summary=_scout_summary,
         )
 
-        # Step 1: Generate plan — debate or template
+        # Step 1: Generate plan — preset (core8 pipeline), debate, or template
         used_direct_sdd_fast_path = False
-        if user_goal:
+        if preset_steps is not None:
+            # Phase 1 / G3: deterministic Core8 multi-function pipeline. Steps
+            # come from the gating blueprint (build_core8_steps), so LLM debate
+            # / template planning is skipped and the steps are executed
+            # directly by the loop below.
+            steps = list(preset_steps)
+            report.plan_type = "core8_pipeline"
+            report.final_plan = [
+                {"name": s.scale_name, "goal": s.scale_goal,
+                 "skill_category": s.skill_category}
+                for s in steps
+            ]
+        elif user_goal:
             if _is_direct_sdd_goal(user_goal, direct_mode, max_steps):
                 used_direct_sdd_fast_path = True
                 plan_dicts = _direct_sdd_plan_from_scout(
@@ -1476,6 +1489,66 @@ class Orchestrator:
         # Attach audit data so run_agent.py can serialize it into result.json
         report.column_persistence_audit = column_audit
         return report
+
+    def run_core8_pipeline(
+        self,
+        *,
+        profile,
+        resources=None,
+        scout_report=None,
+        platform_context=None,
+        tool_selection_contract=None,
+        top_n: int = 4,
+        tissue_type: str = "",
+        direct_mode: bool = True,
+    ):
+        """Execute the Core8 multi-function pipeline on a prepared dataset.
+
+        Phase 1 / G3 — the executable counterpart of preview_core8_pipeline.
+        Builds the gating blueprint from *profile*, converts the supported
+        (ready/proxy) functions into steps (build_core8_steps), and runs them
+        through the standard step-execution loop via ``run(preset_steps=...)``.
+        ``blocked`` functions are gated out, not run.
+
+        Precondition: the caller must already have configured the analyst's
+        executor with the dataset (same precondition as ``run``); this method
+        does not load data.
+
+        Returns ``(AnalysisReport, Core8PipelineBlueprint)``. The report's
+        ``core8_evidence_summary`` records the gating decision and which
+        functions were actually executed.
+        """
+        from spatial_explorer.agent_runtime.core8_pipeline_blueprint import (
+            Core8PipelineResources,
+            build_core8_pipeline_blueprint,
+        )
+        from spatial_explorer.agent_runtime.core8_pipeline_runner import (
+            build_core8_steps,
+        )
+
+        blueprint = build_core8_pipeline_blueprint(
+            profile, resources or Core8PipelineResources(), top_n=top_n
+        )
+        steps = build_core8_steps(blueprint)
+        report = self.run(
+            preset_steps=steps,
+            max_steps=0,  # run ALL supported functions; no truncation
+            direct_mode=direct_mode,
+            scout_report=scout_report,
+            platform_context=platform_context,
+            tool_selection_contract=tool_selection_contract,
+            tissue_type=tissue_type,
+        )
+        report.core8_evidence_summary = {
+            "schema_version": "agent_runtime_core8_pipeline_run_evidence.v1",
+            "dataset_name": blueprint.dataset_name,
+            "platform_guess": blueprint.platform_guess,
+            "status_counts": blueprint.status_counts(),
+            "recommended_order": blueprint.recommended_order(),
+            "blocked_functions": blueprint.blocked_functions(),
+            "executed_functions": [s.skill_category for s in steps],
+        }
+        return report, blueprint
 
     def preview_core8_pipeline(self, blueprint) -> AnalysisReport:
         """Return a no-execution preview report for a Core8 pipeline blueprint."""
