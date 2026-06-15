@@ -71,8 +71,14 @@
 ### 已提交 commits(本工作)
 baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报告→Phase3.1修复→Phase3.2a资源。树干净,密钥0泄露。
 
+### Phase 3.2b 完成 ✅ —— 全 8 功能(含 cell_type/deconv)在真实数据+参考上跑通
+- 注册斑马鱼 zf10_embryo + 参考;7/7 步;cell_type(STAMapper,2000细胞)+ deconv(spatialDWLS,12类)**真用参考**(EVIDENCE 非 FALLBACK)→ 诚实 high。
+- 修了 3 个 bug(findings §13):①置信度诚实(回退→low);②STAMapper anndata null-uns;③deconv label 列。66 测试。
+- **里程碑:Tier-1 产品核心闭环完整且验证**——门控→逐功能真用真工具→诚实置信度报告;资源可扩展;cell_type/deconv 这俩最难的也通了。
+
 ### 下一步(优先级)
-- **3.2b(优先,最大未验证路径)**:cell_type/deconv 的 DIRECT 模板**从未经 Agent 实跑**(istbench 一直 blocked)。需注册一个 reference+spatial 数据集(如斑马鱼 zf10_stereoseq + zf10_scRNA),`--core8-pipeline --reference-h5ad` 实跑验证。
-- **Phase 2**:工具 L3 广度(更多工具经 Agent 实跑)。
-- **Phase 5**:gpt-image2 可视化。
-- **清理**:合并两个 core8 steps converter。
+- **Phase 2**:工具 L3 广度(更多工具经 Agent 实跑;现已验证 scrublet/graphst/sparkx/gseapy/spacci/stamapper/spatialdwls)。
+- **Phase 5**:gpt-image2 可视化(产品最后一块)。
+- **Phase 3 收尾**:DataScout 把 stereo_seq 标 unknown/species 标 human 的启发式偏差(小改进,不阻塞)。
+- **清理**:合并两个 core8 steps converter(build_core8_pipeline_steps vs build_core8_steps)。
+- **Tier-2(后置)**:9 榜单指标战。
