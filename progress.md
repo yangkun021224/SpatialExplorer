@@ -61,3 +61,18 @@
 
 ### 模型策略(用户授权二选一)
 - 当前默认 **sonnet-4-6**(工程/DIRECT 模板阶段,快、稳);推理吃重时一键切 opus-4-6。5 key 同端点。
+
+## Session 2 — 2026-06-15 — Phase 4 + 3.1 + 3.2a(API 重确认,5key/sonnet 不变)
+- **Phase 4 ✅** 可解释置信度报告(`core8_report.py` + enrich evidence + 自动写 analysis_report.{md,json})。活体验证 istbench_starmap。9单测。
+- **Phase 3.1 ✅** SVG→pathway handoff 修复(adapter-token 命名不匹配 + 消费型步误求SVG证据)。重跑 5/5 FIX步消失、SVG→高。3单测+67回归。findings §12。
+- **Phase 3.2a ✅** `--core8-pipeline` 资源选项(reference/gmt/tf/lr)解锁 cell_type/deconv/GRN。确定性验证 +reference→ready。
+- 二次深读源码核实:门控精确规则(findings §11)、执行全走 DIRECT、converter 冗余(build_core8_pipeline_steps vs build_core8_steps,待合并)。
+
+### 已提交 commits(本工作)
+baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报告→Phase3.1修复→Phase3.2a资源。树干净,密钥0泄露。
+
+### 下一步(优先级)
+- **3.2b(优先,最大未验证路径)**:cell_type/deconv 的 DIRECT 模板**从未经 Agent 实跑**(istbench 一直 blocked)。需注册一个 reference+spatial 数据集(如斑马鱼 zf10_stereoseq + zf10_scRNA),`--core8-pipeline --reference-h5ad` 实跑验证。
+- **Phase 2**:工具 L3 广度(更多工具经 Agent 实跑)。
+- **Phase 5**:gpt-image2 可视化。
+- **清理**:合并两个 core8 steps converter。
