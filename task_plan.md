@@ -85,19 +85,19 @@
 - **交付**:逐工具"Agent 实跑"状态矩阵(替代被清掉的 smoke 结果)
 - **成功判据**:每个功能都有可经 Agent 实跑的工具集;无法跑的有明确原因记录(不假装 150 全绿)
 
-### 【中期】Phase 3 — 8 功能串联 + 门控机制完善  〔pending〕
-- [ ] 3.1 验证/补全功能间数据交接(QC→域/SVG;cell-type→deconv/CCI;SVG→pathway 等)
+### 【中期】Phase 3 — 8 功能串联 + 门控机制完善  〔in_progress 2026-06-14〕
+- [x] 3.1 ✅ SVG→pathway handoff 修复(双根因:adapter-token 命名不匹配 + 消费型步误求 SVG 证据)。重跑 5/5(FIX步消失)、SVG→🟢高、pathway 无 issue;3 单测 + 67 回归 green。详见 findings §12
 - [ ] 3.2 门控在多种数据类型上稳健(Visium/MERFISH/Xenium、有/无参考 scRNA、有/无 H&E)
 - [ ] 3.3 流水线对每个集只跑"支持的子集",优雅跳过 blocked 功能并说明原因
 - **交付**:多种类型数据集上都能合理地"只做该做的功能"
 - **成功判据**:换 3+ 种异构数据集,门控判断与串联都正确合理
 
-### 【中期】Phase 4 — 置信度报告成品化  〔in_progress 2026-06-14〕
+### 【中期】Phase 4 — 置信度报告成品化  〔complete 2026-06-14〕
 - [x] 4.1 ✅ `core8_report.py`:确定性置信度评分(status/validation/consistency/fix/evidence-token/proxy 信号→high/medium/low/failed)+ 每功能聚合(结果/工具/为什么/证据/置信度)
 - [x] 4.2 ✅ 结构化 dict + markdown 渲染(门控/各功能表/blocked带原因/每功能原因分析/局限)。enrich `run_core8_pipeline` evidence(function_status/routes/blocked_reasons)使报告自洽
 - [x] 4.3 ✅ 复用 step_results 的 interpretation/validation/consistency_issues + core8_evidence_summary;writer 自动写 analysis_report.{md,json};wire 进 run_agent core8 分支
 - [x] 4.4 ✅ 9 单测过 + **真实 result.json 渲染验证**(整体置信度=中,准确反映 SVG/pathway 质量问题)
-- [ ] 4.5 活体端到端验证(重跑中:enriched evidence + CCI→proxy + 自动写报告)→ 通过后提交
+- [x] 4.5 ✅ 活体端到端验证:重跑 istbench_starmap 自动写 analysis_report.{md,json},CCI→proxy(medium)正确、blocked 具体原因(reference/TF)、overall=medium 诚实。64 回归 green,已提交。
 - **交付**:每个数据集一份 `analysis_report.md`+`.json`
 - **成功判据**:✅ 非作者可读懂"每功能结论+依据+可信度";报告诚实反映质量问题(不掩盖)
 

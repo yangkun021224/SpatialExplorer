@@ -49,7 +49,15 @@
 - SVG→pathway 数据交接不畅(pathway 未读到 SVG 输出 → 触发 FIX 补算)→ Phase 3 加固功能间 handoff。
 - 9527code.com 偶发 EmptyLLMResponse/524 → 5-key failover 兜住(慢但成)。
 
-### 下一步
-- **Phase 4(报告成品化 G4)**:把 core8_evidence_summary + 各功能产出聚合成"可解释置信度报告"(结果+为什么+证据+置信度)。
-- **Phase 3**:功能间 handoff 加固 + 换异构数据集(含有参考 scRNA 的,验 cell_type/deconv 门控为 ready)验证。
-- **Phase 2**:工具 L3 广度(经 Agent 真实跑通更多工具)。
+### Phase 4 完成 ✅ —— 可解释置信度报告
+- `core8_report.py`(确定性置信度评分 + 结构化 + markdown + writer)+ enrich evidence(function_status/route/blocked_reasons)+ wire 自动写 `analysis_report.{md,json}`。
+- 活体验证(istbench_starmap):CCI→proxy(medium)、blocked 具体原因、overall=medium 诚实。9 单测 + 64 回归 green。已提交(commit feat core8 G4)。
+- 产品核心三件套齐:门控 → 逐功能自主跑 → 可解释报告。
+
+### 下一步(Phase 3:串联 handoff 加固 + 异构门控)
+- **3.1 当前焦点**:SVG→pathway 断点。SVG(sparkx)不发 SVG_EVIDENCE → pathway 报 consistency → 触发 FIX 重算 SVG(squidpy moran)。双跑浪费 + SVG 置信度被降级。根因诊断中。
+- 3.2 换带 reference scRNA 的数据集,验 cell_type/deconv 门控=ready。
+- **Phase 2**:工具 L3 广度。
+
+### 模型策略(用户授权二选一)
+- 当前默认 **sonnet-4-6**(工程/DIRECT 模板阶段,快、稳);推理吃重时一键切 opus-4-6。5 key 同端点。

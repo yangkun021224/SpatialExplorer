@@ -85,3 +85,27 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - **R2 在轨道A也存在**:tool_selector 用 `pilot_prior[starmap]=+1.20` 等平台→工具先验(产品层OK,Tier2盲选需处理)。
 
 **结论**:不必重建轨道 A;Phase 1 重点是在其上加 **G3 多功能总驱动**(接 dataset_intake 门控 → 跑所有支持功能 → 聚合报告 G4),并修步预算/pathway 等步级问题。
+
+## 11. 深挖核实(Session 2 重读源码,精确化)
+
+**门控精确规则**(`core8_pipeline_blueprint._capabilities` + `_function_blueprints`):
+- capability 检测:expression_matrix(n_obs>0&n_vars>0)、spatial_coordinates(bbox>0)、reference_h5ad(profile.has_reference_scrna 或 resources.reference_h5ad 存在)、pathway_gmt/tf_list/ligand_receptor/he_image/atac/...(资源文件存在)、enough_cells_for_grn(n_obs≥50&n_vars≥50)。
+- 每功能 status:QC=ready if expr;SDD/SVG=ready if expr+spatial;cell_type/deconv=ready if expr+**reference_h5ad**(否则 blocked);pathway=ready if expr+(spatial 或 gmt)、proxy if 仅 expr;CCI=ready if **LR资源**、proxy if spatial(spatial_contact_proxy)、否则 blocked;GRN=ready if **tf_list**+enough_cells。
+- **istbench_starmap 精确复盘**:ready(4)=QC/SDD/SVG/**pathway**(有spatial→ready,route=pathway_from_svg_gene_ranking);proxy(1)=**CCI**(有spatial无LR→spatial_contact_proxy);blocked(3)=cell_type/deconv(无reference)/GRN(无tf_list)。(上次误记 pathway 为 proxy,实为 pathway ready、CCI proxy。)
+
+**执行模式**:`_DIRECT_EXECUTION_SKILL_CATEGORIES` 含全部 8 功能 → core8 流水线每功能走 **DIRECT(确定性模板)**,只有非核心技能(niche 等)走 CellVoyager。
+
+**代码冗余(待清理,非bug)**:存在两个 blueprint→steps converter——
+- `core8_pipeline_blueprint.build_core8_pipeline_steps`(预存,preview 用,prompt_context 标 `preview_only=true`,用 `runtime_tool_id`)——被 `preview_core8_pipeline`/__init__导出/旧测试/scripts 使用。
+- `core8_pipeline_runner.build_core8_steps`(本会话新建,execution 用,用 `tool_id`——执行路径正确,run 已验证,加 proxy 标注)——被 `run_core8_pipeline` 使用。
+→ 语义差异(tool_id vs runtime_tool_id)真实;后续应合并为一个带参数的 converter。
+
+## 12. Phase 3.1 SVG→pathway handoff 根因 + 修复(已修)
+
+**双根因**(orchestrator):
+1. **adapter token 命名不匹配**:每功能有基础 token(`X_EVIDENCE`,模板print)+ adapter token(`X_ADAPTER_EVIDENCE`,core5 adapter print)。走 adapter 路径(SPARK-X/gseapy/spacci...)只print adapter token,但 `_local_direct_step_summary` 的 evidence_tokens 映射只认基础 token → "evidence token not found" → 置信度被误降。
+2. **消费型步误求 SVG 证据**:SVG 一致性检查(`_detect_consistency_issues` 区)对 goal 含 "svg" 的步都要求输出含 SVG 关键词;但 pathway/CCI 等**消费型**步 goal 含 "from SVG ranking" 却只消费上游不重算 → 误报 issue → 触发浪费的 FIX 步(用 Moran 重算 SVG)。
+
+**修复**:① fallback_tokens 加全 7 功能的 `_ADAPTER_EVIDENCE`(SVG/pathway/cell_type/CCI/QC + deconv/GRN 原有);② SVG 一致性 goal-关键词触发排除消费型步(pathway/CCI/deconv/GRN)。
+**验证**:重跑 istbench_starmap → 5/5(FIX 步消失)、SVG→🟢高、pathway 无 consistency issue;+ 3 evidence-token 单测 + 67 回归 green。
+**残留**:overall=medium 因 CCI proxy(无 LR 资源,正确);CCI=proxy 是真实门控,不是 bug。

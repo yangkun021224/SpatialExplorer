@@ -1803,12 +1803,24 @@ class Orchestrator:
                 )
 
         # Spatially variable genes / spatial autocorrelation promised.
+        # Only the SVG step itself must EMIT svg evidence. Downstream consumer
+        # steps (pathway/CCI/deconv/GRN) often mention "SVG" in their goal
+        # ("enrich from SVG ranking") but consume upstream SVG rather than
+        # recomputing it — they must not be forced to re-emit svg evidence
+        # (that caused a wasteful FIX/replan that re-ran SVG via Moran).
+        _svg_consumer_categories = {
+            "pathway_enrichment", "cell_communication",
+            "deconvolution", "gene_regulatory_network",
+        }
         if (
             getattr(step, "skill_category", "") == "spatial_variable_genes"
-            or any(k in goal_lower for k in (
-                "spatially variable", "spatial variable", "spatial autocorrelation",
-                "moran", "geary", "svg"
-            ))
+            or (
+                getattr(step, "skill_category", "") not in _svg_consumer_categories
+                and any(k in goal_lower for k in (
+                    "spatially variable", "spatial variable", "spatial autocorrelation",
+                    "moran", "geary", "svg"
+                ))
+            )
         ):
             svg_evidence = any(k in findings_lower for k in (
                 "spatially variable", "spatial variable", "spatial_autocorr",
@@ -1995,9 +2007,21 @@ class Orchestrator:
                 "deconvolution": "DECONVOLUTION_ADAPTER_EVIDENCE",
                 "gene_regulatory_network": "GRN_ADAPTER_EVIDENCE",
             }
+            # Every function has a base evidence token (X_EVIDENCE, printed by
+            # the template) AND an adapter token (X_ADAPTER_EVIDENCE, printed
+            # when a real core5 adapter runs, e.g. SPARK-X for SVG, gseapy for
+            # pathway, spacci for CCI). When the adapter path is taken, only the
+            # adapter token is printed, so the base-token check must accept the
+            # adapter token too — otherwise a successful real-tool run is
+            # falsely flagged as missing evidence and its confidence downgraded.
             fallback_tokens = {
                 "deconvolution": ("DECONVOLUTION_NO_REFERENCE",),
                 "gene_regulatory_network": ("GRN_PROXY_EVIDENCE",),
+                "spatial_variable_genes": ("SVG_ADAPTER_EVIDENCE",),
+                "pathway_enrichment": ("PATHWAY_ADAPTER_EVIDENCE",),
+                "cell_type_annotation": ("CELLTYPE_ADAPTER_EVIDENCE",),
+                "cell_communication": ("CCI_ADAPTER_EVIDENCE",),
+                "quality_control": ("QC_ADAPTER_EVIDENCE",),
             }
             findings_text = findings or ""
             token = evidence_tokens.get(category, "LOCAL_DIRECT_EVIDENCE")
