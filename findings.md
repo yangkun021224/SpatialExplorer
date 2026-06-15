@@ -109,3 +109,14 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 **修复**:① fallback_tokens 加全 7 功能的 `_ADAPTER_EVIDENCE`(SVG/pathway/cell_type/CCI/QC + deconv/GRN 原有);② SVG 一致性 goal-关键词触发排除消费型步(pathway/CCI/deconv/GRN)。
 **验证**:重跑 istbench_starmap → 5/5(FIX 步消失)、SVG→🟢高、pathway 无 consistency issue;+ 3 evidence-token 单测 + 67 回归 green。
 **残留**:overall=medium 因 CCI proxy(无 LR 资源,正确);CCI=proxy 是真实门控,不是 bug。
+
+## 13. Phase 3.2b 斑马鱼 cell_type/deconv 实跑 + 三个修复
+
+注册 `zf10_embryo`(data/derived/zf10_embryo_prepared.h5ad,3000spot,obsm spatial 从 spatial_x/y 构造,GT=bin_annotation)+ 参考 zf10_scRNA(celltype_new)。门控正确:reference→cell_type/deconv ready(6 ready/1 proxy/1 blocked GRN)。7/7 步跑完。**但回头检查发现 cell_type/deconv 实际回退/失败,且报告误标 high。** 三个 bug + 修复:
+
+1. **置信度不诚实(G4 bug,最严重)**:tool-failure 回退仍 print 基础 token + 步骤优雅完成 → 误判 high。**修**:`core8_report.score_function_confidence` 检测 findings 里 `_FALLBACK/NO_REFERENCE/failed to complete/subprocess failed`,**且 gating_status!=proxy** 时 → low(proxy 门控的代理是计划内→保持 medium)。
+2. **STAMapper 崩(cell_type 回退)**:QC 写 `adata.uns['qc_doublet_adapter']['output_h5']=None`(scrublet 无h5)→ null 编码 → STAMapper venv 旧 anndata 读不了。**修**:analyst QC 模板 output_h5/output_csv `or ''`。
+3. **deconv 失败(用错 label)**:deconv 模板默认 label=`celltype_subset`(不存在);只设了 CELLTYPE_LABEL_COLUMN 没设 DECONV。**修**:run_agent core8 分支也设 `SPATIAL_EXPLORER_DECONV_LABEL_COLUMN=_ref_label`。
+
+验证重跑 outputs/phase3b_zf10_fixed 进行中(预期 cell_type/deconv→真用参考→high)。
+**重要教训**:产品"能跑完"≠"功能真成功";诚实置信度报告是抓这种隐性回退的关键防线。

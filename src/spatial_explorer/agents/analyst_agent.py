@@ -734,8 +734,12 @@ class AnalystAgent:
             "        adata.obs['scrublet_predicted_doublet'] = _pred_map.reindex(_idx).fillna(False).astype(bool).to_numpy()\n"
             "    adata.uns['qc_doublet_adapter'] = {\n"
             "        'tool': _qc_payload.get('tool'),\n"
-            "        'output_csv': _qc_payload.get('output_csv') or _qc_payload.get('metrics_csv'),\n"
-            "        'output_h5': _qc_payload.get('output_h5'),\n"
+            "        'output_csv': _qc_payload.get('output_csv') or _qc_payload.get('metrics_csv') or '',\n"
+            # Coerce None -> '' : a null in adata.uns is written with
+            # encoding_type='null', which older anndata (e.g. the isolated
+            # STAMapper venv) cannot READ, crashing downstream tools that load
+            # this cached h5ad. scrublet has no output_h5, so this was None.
+            "        'output_h5': _qc_payload.get('output_h5') or '',\n"
             "        'metrics': _qc_payload.get('metrics', {}),\n"
             "    }\n"
             "    print(f'QC_ADAPTER_EVIDENCE: tool={_qc_payload.get(\"tool\")} scored={_qc_payload.get(\"metrics\", {}).get(\"n_scored_cells\") or _qc_payload.get(\"metrics\", {}).get(\"found_cells\")} doublet_rate={_qc_payload.get(\"metrics\", {}).get(\"predicted_doublet_rate\")} csv={_qc_payload.get(\"output_csv\") or _qc_payload.get(\"metrics_csv\")} h5={_qc_payload.get(\"output_h5\")}')\n"

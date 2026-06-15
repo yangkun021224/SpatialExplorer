@@ -208,6 +208,29 @@ _BASE_QC_COLS = [
 ]
 
 DATASETS = {
+    # Zebrafish embryo (Stereo-seq) + paired scRNA reference — registered for
+    # Phase 3.2b to validate the full 8-function core8 pipeline including
+    # cell_type_annotation + deconvolution (which need a reference scRNA).
+    # Prepared h5ad already has obsm['spatial'] (built from spatial_x/y) and a
+    # 3000-spot subsample; GT = bin_annotation (8 tissue regions). Reference:
+    # data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf10_scRNA.h5ad (celltype_new).
+    "zf10_embryo": {
+        "h5ad_path": "data/derived/zf10_embryo_prepared.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "stereo_seq",
+        "tissue_context": "Zebrafish embryo 10 hpf (Stereo-seq), 3000-spot subsample",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Stereo-seq zebrafish embryo (10 hpf). Spatial domains annotated as "
+            "bin_annotation (8 tissue regions). Paired scRNA reference enables "
+            "cell-type annotation and deconvolution."
+        ),
+        "ground_truth_col": "bin_annotation",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "bin_annotation", "layer_annotation", "seurat_clusters",
+            "spatial_x", "spatial_y", "time_point",
+        ],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",
@@ -1460,6 +1483,9 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
     # blocked/proxy (the correct, transparent default).
     p.add_argument("--reference-h5ad", default=None,
                     help="Reference scRNA h5ad (core8-pipeline: unlock cell_type/deconvolution)")
+    p.add_argument("--reference-label-column", default="celltype",
+                    help="Cell-type label column in --reference-h5ad (e.g. celltype_new); "
+                         "used by cell_type/deconvolution adapters")
     p.add_argument("--pathway-gmt", default=None,
                     help="Pathway GMT gene-set file (core8-pipeline pathway resource)")
     p.add_argument("--tf-list", default=None,
@@ -1989,6 +2015,17 @@ def _main_body(args, ds, output_dir):
                 "--core8-pipeline requires DataScout profiling; do not pass --no-scout"
             )
         print("  [Core8] Running executable multi-function pipeline (gated)...")
+        # Phase 3.2b: cell_type/deconvolution DIRECT templates read the
+        # reference scRNA + label column from env vars. --reference-h5ad sets
+        # both the gating (resources, below) AND these execution env vars, so
+        # those functions gate 'ready' AND actually run against the reference.
+        if getattr(args, "reference_h5ad", None):
+            _ref_label = getattr(args, "reference_label_column", None) or "celltype"
+            os.environ["SPATIAL_EXPLORER_CELLTYPE_REFERENCE_H5AD"] = str(args.reference_h5ad)
+            os.environ["SPATIAL_EXPLORER_CELLTYPE_LABEL_COLUMN"] = _ref_label
+            os.environ["SPATIAL_EXPLORER_DECONV_REFERENCE_H5AD"] = str(args.reference_h5ad)
+            os.environ["SPATIAL_EXPLORER_DECONV_LABEL_COLUMN"] = _ref_label
+            print(f"  [Core8] reference wired: {args.reference_h5ad} (label_column={_ref_label})")
         from spatial_explorer.agent_runtime.core8_pipeline_blueprint import (
             Core8PipelineResources,
         )

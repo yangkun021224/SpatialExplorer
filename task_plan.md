@@ -88,7 +88,8 @@
 ### 【中期】Phase 3 — 8 功能串联 + 门控机制完善  〔in_progress 2026-06-14〕
 - [x] 3.1 ✅ SVG→pathway handoff 修复(双根因:adapter-token 命名不匹配 + 消费型步误求 SVG 证据)。重跑 5/5(FIX步消失)、SVG→🟢高、pathway 无 issue;3 单测 + 67 回归 green。详见 findings §12
 - [x] 3.2a ✅ 资源解锁:`--core8-pipeline` 加 `--reference-h5ad/--pathway-gmt/--tf-list/--ligand-receptor-resource`,wire 到 Core8PipelineResources。确定性验证:+reference→cell_type/deconv=ready,+tf_list→GRN=ready,CCI 无 LR=proxy。本地有配对(斑马鱼 zfN_scRNA+zfN_stereoseq、seqFISH+ scRNA)
-- [ ] 3.2b **活体验证 cell_type/deconv 执行**(需注册一个 reference+spatial 数据集 key,如斑马鱼;再 `--core8-pipeline --reference-h5ad`)。cell_type/deconv 的 DIRECT 模板尚未经 Agent 实跑过(istbench 一直 blocked)
+- [x] 3.2b ✅ 注册斑马鱼 zf10_embryo + 参考,7/7 跑通,门控 6ready/1proxy/1blocked。**回头检查发现 cell_type/deconv 实际回退/失败**,修了 3 个 bug(findings §13):①置信度诚实(tool-failure 回退→low,proxy→medium);②STAMapper anndata null-uns(QC output_h5 None→'');③deconv label(设 DECONV_LABEL_COLUMN)。验证重跑进行中
+- [x] 3.2c ✅ **诚实置信度**(产品核心价值):报告不再把回退/失败标 high。zf10 现 cell_type/deconv=low(待修复重跑后→high)、CCI=medium、overall 如实。14 测试。已提交
 - [ ] 3.3 流水线对每个集只跑"支持的子集",优雅跳过 blocked 功能并说明原因(已部分达成:istbench 上 gate 掉 3 个)
 - **交付**:多种类型数据集上都能合理地"只做该做的功能"
 - **成功判据**:换 3+ 种异构数据集,门控判断与串联都正确合理
