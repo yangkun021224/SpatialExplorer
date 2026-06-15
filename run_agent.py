@@ -1453,6 +1453,19 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                          "which of the 8 functions the dataset supports, then run "
                          "each supported function and aggregate, instead of a "
                          "single user-goal debate plan (Phase 1 / G3)")
+    # Optional resources that UNLOCK extra core8 functions in the gating
+    # (Phase 3.2): a reference scRNA makes cell_type_annotation + deconvolution
+    # 'ready'; a TF list unlocks GRN; an LR resource makes CCI a ready (non-
+    # proxy) route; a GMT helps pathway. Absent -> those functions gate as
+    # blocked/proxy (the correct, transparent default).
+    p.add_argument("--reference-h5ad", default=None,
+                    help="Reference scRNA h5ad (core8-pipeline: unlock cell_type/deconvolution)")
+    p.add_argument("--pathway-gmt", default=None,
+                    help="Pathway GMT gene-set file (core8-pipeline pathway resource)")
+    p.add_argument("--tf-list", default=None,
+                    help="TF list file (core8-pipeline: unlock gene_regulatory_network)")
+    p.add_argument("--ligand-receptor-resource", default=None,
+                    help="Ligand-receptor resource (core8-pipeline: CCI ready route)")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -1976,8 +1989,20 @@ def _main_body(args, ds, output_dir):
                 "--core8-pipeline requires DataScout profiling; do not pass --no-scout"
             )
         print("  [Core8] Running executable multi-function pipeline (gated)...")
+        from spatial_explorer.agent_runtime.core8_pipeline_blueprint import (
+            Core8PipelineResources,
+        )
+        def _res_path(p):
+            return Path(p) if p else None
+        _core8_resources = Core8PipelineResources(
+            reference_h5ad=_res_path(getattr(args, "reference_h5ad", None)),
+            pathway_gmt=_res_path(getattr(args, "pathway_gmt", None)),
+            tf_list=_res_path(getattr(args, "tf_list", None)),
+            ligand_receptor_resource=_res_path(getattr(args, "ligand_receptor_resource", None)),
+        )
         report, _core8_blueprint = orchestrator.run_core8_pipeline(
             profile=scout_report.profile,
+            resources=_core8_resources,
             scout_report=scout_report,
             platform_context=platform_context,
             tool_selection_contract=tool_selection_contract,
