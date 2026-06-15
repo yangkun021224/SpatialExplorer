@@ -95,3 +95,26 @@ def test_failed_step_marks_function_failed():
     qc = [f for f in struct["functions"] if f["function"] == "quality_control"][0]
     assert qc["confidence"] == "failed"
     assert struct["overall_confidence"] == "failed"
+
+
+def test_ready_tool_fallback_is_low_not_high():
+    # A 'ready' function whose selected tool fell back/failed must NOT be high.
+    step = {
+        "skill_category": "cell_type_annotation",
+        "status": "completed",
+        "validation": {"validated": True, "evidence_grounded": True},
+        "findings": "CELLTYPE_ADAPTER_FALLBACK: RuntimeError: STAMapper subprocess failed",
+        "interpretation": "evidence token CELLTYPE_EVIDENCE present",
+    }
+    assert score_function_confidence(step, "ready")["level"] == "low"
+
+
+def test_proxy_route_with_fallback_marker_stays_medium():
+    # A 'proxy'-gated function uses a fallback route BY DESIGN -> medium, not low.
+    step = {
+        "skill_category": "cell_communication",
+        "status": "completed",
+        "validation": {"validated": True, "evidence_grounded": True},
+        "findings": "CCI spatial_contact proxy COMMUNICATION_EVIDENCE present",
+    }
+    assert score_function_confidence(step, "proxy")["level"] == "medium"

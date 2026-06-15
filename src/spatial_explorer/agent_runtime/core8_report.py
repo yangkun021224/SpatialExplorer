@@ -73,6 +73,30 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     if not validated:
         return {"level": "low", "reasons": ["validator did not confirm the result"]}
 
+    # A step can "complete" by gracefully FALLING BACK when the selected tool
+    # fails (e.g. STAMapper subprocess error -> domain-proxy labels; deconv
+    # 'no reference' -> marker proxy). The fallback path still emits the base
+    # evidence token and validates, so it must be caught explicitly here —
+    # otherwise a degraded/failed result is dishonestly reported as high.
+    # Note: a function gated as 'proxy' is DESIGNED to use a fallback route
+    # (e.g. CCI spatial-contact without an LR resource) — that is the plan, not
+    # a failure, and is handled as 'medium' below. Here we only catch a tool
+    # FAILURE inside a 'ready' function, where the intended tool was supposed to
+    # run but fell back / crashed (e.g. STAMapper subprocess error -> proxy).
+    findings_l = (step.get("findings") or "").lower()
+    fallback_markers = (
+        "_fallback", "no_reference", "failed to complete",
+        "subprocess failed", "adapter_fallback",
+    )
+    if gating_status != "proxy" and any(m in findings_l for m in fallback_markers):
+        return {
+            "level": "low",
+            "reasons": [
+                "selected tool fell back or failed — result is a degraded "
+                "proxy, not the intended tool's output"
+            ],
+        }
+
     level = "high"
     reasons.append("step completed and validator confirmed")
     if gating_status == "proxy":
