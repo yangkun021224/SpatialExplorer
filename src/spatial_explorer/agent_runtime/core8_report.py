@@ -118,6 +118,19 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
 
 
 def _primary_tool(step: dict) -> str:
+    """The tool that ACTUALLY ran, parsed from the adapter evidence line.
+
+    Adapters print '..._ADAPTER_EVIDENCE: tool=<id> ...'. The blueprint's
+    selected_tools[0] is only the rank-1 *candidate* — if a different tool was
+    forced or the template fell through candidates, selected_tools[0] would
+    mislabel the result. Prefer the executed tool from findings; fall back to
+    the rank-1 candidate only when no evidence tool is present.
+    """
+    import re
+
+    m = re.search(r"\btool=([A-Za-z0-9_]+)", step.get("findings") or "")
+    if m:
+        return m.group(1)
     tools = step.get("selected_tools") or []
     return str(tools[0]) if tools else "(unknown)"
 

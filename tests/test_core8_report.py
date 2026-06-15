@@ -118,3 +118,16 @@ def test_proxy_route_with_fallback_marker_stays_medium():
         "findings": "CCI spatial_contact proxy COMMUNICATION_EVIDENCE present",
     }
     assert score_function_confidence(step, "proxy")["level"] == "medium"
+
+
+def test_tool_used_reflects_actual_executed_tool_not_rank1():
+    # Report must name the tool that ACTUALLY ran (from 'tool=' in findings),
+    # not the rank-1 candidate in selected_tools.
+    from spatial_explorer.agent_runtime.core8_report import _primary_tool
+    step = {
+        "selected_tools": ["rctd", "card"],  # rank-1 candidate
+        "findings": "DECONVOLUTION_ADAPTER_EVIDENCE: tool=spatialdwls mode=giotto spots=120",
+    }
+    assert _primary_tool(step) == "spatialdwls"
+    # no evidence tool -> fall back to rank-1 candidate
+    assert _primary_tool({"selected_tools": ["graphst"], "findings": "no tool token"}) == "graphst"
