@@ -1547,6 +1547,18 @@ class Orchestrator:
             "recommended_order": blueprint.recommended_order(),
             "blocked_functions": blueprint.blocked_functions(),
             "executed_functions": [s.skill_category for s in steps],
+            # Per-function gating detail so the confidence report (G4) is
+            # self-contained from result.json (no blueprint needed to render).
+            "function_status": {
+                fn: blueprint.functions[fn].status for fn in blueprint.functions
+            },
+            "function_routes": {
+                fn: blueprint.functions[fn].route for fn in blueprint.functions
+            },
+            "blocked_reasons": {
+                fn: list(blueprint.functions[fn].blocked_reasons)
+                for fn in blueprint.blocked_functions()
+            },
         }
         return report, blueprint
 

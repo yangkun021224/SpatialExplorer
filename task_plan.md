@@ -92,12 +92,14 @@
 - **交付**:多种类型数据集上都能合理地"只做该做的功能"
 - **成功判据**:换 3+ 种异构数据集,门控判断与串联都正确合理
 
-### 【中期】Phase 4 — 置信度报告成品化  〔pending〕
-- [ ] 4.1 每功能聚合:结果 + 为什么 + 证据(过程/数据/推理)+ 置信度评分
-- [ ] 4.2 统一报告格式(参照策略文档 §附 输出格式)
-- [ ] 4.3 复用 interpreter / knowledge_validator / result_arbitration 的现有机件
-- **交付**:每个数据集一份打磨过的可解释报告
-- **成功判据**:非作者也能读懂"每个功能结论 + 依据 + 可信度"
+### 【中期】Phase 4 — 置信度报告成品化  〔in_progress 2026-06-14〕
+- [x] 4.1 ✅ `core8_report.py`:确定性置信度评分(status/validation/consistency/fix/evidence-token/proxy 信号→high/medium/low/failed)+ 每功能聚合(结果/工具/为什么/证据/置信度)
+- [x] 4.2 ✅ 结构化 dict + markdown 渲染(门控/各功能表/blocked带原因/每功能原因分析/局限)。enrich `run_core8_pipeline` evidence(function_status/routes/blocked_reasons)使报告自洽
+- [x] 4.3 ✅ 复用 step_results 的 interpretation/validation/consistency_issues + core8_evidence_summary;writer 自动写 analysis_report.{md,json};wire 进 run_agent core8 分支
+- [x] 4.4 ✅ 9 单测过 + **真实 result.json 渲染验证**(整体置信度=中,准确反映 SVG/pathway 质量问题)
+- [ ] 4.5 活体端到端验证(重跑中:enriched evidence + CCI→proxy + 自动写报告)→ 通过后提交
+- **交付**:每个数据集一份 `analysis_report.md`+`.json`
+- **成功判据**:✅ 非作者可读懂"每功能结论+依据+可信度";报告诚实反映质量问题(不掩盖)
 
 ### 【长期】Phase 5 — 预测可视化层(gpt-image2)  〔pending〕
 - [ ] 5.1 从报告生成预测可视化(gpt-image2 / 其他图)

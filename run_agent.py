@@ -1987,6 +1987,13 @@ def _main_body(args, ds, output_dir):
         print(f"  [Core8] gating status_counts={_ev.get('status_counts')}")
         print(f"  [Core8] executed_functions={_ev.get('executed_functions')}")
         print(f"  [Core8] blocked_functions={_ev.get('blocked_functions')}")
+        try:
+            from spatial_explorer.agent_runtime.core8_report import write_core8_report
+            _rep = write_core8_report(report, output_dir)
+            print(f"  [Core8] confidence report: {_rep['md_path']} "
+                  f"(overall_confidence={_rep['report'].get('overall_confidence')})")
+        except Exception as _e:  # report is additive; never block the run
+            print(f"  [Core8] confidence report skipped: {type(_e).__name__}: {_e}")
     else:
         report = orchestrator.run(
             user_goal=args.user_goal,
