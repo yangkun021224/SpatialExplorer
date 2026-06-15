@@ -120,3 +120,15 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 
 验证重跑 outputs/phase3b_zf10_fixed 进行中(预期 cell_type/deconv→真用参考→high)。
 **重要教训**:产品"能跑完"≠"功能真成功";诚实置信度报告是抓这种隐性回退的关键防线。
+
+## 14. Phase 2 工具广度状态(zf10 强制替代工具运行)
+
+**已验证经 Agent 真跑(EVIDENCE,high)的工具**:
+- QC=scrublet · SDD=graphst(+banksy 见过)· SVG=sparkx · cell_type=stamapper · deconv=spatialdwls · pathway=gseapy(prerank+ora)· CCI=spacci(proxy)。
+
+**发现的问题(Phase 2 待办)**:
+1. **spanve SVG adapter bug**:`KeyError: 'feature_name'`(强制 SVG=spanve 时)——adapter 在斑马鱼数据上找不到 'feature_name' 列(基因名/var 列处理)。待修。
+2. **cell_type/deconv 工具覆盖未生效**:强制 SPATIAL_EXPLORER_CELLTYPE_TOOL=tangram / DECONV_TOOL=tangram,实际仍跑 stamapper/spatialdwls(覆盖被过滤或 blueprint selected_tools 优先)。需查覆盖逻辑(SVG/CCI 覆盖机制 vs cell_type/deconv 不同)。
+3. **(已修)报告 tool_used**:原取 selected_tools[0](rank-1),改为从 findings 的 `tool=` 解析真实执行工具。
+
+→ Phase 2 后续:逐个验证 rank-2/3 替代工具(spanve/nnsvg/spark、banksy/stagate、rctd/tangram/singler、card/rctd、commot/cellphonedb),修 bug,产出完整 L3 工具矩阵。每次 1 run,可并行。

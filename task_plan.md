@@ -77,11 +77,12 @@
 - **成功判据**:门控正确、支持功能逐个真跑出输出、blocked 优雅跳过并说明、报告连贯(指标不论对错)
 - **注**:1.2 是核心代码手术,务必小步 + 回归测试(`tests/` 有 orchestrator 测试),避免破坏既有 run()。
 
-### 【中期】Phase 2 — 工具接入广度(走向"150 可被 Agent 正常使用")  〔pending〕
+### 【中期】Phase 2 — 工具接入广度(走向"150 可被 Agent 正常使用")  〔in_progress 2026-06-15〕
 目的:把"工具经 Agent + 真实数据真跑出输出"扩到尽可能多的工具。
-- [ ] 2.1 建 L3 可追溯单工具跑通器("Agent→真实小数据→真调用→真输出",套策略文档 §6 结构)
-- [ ] 2.2 先覆盖 8 功能所需分析工具,再向 150 扩(分批、并行、按功能)
-- [ ] 2.3 失败工具三类处置:修 env/依赖/路径 / 记录为 deferred(缺资源、弃用、需 R4.4、需多组学输入等)
+- [x] 2.1 ✅ L3 验证方式确立:`--core8-pipeline` + per-function 工具覆盖 env(SPATIAL_EXPLORER_{SVG,CELLTYPE,DECONV,CCI,...}_TOOL),诚实报告即工具状态地图。
+- [x] 2.2a ✅ 验证 7 个 rank-1 工具真跑(findings §14)。发现 spanve bug(KeyError feature_name)+ cell_type/deconv 覆盖未生效 + 修了报告 tool_used 准确性。
+- [ ] 2.2b 逐个验证 rank-2/3 替代工具(banksy/stagate、nnsvg/spark、rctd/tangram/singler、card/rctd、commot/cellphonedb),修 bug,产出完整 L3 矩阵
+- [ ] 2.3 失败工具三类处置:修 env/依赖/路径 / 记录 deferred
 - **交付**:逐工具"Agent 实跑"状态矩阵(替代被清掉的 smoke 结果)
 - **成功判据**:每个功能都有可经 Agent 实跑的工具集;无法跑的有明确原因记录(不假装 150 全绿)
 
