@@ -2096,6 +2096,18 @@ def _main_body(args, ds, output_dir):
             _rep = write_core8_report(report, output_dir)
             print(f"  [Core8] confidence report: {_rep['md_path']} "
                   f"(overall_confidence={_rep['report'].get('overall_confidence')})")
+            # Phase 9.2: generate real spatial-map figures from the cached adata
+            # (colored by agent-produced domain/cell-type columns) and embed all
+            # run figures into the main notebook so the flow is visually clear.
+            try:
+                from spatial_explorer.agent_runtime.core8_figures import (
+                    enrich_outputs_with_figures,
+                )
+                _fig = enrich_outputs_with_figures(output_dir)
+                print(f"  [Core8] figures: {len(_fig.get('overviews', []))} real "
+                      f"spatial maps; {_fig.get('embedded', 0)} embedded into main_notebook")
+            except Exception as _fe:
+                print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}")
             if getattr(args, "predict_visual", False):
                 from spatial_explorer.agent_runtime.core8_visualization import (
                     generate_predicted_visualization,
