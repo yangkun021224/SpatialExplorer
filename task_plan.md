@@ -92,7 +92,7 @@
 - [x] 3.2b ✅ 注册斑马鱼 zf10_embryo + 参考,7/7 跑通,门控 6ready/1proxy/1blocked。**回头检查发现 cell_type/deconv 实际回退/失败**,修了 3 个 bug(findings §13):①置信度诚实(tool-failure 回退→low,proxy→medium);②STAMapper anndata null-uns(QC output_h5 None→'');③deconv label(设 DECONV_LABEL_COLUMN)。验证重跑进行中
 - [x] 3.2c ✅ **诚实置信度**(产品核心价值):报告不再把回退/失败标 high。zf10 现 cell_type/deconv=low(待修复重跑后→high)、CCI=medium、overall 如实。14 测试。已提交
 - [x] 3.3 ✅ 流水线只跑支持子集(istbench gate掉3、DLPFC gate掉3、zf10 gate掉1,均带原因)
-- [~] 8.3 〔investigated, design ready〕跨功能串联:SDD→CCI 已存在、SVG→pathway 已修;缺 cell_type→CCI(设计见 findings §20,leakage敏感,实现留新会话),优雅跳过 blocked 功能并说明原因(已部分达成:istbench 上 gate 掉 3 个)
+- [x] 8.3 ✅〔complete 2026-06-16〕跨功能串联:SDD→CCI 已存在、SVG→pathway 已修、**cell_type→CCI 已实现+验证**(orchestrator 捕获 latest_celltype_col → CCI 按 celltype_stamapper_labels 分组,n_groups=4;pathway/DE 仍用域;守卫安全)。67 回归+e2e 验证
 - **交付**:多种类型数据集上都能合理地"只做该做的功能"
 - **成功判据**:换 3+ 种异构数据集,门控判断与串联都正确合理
 
@@ -110,7 +110,7 @@
 
 - [x] 8.1 ✅〔complete 2026-06-16〕 **报告"原因分析"深度化**(最贴合愿景,优先):当前 DIRECT 步的 `why` 是模板摘要("executed deterministic X template; evidence token present"),非生物学推理。**做法**:给 DIRECT 步执行后接 `InterpreterAgent` 对其真实产出(域标签/SVG排名/通路/细胞类型/通讯对)生成"为什么得到此结果"的解读(标记基因/区域/依据),写入 step.interpretation → 报告"原因分析"自然变深。需控成本(每功能 1 次 LLM 解读;可这步用 opus 提质)。
 - [x] 8.2 ✅〔complete 2026-06-16〕 **Visium 数据集验证**(DLPFC 151673,5/5步,门控{ready:4,proxy:1,blocked:3}正确;产品现已验证 3 平台:STARmap/Stereo-seq/Visium)(覆盖最常见平台):当前只验过成像类(STARmap/Stereo-seq)。修复 dlpfc 注册路径(指向不存在文件)或注册一个本地 Visium/带 H&E 的集,跑 `--core8-pipeline` 验证门控+执行+报告在 Visium 上同样合理。
-- [ ] 8.3 **跨功能串联加固**:功能现基本各自读缓存 adata。验证/补全真实数据交接(cell_type 标签→CCI/deconv 复用、SVG→pathway 已修),让"流水线"名副其实而非"逐个独立跑"。
+- [x] 8.3 ✅ 跨功能串联加固完成(cell_type→CCI 已实现验证,见 Phase 3 区与 findings §20/§21)
 - [x] 8.4 ✅〔complete 2026-06-16〕 **DataScout 平台修复**(_load_data 设 spatial_metadata.platform 自注册表;visium/stereo_seq/starmap 确定性验证正确,非泄露):zf10 被误判 platform=unknown/species=human。改进启发式或允许门控参考注册表 platform(注意保持"盲选"不泄露)。报告显示正确平台/物种。
 - [x] 8.5 ✅〔core complete 2026-06-16〕**工具广度**:spanve 修复+测试;并行 sweep 产出 L3 矩阵——**SVG/cell_type/deconv 各 6 工具可用**(findings §19),远超≥2;失败 3 例诚实记录。可复用脚本 `scripts/verify_tool_matrix.py`。剩(可选):SDD/CCI/QC 替代、spark 超时、rctd-deconv PSOCK:修 spanve KeyError、查 cell_type/deconv 工具覆盖未生效;逐个验证 rank-2/3 替代工具,产出 L3 工具矩阵(每次 1 run,可并行)。
 - **交付**:报告含真实"原因分析";产品在 ≥3 类异构数据(含 Visium)上验证;串联与工具矩阵完善。

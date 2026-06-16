@@ -1250,6 +1250,27 @@ class Orchestrator:
                         new_cols.append(canonical_col)
                 if new_cols:
                     domain_context["produced_columns"].extend(new_cols)
+                    # Phase 8.3: capture the agent-produced cell-type column so
+                    # the CCI step can group ligand-receptor communication BY
+                    # CELL TYPE (biologically correct) when available. Kept
+                    # SEPARATE from latest_domain_col so pathway/DE keep using
+                    # domains (see note below). The cell-type adapter prints
+                    # 'CELLTYPE_ADAPTER_EVIDENCE: ... output_col=<col>'. Only an
+                    # agent-produced column is captured here — never GT.
+                    if step.skill_category == "cell_type_annotation":
+                        import re as _re_ct
+                        _ct_m = _re_ct.search(r"output_col=([A-Za-z0-9_]+)", sr.findings or "")
+                        _ct_col = (
+                            _ct_m.group(1) if _ct_m
+                            else next(
+                                (c for c in new_cols
+                                 if "celltype" in c.lower() and "cell_type" not in c.lower()),
+                                None,
+                            )
+                        )
+                        if _ct_col:
+                            domain_context["latest_celltype_col"] = _ct_col
+                            print(f"  [Context] cell-type col for CCI grouping: '{_ct_col}'")
                     # Only refresh `latest_domain_col` for true spatial-domain
                     # steps. Otherwise a later cell-type-annotation step
                     # overwrites it with a celltype column, which steers

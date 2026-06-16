@@ -171,3 +171,9 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - ❌ **缺口 cell_type→CCI**:上游 cell_type 步产出的标签列(如 `celltype_stamapper_labels`)未作为 CCI 的 preferred groupby;而细胞类型是 LR 通讯生物学正确分组(比域更合适)。`_FORBIDDEN_GROUPBY` 含 'cell_type' 是防 GT 泄露,但产出列名 'celltype_*_labels' 不含 'cell_type' 下划线模式→可过守卫。
 **设计(新会话实现)**:① orchestrator 在 cell_type 步后,把产出的 cell-type 列记入 `domain_context['latest_celltype_col']`(类比 latest_domain_col);② analyst CCI preferred 选择(~566-571)优先用它;③ 守卫仍须挡 GT(original_domain/bin_annotation/ground_truth_*),仅放行 agent 产出标签。④ 验证:带 reference 的数据集跑 cell_type+CCI,确认 CCI 按 cell type 分组。
 **风险**:改动 leakage 敏感 groupby + 跨步状态,需充分上下文 + 回归(防破坏域串联/守卫)。
+
+## 21. Phase 8.3 cell_type→CCI 串联(已实现+验证)
+**实现**:① orchestrator(~1252)在 cell_type 步后从 `CELLTYPE_ADAPTER_EVIDENCE: output_col=` 解析产出列→`domain_context['latest_celltype_col']`(独立于 latest_domain_col,故 pathway/DE 仍用域);② analyst `_verified_non_sdd_code_override` 的 cell_communication 分支优先用 latest_celltype_col(无则回退域)。
+**验证**(zf10+reference):`[Context] cell-type col for CCI grouping: 'celltype_stamapper_labels'`;CCI `groupby_col=celltype_stamapper_labels`(n_groups=4),非域。7/7步。67 回归。
+**守卫**:产出列 'celltype_*_labels' 不含禁用子串('cell_type' 有下划线/'ground_truth'/...)→ 过 `_FORBIDDEN_GROUPBY`;GT 列不入优先级不被选。仅 agent 产出列被捕获,非 GT。
+→ **流水线真正连贯**:认细胞类型→喂细胞通讯(生物学正确)。Phase 8 全部完成。

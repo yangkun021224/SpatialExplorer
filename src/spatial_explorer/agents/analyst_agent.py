@@ -580,8 +580,15 @@ class AnalystAgent:
         if category == "differential_expression":
             return AnalystAgent._direct_de_template(preferred)
         if category == "cell_communication":
+            # Phase 8.3: prefer the agent-produced cell-type column — cell-cell
+            # communication is biologically defined BETWEEN cell types — and
+            # fall back to the spatial domain when no cell-type annotation ran
+            # upstream. (pathway/DE keep using latest_domain_col, unchanged.)
+            cci_preferred = preferred
+            if domain_context and domain_context.get("latest_celltype_col"):
+                cci_preferred = domain_context["latest_celltype_col"]
             return AnalystAgent._direct_cell_communication_template(
-                preferred,
+                cci_preferred,
                 getattr(step, "selected_tools", []) or [],
             )
         if category == "spatial_variable_genes":
