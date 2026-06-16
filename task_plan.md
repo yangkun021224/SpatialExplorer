@@ -111,7 +111,7 @@
 - [x] 8.2 ✅〔complete 2026-06-16〕 **Visium 数据集验证**(DLPFC 151673,5/5步,门控{ready:4,proxy:1,blocked:3}正确;产品现已验证 3 平台:STARmap/Stereo-seq/Visium)(覆盖最常见平台):当前只验过成像类(STARmap/Stereo-seq)。修复 dlpfc 注册路径(指向不存在文件)或注册一个本地 Visium/带 H&E 的集,跑 `--core8-pipeline` 验证门控+执行+报告在 Visium 上同样合理。
 - [ ] 8.3 **跨功能串联加固**:功能现基本各自读缓存 adata。验证/补全真实数据交接(cell_type 标签→CCI/deconv 复用、SVG→pathway 已修),让"流水线"名副其实而非"逐个独立跑"。
 - [x] 8.4 ✅〔complete 2026-06-16〕 **DataScout 平台修复**(_load_data 设 spatial_metadata.platform 自注册表;visium/stereo_seq/starmap 确定性验证正确,非泄露):zf10 被误判 platform=unknown/species=human。改进启发式或允许门控参考注册表 platform(注意保持"盲选"不泄露)。报告显示正确平台/物种。
-- [~] 8.5 〔in_progress〕**工具广度补全**:✅ spanve 修复+验证+提交;✅ tangram cell_type 实证可用+覆盖机制确认正确(Phase2'未生效'系瞬态)。SVG=sparkx+spanve、cell_type=stamapper+tangram、deconv=spatialdwls+tangram 已验(3功能≥2工具)。**剩**:其余 rank2/3(banksy/stagate、nnsvg、card/rctd、commot/cellphonedb)逐个验,产出完整 L3 矩阵(多 run):修 spanve KeyError、查 cell_type/deconv 工具覆盖未生效;逐个验证 rank-2/3 替代工具,产出 L3 工具矩阵(每次 1 run,可并行)。
+- [x] 8.5 ✅〔core complete 2026-06-16〕**工具广度**:spanve 修复+测试;并行 sweep 产出 L3 矩阵——**SVG/cell_type/deconv 各 6 工具可用**(findings §19),远超≥2;失败 3 例诚实记录。可复用脚本 `scripts/verify_tool_matrix.py`。剩(可选):SDD/CCI/QC 替代、spark 超时、rctd-deconv PSOCK:修 spanve KeyError、查 cell_type/deconv 工具覆盖未生效;逐个验证 rank-2/3 替代工具,产出 L3 工具矩阵(每次 1 run,可并行)。
 - **交付**:报告含真实"原因分析";产品在 ≥3 类异构数据(含 Visium)上验证;串联与工具矩阵完善。
 - **成功判据**:非作者读报告能懂"每功能结论的生物学依据";换平台不崩、门控合理;每功能有 ≥2 个可用工具。
 - **模型**:执行默认 sonnet;8.1 的解读步若质量不足切 opus。

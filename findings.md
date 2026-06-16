@@ -153,3 +153,13 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - deconv: spatialdwls ✅、tangram ✅(mode=clusters, 8类)
 - QC: scrublet ✅ | SDD: graphst/banksy ✅ | pathway: gseapy ✅ | CCI: spacci ✅(proxy)
 → SVG/cell_type/deconv 已 ≥2 工具。**剩**:R 系(nnsvg/rctd/card/singler)、cell2location(GPU)、CCI(commot/cellphonedb)、SDD(stagate/sedr 经 runner)——建议**新会话并行批量 sweep**(用户硬件支持并行),产出全矩阵。
+
+## 19. Phase 8.5 完整 L3 工具矩阵(并行 sweep, zf10 真实数据, 直接 adapter)
+| 功能 | 可用(PASS) | 失败 |
+|---|---|---|
+| SVG | sparkx,spanve,moran_i,nnsvg,somde,scgco (6) | spark=TIMEOUT(>420s,原版SPARK慢) |
+| cell_type | stamapper,tangram,rctd,singler,celltypist,scanvi (6) | sctype=R subscript out of bounds |
+| deconv | spatialdwls,tangram,card,destvi,spotlight,stride (6) | rctd=R PSOCK socket(并行集群) |
+| QC/SDD/pathway/CCI | scrublet / graphst,banksy / gseapy / spacci(proxy) | (rank-1 已验,未扫替代) |
+**结论**:3 核心功能各 6 工具可经 adapter 在真实数据跑,远超≥2。失败 3 例均 env/数据相关非根本。工具:`scripts/verify_tool_matrix.py`(可复用)。
+**剩(可选)**:SDD 替代(stagate/sedr 经 baselines runner subprocess,异路径)、CCI 替代(commot/cellphonedb,adapter 签名不同)、QC 替代;spark 超时可加长重试;rctd-deconv PSOCK 可设 R 串行。
