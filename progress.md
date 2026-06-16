@@ -104,3 +104,14 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - Phase 5 gpt-image2 可视化(**需确认 gpt-image2 API 访问**)
 - 可选:SDD/CCI/QC 工具替代 sweep、spark 超时、rctd-deconv PSOCK 串行
 - Tier-2:9 榜单指标战(R2 泄露/R3 过拟合须处理)
+
+## Session 3 — Phase 5 完成 ✅ —— Tier-1 产品闭环达成
+- gpt-image-2 解锁(3 key)。image_bridge(failover池)+ core8_visualization(报告→有据prompt→图,标注AI示意)+ --predict-visual flag。
+- e2e 验证:istbench_starmap --core8-pipeline --predict-visual → 5/5步 + analysis_report.{md,json} + predicted_visualization.png(1.77MB)。14 测试。
+- **Tier-1 产品完整闭环**:输入数据集→门控判断支持功能→逐功能自主选真工具/写代码/真跑→诚实可解释置信度报告→AI 预测可视化。**愿景 Phase-1 产品达成。**
+- ~27 commits since baseline,树干净,密钥 0 泄露。
+
+### Tier-1 完成 → 下一步战略决策(需用户)
+- 选项A: Tier-2 指标战(9榜单,findings §9/task_plan Phase6-7)——**需先定 Q-CLAIM**(①复现+优化 / ②盲选发现 / ③①为主+②亮点);并处理 R2 DATASET_PRIORS 泄露、R3 Stage C 过拟合。
+- 选项B: 继续打磨 Tier-1(8.3 cell_type→CCI 串联实现、SDD/CCI/QC 工具矩阵扩展)。
+- 选项C: 产品化/文档/demo 整理。
