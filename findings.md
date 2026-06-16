@@ -177,3 +177,17 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 **验证**(zf10+reference):`[Context] cell-type col for CCI grouping: 'celltype_stamapper_labels'`;CCI `groupby_col=celltype_stamapper_labels`(n_groups=4),非域。7/7步。67 回归。
 **守卫**:产出列 'celltype_*_labels' 不含禁用子串('cell_type' 有下划线/'ground_truth'/...)→ 过 `_FORBIDDEN_GROUPBY`;GT 列不入优先级不被选。仅 agent 产出列被捕获,非 GT。
 → **流水线真正连贯**:认细胞类型→喂细胞通讯(生物学正确)。Phase 8 全部完成。
+
+## 22. Phase 9 输出质量缺口(用户从 output 发现,2026-06-16)— 纯完善,不碰指标
+**根因(已查 output):**
+1. **预测图太卡通**:core8_visualization 的 prompt 要"flat vector schematic + dot-grid"→动画风。用户要**写实**、最好**基于原始/真实数据图**绘制。gpt-image-2 支持 /v1/images/edits(可喂真实图)。
+2. **notebook 几乎无图**:(a) DIRECT 模板多用 `plt.savefig`(存盘)不 `plt.show()`/inline → 执行后 sub-notebook 无 image/png;(b) `embed_images_from_notebook`(orchestrator:1375)只读 inline image/png → 嵌不进;(c) 模板很少画结果图(QC/SDD/SVG 只 CSV;pathway 出 PDF 非 PNG;仅 CCI 1 张 PNG)。老 main_notebook 有 21 张是因旧步骤 plt.show() 内嵌。→ VLM 也因没图发挥不了。
+3. **报告证据薄**:report 的"原因分析"泛泛(如 SDD 只说"executed verified template; produced domain column"),**不引用哪张图/哪个csv/哪个数/外部依据**。需 cite 具体 artifact(csv/figure 路径+关键数)+ 外部参考(联网)。
+4. **无联网 Agent**:代码库无 web-search/fetch。但有 semanticscholar/biopython(literature)+ mygene/omnipath(knowledge_db)工具 + prompts/deepresearch.txt + KnowledgeValidator(离线)。需建联网 Agent,每步可调(验证/假设/查资料/给URL证据)。
+
+**Phase 9 计划(纯完善,不碰指标):**
+- 9.1 预测图写实化:prompt 改写实(histology/显微风,去点阵卡通);进阶=基于真实 spatial plot 做 image edit。
+- 9.2 notebook 嵌图:(a) 每步把新产出的磁盘 figures/*.png 嵌入 sub-notebook+main_notebook(robust,不依赖 inline);(b) 让 DIRECT 模板每功能产≥1 张结果 PNG(SDD域图/SVG/cell_type空间图/deconv比例/pathway PNG);(c) pathway 存 PNG 不只 PDF。
+- 9.3 报告证据增强:每功能 cite 产出 artifact(csv/figure 路径)+ 关键数值 + interpretation;给"哪张图/哪个数证明"。
+- 9.4 联网 Agent:新建 web/文献 Agent(semanticscholar API / web fetch),每步可调做验证/查参考/给URL,融入报告证据。最大件,可独立子阶段。
+**红线**:只用真实数据、走 Agent、可追溯、密钥在 .env.local、严禁进指标阶段。

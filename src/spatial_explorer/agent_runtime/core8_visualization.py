@@ -55,13 +55,18 @@ def build_visualization_prompt(report: dict) -> str:
         elements = ["the overall spatial tissue organization"]
     body = ", ".join(elements)
     return (
-        "Create a clean, flat, labeled SCIENTIFIC SCHEMATIC ILLUSTRATION "
-        "(vector/diagram style, NOT photorealistic, NOT a microscopy photo) "
-        f"summarizing a spatial transcriptomics analysis of a {platform} "
-        f"{dataset} tissue section. Depict, in a single tissue-section layout: "
-        f"{body}. Use a clear legend, distinct flat colors per region, and "
-        "simple labels. Top caption must read 'CONCEPTUAL ILLUSTRATION'. "
-        "Minimal, publication-style, white background."
+        "Create a PHOTOREALISTIC scientific figure of a real tissue section in "
+        "the style of a high-resolution spatial-transcriptomics / histology "
+        "micrograph (realistic tissue morphology, true-to-life cell density and "
+        "texture, smooth anatomical region boundaries — like an annotated H&E or "
+        "fluorescence tissue image, NOT a cartoon, NOT flat vector icons, NOT a "
+        "dot/bubble diagram). "
+        f"Tissue: a {platform} {dataset} section. Render and clearly annotate, "
+        f"overlaid on the realistic tissue: {body}. Use subtle semi-transparent "
+        "color overlays for regions (not solid flat blocks), thin leader lines "
+        "with small labels, and a compact legend. Photorealistic, microscopy-"
+        "grade detail, publication quality. Small unobtrusive bottom caption: "
+        "'AI-generated from analysis findings — not raw microscopy'."
     )
 
 

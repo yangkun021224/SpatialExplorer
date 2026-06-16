@@ -128,6 +128,15 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - **交付**:报告 + AI 示意预测图
 - **成功判据**:产品最终交付 = 门控→逐功能真跑→诚实报告→AI 可视化(明确标注示意)
 
+### 【当前焦点·短期】Phase 9 — 输出质量完善(用户从 output 发现)  〔in_progress 2026-06-16〕
+纯产品完善,**严禁进指标阶段**。根因见 findings §22。
+- [ ] 9.1 预测图写实化:prompt 改写实(histology/显微风,去点阵卡通);进阶=基于真实 spatial plot 做 image edit
+- [ ] 9.2 notebook 嵌图:(a) 每步磁盘 figures→嵌 sub+main notebook(robust);(b) DIRECT 模板每功能产≥1结果PNG;(c) pathway 存PNG
+- [ ] 9.3 报告证据增强:每功能 cite artifact(csv/figure路径)+关键数+"哪张图/哪个数证明"
+- [ ] 9.4 联网 Agent(最大件,或独立子阶段):web/文献 Agent(semanticscholar/web fetch),每步可调验证/查参考/给URL,融入报告证据
+- **交付**:notebook 含图、报告有据可查、预测图写实、(可选)联网证据
+- **成功判据**:output 展示效果达用户预期——流程清晰(图)、证据充分(引用+URL)、图写实
+
 ### 【长期】Phase 6 — 指标战(9datasets v2,Tier 2)  〔pending〕
 - [ ] 6.1 串行逐数据集 A→B→C→D(见策略文档)
 - [ ] 6.2 **关键**:实验设计分离"复现/优化"(主张①)与"盲选发现"(主张②),规避泄露质疑
