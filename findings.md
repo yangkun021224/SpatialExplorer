@@ -191,3 +191,11 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - 9.3 报告证据增强:每功能 cite 产出 artifact(csv/figure 路径)+ 关键数值 + interpretation;给"哪张图/哪个数证明"。
 - 9.4 联网 Agent:新建 web/文献 Agent(semanticscholar API / web fetch),每步可调做验证/查参考/给URL,融入报告证据。最大件,可独立子阶段。
 **红线**:只用真实数据、走 Agent、可追溯、密钥在 .env.local、严禁进指标阶段。
+
+## 23. Phase 9 收尾 + "empty message.content" 根因(已修+全 e2e 验证,2026-06-16)
+**根因(困扰多次的 scout/core8 阻塞):** 网关把 `claude-sonnet-4-6` 路由到**会做 thinking 的模型**。小 `max_tokens` 时,模型把整个预算花在内部推理上,`finish_reason=length` 截断 → `content` 为空。决定性证据:同一 scout topology prompt,`max_tokens=500`→content_len=0/finish=length;`=1500`→完整 JSON/finish=stop。简单 prompt 偶尔能在小预算下成功(推理少),所以表现得像"瞬态"。
+**修复(两层,质量提升非 workaround;用户明确"别在乎 token、重 output 质量"):**
+1. 中心化自愈 `llm_utils._completion_with_retry`:空 content + `finish_reason=='length'` → 同 provider 自动加大 `max_tokens`(4k/8k/16k)重试,再失败才 failover。覆盖所有走该函数的调用。
+2. 抬高偏小预算:topology 500→2000;interpreter/knowledge_validator/moderator/vlm/planner/tool_selector/skill_manager/repair 全 →1500-2000。(仅 scripts/run_finding_judge.py 的 300 未改 = metrics 脚本非产品路径,且自愈也兜底。)
+3. 回归测试 `test_completion_with_retry_escalates_tokens_on_length_cutoff`(6 llm_utils 全绿)。
+**全 e2e 验证(istbench_starmap, --core8-pipeline --predict-visual --with-literature, 198s, rc=0):** scout 成功→Core8 5/5 完成。产出核验:main_notebook 5 张嵌入图;figures/ 5 张真实图(2 空间域 BANKSY/GraphST + SVG柱 + pathway柱 + 域间接触);analysis_report.md 10 个 PubMed URL/5 文献区块/6 处证据指标+可查证明文件路径;predicted_visualization.png 2.87MB **写实 H&E 风**(7 GraphST 域标注+CCI内嵌+通路图例+诚实声明)。→ 用户 4 问题全部在 output 中兑现。

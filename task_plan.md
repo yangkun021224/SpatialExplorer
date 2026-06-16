@@ -128,8 +128,9 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - **交付**:报告 + AI 示意预测图
 - **成功判据**:产品最终交付 = 门控→逐功能真跑→诚实报告→AI 可视化(明确标注示意)
 
-### 【当前焦点·短期】Phase 9 — 输出质量完善(用户从 output 发现)  〔in_progress 2026-06-16〕
-纯产品完善,**严禁进指标阶段**。根因见 findings §22。
+### 【当前焦点·短期】Phase 9 — 输出质量完善(用户从 output 发现)  〔✅ DONE 2026-06-16 — 全 e2e rc=0 验证〕
+纯产品完善,**严禁进指标阶段**。根因见 findings §22;收尾+LLM空响应根因修复见 findings §23。
+> ✅ 全 e2e(istbench_starmap, --core8-pipeline --predict-visual --with-literature, 198s, rc=0):scout→Core8 5/5;main_notebook 5嵌图;figures/ 5真实图;report 10 PubMed URL+证据;predicted_visualization 写实H&E风。修复了网关 thinking 模型小 max_tokens→空 content 的根因(中心化自愈+抬高预算)。
 - [x] 9.1 ✅ 预测图写实化(prompt→photorealistic histology;1图验证):prompt 改写实(histology/显微风,去点阵卡通);进阶=基于真实 spatial plot 做 image edit
 - [x] 9.2 ✅ notebook 嵌图(core8_figures:真实空间域/细胞类型图+SVG/pathway柱图→嵌main_notebook;组件验证):(a) 每步磁盘 figures→嵌 sub+main notebook(robust);(b) DIRECT 模板每功能产≥1结果PNG;(c) pathway 存PNG
 - [x] 9.3 ✅ 报告证据(_extract_evidence:关键指标数+证明文件路径;验证):每功能 cite artifact(csv/figure路径)+关键数+"哪张图/哪个数证明"
