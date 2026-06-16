@@ -115,3 +115,15 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - 选项A: Tier-2 指标战(9榜单,findings §9/task_plan Phase6-7)——**需先定 Q-CLAIM**(①复现+优化 / ②盲选发现 / ③①为主+②亮点);并处理 R2 DATASET_PRIORS 泄露、R3 Stage C 过拟合。
 - 选项B: 继续打磨 Tier-1(8.3 cell_type→CCI 串联实现、SDD/CCI/QC 工具矩阵扩展)。
 - 选项C: 产品化/文档/demo 整理。
+
+## Session 3 — Phase 8 全部完成 ✅(含 8.3 串联收尾)
+- **8.3 ✅** cell_type→CCI 串联实现+验证:orchestrator 捕获 latest_celltype_col → CCI 按 celltype_stamapper_labels 分组(n_groups=4),非域;pathway/DE 仍用域;守卫安全。67 回归+e2e。findings §21。
+- **Phase 8 全完成**(8.1 报告深度 / 8.2 Visium / 8.3 串联 / 8.4 平台 / 8.5 工具矩阵)+ **Phase 5 可视化** → **Tier-1 产品完整且打磨完成**。
+- 30 commits since baseline,树干净,密钥 0 泄露。
+
+### 产品最终状态(Tier-1 闭环+完善)
+输入数据集 → 门控判断支持功能(3平台验证)→ 逐功能自主选真工具/写代码/真跑(核心功能各6工具)→ **真正连贯的流水线**(认细胞类型→喂细胞通讯;SVG→pathway)→ 诚实可解释置信度报告(含生物学原因)→ AI 预测可视化。
+
+### 剩余(均非"纯收尾",需用户定方向)
+- Tier-2 指标战(需 Q-CLAIM:复现/盲选/混合;R2泄露/R3过拟合)——用户明确放最后
+- 可选:8.5 SDD/CCI/QC 工具矩阵扩展、Phase 7 NM 投稿准备
