@@ -132,3 +132,7 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 3. **(已修)报告 tool_used**:原取 selected_tools[0](rank-1),改为从 findings 的 `tool=` 解析真实执行工具。
 
 → Phase 2 后续:逐个验证 rank-2/3 替代工具(spanve/nnsvg/spark、banksy/stagate、rctd/tangram/singler、card/rctd、commot/cellphonedb),修 bug,产出完整 L3 工具矩阵。每次 1 run,可并行。
+
+## 15. Phase 8 进行中(流程完善性)
+- **8.1 报告原因分析深度化**(实现中):orchestrator.py:1128 DIRECT 步 = 模板摘要(provenance)+ 追加 `interpreter.interpret_results` 生物学解读;**跳过 SDD**(域标签无可解读生物内容,设计意图,测试 `test_template_direct_sdd_step_uses_local_interpretation` 保护)、SDD-fast-path、空输出;deconv/GRN 不在 local 集本就走 else rich 路径。回归 70 passed。**验证成功**(outputs/phase8_interp_zf10):cell_type/SVG/CCI/pathway/QC 的'原因分析'现含 provenance+生物学解读(如 cell_type 出结构化 STAmapper 报告);SDD 按设计保持本地模板。
+- **8.2 Visium 验证集已选定**:`data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad`(3611×33538,obsm spatial 有,GT=original_domain 7层 L1-L6+WM,**原始计数**,Maynard2021 经典)。无匹配人脑 scRNA 参考→cell_type/deconv 将 blocked,但足以验证 Visium 平台的门控+执行+报告。注册为 h5ad_direct platform=visium 即可。

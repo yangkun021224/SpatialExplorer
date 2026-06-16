@@ -1126,7 +1126,31 @@ class Orchestrator:
                 # avoid extra LLM calls that only add latency/noise and can
                 # misread truncated tool logs.
                 if is_local_direct_template_step:
-                    sr.interpretation = self._local_direct_step_summary(step, sr.findings)
+                    summary = self._local_direct_step_summary(step, sr.findings)
+                    # Phase 8.1: the templated summary records WHAT ran (tool,
+                    # evidence token, artifacts) but not WHY the result is what
+                    # it is. Add an evidence-grounded biological interpretation
+                    # of this step's actual output so the confidence report can
+                    # explain the result, not just its provenance. Skip:
+                    #  - the deterministic SDD-only fast path (benchmark);
+                    #  - SDD steps (cluster labels have no biological content in
+                    #    the tool log to interpret — domain biology comes from
+                    #    downstream DE/cell-type; LLM would only misread logs);
+                    #  - empty-output steps.
+                    # Never raises — falls back to the provenance summary.
+                    if used_direct_sdd_fast_path or is_direct_sdd_step or not sr.findings:
+                        sr.interpretation = summary
+                    else:
+                        try:
+                            rich = self.interpreter.interpret_results(
+                                sr.findings[-2000:],
+                                analysis_context=f"{step.skill_name}: {step.scale_goal}",
+                            )
+                            sr.interpretation = (
+                                f"{summary}\n\n{rich}" if rich and rich.strip() else summary
+                            )
+                        except Exception:
+                            sr.interpretation = summary
                 else:
                     try:
                         sr.interpretation = self.interpreter.interpret_results(
