@@ -145,3 +145,11 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - **spanve KeyError 'feature_name' 根因+修法**:`core5/svg_adapters.py:71` `_format_spanve_table` 做 `result_df.reset_index().rename(columns={"index":"feature_name"})`;spanve 的 result_df 索引**有名字**→reset_index 用索引名作列名而非 'index'→rename 空操作→`table["feature_name"]` KeyError。**修**:`table=result_df.reset_index(); table=table.rename(columns={table.columns[0]:"feature_name"})`(取首列,robust)。**已修+验证**(commit fix svg spanve):直接 run_svg_adapter(spanve,zf10) 排名300基因无 KeyError;+2 单测。
 - **cell_type/deconv 工具覆盖**〔已澄清〕:代码审查确认覆盖逻辑正确(analyst:781-793 读 CELLTYPE_TOOL→prepend→`_CELLTYPE_KNOWN_TOOLS`(含tangram)过滤→[0];deconv 同)。Phase 2'未生效'系瞬态(env 未进那次 kernel)。**实证**:直接跑 `run_cell_type_adapter(tangram, zf10, ref, label=celltype_new)` 成功(训练298基因+预测+csv)→ tangram 是可用替代。
 - **8.3 跨功能串联**(架构,新会话):功能各自读缓存 adata;需让 cell_type 标签→CCI/deconv 真复用。涉及执行循环/adata 状态传递,建议充分上下文做。
+
+## 18. Phase 8.5 L3 工具矩阵(真实数据直接 adapter 验证)
+已验证可跑(真实 zf10/DLPFC,直接调 adapter 或经 Agent):
+- SVG: sparkx ✅、spanve ✅(已修)、moran_i(fallback路径用过)
+- cell_type: stamapper ✅、tangram ✅
+- deconv: spatialdwls ✅、tangram ✅(mode=clusters, 8类)
+- QC: scrublet ✅ | SDD: graphst/banksy ✅ | pathway: gseapy ✅ | CCI: spacci ✅(proxy)
+→ SVG/cell_type/deconv 已 ≥2 工具。**剩**:R 系(nnsvg/rctd/card/singler)、cell2location(GPU)、CCI(commot/cellphonedb)、SDD(stagate/sedr 经 runner)——建议**新会话并行批量 sweep**(用户硬件支持并行),产出全矩阵。
