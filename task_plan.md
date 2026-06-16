@@ -117,10 +117,16 @@
 - **成功判据**:非作者读报告能懂"每功能结论的生物学依据";换平台不崩、门控合理;每功能有 ≥2 个可用工具。
 - **模型**:执行默认 sonnet;8.1 的解读步若质量不足切 opus。
 
-### 【长期】Phase 5 — 预测可视化层(gpt-image2)  〔pending〕
-- [ ] 5.1 从报告生成预测可视化(gpt-image2 / 其他图)
-- **交付**:可视化预测产出
-- **成功判据**:报告 + 预测图成为产品最终交付物
+### 【当前·短期】Phase 5 — 预测可视化层(gpt-image-2)  〔complete 2026-06-16〕
+gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)。
+**科学边界**:AI 生成概念/示意图,非数据图、非已验证预测;真实 matplotlib 图保留;图标注"CONCEPTUAL ILLUSTRATION / NOT measured data"。
+- [x] 5.0 ✅ 3 image key 存 .env.local + 连通确认
+- [x] 5.1 ✅ `bridges/image_bridge.py`(3-key 池+failover,stdlib urllib,永不抛)。实测生成有效 PNG
+- [x] 5.2 ✅ `agent_runtime/core8_visualization.py`(报告→有据 prompt→图,best-effort);真实 zf10 报告出图 1.85MB;+2 单测
+- [x] 5.3 ✅ wire `--predict-visual` flag 进 run_agent core8 分支(报告后,best-effort)
+- [x] 5.4 ✅ e2e 验证:istbench_starmap --core8-pipeline --predict-visual → 5/5步 + analysis_report.{md,json} + predicted_visualization.png(1.77MB有效PNG)。**Tier-1 产品闭环完整**
+- **交付**:报告 + AI 示意预测图
+- **成功判据**:产品最终交付 = 门控→逐功能真跑→诚实报告→AI 可视化(明确标注示意)
 
 ### 【长期】Phase 6 — 指标战(9datasets v2,Tier 2)  〔pending〕
 - [ ] 6.1 串行逐数据集 A→B→C→D(见策略文档)

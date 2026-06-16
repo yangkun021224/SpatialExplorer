@@ -1530,6 +1530,10 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                     help="TF list file (core8-pipeline: unlock gene_regulatory_network)")
     p.add_argument("--ligand-receptor-resource", default=None,
                     help="Ligand-receptor resource (core8-pipeline: CCI ready route)")
+    p.add_argument("--predict-visual", action="store_true",
+                    help="After the confidence report, generate an AI CONCEPTUAL "
+                         "visualization via gpt-image-2 (illustrative, NOT measured "
+                         "data / NOT a validated prediction; ~40s, opt-in)")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -2092,8 +2096,18 @@ def _main_body(args, ds, output_dir):
             _rep = write_core8_report(report, output_dir)
             print(f"  [Core8] confidence report: {_rep['md_path']} "
                   f"(overall_confidence={_rep['report'].get('overall_confidence')})")
-        except Exception as _e:  # report is additive; never block the run
-            print(f"  [Core8] confidence report skipped: {type(_e).__name__}: {_e}")
+            if getattr(args, "predict_visual", False):
+                from spatial_explorer.agent_runtime.core8_visualization import (
+                    generate_predicted_visualization,
+                )
+                _viz = generate_predicted_visualization(_rep["report"], output_dir)
+                if _viz.get("status") == "ok":
+                    print(f"  [Core8] predicted visualization (AI illustrative, "
+                          f"NOT measured data): {_viz['path']}")
+                else:
+                    print(f"  [Core8] predicted visualization skipped: {_viz.get('error')}")
+        except Exception as _e:  # report + visual are additive; never block the run
+            print(f"  [Core8] confidence report/visual skipped: {type(_e).__name__}: {_e}")
     else:
         report = orchestrator.run(
             user_goal=args.user_goal,
