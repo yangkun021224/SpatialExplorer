@@ -88,6 +88,66 @@ def generate_spatial_overview(adata_path: str | Path, out_dir: str | Path,
     return paths
 
 
+def generate_result_barplots(out_dir: str | Path, *, top_n: int = 15) -> list[str]:
+    """Bar charts from result CSVs (SVG top genes, pathway top terms). Never raises."""
+    paths: list[str] = []
+    try:
+        import glob
+
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import pandas as pd
+
+        out_dir = Path(out_dir)
+        fig_dir = out_dir / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        def _bar(labels, values, title, xlabel, fname):
+            fig, ax = plt.subplots(figsize=(7.5, max(3, 0.32 * len(labels) + 1)))
+            ax.barh(range(len(labels)), values, color="#4C72B0")
+            ax.set_yticks(range(len(labels)))
+            ax.set_yticklabels([str(l)[:32] for l in labels], fontsize=8)
+            ax.invert_yaxis()
+            ax.set_xlabel(xlabel)
+            ax.set_title(title)
+            p = fig_dir / fname
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            paths.append(str(p))
+
+        # SVG top genes by score
+        svg_csv = out_dir / "csv" / "spatial_variable_genes.csv"
+        if svg_csv.exists():
+            df = pd.read_csv(svg_csv)
+            gcol = "gene" if "gene" in df.columns else ("feature_name" if "feature_name" in df.columns else None)
+            if gcol and "score" in df.columns:
+                d = df.sort_values("score", ascending=False).head(top_n)
+                _bar(d[gcol].tolist(), d["score"].tolist(),
+                     f"Top {len(d)} spatially variable genes (by score)",
+                     "SVG score", "svg_top_genes.png")
+
+        # pathway top terms (prerank NES, else ORA combined score)
+        prerank = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
+        ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
+        if prerank:
+            df = pd.read_csv(prerank[0])
+            if "Term" in df.columns and "NES" in df.columns:
+                d = df.reindex(df["NES"].abs().sort_values(ascending=False).index).head(min(12, top_n))
+                _bar(d["Term"].tolist(), d["NES"].tolist(),
+                     f"Top {len(d)} enriched pathways (prerank NES)", "NES", "pathway_top_terms.png")
+        elif ora:
+            df = pd.read_csv(ora[0])
+            scol = "Combined Score" if "Combined Score" in df.columns else None
+            if "Term" in df.columns and scol:
+                d = df.sort_values(scol, ascending=False).head(min(12, top_n))
+                _bar(d["Term"].tolist(), d[scol].tolist(),
+                     f"Top {len(d)} enriched pathways (ORA)", scol, "pathway_top_terms.png")
+    except Exception:
+        return paths
+    return paths
+
+
 def _md_cell(text: str) -> dict:
     return {"cell_type": "markdown", "metadata": {}, "source": text}
 
@@ -132,6 +192,7 @@ def enrich_outputs_with_figures(out_dir: str | Path) -> dict:
         adata_cache = out_dir / "data" / "adata_cache.h5ad"
         if adata_cache.exists():
             result["overviews"] = generate_spatial_overview(adata_cache, out_dir)
+        result["barplots"] = generate_result_barplots(out_dir)
         all_figs = sorted(str(p) for p in (out_dir / "figures").glob("*.png")) if (out_dir / "figures").exists() else []
         main_nb = out_dir / "main_notebook.ipynb"
         if all_figs and main_nb.exists():
