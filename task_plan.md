@@ -91,7 +91,8 @@
 - [x] 3.2a ✅ 资源解锁:`--core8-pipeline` 加 `--reference-h5ad/--pathway-gmt/--tf-list/--ligand-receptor-resource`,wire 到 Core8PipelineResources。确定性验证:+reference→cell_type/deconv=ready,+tf_list→GRN=ready,CCI 无 LR=proxy。本地有配对(斑马鱼 zfN_scRNA+zfN_stereoseq、seqFISH+ scRNA)
 - [x] 3.2b ✅ 注册斑马鱼 zf10_embryo + 参考,7/7 跑通,门控 6ready/1proxy/1blocked。**回头检查发现 cell_type/deconv 实际回退/失败**,修了 3 个 bug(findings §13):①置信度诚实(tool-failure 回退→low,proxy→medium);②STAMapper anndata null-uns(QC output_h5 None→'');③deconv label(设 DECONV_LABEL_COLUMN)。验证重跑进行中
 - [x] 3.2c ✅ **诚实置信度**(产品核心价值):报告不再把回退/失败标 high。zf10 现 cell_type/deconv=low(待修复重跑后→high)、CCI=medium、overall 如实。14 测试。已提交
-- [ ] 3.3 流水线对每个集只跑"支持的子集",优雅跳过 blocked 功能并说明原因(已部分达成:istbench 上 gate 掉 3 个)
+- [x] 3.3 ✅ 流水线只跑支持子集(istbench gate掉3、DLPFC gate掉3、zf10 gate掉1,均带原因)
+- [~] 8.3 〔investigated, design ready〕跨功能串联:SDD→CCI 已存在、SVG→pathway 已修;缺 cell_type→CCI(设计见 findings §20,leakage敏感,实现留新会话),优雅跳过 blocked 功能并说明原因(已部分达成:istbench 上 gate 掉 3 个)
 - **交付**:多种类型数据集上都能合理地"只做该做的功能"
 - **成功判据**:换 3+ 种异构数据集,门控判断与串联都正确合理
 

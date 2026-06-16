@@ -163,3 +163,11 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 | QC/SDD/pathway/CCI | scrublet / graphst,banksy / gseapy / spacci(proxy) | (rank-1 已验,未扫替代) |
 **结论**:3 核心功能各 6 工具可经 adapter 在真实数据跑,远超≥2。失败 3 例均 env/数据相关非根本。工具:`scripts/verify_tool_matrix.py`(可复用)。
 **剩(可选)**:SDD 替代(stagate/sedr 经 baselines runner subprocess,异路径)、CCI 替代(commot/cellphonedb,adapter 签名不同)、QC 替代;spark 超时可加长重试;rctd-deconv PSOCK 可设 R 串行。
+
+## 20. Phase 8.3 跨功能串联 — 调研结论 + 设计(实现留新会话)
+**现状**:CCI proxy `_direct_groupby_code(preferred)`(analyst:902)优先级=[preferred]+[graphst_domains,stagate_domains,banksy_domains,…,leiden_for_de],按存在性选 `groupby_col`,再 `adata.obs[groupby_col]` 分组。
+- ✅ **SDD→CCI 串联已存在**:上游 SDD 产出的 *_domains 列在优先级里,CCI 自动用域标签分组(跨功能数据交接确实发生)。`domain_context.latest_domain_col` 由 orchestrator 在 SDD 后线程给下游。
+- ✅ SVG→pathway 已修(§12)。deconv 用自带 reference(非上游 cell_type),不需上游串。
+- ❌ **缺口 cell_type→CCI**:上游 cell_type 步产出的标签列(如 `celltype_stamapper_labels`)未作为 CCI 的 preferred groupby;而细胞类型是 LR 通讯生物学正确分组(比域更合适)。`_FORBIDDEN_GROUPBY` 含 'cell_type' 是防 GT 泄露,但产出列名 'celltype_*_labels' 不含 'cell_type' 下划线模式→可过守卫。
+**设计(新会话实现)**:① orchestrator 在 cell_type 步后,把产出的 cell-type 列记入 `domain_context['latest_celltype_col']`(类比 latest_domain_col);② analyst CCI preferred 选择(~566-571)优先用它;③ 守卫仍须挡 GT(original_domain/bin_annotation/ground_truth_*),仅放行 agent 产出标签。④ 验证:带 reference 的数据集跑 cell_type+CCI,确认 CCI 按 cell type 分组。
+**风险**:改动 leakage 敏感 groupby + 跨步状态,需充分上下文 + 回归(防破坏域串联/守卫)。
