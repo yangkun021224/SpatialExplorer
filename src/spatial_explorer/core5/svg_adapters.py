@@ -68,7 +68,13 @@ def _feature_to_gene(var: pd.DataFrame) -> pd.Series:
 
 
 def _format_spanve_table(result_df: pd.DataFrame, var: pd.DataFrame) -> pd.DataFrame:
-    table = result_df.reset_index().rename(columns={"index": "feature_name"})
+    # Spanve's result_df index carries the gene/feature ids but may be *named*
+    # (e.g. 'gene'), so reset_index() yields that name, not 'index', and a
+    # rename({'index': ...}) silently no-ops -> KeyError 'feature_name'. Take
+    # whatever the reset index column is (always the leftmost), regardless of
+    # its name.
+    table = result_df.reset_index()
+    table = table.rename(columns={table.columns[0]: "feature_name"})
     table["feature_name"] = table["feature_name"].astype(str)
     feature_to_gene = _feature_to_gene(var)
     table.insert(1, "gene", table["feature_name"].map(feature_to_gene).fillna(table["feature_name"]))
