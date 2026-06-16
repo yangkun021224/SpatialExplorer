@@ -164,11 +164,13 @@ def _extract_evidence(step: dict) -> dict:
     return {"metrics": metrics, "artifacts": artifacts}
 
 
-def build_core8_report(report: Any) -> dict:
+def build_core8_report(report: Any, references: dict | None = None) -> dict:
     """Build the structured explainable confidence report (dict).
 
     ``report`` may be an AnalysisReport or its ``to_dict()`` form. Reads
-    ``step_results`` + ``core8_evidence_summary``.
+    ``step_results`` + ``core8_evidence_summary``. ``references`` (optional,
+    ``{function: [paper, ...]}`` from the internet literature agent) is attached
+    per function as related-literature context.
     """
     rd = _as_dict(report)
     evidence = rd.get("core8_evidence_summary") or {}
@@ -215,6 +217,12 @@ def build_core8_report(report: Any) -> dict:
                 **_extract_evidence(primary),
             }
         )
+
+    references = references or {}
+    for fr in functions_report:
+        refs = references.get(fr["function"])
+        if refs:
+            fr["references"] = refs
 
     blocked = [
         {"function": f, "reasons": blocked_reasons.get(f, ["resource/precondition missing"])}
@@ -290,6 +298,15 @@ def render_core8_report_markdown(struct: dict) -> str:
             lines.append("- 证明文件(可查):" + "; ".join(f"`{a}`" for a in artifacts))
         why = f.get("why") or "(无解释文本)"
         lines.append(f"- 过程/原因分析:\n\n{why}\n")
+        refs = f.get("references") or []
+        if refs:
+            lines.append("- 相关文献(联网检索,供人工参考/验证 — 非本结果的证明):")
+            for r in refs:
+                lines.append(
+                    f"    - [{r.get('title', '')}]({r.get('url', '')}) "
+                    f"({r.get('year', '')}, {r.get('source', '')})"
+                )
+            lines.append("")
     lines.append("## 局限说明")
     for lim in struct.get("limitations", []):
         lines.append(f"- {lim}")
@@ -297,7 +314,8 @@ def render_core8_report_markdown(struct: dict) -> str:
     return "\n".join(lines)
 
 
-def write_core8_report(report: Any, out_dir, *, filename_stem: str = "analysis_report") -> dict:
+def write_core8_report(report: Any, out_dir, *, filename_stem: str = "analysis_report",
+                       references: dict | None = None) -> dict:
     """Build + write the report as ``<stem>.json`` and ``<stem>.md`` under out_dir.
 
     Returns ``{"json_path", "md_path", "report": <struct>}``. Never raises on
@@ -307,7 +325,7 @@ def write_core8_report(report: Any, out_dir, *, filename_stem: str = "analysis_r
     import json
     from pathlib import Path
 
-    struct = build_core8_report(report)
+    struct = build_core8_report(report, references=references)
     md = render_core8_report_markdown(struct)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

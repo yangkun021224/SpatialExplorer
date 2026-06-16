@@ -1534,6 +1534,10 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                     help="After the confidence report, generate an AI CONCEPTUAL "
                          "visualization via gpt-image-2 (illustrative, NOT measured "
                          "data / NOT a validated prediction; ~40s, opt-in)")
+    p.add_argument("--with-literature", action="store_true",
+                    help="Query PubMed (internet) for related literature per function "
+                         "and add references (URLs) to the report — context for human "
+                         "verification, not result proof (best-effort, opt-in)")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -2108,6 +2112,22 @@ def _main_body(args, ds, output_dir):
                       f"spatial maps; {_fig.get('embedded', 0)} embedded into main_notebook")
             except Exception as _fe:
                 print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}")
+            # Phase 9.4: internet literature agent — add related-paper references
+            # (PubMed URLs) per function to the report (context, not proof).
+            if getattr(args, "with_literature", False):
+                try:
+                    from spatial_explorer.agents.literature_agent import (
+                        references_for_report,
+                    )
+                    _refs = references_for_report(_rep["report"])
+                    if _refs:
+                        write_core8_report(report, output_dir, references=_refs)
+                        print(f"  [Core8] literature: PubMed refs added for "
+                              f"{len(_refs)} functions")
+                    else:
+                        print("  [Core8] literature: no references found (offline/blocked?)")
+                except Exception as _le:
+                    print(f"  [Core8] literature skipped: {type(_le).__name__}: {_le}")
             if getattr(args, "predict_visual", False):
                 from spatial_explorer.agent_runtime.core8_visualization import (
                     generate_predicted_visualization,
