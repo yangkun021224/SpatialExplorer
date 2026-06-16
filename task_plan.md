@@ -108,7 +108,7 @@
 目的:核心流程骨架已通(P0/1/4/3.1/3.2),但"完善性"有 4 个真实缺口。本阶段只补完善性,不碰指标(Tier-2)。按对产品价值的重要性排序:
 
 - [x] 8.1 ✅〔complete 2026-06-16〕 **报告"原因分析"深度化**(最贴合愿景,优先):当前 DIRECT 步的 `why` 是模板摘要("executed deterministic X template; evidence token present"),非生物学推理。**做法**:给 DIRECT 步执行后接 `InterpreterAgent` 对其真实产出(域标签/SVG排名/通路/细胞类型/通讯对)生成"为什么得到此结果"的解读(标记基因/区域/依据),写入 step.interpretation → 报告"原因分析"自然变深。需控成本(每功能 1 次 LLM 解读;可这步用 opus 提质)。
-- [ ] 8.2 **Visium 数据集验证**(覆盖最常见平台):当前只验过成像类(STARmap/Stereo-seq)。修复 dlpfc 注册路径(指向不存在文件)或注册一个本地 Visium/带 H&E 的集,跑 `--core8-pipeline` 验证门控+执行+报告在 Visium 上同样合理。
+- [~] 8.2 〔in_progress〕 **Visium 数据集验证**(覆盖最常见平台):当前只验过成像类(STARmap/Stereo-seq)。修复 dlpfc 注册路径(指向不存在文件)或注册一个本地 Visium/带 H&E 的集,跑 `--core8-pipeline` 验证门控+执行+报告在 Visium 上同样合理。
 - [ ] 8.3 **跨功能串联加固**:功能现基本各自读缓存 adata。验证/补全真实数据交接(cell_type 标签→CCI/deconv 复用、SVG→pathway 已修),让"流水线"名副其实而非"逐个独立跑"。
 - [ ] 8.4 **DataScout 平台/物种修复**:zf10 被误判 platform=unknown/species=human。改进启发式或允许门控参考注册表 platform(注意保持"盲选"不泄露)。报告显示正确平台/物种。
 - [ ] 8.5 **工具广度补全(并 Phase 2.2b)**:修 spanve KeyError、查 cell_type/deconv 工具覆盖未生效;逐个验证 rank-2/3 替代工具,产出 L3 工具矩阵(每次 1 run,可并行)。

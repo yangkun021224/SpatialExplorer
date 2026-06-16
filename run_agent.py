@@ -231,6 +231,29 @@ DATASETS = {
             "spatial_x", "spatial_y", "time_point",
         ],
     },
+    # DLPFC 151673 single Visium slice (Maynard 2021) — registered for Phase
+    # 8.2 to validate the core8 pipeline on the MOST COMMON platform (Visium),
+    # complementing the imaging-based STARmap/Stereo-seq datasets. The iSTBench
+    # h5ad already has obsm['spatial'] and raw counts; GT = original_domain
+    # (7 cortical layers L1-L6 + WM). No matched scRNA reference -> cell_type/
+    # deconvolution gate as blocked (correct); validates gating+exec+report on
+    # Visium.
+    "dlpfc151673_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151673",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151673. 7 manually "
+            "annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",
