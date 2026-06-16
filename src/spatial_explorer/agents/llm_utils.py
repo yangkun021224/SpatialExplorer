@@ -134,9 +134,30 @@ def _completion_with_retry(
             call_kwargs["api_key"] = provider["key"]
             try:
                 resp = litellm.completion(**call_kwargs)
-                content = getattr(resp.choices[0].message, "content", None)
+                choice = resp.choices[0]
+                content = getattr(choice.message, "content", None)
                 if content is None or not str(content).strip():
-                    raise EmptyLLMResponseError("empty message.content")
+                    # A thinking-enabled upstream can spend the ENTIRE max_tokens
+                    # budget on internal reasoning and get cut off
+                    # (finish_reason="length") before emitting any visible
+                    # content. That is not a provider failure — the request just
+                    # needs a larger budget. Escalate max_tokens on the SAME
+                    # provider before treating it as empty / failing over.
+                    finish = getattr(choice, "finish_reason", None)
+                    if finish == "length":
+                        for bump in (4000, 8000, 16000):
+                            if int(call_kwargs.get("max_tokens") or 0) >= bump:
+                                continue
+                            retry_kwargs = dict(call_kwargs)
+                            retry_kwargs["max_tokens"] = bump
+                            resp = litellm.completion(**retry_kwargs)
+                            choice = resp.choices[0]
+                            content = getattr(choice.message, "content", None)
+                            if content is not None and str(content).strip():
+                                return resp
+                    raise EmptyLLMResponseError(
+                        f"empty message.content (finish_reason={finish})"
+                    )
                 return resp
             except Exception as e:
                 last_err = e

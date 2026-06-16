@@ -248,7 +248,7 @@ class ToolSelector:
             resp = _completion_with_retry(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=200,
+                max_tokens=2000,
                 temperature=0,
             )
             text = resp.choices[0].message.content.strip()

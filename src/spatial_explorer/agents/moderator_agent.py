@@ -91,7 +91,7 @@ class ModeratorAgent:
 
             raw = llm_call_json(
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=600,
+                max_tokens=2000,
                 temperature=0,
             )
         except Exception as e:

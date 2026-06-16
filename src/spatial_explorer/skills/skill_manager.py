@@ -265,7 +265,7 @@ class SkillManager:
             resp = _completion_with_retry(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=50,
+                max_tokens=1500,
                 temperature=0,
             )
             chosen = resp.choices[0].message.content.strip().lower()

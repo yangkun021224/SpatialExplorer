@@ -74,7 +74,7 @@ class InterpreterAgent:
                         {"type": "text", "text": prompt},
                     ],
                 }],
-                max_tokens=500,
+                max_tokens=2000,
             )
             return resp.choices[0].message.content.strip()
         except Exception as e:
@@ -129,7 +129,7 @@ class InterpreterAgent:
             resp = _completion_with_retry(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=500,
+                max_tokens=2000,
             )
             return resp.choices[0].message.content.strip()
         except Exception as e:

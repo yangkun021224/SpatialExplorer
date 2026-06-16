@@ -190,7 +190,7 @@ def _layer3_review_patch(
         {"role": "user", "content": json.dumps(payload, default=str)},
     ]
     try:
-        out = llm_call_json(messages, max_tokens=500, temperature=0)
+        out = llm_call_json(messages, max_tokens=2000, temperature=0)
     except Exception as e:
         return {"verdict": "reject", "reason": f"L3 LLM call failed: {e}"}
     if not isinstance(out, dict):

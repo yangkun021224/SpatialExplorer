@@ -262,9 +262,9 @@ class TopologyClassifier:
         llm_fn = self._get_llm_fn()
 
         try:
-            raw = llm_fn(messages, max_tokens=500, temperature=0.0)
+            raw = llm_fn(messages, max_tokens=2000, temperature=0.0)
         except TypeError:
-            raw = llm_fn(messages, max_tokens=500)
+            raw = llm_fn(messages, max_tokens=2000)
 
         if not isinstance(raw, dict):
             raise ValueError(

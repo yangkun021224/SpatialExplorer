@@ -56,6 +56,52 @@ def test_completion_with_retry_fails_over_on_empty_content(monkeypatch):
     assert calls == ["https://empty.example", "https://good.example"]
 
 
+def test_completion_with_retry_escalates_tokens_on_length_cutoff(monkeypatch):
+    """A thinking upstream can spend the whole budget on reasoning and get cut
+    off (finish_reason='length') with empty content. We must escalate
+    max_tokens on the SAME provider before declaring it empty / failing over."""
+    from types import SimpleNamespace
+
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    cut_off = SimpleNamespace(
+        choices=[SimpleNamespace(
+            message=SimpleNamespace(content=None), finish_reason="length",
+        )]
+    )
+    good = SimpleNamespace(
+        choices=[SimpleNamespace(
+            message=SimpleNamespace(content='{"topology_label": "layered"}'),
+            finish_reason="stop",
+        )]
+    )
+    calls = []
+
+    def fake_completion(**kwargs):
+        calls.append((kwargs["api_base"], kwargs.get("max_tokens")))
+        # First (small budget) is cut off mid-thinking; escalated retry succeeds.
+        return cut_off if len(calls) == 1 else good
+
+    monkeypatch.setenv("SE_API_1_BASE", "https://only.example")
+    monkeypatch.setenv("SE_API_1_KEY", "k1")
+    for index in range(2, 10):
+        monkeypatch.delenv(f"SE_API_{index}_BASE", raising=False)
+        monkeypatch.delenv(f"SE_API_{index}_KEY", raising=False)
+
+    import litellm
+
+    monkeypatch.setattr(litellm, "completion", fake_completion)
+
+    resp = llm_utils._completion_with_retry(
+        model="m", messages=[{"role": "user", "content": "x"}], max_tokens=500,
+    )
+
+    assert resp is good
+    # Same provider both times; second call escalated the budget (no failover).
+    assert [c[0] for c in calls] == ["https://only.example", "https://only.example"]
+    assert calls[0][1] == 500 and calls[1][1] >= 4000
+
+
 def test_provider_pool_can_be_disabled_for_ephemeral_override(monkeypatch):
     """A one-off run can bypass persisted SE_API_* pool without editing .env.local."""
     import spatial_explorer.agents.llm_utils as llm_utils

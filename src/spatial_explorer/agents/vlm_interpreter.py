@@ -109,7 +109,7 @@ class VLMInterpreter:
             kwargs = dict(
                 model=self.model,
                 messages=[{"role": "user", "content": content}],
-                max_tokens=700,
+                max_tokens=2000,
                 temperature=0,
             )
             base_url = os.getenv("ANTHROPIC_BASE_URL")

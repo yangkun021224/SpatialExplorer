@@ -598,7 +598,7 @@ class PlannerAgent:
         try:
             raw = llm_call_json(
                 messages=[{"role": "user", "content": prompt}],
-                max_tokens=400,
+                max_tokens=2000,
                 temperature=0,
             )
         except Exception:
