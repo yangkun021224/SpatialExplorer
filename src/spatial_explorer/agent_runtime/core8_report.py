@@ -135,6 +135,35 @@ def _primary_tool(step: dict) -> str:
     return str(tools[0]) if tools else "(unknown)"
 
 
+def _extract_evidence(step: dict) -> dict:
+    """Parse the step's *_EVIDENCE line into concrete metrics + artifact files.
+
+    Adapters print '..._EVIDENCE: key=value key=value ...'. We split path-like
+    values (the CSV/JSON/figure files that PROVE the result) from numeric/string
+    metrics (the key numbers), so the report can say exactly which file and
+    which number backs each function.
+    """
+    import re as _re
+
+    findings = step.get("findings") or ""
+    line = ""
+    for ln in findings.splitlines():
+        if "_EVIDENCE:" in ln or "COMMUNICATION_EVIDENCE" in ln:
+            line = ln
+            break
+    metrics: dict[str, str] = {}
+    artifacts: list[str] = []
+    for k, v in _re.findall(r"([A-Za-z_]+)=([^\s]+)", line):
+        if k == "tool":
+            continue
+        if "/" in v or v.endswith((".csv", ".json", ".png", ".pdf", ".h5ad")):
+            # path-like -> artifact (relative to repo for readability)
+            artifacts.append(v.split("SpatialExplorer_Standalone/")[-1])
+        elif v not in ("None", ""):
+            metrics[k] = v
+    return {"metrics": metrics, "artifacts": artifacts}
+
+
 def build_core8_report(report: Any) -> dict:
     """Build the structured explainable confidence report (dict).
 
@@ -183,6 +212,7 @@ def build_core8_report(report: Any) -> dict:
                 "n_steps": len(func_steps),
                 "elapsed_seconds": round(sum(float(s.get("elapsed_seconds") or 0) for s in func_steps), 1),
                 "why": (primary.get("interpretation") or "").strip(),
+                **_extract_evidence(primary),
             }
         )
 
@@ -252,6 +282,12 @@ def render_core8_report_markdown(struct: dict) -> str:
         lines.append(f"- 选用工具:`{f['tool_used']}`(候选:{', '.join(map(str, f.get('tool_candidates', [])))})")
         lines.append(f"- 门控/路由:{f['gating_status']} / {f.get('route') or '(n/a)'}")
         lines.append(f"- 置信依据:{'; '.join(f.get('confidence_reasons', []))}")
+        metrics = f.get("metrics") or {}
+        if metrics:
+            lines.append("- 关键指标(证据数值):" + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
+        artifacts = f.get("artifacts") or []
+        if artifacts:
+            lines.append("- 证明文件(可查):" + "; ".join(f"`{a}`" for a in artifacts))
         why = f.get("why") or "(无解释文本)"
         lines.append(f"- 过程/原因分析:\n\n{why}\n")
     lines.append("## 局限说明")
