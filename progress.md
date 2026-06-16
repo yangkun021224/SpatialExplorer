@@ -89,3 +89,18 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **8.4 ✅** 平台修复:_load_data 设 spatial_metadata.platform 自注册表(visium/stereo_seq/starmap 正确,非泄露)。67 回归。
 - 模型保持 sonnet+5key(API 已三次确认未变)。
 - **剩余**:8.3 跨功能串联(架构,建议新会话)、8.5 工具广度(spanve bug + 覆盖失效 + rank2/3 矩阵,多 run)。
+
+## Session 3 收尾 — Phase 8 流程完善性(4 实现 + 1 调研设计)
+- **8.1 ✅** 报告原因分析深度化(InterpreterAgent 接入,SDD 本地)
+- **8.2 ✅** Visium 验证(DLPFC 151673);产品验证 3 平台
+- **8.4 ✅** 平台修复(spatial_metadata.platform 自注册表)
+- **8.5 ✅核心** L3 工具矩阵并行 sweep:SVG/cell_type/deconv **各 6 工具可用**(findings §19);spanve 修复;`scripts/verify_tool_matrix.py` 可复用
+- **8.3 调研✅设计就绪** SDD→CCI 已串、SVG→pathway 已修;cell_type→CCI 缺口已设计(leakage 敏感,findings §20,实现留新会话)
+- **3.3 ✅** 门控只跑支持子集(3 数据集验证)
+- ~26 commits since baseline,树干净,密钥 0 泄露。
+
+### 下一步(新会话,findings §17-20 + task_plan 可秒级恢复)
+- 8.3 实现 cell_type→CCI(orchestrator 线程 latest_celltype_col + analyst CCI preferred + 守卫;带回归)
+- Phase 5 gpt-image2 可视化(**需确认 gpt-image2 API 访问**)
+- 可选:SDD/CCI/QC 工具替代 sweep、spark 超时、rctd-deconv PSOCK 串行
+- Tier-2:9 榜单指标战(R2 泄露/R3 过拟合须处理)
