@@ -140,3 +140,8 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 ## 16. Phase 8.4 平台误判根因(待修)
 `data_profiler._guess_platform(n_obs,bbox_w,bbox_h)` 窄启发式:visium 需 500≤n_obs≤8000 且 2000≤bbox_max≤25000。DLPFC(像素坐标 bbox<2000)、zf10(bbox~28000)都落区间外→unknown。但 data_profiler.py:228 已有:若 `adata.uns["spatial_metadata"]["platform"]` 存在则用它(conf=definitive)。**h5ad_direct 加载分支不设 spatial_metadata** → 退回坏启发式。
 **修法**:`run_agent._load_data` 对注册了 platform 的集设 `adata.uns.setdefault("spatial_metadata",{})["platform"]=ds_platform`(平台是合法输入元数据,非泄露——泄露指的是工具/GT)。低风险,8.2 验证后做。
+
+## 17. Phase 8.5 待办精确化(供新会话快速修+验证)
+- **spanve KeyError 'feature_name' 根因+修法**:`core5/svg_adapters.py:71` `_format_spanve_table` 做 `result_df.reset_index().rename(columns={"index":"feature_name"})`;spanve 的 result_df 索引**有名字**→reset_index 用索引名作列名而非 'index'→rename 空操作→`table["feature_name"]` KeyError。**修**:`table=result_df.reset_index(); table=table.rename(columns={table.columns[0]:"feature_name"})`(取首列,robust)。**未复现验证,需新会话 apply+跑 spanve 确认**(moran 路径 line53 同模式但能跑,说明 moran 索引无名)。
+- **cell_type/deconv 工具覆盖未生效**:SPATIAL_EXPLORER_CELLTYPE_TOOL/DECONV_TOOL 强制 tangram 时实际仍跑 stamapper/spatialdwls。需查 analyst 这两个功能的覆盖读取逻辑(对比 SVG 的 `_svg_tool_env` 前置 + `_SVG_KNOWN_TOOLS` 过滤——可能 tangram 不在 cell_type/deconv 的 known set,或覆盖未读 env)。
+- **8.3 跨功能串联**(架构,新会话):功能各自读缓存 adata;需让 cell_type 标签→CCI/deconv 真复用。涉及执行循环/adata 状态传递,建议充分上下文做。

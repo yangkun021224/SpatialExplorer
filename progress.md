@@ -82,3 +82,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **Phase 3 收尾**:DataScout 把 stereo_seq 标 unknown/species 标 human 的启发式偏差(小改进,不阻塞)。
 - **清理**:合并两个 core8 steps converter(build_core8_pipeline_steps vs build_core8_steps)。
 - **Tier-2(后置)**:9 榜单指标战。
+
+## Session 3 — 2026-06-16 — Phase 8 流程完善性(3/5)
+- **8.1 ✅** 报告"原因分析"深度化:DIRECT 内容型功能(QC/cell_type/SVG/CCI/pathway)接 InterpreterAgent 出生物学解读;SDD 保持本地(设计意图+测试保护)。zf10 验证 cell_type 出结构化 STAmapper 报告。70 回归。
+- **8.2 ✅** Visium 验证:注册 DLPFC 151673,5/5 步,门控 {ready:4,proxy:1,blocked:3} 正确。产品现验证 3 平台。
+- **8.4 ✅** 平台修复:_load_data 设 spatial_metadata.platform 自注册表(visium/stereo_seq/starmap 正确,非泄露)。67 回归。
+- 模型保持 sonnet+5key(API 已三次确认未变)。
+- **剩余**:8.3 跨功能串联(架构,建议新会话)、8.5 工具广度(spanve bug + 覆盖失效 + rank2/3 矩阵,多 run)。
