@@ -130,10 +130,10 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### 【当前焦点·短期】Phase 9 — 输出质量完善(用户从 output 发现)  〔in_progress 2026-06-16〕
 纯产品完善,**严禁进指标阶段**。根因见 findings §22。
-- [ ] 9.1 预测图写实化:prompt 改写实(histology/显微风,去点阵卡通);进阶=基于真实 spatial plot 做 image edit
-- [ ] 9.2 notebook 嵌图:(a) 每步磁盘 figures→嵌 sub+main notebook(robust);(b) DIRECT 模板每功能产≥1结果PNG;(c) pathway 存PNG
-- [ ] 9.3 报告证据增强:每功能 cite artifact(csv/figure路径)+关键数+"哪张图/哪个数证明"
-- [ ] 9.4 联网 Agent(最大件,或独立子阶段):web/文献 Agent(semanticscholar/web fetch),每步可调验证/查参考/给URL,融入报告证据
+- [x] 9.1 ✅ 预测图写实化(prompt→photorealistic histology;1图验证):prompt 改写实(histology/显微风,去点阵卡通);进阶=基于真实 spatial plot 做 image edit
+- [x] 9.2 ✅ notebook 嵌图(core8_figures:真实空间域/细胞类型图+SVG/pathway柱图→嵌main_notebook;组件验证):(a) 每步磁盘 figures→嵌 sub+main notebook(robust);(b) DIRECT 模板每功能产≥1结果PNG;(c) pathway 存PNG
+- [x] 9.3 ✅ 报告证据(_extract_evidence:关键指标数+证明文件路径;验证):每功能 cite artifact(csv/figure路径)+关键数+"哪张图/哪个数证明"
+- [x] 9.4 ✅ 联网文献 Agent(literature_agent PubMed,--with-literature→报告加URL参考;验证)(最大件,或独立子阶段):web/文献 Agent(semanticscholar/web fetch),每步可调验证/查参考/给URL,融入报告证据
 - **交付**:notebook 含图、报告有据可查、预测图写实、(可选)联网证据
 - **成功判据**:output 展示效果达用户预期——流程清晰(图)、证据充分(引用+URL)、图写实
 
