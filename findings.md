@@ -136,3 +136,7 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 ## 15. Phase 8 进行中(流程完善性)
 - **8.1 报告原因分析深度化**(实现中):orchestrator.py:1128 DIRECT 步 = 模板摘要(provenance)+ 追加 `interpreter.interpret_results` 生物学解读;**跳过 SDD**(域标签无可解读生物内容,设计意图,测试 `test_template_direct_sdd_step_uses_local_interpretation` 保护)、SDD-fast-path、空输出;deconv/GRN 不在 local 集本就走 else rich 路径。回归 70 passed。**验证成功**(outputs/phase8_interp_zf10):cell_type/SVG/CCI/pathway/QC 的'原因分析'现含 provenance+生物学解读(如 cell_type 出结构化 STAmapper 报告);SDD 按设计保持本地模板。
 - **8.2 Visium 验证集已选定**:`data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad`(3611×33538,obsm spatial 有,GT=original_domain 7层 L1-L6+WM,**原始计数**,Maynard2021 经典)。无匹配人脑 scRNA 参考→cell_type/deconv 将 blocked,但足以验证 Visium 平台的门控+执行+报告。注册为 h5ad_direct platform=visium 即可。
+
+## 16. Phase 8.4 平台误判根因(待修)
+`data_profiler._guess_platform(n_obs,bbox_w,bbox_h)` 窄启发式:visium 需 500≤n_obs≤8000 且 2000≤bbox_max≤25000。DLPFC(像素坐标 bbox<2000)、zf10(bbox~28000)都落区间外→unknown。但 data_profiler.py:228 已有:若 `adata.uns["spatial_metadata"]["platform"]` 存在则用它(conf=definitive)。**h5ad_direct 加载分支不设 spatial_metadata** → 退回坏启发式。
+**修法**:`run_agent._load_data` 对注册了 platform 的集设 `adata.uns.setdefault("spatial_metadata",{})["platform"]=ds_platform`(平台是合法输入元数据,非泄露——泄露指的是工具/GT)。低风险,8.2 验证后做。

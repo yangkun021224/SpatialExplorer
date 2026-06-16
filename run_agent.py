@@ -1034,6 +1034,21 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
             print(f"  [_load_data] WARNING: cell_type_csv path does not exist: "
                   f"{csv_full}")
 
+    # ── Phase 8.4: record the KNOWN platform so DataScout reports it ──
+    # The profiler prefers adata.uns['spatial_metadata']['platform'] (definitive)
+    # and otherwise falls back to a bbox/spot-count heuristic that mislabels
+    # Visium/Stereo-seq as 'unknown' (coords can be in pixels or microns). The
+    # h5ad_direct loader leaves spatial_metadata unset. Seed it from the
+    # registered platform here — platform is legitimate INPUT metadata, NOT
+    # leakage (the no-leakage boundary is tool identity / ground-truth labels).
+    # Only set a platform we actually know (registry entry or platform map),
+    # never a blind default, and never override a loader-provided value.
+    _known_platform = ds.get("platform") or _DATASET_PLATFORM.get(dataset_name)
+    if _known_platform:
+        _sm = adata.uns.setdefault("spatial_metadata", {})
+        if isinstance(_sm, dict) and not _sm.get("platform"):
+            _sm["platform"] = _known_platform
+
     # ── Obs column cleaning (prevent residual pollution) ───────
     if clean_obs:
         whitelist = set(ds.get("native_obs_cols", _BASE_QC_COLS))
