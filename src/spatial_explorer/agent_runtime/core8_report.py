@@ -38,7 +38,9 @@ def _as_dict(obj: Any) -> dict:
         return obj
     to_dict = getattr(obj, "to_dict", None)
     if callable(to_dict):
-        return to_dict()
+        d = to_dict()
+        if isinstance(d, dict):
+            return d
     # Last resort: pull known attributes.
     return {
         "step_results": getattr(obj, "step_results", []),
@@ -276,7 +278,9 @@ def render_core8_report_markdown(struct: dict) -> str:
     lines.append(f"- Platform (inferred): `{struct.get('platform_guess')}`")
     g = struct.get("gating", {})
     lines.append(f"- Function gating: {g.get('status_counts', {})}")
-    lines.append(f"- **Overall confidence: {badge.get(struct.get('overall_confidence'), struct.get('overall_confidence'))}**")
+    _oc = struct.get("overall_confidence") or "unknown"
+    lines.append(f"- **Overall confidence: {badge.get(_oc, _oc)}** "
+                 "_(execution/validation confidence — not benchmark accuracy)_")
     lines.append("")
     lines.append("## Per-function results and confidence")
     lines.append("")

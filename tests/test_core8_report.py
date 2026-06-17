@@ -129,5 +129,11 @@ def test_tool_used_reflects_actual_executed_tool_not_rank1():
         "findings": "DECONVOLUTION_ADAPTER_EVIDENCE: tool=spatialdwls mode=giotto spots=120",
     }
     assert _primary_tool(step) == "spatialdwls"
+    # SDD DIRECT mode: the method that ACTUALLY ran, not the rank-1 candidate.
+    # (regression: MERFISH picked banksy though graphst was selected_tools[0])
+    assert _primary_tool({
+        "selected_tools": ["graphst", "banksy", "stagate"],
+        "findings": "DIRECT_TOOL_START: banksy\nREAL_TOOL_IMPORTED: banksy",
+    }) == "banksy"
     # no evidence tool -> fall back to rank-1 candidate
     assert _primary_tool({"selected_tools": ["graphst"], "findings": "no tool token"}) == "graphst"
