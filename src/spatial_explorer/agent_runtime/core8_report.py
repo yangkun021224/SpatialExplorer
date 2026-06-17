@@ -128,7 +128,14 @@ def _primary_tool(step: dict) -> str:
     """
     import re
 
-    m = re.search(r"\btool=([A-Za-z0-9_]+)", step.get("findings") or "")
+    findings = step.get("findings") or ""
+    # Adapter evidence form: '..._ADAPTER_EVIDENCE: tool=<id> ...'
+    m = re.search(r"\btool=([A-Za-z0-9_]+)", findings)
+    if m:
+        return m.group(1)
+    # DIRECT-mode markers (esp. SDD which runs several methods): the tool that
+    # ACTUALLY started/imported, not the rank-1 candidate.
+    m = re.search(r"(?:REAL_TOOL_IMPORTED|DIRECT_TOOL_START)\s*[:=]\s*([A-Za-z0-9_]+)", findings)
     if m:
         return m.group(1)
     tools = step.get("selected_tools") or []
