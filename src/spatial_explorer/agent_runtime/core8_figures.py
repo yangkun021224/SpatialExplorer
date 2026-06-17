@@ -48,7 +48,7 @@ _FUNCTION_TOKENS = {
     "gene_regulatory_network": ("grn", "regulon", "network"),
 }
 
-_LONG_CODE_THRESHOLD = 36  # lines; collapse code cells longer than this
+_LONG_CODE_THRESHOLD = 12  # lines; collapse code cells longer than this (VS Code / Lab honor jupyter.source_hidden)
 
 
 # ── helpers ──────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ def generate_qc_figures(adata_path, out_dir) -> list[str]:
     return paths
 
 
-def generate_svg_spatial_grid(adata_path, out_dir, *, top_n: int = 6) -> list[str]:
+def generate_svg_spatial_grid(adata_path, out_dir, *, top_n: int = 12) -> list[str]:
     """Spatial expression maps of the top spatially-variable genes. Never raises."""
     paths: list[str] = []
     try:
@@ -302,6 +302,127 @@ def generate_result_barplots(out_dir, *, top_n: int = 15) -> list[str]:
                 d = df.sort_values(scol, ascending=False).head(min(12, top_n))
                 _bar(d["Term"].tolist(), d[scol].tolist(),
                      f"Top {len(d)} enriched pathways (ORA)", scol, "pathway_top_terms.png")
+    except Exception:
+        return paths
+    return paths
+
+
+def generate_extra_figures(adata_path, out_dir) -> list[str]:
+    """Additional per-function figures (QC histograms / doublet map, SDD domain
+    proportions). Never raises — returns the saved png paths."""
+    paths: list[str] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import scanpy as sc
+
+        adata = sc.read_h5ad(str(adata_path))
+        obs = adata.obs
+        fig_dir = Path(out_dir) / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+        xy = _spatial_xy(adata)
+
+        # QC: per-metric histograms (distinct from the violin view)
+        qc_cols = [c for c in ("total_counts", "n_genes_by_counts", "pct_counts_mt",
+                               "pct_counts_mito", "doublet_score", "scrublet_doublet_score")
+                   if c in obs.columns]
+        if qc_cols:
+            n = len(qc_cols)
+            fig, axes = plt.subplots(1, n, figsize=(3.2 * n, 3.0))
+            if n == 1:
+                axes = [axes]
+            for ax, c in zip(axes, qc_cols):
+                v = np.asarray(obs[c], dtype=float)
+                v = v[np.isfinite(v)]
+                ax.hist(v, bins=40, color="#55A868")
+                ax.set_title(c, fontsize=10)
+            fig.suptitle("Quality control: metric histograms", fontsize=12)
+            fig.tight_layout()
+            p = fig_dir / "qc_metric_histograms.png"
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            paths.append(str(p))
+
+        # QC: spatial map of the doublet score (where do doublets sit?)
+        dcol = next((c for c in ("scrublet_doublet_score", "doublet_score") if c in obs.columns), None)
+        if dcol and xy is not None:
+            fig, ax = plt.subplots(figsize=(6.5, 5.5))
+            sc_ = ax.scatter(xy[:, 0], xy[:, 1], c=np.asarray(obs[dcol], dtype=float), s=6, cmap="magma")
+            ax.set_aspect("equal")
+            ax.invert_yaxis()
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.set_title(f"Spatial map of {dcol}")
+            fig.colorbar(sc_, ax=ax, fraction=0.046, pad=0.04)
+            fig.tight_layout()
+            p = fig_dir / "qc_spatial_doublet_score.png"
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            paths.append(str(p))
+
+        # SDD: domain-proportion bar chart per agent domain column
+        dom_cols = [c for c in obs.columns if c.lower().endswith("_domains") and c.lower() not in _GT_NATIVE]
+        for col in dom_cols[:2]:
+            vc = obs[col].astype(str).value_counts().sort_index()
+            fig, ax = plt.subplots(figsize=(max(4, 0.5 * len(vc) + 2), 3.6))
+            ax.bar([str(x) for x in vc.index], vc.values, color="#4C72B0")
+            ax.set_title(f"Domain sizes — {col}")
+            ax.set_xlabel("domain")
+            ax.set_ylabel("n spots")
+            fig.tight_layout()
+            p = fig_dir / f"sdd_domain_sizes_{col}.png"
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            paths.append(str(p))
+    except Exception:
+        return paths
+    return paths
+
+
+def generate_cci_heatmap(out_dir) -> list[str]:
+    """Domain x domain spatial-contact heatmap from inter_domain_spatial_contacts.csv."""
+    paths: list[str] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import pandas as pd
+
+        out_dir = Path(out_dir)
+        csv = out_dir / "csv" / "inter_domain_spatial_contacts.csv"
+        if not csv.exists():
+            return []
+        df = pd.read_csv(csv)
+        cols = {c.lower(): c for c in df.columns}
+        a = cols.get("domain_a") or cols.get("source") or cols.get("group1")
+        b = cols.get("domain_b") or cols.get("target") or cols.get("group2")
+        wcol = (cols.get("edge_count") or cols.get("n_contacts") or cols.get("count")
+                or cols.get("contacts") or cols.get("weight") or cols.get("n_edges"))
+        if not (a and b and wcol):
+            return []
+        domains = sorted(set(df[a].astype(str)) | set(df[b].astype(str)))
+        idx = {d: i for i, d in enumerate(domains)}
+        M = np.zeros((len(domains), len(domains)))
+        for _, r in df.iterrows():
+            i, j = idx[str(r[a])], idx[str(r[b])]
+            M[i, j] = M[j, i] = float(r[wcol])
+        fig, ax = plt.subplots(figsize=(6, 5))
+        im = ax.imshow(M, cmap="viridis")
+        ax.set_xticks(range(len(domains)))
+        ax.set_yticks(range(len(domains)))
+        ax.set_xticklabels(domains, rotation=45, ha="right", fontsize=8)
+        ax.set_yticklabels(domains, fontsize=8)
+        ax.set_title("Inter-domain spatial contacts (cell communication)")
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="contact count")
+        fig.tight_layout()
+        p = Path(out_dir) / "figures" / "cci_domain_contact_heatmap.png"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(str(p))
     except Exception:
         return paths
     return paths
@@ -589,10 +710,12 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             result["overviews"] = generate_spatial_overview(adata_cache, out_dir)
             result["qc"] = generate_qc_figures(adata_cache, out_dir)
             result["svg"] = generate_svg_spatial_grid(adata_cache, out_dir)
+            result["extra"] = generate_extra_figures(adata_cache, out_dir)
             sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets)
             result["sdd"] = sdd_figs
             result["benchmark_metrics"] = metrics
         result["barplots"] = generate_result_barplots(out_dir)
+        result["cci"] = generate_cci_heatmap(out_dir)
 
         # group every produced figure by function for per-step embedding
         all_figs = sorted(str(p) for p in (out_dir / "figures").glob("*.png")) if (out_dir / "figures").exists() else []
