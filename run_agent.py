@@ -2168,14 +2168,13 @@ def _main_body(args, ds, output_dir):
                 except Exception as _re2:
                     print(f"  [Core8] final report rewrite skipped: {type(_re2).__name__}: {_re2}")
             if getattr(args, "predict_visual", False):
-                from spatial_explorer.agent_runtime.core8_visualization import (
-                    generate_predicted_visualization,
-                )
-                _viz = generate_predicted_visualization(
+                from spatial_explorer.agent_runtime.core8_visualization import Cartographer
+                _viz = Cartographer().visualize(
                     _rep["report"], output_dir, tissue=_resolve_tissue_type(ds))
                 if _viz.get("status") == "ok":
-                    print(f"  [Core8] predicted visualization (AI illustrative, NOT measured "
-                          f"data): {_viz.get('n_panels', 1)} panel(s); overview={_viz['path']}")
+                    print(f"  [Core8] Cartographer: {_viz.get('n_panels', 1)} predicted "
+                          f"visualization panel(s) (AI illustrative, NOT measured data) -> "
+                          f"{output_dir}/predicted_visualizations/")
                 else:
                     print(f"  [Core8] predicted visualization skipped: {_viz.get('error')}")
         except Exception as _e:  # report + visual are additive; never block the run

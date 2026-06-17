@@ -49,7 +49,7 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                 if gcol:
                     if "score" in df.columns:
                         df = df.sort_values("score", ascending=False)
-                    f["genes"] = [str(g) for g in df[gcol].head(6).tolist() if str(g)]
+                    f["genes"] = [str(g) for g in df[gcol].head(12).tolist() if str(g)]
             pr = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
             ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
             src = pr or ora
@@ -205,25 +205,32 @@ def _maybe_upscale(path: Path, target_px: int) -> None:
         pass
 
 
-_FOCUS_ORDER = [
-    ("spatial_domain_detection", "domains", "Spatial domain architecture"),
-    ("spatial_variable_genes", "genes", "Spatially variable gene gradients"),
-    ("cell_communication", "communication", "Cell-cell communication network"),
-    ("pathway_enrichment", "pathway", "Region-specific pathway activity"),
-    ("cell_type_annotation", "celltype", "Cell-type spatial distribution"),
-    ("deconvolution", "composition", "Cell-type composition"),
-]
-
-
-def _panel_specs(report: dict, *, max_panels: int = 5) -> list[dict]:
-    """Dynamic set of prediction panels — one comprehensive view + one focused view
-    per executed analysis dimension (count adapts to the report)."""
+def _panel_specs(report: dict, findings: dict, *, max_panels: int = 8) -> list[dict]:
+    """Dynamic set of prediction panels — a comprehensive overview plus one OR MORE
+    focused views per executed analysis dimension (extra views added when the data is
+    rich enough). Count adapts to the report."""
     funcs = {f.get("function") for f in report.get("functions", [])}
+    genes = findings.get("genes", []) or []
+    comm = findings.get("comm", []) or []
     panels = [{"key": "overview", "title": "Photorealistic spatial organization", "focus": "overview"}]
-    for fn, key, title in _FOCUS_ORDER:
-        if fn in funcs and len(panels) < max_panels:
-            panels.append({"key": key, "title": title, "focus": key})
-    return panels
+    if "spatial_domain_detection" in funcs:
+        panels.append({"key": "domains", "title": "Spatial domain architecture", "focus": "domains"})
+        panels.append({"key": "domain_identity", "title": "Domain identities & marker signatures", "focus": "domain_identity"})
+    if "spatial_variable_genes" in funcs:
+        panels.append({"key": "genes", "title": "Spatially variable gene gradients", "focus": "genes"})
+        if len(genes) > 6:
+            panels.append({"key": "genes_b", "title": "Spatially variable gene gradients (continued)", "focus": "genes_b"})
+    if "cell_communication" in funcs:
+        panels.append({"key": "communication", "title": "Cell-cell communication network", "focus": "communication"})
+        if len(comm) >= 3:
+            panels.append({"key": "comm_matrix", "title": "Inter-domain communication strength", "focus": "comm_matrix"})
+    if "pathway_enrichment" in funcs:
+        panels.append({"key": "pathway", "title": "Region-specific pathway activity", "focus": "pathway"})
+    if "cell_type_annotation" in funcs:
+        panels.append({"key": "celltype", "title": "Cell-type spatial distribution", "focus": "celltype"})
+    if "deconvolution" in funcs:
+        panels.append({"key": "composition", "title": "Cell-type composition", "focus": "composition"})
+    return panels[:max_panels]
 
 
 def build_panel_prompt(report: dict, out_dir, panel: dict, tissue: str = "", feedback: str = "") -> str:
@@ -243,12 +250,22 @@ def build_panel_prompt(report: dict, out_dir, panel: dict, tissue: str = "", fee
         "domains": f"FOCUS OF THIS PANEL: emphasise the {nd} spatial domains as bold, clearly-"
                    "separated coloured regions that reveal the tissue's spatial architecture, with a "
                    "clean domain legend.",
+        "domain_identity": f"FOCUS OF THIS PANEL: give each of the {nd} spatial domains a biological "
+                           "identity — annotate each region with the anatomical structure / cell-population "
+                           f"it most likely represents and its defining marker genes ({', '.join(fnd['genes'][:5])}), "
+                           "as a labelled identity map with a per-domain legend.",
         "genes": "FOCUS OF THIS PANEL: emphasise spatially variable gene expression — render the marker "
                  f"genes ({', '.join(fnd['genes'][:5])}) as smooth low-to-high expression gradients across "
                  "the tissue, like a multiplexed expression map, each with a small gradient legend.",
+        "genes_b": "FOCUS OF THIS PANEL: a second multiplexed expression map for the next spatially variable "
+                   f"genes ({', '.join(fnd['genes'][5:11])}) as smooth low-to-high gradients across the tissue, "
+                   "each with a small gradient legend.",
         "communication": "FOCUS OF THIS PANEL: emphasise inter-domain cell-cell communication — show "
                          f"signalling flow as labelled arrows between domains ({', '.join(fnd['comm'][:4])}) "
                          "over the tissue, like a spatial communication network, with a strength legend.",
+        "comm_matrix": "FOCUS OF THIS PANEL: summarise the inter-domain communication as a clean domain-by-"
+                       "domain strength matrix / chord diagram (which domains signal to which, and how "
+                       f"strongly: {', '.join(fnd['comm'][:4])}), complementing the spatial network view.",
         "pathway": "FOCUS OF THIS PANEL: emphasise region-specific pathway activity — show which pathways "
                    f"({'; '.join(fnd['pathways'][:3])}) are active in which domains as a spatial activity "
                    "map, with a pathway legend.",
@@ -351,14 +368,16 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict,
 
 
 def _gen_one_panel(report: dict, out_dir, panel: dict, findings: dict, tissue: str,
-                   size: str, refine_rounds: int, target_px: int) -> dict:
+                   size: str, refine_rounds: int, target_px: int, idx: int) -> dict:
     """Generate ONE prediction panel (overview gets the VLM refine loop; focused panels
-    are single-shot) + a VLM interpretation. Never raises."""
+    are single-shot) + a VLM interpretation. Saved under predicted_visualizations/.
+    Never raises."""
     from spatial_explorer.bridges.image_bridge import generate_image
     out_dir = Path(out_dir)
     key = panel["key"]
-    stem = "predicted_visualization" if key == "overview" else f"predicted_visualization_{key}"
-    out_path = out_dir / f"{stem}.png"
+    panel_dir = out_dir / "predicted_visualizations"
+    panel_dir.mkdir(parents=True, exist_ok=True)
+    out_path = panel_dir / f"{idx:02d}_{key}.png"
     res: dict[str, Any] = {"key": key, "title": panel["title"], "rounds": []}
     rounds = refine_rounds if key == "overview" else 0
     prompt = build_panel_prompt(report, out_dir, panel, tissue)
@@ -380,6 +399,12 @@ def _gen_one_panel(report: dict, out_dir, panel: dict, findings: dict, tissue: s
         res["status"] = "fail"
         return res
     _maybe_upscale(out_path, target_px)
+    if key == "overview":  # keep a root copy for back-compat references
+        try:
+            import shutil
+            shutil.copyfile(out_path, out_dir / "predicted_visualization.png")
+        except Exception:
+            pass
     res["status"] = "ok"
     res["path"] = str(out_path)
     res["interpretation"] = _interpret_prediction(out_path, report, findings)
@@ -409,9 +434,10 @@ def generate_predicted_visualization(
         "panels": [],
     }
     try:
-        panels = _panel_specs(report, max_panels=max_panels)
-        panel_results = [_gen_one_panel(report, out_dir, p, findings, tissue, size, refine_rounds, target_px)
-                         for p in panels]
+        panels = _panel_specs(report, findings, max_panels=max_panels)
+        panel_results = [_gen_one_panel(report, out_dir, p, findings, tissue, size,
+                                        refine_rounds, target_px, i + 1)
+                         for i, p in enumerate(panels)]
         result["panels"] = panel_results
         ok_panels = [p for p in panel_results if p.get("status") == "ok"]
         if not ok_panels:
@@ -423,7 +449,49 @@ def generate_predicted_visualization(
         result["path"] = next((p["path"] for p in ok_panels if p["key"] == "overview"), ok_panels[0]["path"])
         result["embedded_in_notebook"] = _embed_prediction_into_notebook(
             Path(out_dir), ok_panels, findings, report)
+        # manifest of the predicted-visualization set
+        try:
+            import json as _json
+            manifest = {"agent": Cartographer.name, "schema_version": VISUALIZATION_SCHEMA_VERSION,
+                        "tissue": tissue, "n_panels": len(ok_panels),
+                        "panels": [{"key": p["key"], "title": p["title"],
+                                    "file": str(Path(p["path"]).relative_to(Path(out_dir))),
+                                    "consistent": p.get("consistent")} for p in ok_panels]}
+            (Path(out_dir) / "predicted_visualizations" / "manifest.json").write_text(
+                _json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
     except Exception as e:  # noqa: BLE001
         result["status"] = "fail"
         result["error"] = f"{type(e).__name__}: {str(e)[:160]}"
     return result
+
+
+class Cartographer:
+    """The **Cartographer** agent — turns an explainable Core8 analysis report into a
+    DYNAMIC set of publication-style predicted spatial-organization figures: one
+    comprehensive photorealistic overview plus one OR MORE focused views per analysis
+    dimension (domain architecture, domain identities, SVG gene gradients, cell-cell
+    communication network + strength matrix, pathway activity, cell-type distribution).
+    Each figure is rendered by gpt-image-2 from the run's ACTUAL findings, VLM-checked
+    for consistency, VLM-interpreted, saved under ``predicted_visualizations/`` and
+    embedded into the notebook so the report's reasoning is shown from multiple angles.
+
+    Scientific honesty: every figure is an AI illustration grounded in the findings —
+    NOT measured data and NOT a validated prediction.
+    """
+
+    name = "Cartographer"
+
+    def __init__(self, *, size: str = "1536x1024", refine_rounds: int = 2,
+                 target_px: int = 2048, max_panels: int = 8):
+        self.size = size
+        self.refine_rounds = refine_rounds
+        self.target_px = target_px
+        self.max_panels = max_panels
+
+    def visualize(self, report: dict, out_dir, *, tissue: str = "") -> dict[str, Any]:
+        """Generate + embed the predicted-visualization set. Never raises."""
+        return generate_predicted_visualization(
+            report, out_dir, size=self.size, refine_rounds=self.refine_rounds,
+            target_px=self.target_px, tissue=tissue, max_panels=self.max_panels)
