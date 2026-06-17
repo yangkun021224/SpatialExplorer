@@ -238,3 +238,22 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - **⑤ Place(混合按步+强标识,用户选)**:`ViewSpec.function` 一物两用(触发+定位)→ 聚焦图按 function 插到对应 `## Step N` 之后,overview 放末尾总结。Cartographer 升级为"读懂 notebook 步骤结构、智能定位"。每张按步预测图包醒目 "🎨 AI PREDICTION — illustration, NOT measured data" 标识防混淆。
 - **视觉区分强度**:不一刀切,Plan 步让 LLM 按该功能置信度/证据定标注口吻/视觉框定(高置信→"Predicted structure(GT 验证)"较肯定;proxy/中→"Hypothetical illustration(代理,存疑)"更谨慎),统一底线诚实标识强度随置信度由 LLM 调。
 - **红线**:AI 示意图与真实数据图清晰区分(强标识);只可视化报告真有的结论;失败/低置信不过度可视化。
+
+## §26 — M6 orchestrator 跨功能串联审计(2026-06-17, Phase 12)
+真实运行 istbench_merfish_s7 期间审计 orchestrator 的核心职责(证据捕获 + 跨功能状态串联)。**结论:设计正确诚实,无新 bug。**
+- **证据捕获**:`_extract_produced_columns` 从 findings 提取产出列(PRODUCED_COLUMN 标签 / adata.obs[..]= / key_added=),排除预存名。稳健。
+- **跨功能线程(producer, orchestrator.py:1240-1340)**:
+  - `latest_domain_col` **仅** SDD 步刷新(1284)→ 防止后续 cell_type 步用 celltype 列覆盖、把 pathway/DE 引到错误 groupby。
+  - `latest_celltype_col` 单独捕获(1263-1276,从 CELLTYPE_ADAPTER_EVIDENCE output_col=)→ 供 CCI 按细胞类型分组(Phase 8.3)。
+  - 只捕获 agent 产出列,**绝不捕获 GT**(代码+注释双重强调)。
+  - n_clusters 漂移安全检查(P0-3,非阻塞 warning)。
+- **消费端(analyst_agent.py:582-593)**:CCI 优先 `latest_celltype_col`(有 cell_type 才有),否则回退 `latest_domain_col`(域);pathway/DE 恒用域。**与 §核8 报告 `_chaining_note` 修复完全一致**,端到端串联自洽。
+- M5 修复活效验证(本 M6 run):DataAnalyst "Validation PASSED — no intervention"(quick_validate 误报已消除)。
+
+## §27 — M8 data_scout/dataset_intake 审计(2026-06-17, Phase 12)
+真实运行 istbench_dlpfc_s2_151671(**Visium**,33538基因,5层域,首个非MERFISH运行)期间审计。**结论:模块健康,无需改代码。**
+- **确定性剖析器(data_profiler)**:Visium 上验证正确——platform=visium 检测对、n_obs=4093/n_vars=33538、species=human、Moran's I top20=0.130(status ok)。平台检测跨 MERFISH/Visium 泛化良好。
+- **拓扑分类器(topology_classifier, LLM)**:无效标签优雅回退 mixed/low;non-dict 按设计 raise ValueError(`test_classifier_non_dict_response_raises` 钉死),被 run_agent:2118 try/except 捕获→优雅降级(整 scout 丢弃但管线继续)。
+- **观察(非bug,不改)**:LLM 拓扑失败会丢弃整个 scout(含成功的确定性剖析)。可隔离 LLM 拓扑使其只降级 topology。但这是**刻意的、被测试钉死的设计**,且已有 run_agent 层优雅降级;为假设性 LLM 故障改动被测契约属钻牛角尖→**遵循现设计**。
+- DataAnalyst 在 Visium 上正确跳过("already stable")。
+- 已有充分测试(8+ 文件:test_data_profiler/test_data_scout_agent/test_topology_classifier/test_platform_gating 等)。

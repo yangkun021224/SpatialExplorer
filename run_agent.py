@@ -278,6 +278,75 @@ DATASETS = {
             "original_domain", "barcode", "slices", "sample", "X", "Y",
         ],
     },
+    # iSTBench MERFISH brain S7, single slice (largest, slices==2) — a NOT-YET-RUN
+    # leaderboard dataset distinct from istbench_mouse: 374-gene panel, 8 spatial
+    # domains. Used for the orchestrator (M6) module review. No scRNA reference.
+    "istbench_merfish_s7": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s7_slice0.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S7 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S7, single slice). 374-gene "
+            "imaging panel. Spatial domains annotated as original_domain (8 "
+            "regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
+    # iSTBench MERFISH brain S8 single slice — NOT-YET-RUN dataset for the
+    # literature_agent (M7) review; also re-verifies the rank_genes_groups
+    # normalisation fix live (the DE marker step runs in every pipeline).
+    "istbench_merfish_s8": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s8_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S8 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S8, single slice). 374-gene "
+            "imaging panel. Spatial domains annotated as original_domain (8 "
+            "regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
+    # iSTBench 10x Visium DLPFC sample2 single slice (151671, Br5595) — a Visium
+    # dataset for the data_scout/dataset_intake (M8) review: 33538-gene whole-
+    # transcriptome (vs ~hundreds for imaging panels) exercises platform
+    # detection + profiling differently. GT original_domain = 5 cortical layers.
+    "istbench_dlpfc_s2_151671": {
+        "h5ad_path": "data/derived/istbench_dlpfc_sample2_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151671 (Br5595)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench 10x Visium DLPFC slice 151671 (Maynard 2021 cohort, Br5595). "
+            "Whole-transcriptome (33538 genes). Spatial domains annotated as "
+            "original_domain (5 cortical layers; L1/L2 sparse in this donor). No "
+            "matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
+    # iSTBench MERFISH brain S9 single slice — NOT-YET-RUN dataset for the
+    # core8_pipeline_runner (M9) review. 374-gene panel, 8 spatial domains.
+    "istbench_merfish_s9": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s9_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S9 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S9, single slice). 374-gene "
+            "imaging panel. Spatial domains annotated as original_domain (8 "
+            "regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",

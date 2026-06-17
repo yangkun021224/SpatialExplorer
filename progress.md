@@ -183,3 +183,31 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
   - 补缺口:**route 字符串是门控→下游的契约**(标注功能实际如何跑),但 CCI-ready-via-LR 分支 + 各 proxy route 串(cci_ligand_receptor_agent_contract / spatial_contact_proxy / pathway_marker_fallback / pathway_from_svg_gene_ranking)从未被断言。新增 2 测试跨 LR/spatial/gmt 可用性钉死。23 测试 green。
 - **跨模块 sweep ✅(硬编码工具名 bug 类)** 我已两次发现"用户可见输出里硬编码工具名、与实际跑的工具不符"的 bug(SDD tool_used、CCI groupby)。全 src/ 扫描确认该 bug 类**仅限已修的两处**;其余命中皆合法(工具注册表/打分先验/列名归一化映射/识别集)。**根因层 column_normalizer 是诚实的**:命名 `{actual_tool}_domains` 且显式防误标(scale 说 GraphST 但工具解析为 banksy 且 graphst_domains 已存在→跳过不劫持;_is_honest_fallback 跳过回退列)。→ 报告/notebook 显示层现已与诚实的数据源对齐。
 - **下一个(建议新开):执行 agent**(analyst_agent / orchestrator)——较大,适合新会话起。
+
+## Session 6 — 2026-06-17 — 10h 无人值守逐模块真实数据验收(Phase 12)
+- **M5 analyst_agent ✅**(commit 169a6cf)。真实运行 istbench_mouse_slice153(MERFISH 鼠脑 254 基因 7 域,单切片):SDD=banksy 实跑 **ARI=0.5026/NMI=0.6521**(诚实)、门控{blocked:3,proxy:1,ready:4}正确、exec QC/SDD/SVG/pathway/CCI、figures 21/21 vlm=5、literature 5 功能、predicted 4 面板、0 中文。**今日修复在新数据上验证通过**:报告 tool_used=banksy ✅、CCI chaining note=banksy_domains ✅。
+  - 真实运行暴露并修复 2 个真问题:
+    - **Issue B(SDD 总结诚实性)**:orchestrator `_local_direct_step_summary` 把 selected_tools 当"已执行模板"回显,且只扫 selected_tools 找产出列。实跑 banksy+novae 产出域列、graphst/stagate/spagcn 没产出、novae 还不在候选里 → 总结既夸大又漏 novae。改为用 `_extract_produced_columns` 派生真实产出列,区分"候选" vs "实际产出"。
+    - **Issue A(object-dtype 误报)**:quick_validate 把所有 object 列当阻塞"will fail h5ad write"。但 pandas 字符串就是 object、anndata 写得好好的(unique barcode 列证明)。误报触发 DataAnalyst LLM 修复循环→生成坏代码(NameError/SyntaxError)失败3次(噪声但非致命)。改为只标真正不可序列化(混合/python对象)的列。
+  - 测试:SDD 总结回归 + 4 quick_validate 用例。46 green。
+- **M6 orchestrator(进行中)** 数据集:istbench_merfish_brain_s7(新)。该运行兼验 M5 修复在新数据上的活效。
+
+- **M6 orchestrator ✅**(commits 169a6cf 跨用 + 9c2af0e)。真实运行 istbench_merfish_s7(MERFISH 374 基因 8 域):SDD=banksy **ARI=0.8003/NMI=0.7754**(更强,诚实);Issue B 修复**活效**(SDD why 现诚实区分"候选" vs "实际产出 banksy_domains");CCI groupby=banksy_domains 串联正确;门控正确;M5 quick_validate 修复**活效**("Validation PASSED")。
+  - orchestrator 跨功能串联审计(findings §26):证据捕获 + latest_domain_col(仅SDD刷新)+ latest_celltype_col(CCI用)+ 消费端(CCI优先celltype否则domain)**设计正确诚实,无新 bug**。
+  - **overall=low 根因**:pathway 诚实降级——SVG基因集富集 Attempt1 失败(374小panel基因集重叠不足)→回退degraded proxy→诚实标low。**正确产品行为,非bug。**
+  - 真实运行暴露并修复 1 个跨模块真问题:**rank_genes_groups 在原始 counts 上跑**(QC建了normalized_log1p层但adata.X仍是raw)→DE/marker/celltype-proxy/pathway-fallback 的基因排序统计无效。3个模板改用normalized_log1p层(use_raw=False)+用后还原raw X。
+- **M7 literature_agent(进行中)** 数据集:istbench_merfish_brain_s8(新)。该运行兼验 rank_genes_groups 修复活效(DE步每次必跑)。
+
+- **M7 literature_agent ✅**(commit 074968e + 4th-fix 收尾)。真实运行 istbench_merfish_s8(374基因8域):SDD=banksy **ARI=0.5215/NMI=0.6984**(诚实);Issue B 修复活效;CCI groupby=banksy_domains;门控正确;0中文;overall=low(pathway 诚实降级)。
+  - literature_agent 审计:references 全是真实 EuropePMC 论文(真PMID/preprint URL)、方法锚定、功能相关(SDD→"Histology-informed spatial domain identification";CCI→"Hierarchical Cell-Cell Communication")、无捏造。无需改代码。+5 测试(源回退契约 + 报告挂载,无网络)。
+  - **s8 暴露 rank_genes_groups 修复第4处遗漏**:core8_figures 标记热图(generate_advanced_figures:466)仍在 raw counts 上 rank+显示。已修(用 normalized_log1p 层 rank+热图,use_raw=False)。**至此 4 处可执行 rank_genes_groups 全部用对数归一化**(剩余命中仅 LLM 提示示例/技能文档)。
+- **M8 data_scout/dataset_intake(进行中)** 数据集:**改用 Visium**(DLPFC sample2 单切片,33538基因)增平台多样性——最能测剖析器的平台检测。
+
+- **M8 data_scout/dataset_intake ✅**(无需改代码;findings §27)。真实运行 istbench_dlpfc_s2_151671(**Visium 33538基因 5层**,首个非MERFISH运行)——**最强验证**:
+  - 4处 rank_genes_groups 修复在 Visium 33k基因上**全部保持**(0 warning)。
+  - **graphst 这次胜出**(非banksy)→ tool_used=graphst、CCI groupby=**graphst_domains**:`_primary_tool`+chaining note 修复**正确适配实际胜者**(MERFISH→banksy,Visium→graphst),证明非硬编码。
+  - **诚实超越 paper baseline**:graphst ARI=0.6275>BANKSY靶0.5184(+0.109)、NMI=0.7311>STAligner靶0.6054(+0.126)。
+  - pathway 在全转录组上 conf=**high**(对比MERFISH 374基因的诚实low)→证明诚实置信度是数据驱动非随意。
+  - Cartographer 按置信度扩到**7面板**;0中文;门控正确{blocked:3,proxy:1,ready:4};无新问题。
+  - data_scout 剖析器跨平台泛化正确;拓扑分类器契约刻意且被测+run_agent优雅降级→遵循现设计不改。
+- **M9 core8_pipeline_runner(进行中)** 数据集:istbench_merfish_brain_s9(新)。
