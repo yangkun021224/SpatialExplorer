@@ -326,8 +326,11 @@ class AnalysisReport:
                     "skill_category": sr.skill_category,
                     "selected_tools": sr.selected_tools,
                     "status": sr.status,
-                    "findings": sr.findings[:500],
-                    "interpretation": sr.interpretation[:500],
+                    # Keep enough to preserve the full biological interpretation
+                    # and the *_EVIDENCE line (incl. its proof-file path) for the
+                    # explainable report — 500 truncated reasoning + paths mid-word.
+                    "findings": sr.findings[:8000],
+                    "interpretation": sr.interpretation[:8000],
                     "validation": sr.validation,
                     "elapsed_seconds": sr.elapsed_seconds,
                     "error": sr.error,

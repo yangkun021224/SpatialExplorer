@@ -2131,12 +2131,12 @@ def _main_body(args, ds, output_dir):
                     enrich_outputs_with_figures,
                 )
                 _fig = enrich_outputs_with_figures(
-                    output_dir, gt_col=_gt_col, targets=_sdd_targets)
+                    output_dir, gt_col=_gt_col, targets=_sdd_targets, run_vlm=True)
                 _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
                 print(f"  [Core8] figures: overviews={len(_fig.get('overviews', []))} "
                       f"qc={len(_fig.get('qc', []))} svg={len(_fig.get('svg', []))} "
                       f"sdd={len(_fig.get('sdd', []))}; embedded main={_fig.get('embedded', 0)} "
-                      f"sub={_fig.get('sub_embedded', 0)}")
+                      f"sub={_fig.get('sub_embedded', 0)} vlm={_fig.get('vlm', 0)}")
                 if _benchmark_metrics:
                     print(f"  [Core8] SDD metric vs paper target: {_benchmark_metrics}")
             except Exception as _fe:

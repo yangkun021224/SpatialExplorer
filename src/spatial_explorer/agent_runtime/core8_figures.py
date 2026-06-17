@@ -491,9 +491,58 @@ def embed_figures_into_notebook(nb_path, figure_paths, *, section_title: str = "
     return embedded
 
 
-def _embed_into_subnotebooks(out_dir: Path, figs_by_function: dict, max_bytes: int) -> int:
-    """Inject each step's figures into its sub-notebook + fold long code. Never raises."""
+def _format_vlm_md(ev) -> str | None:
+    """Render a VisualEvidence as a '### Visual Evidence (VLM)' markdown cell."""
+    if ev is None or getattr(ev, "is_empty", lambda: True)():
+        return None
+    parts = ["### Visual Evidence (VLM)\n"]
+    if getattr(ev, "summary", ""):
+        parts.append(f"**Summary:** {ev.summary}\n")
+    obs = getattr(ev, "observations", None) or []
+    if obs:
+        parts.append("**Observations:**\n" + "\n".join(f"- {o}" for o in obs) + "\n")
+    cc = getattr(ev, "consistency_check", "")
+    if cc:
+        note = getattr(ev, "consistency_note", "")
+        conf = getattr(ev, "confidence", None)
+        line = f"**Consistency check:** {cc}"
+        if note:
+            line += f" — {note}"
+        if isinstance(conf, (int, float)):
+            line += f"  (VLM confidence {conf:.2f})"
+        parts.append(line)
+    return "\n".join(parts) if len(parts) > 1 else None
+
+
+def _vlm_for_functions(figs_by_function: dict, model: str | None = None) -> dict:
+    """Run the VLM once per function over its figures. Never raises -> {} on any issue."""
+    out: dict = {}
+    try:
+        from spatial_explorer.agents.vlm_interpreter import VLMInterpreter
+        vlm = VLMInterpreter(model=model)
+        if not getattr(vlm, "enabled", False):
+            return out
+        for fn, figs in figs_by_function.items():
+            if not fn or fn == "_other" or not figs:
+                continue
+            try:
+                ev = vlm.interpret_figures(
+                    figs, step_name=fn.replace("_", " "),
+                    step_goal=f"Describe the {fn.replace('_', ' ')} result figures.")
+                if ev is not None and not ev.is_empty():
+                    out[fn] = ev
+            except Exception:
+                continue
+    except Exception:
+        return out
+    return out
+
+
+def _embed_into_subnotebooks(out_dir: Path, figs_by_function: dict, max_bytes: int,
+                             vlm_by_function: dict | None = None) -> int:
+    """Inject each step's figures (+ VLM evidence) into its sub-notebook. Never raises."""
     total = 0
+    vlm_by_function = vlm_by_function or {}
     sub_dir = out_dir / "sub_notebooks"
     if not sub_dir.exists():
         return 0
@@ -514,21 +563,26 @@ def _embed_into_subnotebooks(out_dir: Path, figs_by_function: dict, max_bytes: i
                     if cell is not None:
                         cells.append(cell)
                         total += 1
+            vlm_md = _format_vlm_md(vlm_by_function.get(fn)) if fn else None
+            if vlm_md:
+                cells.append(_md_cell(vlm_md))
             nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
         except Exception:
             continue
     return total
 
 
-def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: dict | None = None) -> dict:
-    """Generate the full figure set, inject into sub + main notebooks, score SDD.
+def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: dict | None = None,
+                                run_vlm: bool = False, model: str | None = None) -> dict:
+    """Generate the full figure set, inject into sub + main notebooks, score SDD,
+    and (optionally) add VLM 'Visual Evidence' descriptions of the figures.
 
-    Never raises. Returns
-    ``{overviews, qc, svg, barplots, sdd, benchmark_metrics, embedded, sub_embedded}``.
+    Never raises. Returns ``{overviews, qc, svg, barplots, sdd, benchmark_metrics,
+    embedded, sub_embedded, vlm}``.
     """
     out_dir = Path(out_dir)
     result: dict = {"overviews": [], "qc": [], "svg": [], "barplots": [], "sdd": [],
-                    "benchmark_metrics": [], "embedded": 0, "sub_embedded": 0}
+                    "benchmark_metrics": [], "embedded": 0, "sub_embedded": 0, "vlm": 0}
     try:
         adata_cache = out_dir / "data" / "adata_cache.h5ad"
         if adata_cache.exists():
@@ -547,12 +601,33 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             fn = _function_of(Path(fp).name)
             figs_by_function.setdefault(fn or "_other", []).append(fp)
 
-        result["sub_embedded"] = _embed_into_subnotebooks(out_dir, figs_by_function, 6_000_000)
+        # VLM: describe each step's real figures (figure-grounded — the value the
+        # VLM agent can only add once the notebooks actually contain figures).
+        vlm_by_function: dict = {}
+        if run_vlm:
+            vlm_by_function = _vlm_for_functions(figs_by_function, model=model)
+            result["vlm"] = len(vlm_by_function)
+
+        result["sub_embedded"] = _embed_into_subnotebooks(
+            out_dir, figs_by_function, 6_000_000, vlm_by_function=vlm_by_function)
 
         main_nb = out_dir / "main_notebook.ipynb"
         if all_figs and main_nb.exists():
             result["embedded"] = embed_figures_into_notebook(
                 main_nb, all_figs, section_title="All result figures")
+            # append VLM visual-evidence summaries to the main notebook too
+            if vlm_by_function:
+                try:
+                    nb = json.loads(main_nb.read_text(encoding="utf-8"))
+                    cells = nb.setdefault("cells", [])
+                    cells.append(_md_cell("## Visual Evidence (VLM) — figure-grounded reading"))
+                    for fn, ev in vlm_by_function.items():
+                        md = _format_vlm_md(ev)
+                        if md:
+                            cells.append(_md_cell(f"**{fn.replace('_', ' ')}**\n\n{md}"))
+                    main_nb.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+                except Exception:
+                    pass
         elif main_nb.exists():
             embed_figures_into_notebook(main_nb, [], section_title="", fold_code=True)
     except Exception:

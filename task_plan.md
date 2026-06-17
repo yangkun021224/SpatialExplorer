@@ -138,6 +138,19 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - **交付**:notebook 含图、报告有据可查、预测图写实、(可选)联网证据
 - **成功判据**:output 展示效果达用户预期——流程清晰(图)、证据充分(引用+URL)、图写实
 
+### 【当前焦点·短期】Phase 10 — 排行榜数据集跑指标 + notebook 展示质量(Nature Methods 级)  〔in_progress 2026-06-17〕
+用户政策放宽:**可做指标对比**(只是不跑全量数据集/指标);**现阶段 = 单真实数据集跑出指标 + 完善 output + 不断完善框架**。notebook 是最终对外展示载体,质量为 Nature Methods 级。金标准见 `F:\Resource\ipynb参考标准`。
+- [x] 10.1 ✅ **SDD 指标 vs 论文**:`compute_sdd_metric_and_figures` 算各域列 ARI/NMI vs GT + 对比图/柱图;报告加 benchmark_metrics 区块 + 诚实 caveat。实测 DLPFC151673 GraphST **ARI 0.601>0.55、NMI 0.712>0.6425(超越)**。
+- [x] 10.2 ✅ **notebook 嵌图丰富化**:core8_figures 重写为图工厂(QC/SDD-vs-GT/ARI-NMI柱/SVG空间网格/域图/pathway柱),base64 注入 sub+main(每步带标题)。main 11图。
+- [x] 10.3 ✅ **长代码折叠**(jupyter.source_hidden ≥36行)。
+- [x] 10.4 ✅ **去中文**(core8_report 渲染器全英文;测试同步)。
+- [x] 10.5 ✅ **VLM 视觉证据**:enrich 加 VLM pass,对每步真实图跑 VLMInterpreter → "Visual Evidence (VLM)" 段注入 notebook。烟测网关 vision 通过(VLM 准确读出图中 ARI/NMI + 空间结构)。
+- [x] 10.6 ✅ **报告/路径截断修复**:orchestrator 序列化 `findings/interpretation[:500]→[:8000]`(修复报告 interpretation 腰斩 + CCI 证明路径 `/mnt/f/R` 截断)。
+- [ ] 10.7 多切片 iSTBench OOM 内存高效化(QC densify 9.6GB→保 sparse/子采样);main notebook 图按步内联(当前堆末尾)。
+- **交付**:对标金标准的成品 notebook(每步:折叠代码→多图→Interpretation→VLM→Validation)+ 报告含超越论文的指标 + 写实预测图,全英文。
+- **成功判据**:notebook 展示效果达金标准;单数据集 SDD 指标如实跑出(含诚实 caveat);严守不进全量指标战。
+- **OOM/平台**:展示用单切片 `dlpfc151673_visium`(proven);多切片留 10.7。
+
 ### 【长期】Phase 6 — 指标战(9datasets v2,Tier 2)  〔pending〕
 - [ ] 6.1 串行逐数据集 A→B→C→D(见策略文档)
 - [ ] 6.2 **关键**:实验设计分离"复现/优化"(主张①)与"盲选发现"(主张②),规避泄露质疑
