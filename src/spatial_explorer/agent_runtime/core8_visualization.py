@@ -1,15 +1,17 @@
 """Predictive visualization layer (Phase 5 / Phase 10) — gpt-image-2 + VLM refine.
 
-Turns the explainable confidence report into an AI-generated CONCEPTUAL
-illustration of the dataset's predicted spatial organization, then:
+Generates an AI CONCEPTUAL illustration of the dataset's predicted spatial
+organization, then:
   - runs a VLM consistency loop (generate -> VLM checks the image against the
-    report's findings -> refine the prompt -> regenerate, up to N rounds), and
-  - post-processes with crisp, vector-quality text labels + a legend drawn by
-    Pillow (NOT relying on the image model to render readable text), a padding
-    border so nothing is edge-cropped, and an upscale toward ~2K.
+    report's findings -> refine prompt -> regenerate, up to N rounds), and
+  - composes a publication-style ANNOTATED figure with matplotlib: the realistic
+    tissue centered, short crisp labels placed AROUND the tissue (in the margin),
+    each connected by a thin leader-line arrow pointing to a region of the tissue
+    (text is drawn by matplotlib, NOT by the image model, so it is sharp; the
+    image model is told to render NO text). Nothing is edge-cropped.
 
 Scientific honesty (non-negotiable): the image is an AI ILLUSTRATION grounded in
-the report's findings — NOT measured data, NOT a validated prediction. The real,
+the report's findings — NOT measured data, NOT a validated prediction. The real
 data-grounded figures remain the per-function matplotlib outputs.
 """
 
@@ -19,16 +21,19 @@ import os
 from pathlib import Path
 from typing import Any
 
-VISUALIZATION_SCHEMA_VERSION = "agent_runtime_core8_predicted_visualization.v2"
+VISUALIZATION_SCHEMA_VERSION = "agent_runtime_core8_predicted_visualization.v3"
 
 _DISCLAIMER = (
     "AI-GENERATED CONCEPTUAL ILLUSTRATION - not measured data, not a validated "
     "prediction. Data-grounded results are in the per-function CSVs / figures."
 )
 
+_PALETTE = ["#d62728", "#1f77b4", "#2ca02c", "#ff7f0e",
+            "#9467bd", "#8c564b", "#e377c2", "#17becf"]
+
 
 def _report_elements(report: dict) -> list[str]:
-    """The concrete visual elements the illustration should depict (report-grounded)."""
+    """Verbose visual elements for the image-generation prompt (report-grounded)."""
     elements: list[str] = []
     for f in report.get("functions", []):
         fn, tool = f.get("function", ""), f.get("tool_used", "")
@@ -47,25 +52,48 @@ def _report_elements(report: dict) -> list[str]:
     return elements or ["the overall spatial tissue organization"]
 
 
+def _annotation_labels(report: dict) -> list[str]:
+    """SHORT labels for the on-figure arrow annotations (few words, crisp)."""
+    short = {
+        "spatial_domain_detection": "Spatial domains",
+        "cell_type_annotation": "Cell types",
+        "spatial_variable_genes": "Spatially variable genes",
+        "deconvolution": "Cell-type composition",
+        "cell_communication": "Cell–cell communication",
+        "pathway_enrichment": "Pathway activity",
+    }
+    out: list[str] = []
+    for f in report.get("functions", []):
+        fn, tool = f.get("function", ""), f.get("tool_used", "")
+        if fn in short:
+            lab = short[fn]
+            if fn in ("spatial_domain_detection", "cell_type_annotation", "deconvolution") and tool:
+                lab += f" ({tool})"
+            out.append(lab)
+    return out or ["Spatial organization"]
+
+
 def build_visualization_prompt(report: dict, feedback: str = "") -> str:
-    """gpt-image-2 prompt grounded ONLY in the report. Text labels are added later
-    by Pillow, so the prompt asks the model to AVOID rendering text (illegible)."""
+    """gpt-image-2 prompt grounded ONLY in the report. Labels/arrows are added by
+    matplotlib afterwards, so the model is told to render NO text."""
     dataset = report.get("dataset_name") or "spatial transcriptomics sample"
     platform = report.get("platform_guess") or "spatial"
     body = ", ".join(_report_elements(report))
     prompt = (
-        "Create a PHOTOREALISTIC scientific figure of a real tissue section in the "
-        "style of a high-resolution spatial-transcriptomics / histology micrograph "
-        "(realistic tissue morphology, true-to-life cell density and texture, smooth "
-        "anatomical region boundaries - like an annotated H&E or fluorescence tissue "
-        "image; NOT a cartoon, NOT flat vector icons, NOT a dot/bubble diagram). "
-        f"Tissue: a {platform} {dataset} section. Depict, using subtle semi-"
-        f"transparent colour overlays for the regions: {body}. "
-        "IMPORTANT COMPOSITION: center the whole tissue with generous empty margin / "
-        "padding on ALL sides so nothing touches or is cropped at the edges. Use "
-        "distinct, clearly separated region colours. Do NOT draw any text, words, "
-        "numbers, captions, or legends in the image (text labels are added "
-        "separately) - render only the tissue and the coloured regions."
+        "Create a PUBLICATION-QUALITY, richly detailed PHOTOREALISTIC scientific "
+        "figure of a real tissue section in the style of a high-resolution spatial-"
+        "transcriptomics / histology micrograph: true-to-life tissue morphology, "
+        "fine cellular texture, several clearly-bounded anatomical regions with "
+        "smooth organic boundaries, like an expertly annotated H&E or multiplexed "
+        "fluorescence image (NOT a cartoon, NOT flat vector shapes, NOT a dot/"
+        "bubble diagram). "
+        f"Tissue: a {platform} {dataset} section. Convey, with distinct, elegant "
+        f"semi-transparent colour overlays for the regions: {body}. "
+        "COMPOSITION: place the whole tissue centered with generous empty margin on "
+        "ALL sides so nothing is cropped; rich detail, sophisticated colour palette, "
+        "soft depth. Render absolutely NO text, words, numbers, captions, labels, "
+        "arrows or legends inside the image - only the tissue and its coloured "
+        "regions (annotations are added separately)."
     )
     if feedback:
         prompt += (" Revision needed - fix these issues from the previous attempt: "
@@ -95,9 +123,9 @@ def _vlm_consistency_check(image_path: Path, elements: list[str]) -> dict:
         text = (
             "You are checking an AI-generated CONCEPTUAL tissue illustration against the "
             "analysis findings it is meant to depict. Findings to depict: " + want + ". "
-            "Look at the image and judge whether it visually represents these as separated, "
-            "clearly distinguishable spatial regions in a realistic tissue (not a cartoon, "
-            "no illegible text, nothing important cropped at the edges). "
+            "Look at the image and judge whether it shows these as separated, clearly "
+            "distinguishable spatial regions in a realistic, richly-detailed tissue "
+            "(not a cartoon, no illegible text, nothing important cropped at the edges). "
             "Reply EXACTLY as:\nVERDICT: CONSISTENT or INCONSISTENT\n"
             "FIX: <one sentence of concrete changes to make on regeneration, or 'none'>"
         )
@@ -127,90 +155,74 @@ def _vlm_consistency_check(image_path: Path, elements: list[str]) -> dict:
         return out
 
 
-def _font(size: int):
-    """A TrueType font (matplotlib's DejaVuSans) for crisp labels; fallback to default."""
+def _compose_annotated(src: Path, report: dict, out_path: Path, *, target_px: int = 2200) -> bool:
+    """Realistic tissue centered + short labels around it with leader-line arrows
+    pointing to tissue regions (matplotlib; crisp text, nothing cropped)."""
     try:
-        from PIL import ImageFont
         import matplotlib
-        fp = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans.ttf"
-        fpb = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans-Bold.ttf"
-        return (ImageFont.truetype(str(fpb), size), ImageFont.truetype(str(fp), max(10, int(size * 0.7))))
-    except Exception:
-        try:
-            from PIL import ImageFont
-            return (ImageFont.load_default(), ImageFont.load_default())
-        except Exception:
-            return (None, None)
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        from PIL import Image
 
+        img = np.asarray(Image.open(src).convert("RGB"))
+        H, W = img.shape[:2]
+        labels = _annotation_labels(report)
+        dataset = report.get("dataset_name") or "sample"
+        platform = report.get("platform_guess") or "spatial"
 
-def _postprocess(src: Path, report: dict, out_path: Path, *, target_px: int = 2048) -> bool:
-    """Add a padding border + crisp title/legend/disclaimer + upscale to ~target_px.
+        aspect = H / W
+        fig_w = 15.0
+        fig_h = fig_w * aspect * 0.78 + 1.6
+        dpi = max(150, int(target_px / fig_w))
+        fig = plt.figure(figsize=(fig_w, fig_h), dpi=dpi, facecolor="white")
+        # tissue axes centered, leaving side margins for labels + top/bottom bands
+        ax = fig.add_axes((0.255, 0.085, 0.49, 0.82))
+        ax.imshow(img, extent=(0, 1, 0, 1), aspect="auto")
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.axis("off")
 
-    Returns True on success. On any failure, copies the raw image through so the
-    caller still gets an output."""
-    try:
-        from PIL import Image, ImageDraw, ImageOps
+        fig.text(0.5, 0.965, f"Predicted spatial organization — {dataset} ({platform})",
+                 ha="center", va="top", fontsize=19, fontweight="bold", color="#111111")
 
-        img = Image.open(src).convert("RGB")
-        # upscale the tissue toward target on the long side (LANCZOS = crisp)
-        scale = max(1.0, target_px / max(img.size))
-        if scale > 1.0:
-            img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+        # split labels left / right, stack vertically, arrow each into the tissue
+        n = len(labels)
+        left = labels[: (n + 1) // 2]
+        right = labels[(n + 1) // 2:]
 
-        title = f"Predicted spatial organization - {report.get('dataset_name') or 'sample'} ({report.get('platform_guess') or 'spatial'})"
-        elements = _report_elements(report)
-        title_f, body_f = _font(max(26, img.width // 46))
-
-        # smaller font for the legend so labels fit; wrap rather than crop text
-        _, legend_f = _font(max(20, img.width // 70))
-
-        pad_top = int(img.height * 0.085) + 10
-        pad_bottom = int(img.height * 0.06) + 10
-        pad_side = int(img.width * 0.02) + 6
-        legend_w = int(img.width * 0.44)
-        canvas = ImageOps.expand(img, border=(pad_side, pad_top, pad_side + legend_w, pad_bottom), fill=(255, 255, 255))
-        d = ImageDraw.Draw(canvas)
-        # title (crisp, vector-quality text — not model-rendered)
-        if title_f:
-            d.text((pad_side, int(pad_top * 0.28)), title, fill=(15, 15, 15), font=title_f)
-        # legend in the right margin
-        lx = pad_side * 2 + img.width
-        ly = pad_top + 8
-        box = int(img.height * 0.026)
-        palette = [(214, 39, 40), (31, 119, 180), (44, 160, 44), (255, 127, 14),
-                   (148, 103, 189), (140, 86, 75), (227, 119, 194), (127, 127, 127)]
-
-        def _wrap(text, font, max_w):
-            words, lines, cur = text.split(), [], ""
-            for w in words:
-                t = (cur + " " + w).strip()
-                if d.textlength(t, font=font) <= max_w:
-                    cur = t
+        def _place(group, side):
+            if not group:
+                return
+            ys = np.linspace(0.80, 0.20, len(group)) if len(group) > 1 else [0.5]
+            for k, lab in enumerate(group):
+                gi = labels.index(lab)
+                col = _PALETTE[gi % len(_PALETTE)]
+                ty = float(ys[k])
+                if side == "left":
+                    tx = 0.16 + 0.06 * (k % 2)          # target inside tissue, left band
+                    lx, ha, rad = -0.07, "right", 0.18
                 else:
-                    if cur:
-                        lines.append(cur)
-                    cur = w
-            if cur:
-                lines.append(cur)
-            return lines[:3]
+                    tx = 0.84 - 0.06 * (k % 2)          # right band
+                    lx, ha, rad = 1.07, "left", -0.18
+                ax.annotate(
+                    lab, xy=(tx, ty), xytext=(lx, ty),
+                    xycoords="axes fraction", textcoords="axes fraction",
+                    ha=ha, va="center", fontsize=13.5, fontweight="bold", color=col,
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2.0,
+                                    connectionstyle=f"arc3,rad={rad}",
+                                    shrinkA=2, shrinkB=4),
+                    annotation_clip=False,
+                    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=col, lw=1.2, alpha=0.92),
+                )
 
-        if legend_f:
-            d.text((lx, ly), "Depicted elements:", fill=(15, 15, 15), font=title_f if title_f else legend_f)
-            ly += int(img.height * 0.05)
-            text_w = legend_w - box - int(img.width * 0.03)
-            line_h = int(img.height * 0.032)
-            for i, el in enumerate(elements):
-                col = palette[i % len(palette)]
-                d.rectangle([lx, ly, lx + box, ly + box], fill=col)
-                for k, ln in enumerate(_wrap(el, legend_f, text_w)):
-                    d.text((lx + box + 12, ly + k * line_h), ln, fill=(30, 30, 30), font=legend_f)
-                ly += line_h * (len(_wrap(el, legend_f, text_w)) + 0.6)
-                ly = int(ly)
-            # disclaimer at the bottom (wrapped to canvas width)
-            for k, ln in enumerate(_wrap(_DISCLAIMER, legend_f, canvas.width - 2 * pad_side)):
-                d.text((pad_side, canvas.height - int(pad_bottom * 0.92) + k * line_h), ln,
-                       fill=(120, 30, 30), font=legend_f)
-        canvas.save(out_path)
+        _place(left, "left")
+        _place(right, "right")
+
+        fig.text(0.5, 0.022, _DISCLAIMER, ha="center", va="bottom",
+                 fontsize=9, color="#7a1e1e")
+        fig.savefig(out_path, dpi=dpi, facecolor="white")
+        plt.close(fig)
         return True
     except Exception:
         try:
@@ -228,11 +240,10 @@ def generate_predicted_visualization(
     filename_stem: str = "predicted_visualization",
     size: str = "1536x1024",
     refine_rounds: int = 2,
-    target_px: int = 2048,
+    target_px: int = 2200,
 ) -> dict[str, Any]:
-    """Generate the illustration with a VLM consistency-refine loop + crisp labels.
-
-    Best-effort; never raises. Returns status + per-round VLM verdicts + path."""
+    """Generate the illustration with a VLM consistency-refine loop, then compose an
+    annotated figure (arrows + crisp peripheral labels). Best-effort; never raises."""
     out_path = Path(out_dir) / f"{filename_stem}.png"
     raw_path = Path(out_dir) / f"{filename_stem}_raw.png"
     elements = _report_elements(report)
@@ -266,7 +277,7 @@ def generate_predicted_visualization(
             return result
 
         result["prompt"] = prompt
-        ok = _postprocess(raw_path, report, out_path, target_px=target_px)
+        ok = _compose_annotated(raw_path, report, out_path, target_px=target_px)
         result["status"] = "ok" if ok else "fail"
         if ok:
             result["path"] = str(out_path)

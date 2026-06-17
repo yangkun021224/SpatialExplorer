@@ -381,6 +381,149 @@ def generate_extra_figures(adata_path, out_dir) -> list[str]:
     return paths
 
 
+def generate_advanced_figures(adata_path, out_dir) -> list[str]:
+    """Embedding (UMAP) coloured by domains + per-domain marker-gene heatmap.
+    Higher-level paper-style figures. Never raises."""
+    paths: list[str] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import scanpy as sc
+
+        adata = sc.read_h5ad(str(adata_path))
+        dom_cols = [c for c in adata.obs.columns if c.lower().endswith("_domains") and c.lower() not in _GT_NATIVE]
+        if not dom_cols:
+            return paths
+        fig_dir = Path(out_dir) / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        # UMAP embedding coloured by agent domains
+        try:
+            if "X_umap" not in adata.obsm:
+                if "X_pca" not in adata.obsm:
+                    sc.pp.pca(adata, n_comps=int(min(50, max(2, adata.n_vars - 1))))
+                sc.pp.neighbors(adata, n_neighbors=15)
+                sc.tl.umap(adata)
+            um = np.asarray(adata.obsm["X_umap"])[:, :2]
+            for col in dom_cols[:2]:
+                labels = adata.obs[col].astype("category")
+                codes = labels.cat.codes.to_numpy()
+                cats = list(labels.cat.categories)
+                fig, ax = plt.subplots(figsize=(6.5, 5.5))
+                cmap = plt.get_cmap("tab20", max(len(cats), 1))
+                ax.scatter(um[:, 0], um[:, 1], c=codes, cmap=cmap, s=6, linewidths=0)
+                ax.set_xlabel("UMAP1")
+                ax.set_ylabel("UMAP2")
+                ax.set_title(f"UMAP embedding coloured by {col}")
+                handles = [plt.Line2D([0], [0], marker="o", linestyle="", markersize=6,
+                                      markerfacecolor=cmap(i), markeredgewidth=0, label=str(cats[i])[:18])
+                           for i in range(len(cats))]
+                ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=7, frameon=False)
+                p = fig_dir / f"embedding_umap_{col}.png"
+                fig.savefig(p, dpi=130, bbox_inches="tight")
+                plt.close(fig)
+                paths.append(str(p))
+        except Exception:
+            pass
+
+        # per-domain top-marker heatmap (mean expression of top markers per domain)
+        try:
+            col = dom_cols[0]
+            ad = adata.copy()
+            sc.tl.rank_genes_groups(ad, col, method="wilcoxon", n_genes=5)
+            groups = list(ad.uns["rank_genes_groups"]["names"].dtype.names)
+            top = []
+            for g in groups:
+                top += [ad.uns["rank_genes_groups"]["names"][g][i] for i in range(min(5, len(ad.uns["rank_genes_groups"]["names"][g])))]
+            seen, genes = set(), []
+            for gname in top:
+                if gname not in seen:
+                    seen.add(gname)
+                    genes.append(gname)
+            gidx = {str(g): i for i, g in enumerate(ad.var_names)}
+            genes = [g for g in genes if str(g) in gidx][:30]
+            if genes:
+                X = ad.X
+                M = np.zeros((len(groups), len(genes)))
+                cats = ad.obs[col].astype(str).values
+                for gi, grp in enumerate(groups):
+                    mask = cats == str(grp)
+                    sub = X[mask][:, [gidx[str(g)] for g in genes]]
+                    sub = np.asarray(sub.todense()) if hasattr(sub, "todense") else np.asarray(sub)
+                    M[gi] = sub.mean(axis=0) if sub.shape[0] else 0
+                # z-score per gene
+                mu, sd = M.mean(0), M.std(0) + 1e-9
+                Z = (M - mu) / sd
+                fig, ax = plt.subplots(figsize=(max(6, 0.32 * len(genes) + 2), max(3, 0.4 * len(groups) + 1.5)))
+                im = ax.imshow(Z, aspect="auto", cmap="RdBu_r", vmin=-2, vmax=2)
+                ax.set_xticks(range(len(genes)))
+                ax.set_xticklabels(genes, rotation=90, fontsize=7)
+                ax.set_yticks(range(len(groups)))
+                ax.set_yticklabels([f"domain {g}" for g in groups], fontsize=8)
+                ax.set_title(f"Top marker genes per domain ({col}, z-scored mean expr)")
+                fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02, label="z-score")
+                p = fig_dir / f"domain_marker_heatmap_{col}.png"
+                fig.savefig(p, dpi=130, bbox_inches="tight")
+                plt.close(fig)
+                paths.append(str(p))
+        except Exception:
+            pass
+    except Exception:
+        return paths
+    return paths
+
+
+def generate_distribution_figures(out_dir) -> list[str]:
+    """Score distributions (SVG scores, pathway NES) from result CSVs. Never raises."""
+    paths: list[str] = []
+    try:
+        import glob
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import pandas as pd
+
+        out_dir = Path(out_dir)
+        fig_dir = out_dir / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        svg_csv = out_dir / "csv" / "spatial_variable_genes.csv"
+        if svg_csv.exists():
+            df = pd.read_csv(svg_csv)
+            if "score" in df.columns:
+                fig, ax = plt.subplots(figsize=(6, 4))
+                ax.hist(np.asarray(df["score"], dtype=float), bins=40, color="#4C72B0")
+                ax.set_xlabel("SVG score")
+                ax.set_ylabel("genes")
+                ax.set_title("Distribution of spatially variable gene scores")
+                p = fig_dir / "svg_score_distribution.png"
+                fig.savefig(p, dpi=130, bbox_inches="tight")
+                plt.close(fig)
+                paths.append(str(p))
+
+        prerank = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
+        if prerank:
+            df = pd.read_csv(prerank[0])
+            if "NES" in df.columns:
+                fig, ax = plt.subplots(figsize=(6, 4))
+                nes = np.asarray(df["NES"], dtype=float)
+                ax.hist(nes[np.isfinite(nes)], bins=30, color="#55A868")
+                ax.axvline(0, color="grey", ls="--", lw=1)
+                ax.set_xlabel("Normalized Enrichment Score (NES)")
+                ax.set_ylabel("pathways")
+                ax.set_title("Distribution of pathway enrichment (NES)")
+                p = fig_dir / "pathway_nes_distribution.png"
+                fig.savefig(p, dpi=130, bbox_inches="tight")
+                plt.close(fig)
+                paths.append(str(p))
+    except Exception:
+        return paths
+    return paths
+
+
 def generate_cci_heatmap(out_dir) -> list[str]:
     """Domain x domain spatial-contact heatmap from inter_domain_spatial_contacts.csv."""
     paths: list[str] = []
@@ -711,10 +854,12 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             result["qc"] = generate_qc_figures(adata_cache, out_dir)
             result["svg"] = generate_svg_spatial_grid(adata_cache, out_dir)
             result["extra"] = generate_extra_figures(adata_cache, out_dir)
+            result["advanced"] = generate_advanced_figures(adata_cache, out_dir)
             sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets)
             result["sdd"] = sdd_figs
             result["benchmark_metrics"] = metrics
         result["barplots"] = generate_result_barplots(out_dir)
+        result["distributions"] = generate_distribution_figures(out_dir)
         result["cci"] = generate_cci_heatmap(out_dir)
 
         # group every produced figure by function for per-step embedding
