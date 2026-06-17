@@ -1,0 +1,169 @@
+{
+  "schema_version": "agent_runtime_real_run_preflight_gate.v1",
+  "real_run_allowed": false,
+  "formal_full_set_allowed": false,
+  "any_task_runnable": false,
+  "user_confirmed": false,
+  "consistency_audit_status": "passed",
+  "artifact_dependency_audit_status": "passed",
+  "artifact_dependency_error_counts": {},
+  "task_count": 10,
+  "status_counts": {
+    "blocked": 1,
+    "planned": 9
+  },
+  "blocker_counts": {
+    "missing_user_confirmation": 1,
+    "task_blocked": 1
+  },
+  "would_execute": false,
+  "would_score": false,
+  "executes_tools": false,
+  "global_blockers": [
+    {
+      "blocker_type": "missing_user_confirmation",
+      "detail": "User has not explicitly approved running the real 9 active leaderboard experiments.",
+      "command_id": "",
+      "input_name": ""
+    }
+  ],
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "manifest_status": "blocked",
+      "candidate_count": 0,
+      "command_count": 0,
+      "unresolved_required_inputs": [],
+      "blockers": [
+        {
+          "blocker_type": "task_blocked",
+          "detail": "Missing spot-level composition ground truth or matching paper prediction resources.",
+          "command_id": "",
+          "input_name": ""
+        }
+      ],
+      "real_run_allowed": false,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "manifest_status": "planned",
+      "candidate_count": 4,
+      "command_count": 4,
+      "unresolved_required_inputs": [],
+      "blockers": [],
+      "real_run_allowed": true,
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    }
+  ]
+}

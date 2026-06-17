@@ -1,0 +1,556 @@
+{
+  "schema_version": "agent_runtime_scorer_input_audit.v1",
+  "audit_status": "passed",
+  "command_count": 36,
+  "status_counts": {
+    "explicit_scorer_inputs": 36
+  },
+  "required_key_counts": {},
+  "missing_by_function": {},
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "commands": [
+    {
+      "command_id": "sdd_dlpfc_12_slices_crossbenchmark::01::graphst",
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "tool_id": "graphst",
+      "runtime_tool_id": "graphst",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_dlpfc_12_slices_crossbenchmark::02::banksy",
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "tool_id": "banksy",
+      "runtime_tool_id": "banksy",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_dlpfc_12_slices_crossbenchmark::03::stagate",
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "tool_id": "stagate",
+      "runtime_tool_id": "stagate",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_dlpfc_12_slices_crossbenchmark::04::spagcn",
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "tool_id": "spagcn",
+      "runtime_tool_id": "spagcn",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_istbench_dlpfc_block_f::01::graphst",
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "tool_id": "graphst",
+      "runtime_tool_id": "graphst",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_istbench_dlpfc_block_f::02::banksy",
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "tool_id": "banksy",
+      "runtime_tool_id": "banksy",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_istbench_dlpfc_block_f::03::stagate",
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "tool_id": "stagate",
+      "runtime_tool_id": "stagate",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "sdd_istbench_dlpfc_block_f::04::spagcn",
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "tool_id": "spagcn",
+      "runtime_tool_id": "spagcn",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_01_10x_visium_mouse_brain::01::sparkx",
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "tool_id": "sparkx",
+      "runtime_tool_id": "sparkx",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_01_10x_visium_mouse_brain::02::moran_i",
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "tool_id": "moran_i",
+      "runtime_tool_id": "moran_i",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_01_10x_visium_mouse_brain::03::spanve",
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "tool_id": "spanve",
+      "runtime_tool_id": "spanve",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_01_10x_visium_mouse_brain::04::nnsvg",
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "tool_id": "nnsvg",
+      "runtime_tool_id": "nnsvg",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_02_10x_visium_human_heart_mi::01::sparkx",
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "tool_id": "sparkx",
+      "runtime_tool_id": "sparkx",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_02_10x_visium_human_heart_mi::02::moran_i",
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "tool_id": "moran_i",
+      "runtime_tool_id": "moran_i",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_02_10x_visium_human_heart_mi::03::spanve",
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "tool_id": "spanve",
+      "runtime_tool_id": "spanve",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "svg_02_10x_visium_human_heart_mi::04::nnsvg",
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "tool_id": "nnsvg",
+      "runtime_tool_id": "nnsvg",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_hypothalamic::01::stamapper",
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "tool_id": "stamapper",
+      "runtime_tool_id": "stamapper",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_hypothalamic::02::rctd",
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "tool_id": "rctd",
+      "runtime_tool_id": "rctd",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_hypothalamic::03::tangram",
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "tool_id": "tangram",
+      "runtime_tool_id": "tangram",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_hypothalamic::04::singler",
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "tool_id": "singler",
+      "runtime_tool_id": "singler",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_retina::01::stamapper",
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "tool_id": "stamapper",
+      "runtime_tool_id": "stamapper",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_retina::02::rctd",
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "tool_id": "rctd",
+      "runtime_tool_id": "rctd",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_retina::03::tangram",
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "tool_id": "tangram",
+      "runtime_tool_id": "tangram",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "celltype_merfish_retina::04::singler",
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "tool_id": "singler",
+      "runtime_tool_id": "singler",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "deconv_seqfish_figure3a::01::spatialdwls",
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "tool_id": "spatialdwls",
+      "runtime_tool_id": "spatialdwls",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 4,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "deconv_seqfish_figure3a::02::rctd",
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "tool_id": "rctd",
+      "runtime_tool_id": "rctd",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 4,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "deconv_seqfish_figure3a::03::card",
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "tool_id": "card",
+      "runtime_tool_id": "card",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 4,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "deconv_seqfish_figure3a::04::cell2location",
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "tool_id": "cell2location",
+      "runtime_tool_id": "cell2location",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_csv"
+      ],
+      "resolved_input_count": 4,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_csv is explicitly mapped."
+    },
+    {
+      "command_id": "cci_dlpfc_s36b::01::spacci",
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "tool_id": "spacci",
+      "runtime_tool_id": "spacci",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_dlpfc_s36b::02::cellphonedb",
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "tool_id": "cellphonedb",
+      "runtime_tool_id": "cellphonedb",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_dlpfc_s36b::03::commot",
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "tool_id": "commot",
+      "runtime_tool_id": "commot",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_dlpfc_s36b::04::spatialdm",
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "tool_id": "spatialdm",
+      "runtime_tool_id": "spatialdm",
+      "scorer_support_status": "unsupported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_mosta_s37b_detail::01::spacci",
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "tool_id": "spacci",
+      "runtime_tool_id": "spacci",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_mosta_s37b_detail::02::commot",
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "tool_id": "commot",
+      "runtime_tool_id": "commot_native_spatial_communication",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_mosta_s37b_detail::03::cellphonedb",
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "tool_id": "cellphonedb",
+      "runtime_tool_id": "cellphonedb",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    },
+    {
+      "command_id": "cci_mosta_s37b_detail::04::spatialdm",
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "tool_id": "spatialdm",
+      "runtime_tool_id": "spatialdm",
+      "scorer_support_status": "supported",
+      "required_keys": [
+        "truth_json"
+      ],
+      "resolved_input_count": 1,
+      "missing_required_keys": [],
+      "status": "explicit_scorer_inputs",
+      "detail": "Required scorer input truth_json is explicitly mapped."
+    }
+  ]
+}

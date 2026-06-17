@@ -1,0 +1,721 @@
+{
+  "schema_version": "agent_runtime_selection_hybrid_preview.v1",
+  "preview_status": "preview_only_keep_retained_static_selector",
+  "recommended_action": "retain_static_selector_and_design_hybrid_policy",
+  "task_count": 10,
+  "status_counts": {
+    "no_selected_candidates": 1,
+    "previewed": 9
+  },
+  "hybrid_order_changed_count": 0,
+  "data_feature_top_disagreement_count": 2,
+  "rank_fusion_weights": {
+    "static_rank": 0.6,
+    "data_feature_rank": 0.4
+  },
+  "source_paths": {
+    "selection_report": "docs/leaderboard10_20260609/agent_runtime_selection_report.v1.json",
+    "shadow_ranking": "docs/leaderboard10_20260609/agent_runtime_selection_shadow_ranking.v1.json",
+    "handoff_review": "docs/leaderboard10_20260609/agent_runtime_selection_handoff_review.v1.json"
+  },
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "hybrid_preview_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": true,
+      "top_static_tool": "graphst",
+      "top_data_feature_tool": "stagate",
+      "top_hybrid_tool": "graphst",
+      "preview_decision": "retain_static_order_review_data_feature_signal",
+      "hybrid_candidates": [
+        {
+          "tool_id": "graphst",
+          "static_rank": 1,
+          "data_feature_rank": 3,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.8,
+          "selector_score": 8.9,
+          "shadow_score": 7.0,
+          "data_feature_signal": "demoted_by_data_feature_rank"
+        },
+        {
+          "tool_id": "banksy",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.8,
+          "shadow_score": 7.8,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "stagate",
+          "static_rank": 3,
+          "data_feature_rank": 1,
+          "hybrid_rank": 3,
+          "hybrid_score": 2.2,
+          "selector_score": 7.1,
+          "shadow_score": 7.9,
+          "data_feature_signal": "promoted_by_data_feature_rank"
+        },
+        {
+          "tool_id": "spagcn",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 5.9,
+          "shadow_score": 7.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "hybrid_preview_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": true,
+      "top_static_tool": "graphst",
+      "top_data_feature_tool": "stagate",
+      "top_hybrid_tool": "graphst",
+      "preview_decision": "retain_static_order_review_data_feature_signal",
+      "hybrid_candidates": [
+        {
+          "tool_id": "graphst",
+          "static_rank": 1,
+          "data_feature_rank": 3,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.8,
+          "selector_score": 9.4,
+          "shadow_score": 7.0,
+          "data_feature_signal": "demoted_by_data_feature_rank"
+        },
+        {
+          "tool_id": "banksy",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 8.8,
+          "shadow_score": 7.8,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "stagate",
+          "static_rank": 3,
+          "data_feature_rank": 1,
+          "hybrid_rank": 3,
+          "hybrid_score": 2.2,
+          "selector_score": 7.1,
+          "shadow_score": 7.9,
+          "data_feature_signal": "promoted_by_data_feature_rank"
+        },
+        {
+          "tool_id": "spagcn",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 5.9,
+          "shadow_score": 7.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "data_feature_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "hybrid_preview_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "sparkx",
+      "top_data_feature_tool": "sparkx",
+      "top_hybrid_tool": "sparkx",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "sparkx",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "moran_i",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 8.0,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "spanve",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.9,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "nnsvg",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 6.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "data_feature_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "hybrid_preview_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "sparkx",
+      "top_data_feature_tool": "sparkx",
+      "top_hybrid_tool": "sparkx",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "sparkx",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "moran_i",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 8.0,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "spanve",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.9,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "nnsvg",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 6.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "data_feature_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "hybrid_preview_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "stamapper",
+      "top_data_feature_tool": "stamapper",
+      "top_hybrid_tool": "stamapper",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "stamapper",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "rctd",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.4,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "tangram",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "singler",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 5.7,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "data_feature_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "hybrid_preview_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "stamapper",
+      "top_data_feature_tool": "stamapper",
+      "top_hybrid_tool": "stamapper",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "stamapper",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.1,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "rctd",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.2,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "tangram",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "singler",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 5.7,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "spatialdwls",
+        "rctd",
+        "card",
+        "cell2location"
+      ],
+      "data_feature_order": [
+        "spatialdwls",
+        "rctd",
+        "card",
+        "cell2location"
+      ],
+      "hybrid_preview_order": [
+        "spatialdwls",
+        "rctd",
+        "card",
+        "cell2location"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "spatialdwls",
+      "top_data_feature_tool": "spatialdwls",
+      "top_hybrid_tool": "spatialdwls",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "spatialdwls",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "rctd",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.3,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "card",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.8,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "cell2location",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 5.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "preview_status": "no_selected_candidates",
+      "current_static_order": [],
+      "data_feature_order": [],
+      "hybrid_preview_order": [],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "",
+      "top_data_feature_tool": "",
+      "top_hybrid_tool": "",
+      "preview_decision": "no_selected_candidates",
+      "hybrid_candidates": [],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "spacci",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "data_feature_order": [
+        "spacci",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "hybrid_preview_order": [
+        "spacci",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "spacci",
+      "top_data_feature_tool": "spacci",
+      "top_hybrid_tool": "spacci",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "spacci",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 8.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "cellphonedb",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "commot",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "spatialdm",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 6.0,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "preview_status": "previewed",
+      "current_static_order": [
+        "spacci",
+        "commot",
+        "cellphonedb",
+        "spatialdm"
+      ],
+      "data_feature_order": [
+        "spacci",
+        "commot",
+        "cellphonedb",
+        "spatialdm"
+      ],
+      "hybrid_preview_order": [
+        "spacci",
+        "commot",
+        "cellphonedb",
+        "spatialdm"
+      ],
+      "hybrid_order_changed": false,
+      "data_feature_top_disagrees": false,
+      "top_static_tool": "spacci",
+      "top_data_feature_tool": "spacci",
+      "top_hybrid_tool": "spacci",
+      "preview_decision": "retain_static_order",
+      "hybrid_candidates": [
+        {
+          "tool_id": "spacci",
+          "static_rank": 1,
+          "data_feature_rank": 1,
+          "hybrid_rank": 1,
+          "hybrid_score": 1.0,
+          "selector_score": 7.6,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "commot",
+          "static_rank": 2,
+          "data_feature_rank": 2,
+          "hybrid_rank": 2,
+          "hybrid_score": 2.0,
+          "selector_score": 7.3,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "cellphonedb",
+          "static_rank": 3,
+          "data_feature_rank": 3,
+          "hybrid_rank": 3,
+          "hybrid_score": 3.0,
+          "selector_score": 6.9,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        },
+        {
+          "tool_id": "spatialdm",
+          "static_rank": 4,
+          "data_feature_rank": 4,
+          "hybrid_rank": 4,
+          "hybrid_score": 4.0,
+          "selector_score": 6.5,
+          "shadow_score": 3.0,
+          "data_feature_signal": "rank_aligned"
+        }
+      ],
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false,
+      "would_update_selection": false
+    }
+  ]
+}

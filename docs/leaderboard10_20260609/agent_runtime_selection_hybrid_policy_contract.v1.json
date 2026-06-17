@@ -1,0 +1,62 @@
+{
+  "schema_version": "agent_runtime_selection_hybrid_policy_contract.v1",
+  "contract_status": "review_required_before_activation",
+  "activation_allowed": false,
+  "rank_fusion_weights": {
+    "static_rank": 0.6,
+    "data_feature_rank": 0.4
+  },
+  "gate_counts": {
+    "blocked": 0,
+    "passed": 3,
+    "review_required": 1
+  },
+  "blocked_counts": {},
+  "review_required_counts": {
+    "data_feature_top_disagreement": 2
+  },
+  "activation_requirements": [
+    "review_data_feature_top_disagreements",
+    "decide_static_vs_hybrid_tie_break_policy",
+    "record_gpu_runtime_policy_for_shadow_promoted_tools",
+    "rebuild_selection_report_only_after_explicit_policy_update"
+  ],
+  "source_paths": {
+    "hybrid_preview": "docs/leaderboard10_20260609/agent_runtime_selection_hybrid_preview.v1.json",
+    "handoff_review": "docs/leaderboard10_20260609/agent_runtime_selection_handoff_review.v1.json"
+  },
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "gates": [
+    {
+      "gate_name": "schema_versions",
+      "status": "passed",
+      "detail": "Hybrid preview and handoff review schemas match expected versions.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "no_execution_flags",
+      "status": "passed",
+      "detail": "Hybrid policy inputs are non-executable and do not update selection.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "hybrid_order_stability",
+      "status": "passed",
+      "detail": "Hybrid preview does not change retained static candidate order.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "data_feature_top_disagreement",
+      "status": "review_required",
+      "detail": "Data-feature top candidates disagree with retained static top candidates and require policy review before activation.",
+      "issue_type": "data_feature_top_disagreement",
+      "count": 2
+    }
+  ]
+}

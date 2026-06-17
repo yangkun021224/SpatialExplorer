@@ -1,0 +1,9 @@
+{
+  "schema_version": "agent_runtime_input_gap_report.v1",
+  "task_count": 0,
+  "unresolved_required_input_count": 0,
+  "gap_category_counts": {},
+  "executes_tools": false,
+  "would_execute": false,
+  "tasks": []
+}

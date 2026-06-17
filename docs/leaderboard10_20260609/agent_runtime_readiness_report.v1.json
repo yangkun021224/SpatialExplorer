@@ -1,0 +1,835 @@
+{
+  "schema_version": "agent_runtime_readiness_report.v1",
+  "generated_from": "/mnt/f/resource/spatialexplorer_standalone/docs/leaderboard10_20260609/leaderboard10_manifest.v1.json",
+  "manifest_path": "/mnt/f/resource/spatialexplorer_standalone/docs/leaderboard10_20260609/leaderboard10_manifest.v1.json",
+  "task_count": 10,
+  "status_counts": {
+    "blocked": 1,
+    "ready_for_execution_planning": 9
+  },
+  "executes_tools": false,
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "docs/validation_audits/representative_execution_table_20260602.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602/result.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/<tool>_domains.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Per-spot spatial-domain labels from each candidate tool."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/sdd_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present."
+        }
+      ],
+      "validators": [
+        {
+          "name": "sdd_domain_labels",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "domain"
+          ],
+          "required_keys": [],
+          "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+          "executes_tools": false
+        },
+        {
+          "name": "sdd_metric_table",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "metrics",
+            "tool",
+            "dataset_id"
+          ],
+          "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "docs/validation_audits/representative_execution_table_20260602.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/<tool>_domains.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Per-spot spatial-domain labels from each candidate tool."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/sdd_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present."
+        }
+      ],
+      "validators": [
+        {
+          "name": "sdd_domain_labels",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "domain"
+          ],
+          "required_keys": [],
+          "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+          "executes_tools": false
+        },
+        {
+          "name": "sdd_metric_table",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "metrics",
+            "tool",
+            "dataset_id"
+          ],
+          "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/svg/svg_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full50_sparkx_moran_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full50_spanve_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full49_nnsvg_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_spatialde_visium5_100_20260605/svg_spatialde_visium5_partial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/spatial_variable_genes.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Ranked gene table with tool-specific score columns."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/svg_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Kendall/auPRC metrics joined to paper target genes."
+        }
+      ],
+      "validators": [
+        {
+          "name": "svg_ranked_gene_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "gene",
+            "rank",
+            "score"
+          ],
+          "required_keys": [],
+          "description": "Ranked spatially variable gene table.",
+          "executes_tools": false
+        },
+        {
+          "name": "svg_leaderboard_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "Kendall",
+            "auPRC",
+            "tool"
+          ],
+          "description": "SVG metric JSON after joining predictions to paper targets.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/svg/svg_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full50_sparkx_moran_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full50_spanve_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_full49_nnsvg_100/svg_trial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/svg_spatialde_visium5_100_20260605/svg_spatialde_visium5_partial_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/spatial_variable_genes.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Ranked gene table with tool-specific score columns."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/svg_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Kendall/auPRC metrics joined to paper target genes."
+        }
+      ],
+      "validators": [
+        {
+          "name": "svg_ranked_gene_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "gene",
+            "rank",
+            "score"
+          ],
+          "required_keys": [],
+          "description": "Ranked spatially variable gene table.",
+          "executes_tools": false
+        },
+        {
+          "name": "svg_leaderboard_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "Kendall",
+            "auPRC",
+            "tool"
+          ],
+          "description": "SVG metric JSON after joining predictions to paper targets.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic.zip",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_type_predictions.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Per-cell or per-spot predicted labels with stable IDs."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/cell_type_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Accuracy/Macro-F1 style metrics when truth labels exist."
+        }
+      ],
+      "validators": [
+        {
+          "name": "cell_type_prediction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "cell_id",
+            "predicted_celltype"
+          ],
+          "required_keys": [],
+          "description": "Cell or spot label predictions with stable IDs.",
+          "executes_tools": false
+        },
+        {
+          "name": "cell_type_accuracy_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "accuracy",
+            "tool"
+          ],
+          "description": "Cell-type annotation accuracy/F1 metric JSON.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_metrics.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Cell_Type_Annotation/data/MERFISH_retina.zip",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_type_predictions.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Per-cell or per-spot predicted labels with stable IDs."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/cell_type_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Accuracy/Macro-F1 style metrics when truth labels exist."
+        }
+      ],
+      "validators": [
+        {
+          "name": "cell_type_prediction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "cell_id",
+            "predicted_celltype"
+          ],
+          "required_keys": [],
+          "description": "Cell or spot label predictions with stable IDs.",
+          "executes_tools": false
+        },
+        {
+          "name": "cell_type_accuracy_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "accuracy",
+            "tool"
+          ],
+          "description": "Cell-type annotation accuracy/F1 metric JSON.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_type_proportions.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Spot-level cell-type composition matrix."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/deconvolution_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "JSD/RMSE metrics against spot-level composition ground truth."
+        }
+      ],
+      "validators": [
+        {
+          "name": "deconvolution_composition_matrix",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "cell_type",
+            "proportion"
+          ],
+          "required_keys": [],
+          "description": "Long-form spot-level cell-type composition matrix.",
+          "executes_tools": false
+        },
+        {
+          "name": "deconvolution_jsd_rmse_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "JSD",
+            "RMSE",
+            "tool"
+          ],
+          "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "fresh_execution_status": "blocked",
+      "readiness_status": "blocked",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Deconvolution/data/MERFISH.zip",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_type_proportions.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Spot-level cell-type composition matrix."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/deconvolution_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "JSD/RMSE metrics against spot-level composition ground truth."
+        }
+      ],
+      "validators": [
+        {
+          "name": "deconvolution_composition_matrix",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "cell_type",
+            "proportion"
+          ],
+          "required_keys": [],
+          "description": "Long-form spot-level cell-type composition matrix.",
+          "executes_tools": false
+        },
+        {
+          "name": "deconvolution_jsd_rmse_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "JSD",
+            "RMSE",
+            "tool"
+          ],
+          "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Missing spot-level composition ground truth or matching paper prediction resources."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/cell_communication_trials/cci_target_comparison.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/derived/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_communication.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Ligand-receptor or pathway-level interaction predictions."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/cci_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "F1/precision/recall metrics against paper-aligned pathway truth."
+        }
+      ],
+      "validators": [
+        {
+          "name": "cci_interaction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "source",
+            "target",
+            "interaction"
+          ],
+          "required_keys": [],
+          "description": "CCI ligand-receptor or pathway interaction prediction table.",
+          "executes_tools": false
+        },
+        {
+          "name": "cci_f1_precision_recall_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "F1",
+            "Precision",
+            "Recall"
+          ],
+          "description": "CCI F1/precision/recall metric JSON against paper truth.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing subset evidence is not a full top-N fresh Agent run."
+      ],
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "resource_checks": [
+        {
+          "kind": "target_file",
+          "path": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+          "status": "present",
+          "required": true,
+          "detail": "paper target table used for scoring/ranking"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/overnight_core8_20260604_2224/cci_commot_table_s3_wide_cells300_lr80_mouse_20260605/cci_native_trial_summary.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/agent_runtime_representative_top4_20260611/cci_only_paper_aligned_fix2_20260611/postrun/representative_top4_paper_target_gap_report.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/agent_runtime_representative_top4_20260611/cci_only_paper_aligned_fix2_20260611/postrun/representative_topn_status_report.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "local_evidence",
+          "path": "outputs/agent_runtime_representative_top4_20260611/cci_only_spacci_parserfix_bounded_20260611/postrun/representative_top4_paper_target_gap_report.v1.json",
+          "status": "present",
+          "required": false,
+          "detail": "existing local data/evidence reference from source manifest"
+        },
+        {
+          "kind": "future_artifact",
+          "path": "csv/cell_communication.csv",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "Ligand-receptor or pathway-level interaction predictions."
+        },
+        {
+          "kind": "future_artifact",
+          "path": "metrics/cci_metrics.v1.json",
+          "status": "expected_after_execution",
+          "required": true,
+          "detail": "F1/precision/recall metrics against paper-aligned pathway truth."
+        }
+      ],
+      "validators": [
+        {
+          "name": "cci_interaction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "source",
+            "target",
+            "interaction"
+          ],
+          "required_keys": [],
+          "description": "CCI ligand-receptor or pathway interaction prediction table.",
+          "executes_tools": false
+        },
+        {
+          "name": "cci_f1_precision_recall_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "F1",
+            "Precision",
+            "Recall"
+          ],
+          "description": "CCI F1/precision/recall metric JSON against paper truth.",
+          "executes_tools": false
+        }
+      ],
+      "blockers": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "executes_tools": false
+    }
+  ]
+}

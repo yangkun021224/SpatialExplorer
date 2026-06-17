@@ -1,0 +1,4506 @@
+{
+  "schema_version": "agent_runtime_scoring_arbitration_gate.v1",
+  "generated_from": "docs/leaderboard10_20260609/agent_runtime_execution_manifest.v1.json",
+  "task_count": 10,
+  "scoring_candidate_count": 36,
+  "status_counts": {
+    "blocked": 1,
+    "planned": 9
+  },
+  "would_execute": false,
+  "would_score": false,
+  "executes_tools": false,
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "sdd_paper_metric_scorer",
+        "function": "spatial_domain_detection",
+        "metric_targets": [
+          {
+            "name": "ARI",
+            "direction": "higher",
+            "paper_best_method": "GraphST",
+            "paper_best_value": 0.545,
+            "target_id": "sdd_crossbenchmark_a_nar2025_ari"
+          },
+          {
+            "name": "ARI",
+            "direction": "higher",
+            "paper_best_method": "GraphST",
+            "paper_best_value": 0.557217,
+            "target_id": "sdd_crossbenchmark_a_benchmarkst_ari"
+          },
+          {
+            "name": "NMI",
+            "direction": "higher",
+            "paper_best_method": "DeepST",
+            "paper_best_value": 0.613,
+            "target_id": "sdd_crossbenchmark_b_sdmbench_nmi"
+          },
+          {
+            "name": "NMI",
+            "direction": "higher",
+            "paper_best_method": "BASS",
+            "paper_best_value": 0.6425,
+            "target_id": "sdd_crossbenchmark_b_benchmarkst_nmi"
+          },
+          {
+            "name": "PAS",
+            "direction": "lower",
+            "paper_best_method": "CCST",
+            "paper_best_value": 0.010825,
+            "target_id": "sdd_crossbenchmark_c_sdmbench_pas"
+          },
+          {
+            "name": "PAS",
+            "direction": "lower",
+            "paper_best_method": "CCST",
+            "paper_best_value": 0.01,
+            "target_id": "sdd_crossbenchmark_c_benchmarkst_pas"
+          },
+          {
+            "name": "CHAOS",
+            "direction": "lower",
+            "paper_best_method": "CCST",
+            "paper_best_value": 0.058575,
+            "target_id": "sdd_crossbenchmark_c_sdmbench_chaos"
+          },
+          {
+            "name": "CHAOS",
+            "direction": "lower",
+            "paper_best_method": "CCST",
+            "paper_best_value": 0.059167,
+            "target_id": "sdd_crossbenchmark_c_benchmarkst_chaos"
+          }
+        ],
+        "metric_priority_order": [
+          "sdd_crossbenchmark_a_nar2025_ari",
+          "sdd_crossbenchmark_a_benchmarkst_ari",
+          "sdd_crossbenchmark_b_sdmbench_nmi",
+          "sdd_crossbenchmark_b_benchmarkst_nmi",
+          "sdd_crossbenchmark_c_sdmbench_pas",
+          "sdd_crossbenchmark_c_benchmarkst_pas",
+          "sdd_crossbenchmark_c_sdmbench_chaos",
+          "sdd_crossbenchmark_c_benchmarkst_chaos"
+        ],
+        "metric_name_priority_order": [
+          "ARI",
+          "NMI",
+          "PAS",
+          "CHAOS"
+        ],
+        "metric_name_by_target_id": {
+          "sdd_crossbenchmark_a_benchmarkst_ari": "ARI",
+          "sdd_crossbenchmark_a_nar2025_ari": "ARI",
+          "sdd_crossbenchmark_b_benchmarkst_nmi": "NMI",
+          "sdd_crossbenchmark_b_sdmbench_nmi": "NMI",
+          "sdd_crossbenchmark_c_benchmarkst_chaos": "CHAOS",
+          "sdd_crossbenchmark_c_benchmarkst_pas": "PAS",
+          "sdd_crossbenchmark_c_sdmbench_chaos": "CHAOS",
+          "sdd_crossbenchmark_c_sdmbench_pas": "PAS"
+        },
+        "direction_by_metric": {
+          "ARI": "higher",
+          "CHAOS": "lower",
+          "NMI": "higher",
+          "PAS": "lower"
+        },
+        "description": "Scores domain labels against paper-aligned SDD targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "sdd_domain_labels",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "domain"
+          ],
+          "required_keys": [],
+          "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+          "executes_tools": false
+        },
+        {
+          "name": "sdd_metric_table",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "metrics",
+            "tool",
+            "dataset_id"
+          ],
+          "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "sdd_crossbenchmark_a_nar2025_ari",
+          "sdd_crossbenchmark_a_benchmarkst_ari",
+          "sdd_crossbenchmark_b_sdmbench_nmi",
+          "sdd_crossbenchmark_b_benchmarkst_nmi",
+          "sdd_crossbenchmark_c_sdmbench_pas",
+          "sdd_crossbenchmark_c_benchmarkst_pas",
+          "sdd_crossbenchmark_c_sdmbench_chaos",
+          "sdd_crossbenchmark_c_benchmarkst_chaos"
+        ],
+        "direction_by_metric": {
+          "ARI": "higher",
+          "CHAOS": "lower",
+          "NMI": "higher",
+          "PAS": "lower"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "sdd_dlpfc_12_slices_crossbenchmark::01::graphst",
+          "tool_id": "graphst",
+          "runtime_tool_id": "graphst",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank01_graphst",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank01_graphst/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank01_graphst/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank01_graphst/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.545,
+              "target_id": "sdd_crossbenchmark_a_nar2025_ari"
+            },
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.557217,
+              "target_id": "sdd_crossbenchmark_a_benchmarkst_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "DeepST",
+              "paper_best_value": 0.613,
+              "target_id": "sdd_crossbenchmark_b_sdmbench_nmi"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "BASS",
+              "paper_best_value": 0.6425,
+              "target_id": "sdd_crossbenchmark_b_benchmarkst_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.010825,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_pas"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.01,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.058575,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_chaos"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.059167,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_chaos"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/graphst_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_dlpfc_12_slices_crossbenchmark::02::banksy",
+          "tool_id": "banksy",
+          "runtime_tool_id": "banksy",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank02_banksy",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank02_banksy/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank02_banksy/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank02_banksy/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.545,
+              "target_id": "sdd_crossbenchmark_a_nar2025_ari"
+            },
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.557217,
+              "target_id": "sdd_crossbenchmark_a_benchmarkst_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "DeepST",
+              "paper_best_value": 0.613,
+              "target_id": "sdd_crossbenchmark_b_sdmbench_nmi"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "BASS",
+              "paper_best_value": 0.6425,
+              "target_id": "sdd_crossbenchmark_b_benchmarkst_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.010825,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_pas"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.01,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.058575,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_chaos"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.059167,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_chaos"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/banksy_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_dlpfc_12_slices_crossbenchmark::03::stagate",
+          "tool_id": "stagate",
+          "runtime_tool_id": "stagate",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank03_stagate",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank03_stagate/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank03_stagate/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank03_stagate/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.545,
+              "target_id": "sdd_crossbenchmark_a_nar2025_ari"
+            },
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.557217,
+              "target_id": "sdd_crossbenchmark_a_benchmarkst_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "DeepST",
+              "paper_best_value": 0.613,
+              "target_id": "sdd_crossbenchmark_b_sdmbench_nmi"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "BASS",
+              "paper_best_value": 0.6425,
+              "target_id": "sdd_crossbenchmark_b_benchmarkst_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.010825,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_pas"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.01,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.058575,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_chaos"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.059167,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_chaos"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/stagate_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_dlpfc_12_slices_crossbenchmark::04::spagcn",
+          "tool_id": "spagcn",
+          "runtime_tool_id": "spagcn",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank04_spagcn",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank04_spagcn/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank04_spagcn/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_dlpfc_12_slices_crossbenchmark/rank04_spagcn/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.545,
+              "target_id": "sdd_crossbenchmark_a_nar2025_ari"
+            },
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "GraphST",
+              "paper_best_value": 0.557217,
+              "target_id": "sdd_crossbenchmark_a_benchmarkst_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "DeepST",
+              "paper_best_value": 0.613,
+              "target_id": "sdd_crossbenchmark_b_sdmbench_nmi"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "BASS",
+              "paper_best_value": 0.6425,
+              "target_id": "sdd_crossbenchmark_b_benchmarkst_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.010825,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_pas"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.01,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.058575,
+              "target_id": "sdd_crossbenchmark_c_sdmbench_chaos"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "CCST",
+              "paper_best_value": 0.059167,
+              "target_id": "sdd_crossbenchmark_c_benchmarkst_chaos"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spagcn_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "sdd_paper_metric_scorer",
+        "function": "spatial_domain_detection",
+        "metric_targets": [
+          {
+            "name": "ARI",
+            "direction": "higher",
+            "paper_best_method": "BANKSY",
+            "paper_best_value": 0.5184,
+            "target_id": "sdd_crossbenchmark_f_istbench_ari"
+          },
+          {
+            "name": "NMI",
+            "direction": "higher",
+            "paper_best_method": "STAligner",
+            "paper_best_value": 0.605433,
+            "target_id": "sdd_crossbenchmark_f_istbench_nmi"
+          },
+          {
+            "name": "PAS",
+            "direction": "lower",
+            "paper_best_method": "MENDER",
+            "paper_best_value": 0.011233,
+            "target_id": "sdd_crossbenchmark_f_istbench_pas"
+          },
+          {
+            "name": "CHAOS",
+            "direction": "lower",
+            "paper_best_method": "Spado",
+            "paper_best_value": 0.0587,
+            "target_id": "sdd_crossbenchmark_f_istbench_chaos"
+          },
+          {
+            "name": "bASW",
+            "direction": "higher",
+            "paper_best_method": "GraphSTwithPASTE",
+            "paper_best_value": 0.963433,
+            "target_id": "sdd_crossbenchmark_f_istbench_basw"
+          },
+          {
+            "name": "iLISI",
+            "direction": "higher",
+            "paper_best_method": "GraphSTwithPASTE",
+            "paper_best_value": 0.7814,
+            "target_id": "sdd_crossbenchmark_f_istbench_ilisi"
+          },
+          {
+            "name": "GC",
+            "direction": "higher",
+            "paper_best_method": "STAligner",
+            "paper_best_value": 0.984333,
+            "target_id": "sdd_crossbenchmark_f_istbench_gc"
+          }
+        ],
+        "metric_priority_order": [
+          "sdd_crossbenchmark_f_istbench_ari",
+          "sdd_crossbenchmark_f_istbench_nmi",
+          "sdd_crossbenchmark_f_istbench_pas",
+          "sdd_crossbenchmark_f_istbench_chaos",
+          "sdd_crossbenchmark_f_istbench_basw",
+          "sdd_crossbenchmark_f_istbench_ilisi",
+          "sdd_crossbenchmark_f_istbench_gc"
+        ],
+        "metric_name_priority_order": [
+          "ARI",
+          "NMI",
+          "PAS",
+          "CHAOS",
+          "bASW",
+          "iLISI",
+          "GC"
+        ],
+        "metric_name_by_target_id": {
+          "sdd_crossbenchmark_f_istbench_ari": "ARI",
+          "sdd_crossbenchmark_f_istbench_basw": "bASW",
+          "sdd_crossbenchmark_f_istbench_chaos": "CHAOS",
+          "sdd_crossbenchmark_f_istbench_gc": "GC",
+          "sdd_crossbenchmark_f_istbench_ilisi": "iLISI",
+          "sdd_crossbenchmark_f_istbench_nmi": "NMI",
+          "sdd_crossbenchmark_f_istbench_pas": "PAS"
+        },
+        "direction_by_metric": {
+          "ARI": "higher",
+          "CHAOS": "lower",
+          "GC": "higher",
+          "NMI": "higher",
+          "PAS": "lower",
+          "bASW": "higher",
+          "iLISI": "higher"
+        },
+        "description": "Scores domain labels against paper-aligned SDD targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "sdd_domain_labels",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "domain"
+          ],
+          "required_keys": [],
+          "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+          "executes_tools": false
+        },
+        {
+          "name": "sdd_metric_table",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "metrics",
+            "tool",
+            "dataset_id"
+          ],
+          "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "sdd_crossbenchmark_f_istbench_ari",
+          "sdd_crossbenchmark_f_istbench_nmi",
+          "sdd_crossbenchmark_f_istbench_pas",
+          "sdd_crossbenchmark_f_istbench_chaos",
+          "sdd_crossbenchmark_f_istbench_basw",
+          "sdd_crossbenchmark_f_istbench_ilisi",
+          "sdd_crossbenchmark_f_istbench_gc"
+        ],
+        "direction_by_metric": {
+          "ARI": "higher",
+          "CHAOS": "lower",
+          "GC": "higher",
+          "NMI": "higher",
+          "PAS": "lower",
+          "bASW": "higher",
+          "iLISI": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "sdd_istbench_dlpfc_block_f::01::graphst",
+          "tool_id": "graphst",
+          "runtime_tool_id": "graphst",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank01_graphst",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank01_graphst/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank01_graphst/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank01_graphst/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "BANKSY",
+              "paper_best_value": 0.5184,
+              "target_id": "sdd_crossbenchmark_f_istbench_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.605433,
+              "target_id": "sdd_crossbenchmark_f_istbench_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "MENDER",
+              "paper_best_value": 0.011233,
+              "target_id": "sdd_crossbenchmark_f_istbench_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "Spado",
+              "paper_best_value": 0.0587,
+              "target_id": "sdd_crossbenchmark_f_istbench_chaos"
+            },
+            {
+              "name": "bASW",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.963433,
+              "target_id": "sdd_crossbenchmark_f_istbench_basw"
+            },
+            {
+              "name": "iLISI",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.7814,
+              "target_id": "sdd_crossbenchmark_f_istbench_ilisi"
+            },
+            {
+              "name": "GC",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.984333,
+              "target_id": "sdd_crossbenchmark_f_istbench_gc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/graphst_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_istbench_dlpfc_block_f::02::banksy",
+          "tool_id": "banksy",
+          "runtime_tool_id": "banksy",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank02_banksy",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank02_banksy/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank02_banksy/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank02_banksy/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "BANKSY",
+              "paper_best_value": 0.5184,
+              "target_id": "sdd_crossbenchmark_f_istbench_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.605433,
+              "target_id": "sdd_crossbenchmark_f_istbench_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "MENDER",
+              "paper_best_value": 0.011233,
+              "target_id": "sdd_crossbenchmark_f_istbench_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "Spado",
+              "paper_best_value": 0.0587,
+              "target_id": "sdd_crossbenchmark_f_istbench_chaos"
+            },
+            {
+              "name": "bASW",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.963433,
+              "target_id": "sdd_crossbenchmark_f_istbench_basw"
+            },
+            {
+              "name": "iLISI",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.7814,
+              "target_id": "sdd_crossbenchmark_f_istbench_ilisi"
+            },
+            {
+              "name": "GC",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.984333,
+              "target_id": "sdd_crossbenchmark_f_istbench_gc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/banksy_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_istbench_dlpfc_block_f::03::stagate",
+          "tool_id": "stagate",
+          "runtime_tool_id": "stagate",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank03_stagate",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank03_stagate/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank03_stagate/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank03_stagate/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "BANKSY",
+              "paper_best_value": 0.5184,
+              "target_id": "sdd_crossbenchmark_f_istbench_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.605433,
+              "target_id": "sdd_crossbenchmark_f_istbench_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "MENDER",
+              "paper_best_value": 0.011233,
+              "target_id": "sdd_crossbenchmark_f_istbench_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "Spado",
+              "paper_best_value": 0.0587,
+              "target_id": "sdd_crossbenchmark_f_istbench_chaos"
+            },
+            {
+              "name": "bASW",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.963433,
+              "target_id": "sdd_crossbenchmark_f_istbench_basw"
+            },
+            {
+              "name": "iLISI",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.7814,
+              "target_id": "sdd_crossbenchmark_f_istbench_ilisi"
+            },
+            {
+              "name": "GC",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.984333,
+              "target_id": "sdd_crossbenchmark_f_istbench_gc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/stagate_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "sdd_istbench_dlpfc_block_f::04::spagcn",
+          "tool_id": "spagcn",
+          "runtime_tool_id": "spagcn",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank04_spagcn",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank04_spagcn/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank04_spagcn/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/sdd_istbench_dlpfc_block_f/rank04_spagcn/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "sdd_domain_labels",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "domain"
+              ],
+              "required_keys": [],
+              "description": "Per-spot spatial-domain labels produced by a candidate SDD tool.",
+              "executes_tools": false
+            },
+            {
+              "name": "sdd_metric_table",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "metrics",
+                "tool",
+                "dataset_id"
+              ],
+              "description": "SDD metric JSON containing ARI/NMI/PAS/CHAOS-style values.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "ARI",
+              "direction": "higher",
+              "paper_best_method": "BANKSY",
+              "paper_best_value": 0.5184,
+              "target_id": "sdd_crossbenchmark_f_istbench_ari"
+            },
+            {
+              "name": "NMI",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.605433,
+              "target_id": "sdd_crossbenchmark_f_istbench_nmi"
+            },
+            {
+              "name": "PAS",
+              "direction": "lower",
+              "paper_best_method": "MENDER",
+              "paper_best_value": 0.011233,
+              "target_id": "sdd_crossbenchmark_f_istbench_pas"
+            },
+            {
+              "name": "CHAOS",
+              "direction": "lower",
+              "paper_best_method": "Spado",
+              "paper_best_value": 0.0587,
+              "target_id": "sdd_crossbenchmark_f_istbench_chaos"
+            },
+            {
+              "name": "bASW",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.963433,
+              "target_id": "sdd_crossbenchmark_f_istbench_basw"
+            },
+            {
+              "name": "iLISI",
+              "direction": "higher",
+              "paper_best_method": "GraphSTwithPASTE",
+              "paper_best_value": 0.7814,
+              "target_id": "sdd_crossbenchmark_f_istbench_ilisi"
+            },
+            {
+              "name": "GC",
+              "direction": "higher",
+              "paper_best_method": "STAligner",
+              "paper_best_value": 0.984333,
+              "target_id": "sdd_crossbenchmark_f_istbench_gc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spagcn_domains.csv",
+              "required": true,
+              "validator": "sdd_domain_labels",
+              "description": "Per-spot spatial-domain labels from each candidate tool.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/sdd_metrics.v1.json",
+              "required": true,
+              "validator": "sdd_metric_table",
+              "description": "ARI/NMI/PAS/CHAOS-style metric output when ground truth is present.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "svg_paper_metric_scorer",
+        "function": "spatial_variable_genes",
+        "metric_targets": [
+          {
+            "name": "Kendall",
+            "direction": "higher",
+            "paper_best_method": "GPcounts",
+            "paper_best_value": 0.957543084667129,
+            "target_id": "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall"
+          },
+          {
+            "name": "auPRC",
+            "direction": "higher",
+            "paper_best_method": "SpatialDE2",
+            "paper_best_value": 0.99923722349399,
+            "target_id": "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+          }
+        ],
+        "metric_priority_order": [
+          "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall",
+          "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+        ],
+        "metric_name_priority_order": [
+          "Kendall",
+          "auPRC"
+        ],
+        "metric_name_by_target_id": {
+          "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall": "Kendall",
+          "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc": "auPRC"
+        },
+        "direction_by_metric": {
+          "Kendall": "higher",
+          "auPRC": "higher"
+        },
+        "description": "Scores ranked SVG tables against paper Kendall/auPRC targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "svg_ranked_gene_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "gene",
+            "rank",
+            "score"
+          ],
+          "required_keys": [],
+          "description": "Ranked spatially variable gene table.",
+          "executes_tools": false
+        },
+        {
+          "name": "svg_leaderboard_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "Kendall",
+            "auPRC",
+            "tool"
+          ],
+          "description": "SVG metric JSON after joining predictions to paper targets.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall",
+          "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+        ],
+        "direction_by_metric": {
+          "Kendall": "higher",
+          "auPRC": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "svg_01_10x_visium_mouse_brain::01::sparkx",
+          "tool_id": "sparkx",
+          "runtime_tool_id": "sparkx",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank01_sparkx",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank01_sparkx/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank01_sparkx/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank01_sparkx/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "GPcounts",
+              "paper_best_value": 0.957543084667129,
+              "target_id": "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SpatialDE2",
+              "paper_best_value": 0.99923722349399,
+              "target_id": "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_01_10x_visium_mouse_brain::02::moran_i",
+          "tool_id": "moran_i",
+          "runtime_tool_id": "moran_i",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank02_moran_i",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank02_moran_i/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank02_moran_i/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank02_moran_i/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "GPcounts",
+              "paper_best_value": 0.957543084667129,
+              "target_id": "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SpatialDE2",
+              "paper_best_value": 0.99923722349399,
+              "target_id": "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_01_10x_visium_mouse_brain::03::spanve",
+          "tool_id": "spanve",
+          "runtime_tool_id": "spanve",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank03_spanve",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank03_spanve/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank03_spanve/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank03_spanve/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "GPcounts",
+              "paper_best_value": 0.957543084667129,
+              "target_id": "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SpatialDE2",
+              "paper_best_value": 0.99923722349399,
+              "target_id": "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_01_10x_visium_mouse_brain::04::nnsvg",
+          "tool_id": "nnsvg",
+          "runtime_tool_id": "nnsvg",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank04_nnsvg",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank04_nnsvg/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank04_nnsvg/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank04_nnsvg/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "GPcounts",
+              "paper_best_value": 0.957543084667129,
+              "target_id": "svg_paper_table_s1_gpcounts_01_10x_visium_mouse_brain_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SpatialDE2",
+              "paper_best_value": 0.99923722349399,
+              "target_id": "svg_paper_table_s2_spatialde2_01_10x_visium_mouse_brain_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "svg_paper_metric_scorer",
+        "function": "spatial_variable_genes",
+        "metric_targets": [
+          {
+            "name": "Kendall",
+            "direction": "higher",
+            "paper_best_method": "Spanve",
+            "paper_best_value": 0.956380952380952,
+            "target_id": "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall"
+          },
+          {
+            "name": "auPRC",
+            "direction": "higher",
+            "paper_best_method": "SPARK-X",
+            "paper_best_value": 0.996346197132054,
+            "target_id": "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+          }
+        ],
+        "metric_priority_order": [
+          "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall",
+          "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+        ],
+        "metric_name_priority_order": [
+          "Kendall",
+          "auPRC"
+        ],
+        "metric_name_by_target_id": {
+          "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall": "Kendall",
+          "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc": "auPRC"
+        },
+        "direction_by_metric": {
+          "Kendall": "higher",
+          "auPRC": "higher"
+        },
+        "description": "Scores ranked SVG tables against paper Kendall/auPRC targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "svg_ranked_gene_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "gene",
+            "rank",
+            "score"
+          ],
+          "required_keys": [],
+          "description": "Ranked spatially variable gene table.",
+          "executes_tools": false
+        },
+        {
+          "name": "svg_leaderboard_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "Kendall",
+            "auPRC",
+            "tool"
+          ],
+          "description": "SVG metric JSON after joining predictions to paper targets.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall",
+          "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+        ],
+        "direction_by_metric": {
+          "Kendall": "higher",
+          "auPRC": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "svg_02_10x_visium_human_heart_mi::01::sparkx",
+          "tool_id": "sparkx",
+          "runtime_tool_id": "sparkx",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank01_sparkx",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank01_sparkx/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank01_sparkx/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank01_sparkx/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "Spanve",
+              "paper_best_value": 0.956380952380952,
+              "target_id": "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SPARK-X",
+              "paper_best_value": 0.996346197132054,
+              "target_id": "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_02_10x_visium_human_heart_mi::02::moran_i",
+          "tool_id": "moran_i",
+          "runtime_tool_id": "moran_i",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank02_moran_i",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank02_moran_i/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank02_moran_i/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank02_moran_i/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "Spanve",
+              "paper_best_value": 0.956380952380952,
+              "target_id": "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SPARK-X",
+              "paper_best_value": 0.996346197132054,
+              "target_id": "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_02_10x_visium_human_heart_mi::03::spanve",
+          "tool_id": "spanve",
+          "runtime_tool_id": "spanve",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank03_spanve",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank03_spanve/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank03_spanve/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank03_spanve/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "Spanve",
+              "paper_best_value": 0.956380952380952,
+              "target_id": "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SPARK-X",
+              "paper_best_value": 0.996346197132054,
+              "target_id": "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "svg_02_10x_visium_human_heart_mi::04::nnsvg",
+          "tool_id": "nnsvg",
+          "runtime_tool_id": "nnsvg",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank04_nnsvg",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank04_nnsvg/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank04_nnsvg/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank04_nnsvg/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "svg_ranked_gene_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "gene",
+                "rank",
+                "score"
+              ],
+              "required_keys": [],
+              "description": "Ranked spatially variable gene table.",
+              "executes_tools": false
+            },
+            {
+              "name": "svg_leaderboard_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "Kendall",
+                "auPRC",
+                "tool"
+              ],
+              "description": "SVG metric JSON after joining predictions to paper targets.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Kendall",
+              "direction": "higher",
+              "paper_best_method": "Spanve",
+              "paper_best_value": 0.956380952380952,
+              "target_id": "svg_paper_table_s1_spanve_02_10x_visium_human_heart_mi_kendall"
+            },
+            {
+              "name": "auPRC",
+              "direction": "higher",
+              "paper_best_method": "SPARK-X",
+              "paper_best_value": 0.996346197132054,
+              "target_id": "svg_paper_table_s2_spark_x_02_10x_visium_human_heart_mi_auprc"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/spatial_variable_genes.csv",
+              "required": true,
+              "validator": "svg_ranked_gene_table",
+              "description": "Ranked gene table with tool-specific score columns.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/svg_metrics.v1.json",
+              "required": true,
+              "validator": "svg_leaderboard_metrics",
+              "description": "Kendall/auPRC metrics joined to paper target genes.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "cell_type_accuracy_scorer",
+        "function": "cell_type_annotation",
+        "metric_targets": [
+          {
+            "name": "Accuracy",
+            "direction": "higher",
+            "paper_best_method": "STAMapper",
+            "paper_best_value": 0.863,
+            "target_id": "celltype_merfish_hypothalamic_stamapper_accuracy"
+          }
+        ],
+        "metric_priority_order": [
+          "celltype_merfish_hypothalamic_stamapper_accuracy"
+        ],
+        "metric_name_priority_order": [
+          "Accuracy"
+        ],
+        "metric_name_by_target_id": {
+          "celltype_merfish_hypothalamic_stamapper_accuracy": "Accuracy"
+        },
+        "direction_by_metric": {
+          "Accuracy": "higher"
+        },
+        "description": "Scores cell-type labels against paper-aligned accuracy targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "cell_type_prediction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "cell_id",
+            "predicted_celltype"
+          ],
+          "required_keys": [],
+          "description": "Cell or spot label predictions with stable IDs.",
+          "executes_tools": false
+        },
+        {
+          "name": "cell_type_accuracy_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "accuracy",
+            "tool"
+          ],
+          "description": "Cell-type annotation accuracy/F1 metric JSON.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "celltype_merfish_hypothalamic_stamapper_accuracy"
+        ],
+        "direction_by_metric": {
+          "Accuracy": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "celltype_merfish_hypothalamic::01::stamapper",
+          "tool_id": "stamapper",
+          "runtime_tool_id": "stamapper",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank01_stamapper",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank01_stamapper/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank01_stamapper/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank01_stamapper/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.863,
+              "target_id": "celltype_merfish_hypothalamic_stamapper_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_hypothalamic::02::rctd",
+          "tool_id": "rctd",
+          "runtime_tool_id": "rctd",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank02_rctd",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank02_rctd/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank02_rctd/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank02_rctd/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.863,
+              "target_id": "celltype_merfish_hypothalamic_stamapper_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_hypothalamic::03::tangram",
+          "tool_id": "tangram",
+          "runtime_tool_id": "tangram",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank03_tangram",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank03_tangram/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank03_tangram/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank03_tangram/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.863,
+              "target_id": "celltype_merfish_hypothalamic_stamapper_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_hypothalamic::04::singler",
+          "tool_id": "singler",
+          "runtime_tool_id": "singler",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank04_singler",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank04_singler/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank04_singler/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_hypothalamic/rank04_singler/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.863,
+              "target_id": "celltype_merfish_hypothalamic_stamapper_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "cell_type_accuracy_scorer",
+        "function": "cell_type_annotation",
+        "metric_targets": [
+          {
+            "name": "median_Accuracy",
+            "direction": "higher",
+            "paper_best_method": "STAMapper",
+            "paper_best_value": 0.9,
+            "target_id": "celltype_merfish_retina_stamapper_median_accuracy"
+          }
+        ],
+        "metric_priority_order": [
+          "celltype_merfish_retina_stamapper_median_accuracy"
+        ],
+        "metric_name_priority_order": [
+          "median_Accuracy"
+        ],
+        "metric_name_by_target_id": {
+          "celltype_merfish_retina_stamapper_median_accuracy": "median_Accuracy"
+        },
+        "direction_by_metric": {
+          "median_Accuracy": "higher"
+        },
+        "description": "Scores cell-type labels against paper-aligned accuracy targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "cell_type_prediction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "cell_id",
+            "predicted_celltype"
+          ],
+          "required_keys": [],
+          "description": "Cell or spot label predictions with stable IDs.",
+          "executes_tools": false
+        },
+        {
+          "name": "cell_type_accuracy_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "accuracy",
+            "tool"
+          ],
+          "description": "Cell-type annotation accuracy/F1 metric JSON.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "celltype_merfish_retina_stamapper_median_accuracy"
+        ],
+        "direction_by_metric": {
+          "median_Accuracy": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "celltype_merfish_retina::01::stamapper",
+          "tool_id": "stamapper",
+          "runtime_tool_id": "stamapper",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank01_stamapper",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank01_stamapper/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank01_stamapper/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank01_stamapper/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "median_Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.9,
+              "target_id": "celltype_merfish_retina_stamapper_median_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_retina::02::rctd",
+          "tool_id": "rctd",
+          "runtime_tool_id": "rctd",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank02_rctd",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank02_rctd/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank02_rctd/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank02_rctd/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "median_Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.9,
+              "target_id": "celltype_merfish_retina_stamapper_median_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_retina::03::tangram",
+          "tool_id": "tangram",
+          "runtime_tool_id": "tangram",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank03_tangram",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank03_tangram/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank03_tangram/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank03_tangram/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "median_Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.9,
+              "target_id": "celltype_merfish_retina_stamapper_median_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "celltype_merfish_retina::04::singler",
+          "tool_id": "singler",
+          "runtime_tool_id": "singler",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank04_singler",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank04_singler/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank04_singler/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/celltype_merfish_retina/rank04_singler/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cell_type_prediction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "cell_id",
+                "predicted_celltype"
+              ],
+              "required_keys": [],
+              "description": "Cell or spot label predictions with stable IDs.",
+              "executes_tools": false
+            },
+            {
+              "name": "cell_type_accuracy_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "accuracy",
+                "tool"
+              ],
+              "description": "Cell-type annotation accuracy/F1 metric JSON.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "median_Accuracy",
+              "direction": "higher",
+              "paper_best_method": "STAMapper",
+              "paper_best_value": 0.9,
+              "target_id": "celltype_merfish_retina_stamapper_median_accuracy"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_predictions.csv",
+              "required": true,
+              "validator": "cell_type_prediction_table",
+              "description": "Per-cell or per-spot predicted labels with stable IDs.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cell_type_metrics.v1.json",
+              "required": true,
+              "validator": "cell_type_accuracy_metrics",
+              "description": "Accuracy/Macro-F1 style metrics when truth labels exist.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "deconvolution_jsd_rmse_scorer",
+        "function": "deconvolution",
+        "metric_targets": [
+          {
+            "name": "JSD",
+            "direction": "lower",
+            "paper_best_method": "RCTD",
+            "paper_best_value": 0.01,
+            "target_id": "deconv_figure_3a_seqfish_rctd_jsd"
+          },
+          {
+            "name": "RMSE",
+            "direction": "lower",
+            "paper_best_method": "SpiceMix",
+            "paper_best_value": 0.17,
+            "target_id": "deconv_figure_3a_seqfish_spicemix_rmse"
+          }
+        ],
+        "metric_priority_order": [
+          "deconv_figure_3a_seqfish_rctd_jsd",
+          "deconv_figure_3a_seqfish_spicemix_rmse"
+        ],
+        "metric_name_priority_order": [
+          "JSD",
+          "RMSE"
+        ],
+        "metric_name_by_target_id": {
+          "deconv_figure_3a_seqfish_rctd_jsd": "JSD",
+          "deconv_figure_3a_seqfish_spicemix_rmse": "RMSE"
+        },
+        "direction_by_metric": {
+          "JSD": "lower",
+          "RMSE": "lower"
+        },
+        "description": "Scores composition matrices against JSD/RMSE targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "deconvolution_composition_matrix",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "spot_id",
+            "cell_type",
+            "proportion"
+          ],
+          "required_keys": [],
+          "description": "Long-form spot-level cell-type composition matrix.",
+          "executes_tools": false
+        },
+        {
+          "name": "deconvolution_jsd_rmse_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "JSD",
+            "RMSE",
+            "tool"
+          ],
+          "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "deconv_figure_3a_seqfish_rctd_jsd",
+          "deconv_figure_3a_seqfish_spicemix_rmse"
+        ],
+        "direction_by_metric": {
+          "JSD": "lower",
+          "RMSE": "lower"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "deconv_seqfish_figure3a::01::spatialdwls",
+          "tool_id": "spatialdwls",
+          "runtime_tool_id": "spatialdwls",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank01_spatialdwls",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank01_spatialdwls/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank01_spatialdwls/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank01_spatialdwls/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "deconvolution_composition_matrix",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "cell_type",
+                "proportion"
+              ],
+              "required_keys": [],
+              "description": "Long-form spot-level cell-type composition matrix.",
+              "executes_tools": false
+            },
+            {
+              "name": "deconvolution_jsd_rmse_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "JSD",
+                "RMSE",
+                "tool"
+              ],
+              "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "JSD",
+              "direction": "lower",
+              "paper_best_method": "RCTD",
+              "paper_best_value": 0.01,
+              "target_id": "deconv_figure_3a_seqfish_rctd_jsd"
+            },
+            {
+              "name": "RMSE",
+              "direction": "lower",
+              "paper_best_method": "SpiceMix",
+              "paper_best_value": 0.17,
+              "target_id": "deconv_figure_3a_seqfish_spicemix_rmse"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_proportions.csv",
+              "required": true,
+              "validator": "deconvolution_composition_matrix",
+              "description": "Spot-level cell-type composition matrix.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/deconvolution_metrics.v1.json",
+              "required": true,
+              "validator": "deconvolution_jsd_rmse_metrics",
+              "description": "JSD/RMSE metrics against spot-level composition ground truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "deconv_seqfish_figure3a::02::rctd",
+          "tool_id": "rctd",
+          "runtime_tool_id": "rctd",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank02_rctd",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank02_rctd/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank02_rctd/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank02_rctd/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "deconvolution_composition_matrix",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "cell_type",
+                "proportion"
+              ],
+              "required_keys": [],
+              "description": "Long-form spot-level cell-type composition matrix.",
+              "executes_tools": false
+            },
+            {
+              "name": "deconvolution_jsd_rmse_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "JSD",
+                "RMSE",
+                "tool"
+              ],
+              "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "JSD",
+              "direction": "lower",
+              "paper_best_method": "RCTD",
+              "paper_best_value": 0.01,
+              "target_id": "deconv_figure_3a_seqfish_rctd_jsd"
+            },
+            {
+              "name": "RMSE",
+              "direction": "lower",
+              "paper_best_method": "SpiceMix",
+              "paper_best_value": 0.17,
+              "target_id": "deconv_figure_3a_seqfish_spicemix_rmse"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_proportions.csv",
+              "required": true,
+              "validator": "deconvolution_composition_matrix",
+              "description": "Spot-level cell-type composition matrix.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/deconvolution_metrics.v1.json",
+              "required": true,
+              "validator": "deconvolution_jsd_rmse_metrics",
+              "description": "JSD/RMSE metrics against spot-level composition ground truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "deconv_seqfish_figure3a::03::card",
+          "tool_id": "card",
+          "runtime_tool_id": "card",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank03_card",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank03_card/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank03_card/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank03_card/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "deconvolution_composition_matrix",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "cell_type",
+                "proportion"
+              ],
+              "required_keys": [],
+              "description": "Long-form spot-level cell-type composition matrix.",
+              "executes_tools": false
+            },
+            {
+              "name": "deconvolution_jsd_rmse_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "JSD",
+                "RMSE",
+                "tool"
+              ],
+              "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "JSD",
+              "direction": "lower",
+              "paper_best_method": "RCTD",
+              "paper_best_value": 0.01,
+              "target_id": "deconv_figure_3a_seqfish_rctd_jsd"
+            },
+            {
+              "name": "RMSE",
+              "direction": "lower",
+              "paper_best_method": "SpiceMix",
+              "paper_best_value": 0.17,
+              "target_id": "deconv_figure_3a_seqfish_spicemix_rmse"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_proportions.csv",
+              "required": true,
+              "validator": "deconvolution_composition_matrix",
+              "description": "Spot-level cell-type composition matrix.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/deconvolution_metrics.v1.json",
+              "required": true,
+              "validator": "deconvolution_jsd_rmse_metrics",
+              "description": "JSD/RMSE metrics against spot-level composition ground truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "deconv_seqfish_figure3a::04::cell2location",
+          "tool_id": "cell2location",
+          "runtime_tool_id": "cell2location",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank04_cell2location",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank04_cell2location/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank04_cell2location/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/deconv_seqfish_figure3a/rank04_cell2location/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "deconvolution_composition_matrix",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "spot_id",
+                "cell_type",
+                "proportion"
+              ],
+              "required_keys": [],
+              "description": "Long-form spot-level cell-type composition matrix.",
+              "executes_tools": false
+            },
+            {
+              "name": "deconvolution_jsd_rmse_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "JSD",
+                "RMSE",
+                "tool"
+              ],
+              "description": "Deconvolution JSD/RMSE metric JSON against composition ground truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "JSD",
+              "direction": "lower",
+              "paper_best_method": "RCTD",
+              "paper_best_value": 0.01,
+              "target_id": "deconv_figure_3a_seqfish_rctd_jsd"
+            },
+            {
+              "name": "RMSE",
+              "direction": "lower",
+              "paper_best_method": "SpiceMix",
+              "paper_best_value": 0.17,
+              "target_id": "deconv_figure_3a_seqfish_spicemix_rmse"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_type_proportions.csv",
+              "required": true,
+              "validator": "deconvolution_composition_matrix",
+              "description": "Spot-level cell-type composition matrix.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/deconvolution_metrics.v1.json",
+              "required": true,
+              "validator": "deconvolution_jsd_rmse_metrics",
+              "description": "JSD/RMSE metrics against spot-level composition ground truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "gate_status": "blocked",
+      "manifest_status": "blocked",
+      "fresh_execution_status": "blocked",
+      "readiness_status": "blocked",
+      "candidate_count": 0,
+      "scorer": {
+        "scorer_id": "deconvolution_jsd_rmse_scorer",
+        "function": "deconvolution",
+        "metric_targets": [],
+        "metric_priority_order": [],
+        "metric_name_priority_order": [],
+        "metric_name_by_target_id": {},
+        "direction_by_metric": {},
+        "description": "Scores composition matrices against JSD/RMSE targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [],
+        "direction_by_metric": {},
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "blocked",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "blocked",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "blocked",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "blocked",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "blocked",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Missing spot-level composition ground truth or matching paper prediction resources."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [],
+      "blocked_reasons": [
+        "Missing spot-level composition ground truth or matching paper prediction resources."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "cci_f1_precision_recall_scorer",
+        "function": "cell_communication",
+        "metric_targets": [
+          {
+            "name": "Avg_F1",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.494,
+            "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+          },
+          {
+            "name": "F1",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.48,
+            "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+          },
+          {
+            "name": "F1",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.47,
+            "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+          },
+          {
+            "name": "F1",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.54,
+            "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+          },
+          {
+            "name": "F1",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.49,
+            "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+          }
+        ],
+        "metric_priority_order": [
+          "cci_dlpfc_s36b_cellphonedb_v3_avg_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151507_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151508_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151509_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+        ],
+        "metric_name_priority_order": [
+          "Avg_F1",
+          "F1"
+        ],
+        "metric_name_by_target_id": {
+          "cci_dlpfc_s36b_cellphonedb_v3_151507_f1": "F1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151508_f1": "F1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151509_f1": "F1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151510_f1": "F1",
+          "cci_dlpfc_s36b_cellphonedb_v3_avg_f1": "Avg_F1"
+        },
+        "direction_by_metric": {
+          "Avg_F1": "higher",
+          "F1": "higher"
+        },
+        "description": "Scores CCI predictions against F1/precision/recall targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "cci_interaction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "source",
+            "target",
+            "interaction"
+          ],
+          "required_keys": [],
+          "description": "CCI ligand-receptor or pathway interaction prediction table.",
+          "executes_tools": false
+        },
+        {
+          "name": "cci_f1_precision_recall_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "F1",
+            "Precision",
+            "Recall"
+          ],
+          "description": "CCI F1/precision/recall metric JSON against paper truth.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "cci_dlpfc_s36b_cellphonedb_v3_avg_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151507_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151508_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151509_f1",
+          "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+        ],
+        "direction_by_metric": {
+          "Avg_F1": "higher",
+          "F1": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing subset evidence is not a full top-N fresh Agent run."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "cci_dlpfc_s36b::01::spacci",
+          "tool_id": "spacci",
+          "runtime_tool_id": "spacci",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank01_spacci/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Avg_F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.494,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.48,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.47,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.54,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.49,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_interaction_table",
+              "description": "Ligand-receptor or pathway-level interaction predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_dlpfc_s36b::02::cellphonedb",
+          "tool_id": "cellphonedb",
+          "runtime_tool_id": "cellphonedb",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank02_cellphonedb/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Avg_F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.494,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.48,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.47,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.54,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.49,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_interaction_table",
+              "description": "Ligand-receptor or pathway-level interaction predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_dlpfc_s36b::03::commot",
+          "tool_id": "commot",
+          "runtime_tool_id": "commot",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank03_commot/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Avg_F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.494,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.48,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.47,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.54,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.49,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_interaction_table",
+              "description": "Ligand-receptor or pathway-level interaction predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_dlpfc_s36b::04::spatialdm",
+          "tool_id": "spatialdm",
+          "runtime_tool_id": "spatialdm",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_dlpfc_s36b/rank04_spatialdm/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "Avg_F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.494,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_avg_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.48,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151507_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.47,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151508_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.54,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151509_f1"
+            },
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.49,
+              "target_id": "cci_dlpfc_s36b_cellphonedb_v3_151510_f1"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_interaction_table",
+              "description": "Ligand-receptor or pathway-level interaction predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing subset evidence is not a full top-N fresh Agent run."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "gate_status": "planned",
+      "manifest_status": "planned",
+      "fresh_execution_status": "planned",
+      "readiness_status": "ready_for_execution_planning",
+      "candidate_count": 4,
+      "scorer": {
+        "scorer_id": "cci_f1_precision_recall_scorer",
+        "function": "cell_communication",
+        "metric_targets": [
+          {
+            "name": "F1",
+            "direction": "higher",
+            "paper_best_method": "SpaCCI",
+            "paper_best_value": 0.523,
+            "target_id": "cci_mosta_s37b_detail_spacci_f1"
+          },
+          {
+            "name": "Precision",
+            "direction": "higher",
+            "paper_best_method": "CellPhoneDB_v3",
+            "paper_best_value": 0.418,
+            "target_id": "cci_mosta_s37b_detail_cellphonedb_v3_precision"
+          },
+          {
+            "name": "Recall",
+            "direction": "higher",
+            "paper_best_method": "SpaTalk",
+            "paper_best_value": 0.886,
+            "target_id": "cci_mosta_s37b_detail_spatalk_recall"
+          }
+        ],
+        "metric_priority_order": [
+          "cci_mosta_s37b_detail_spacci_f1",
+          "cci_mosta_s37b_detail_cellphonedb_v3_precision",
+          "cci_mosta_s37b_detail_spatalk_recall"
+        ],
+        "metric_name_priority_order": [
+          "F1",
+          "Precision",
+          "Recall"
+        ],
+        "metric_name_by_target_id": {
+          "cci_mosta_s37b_detail_cellphonedb_v3_precision": "Precision",
+          "cci_mosta_s37b_detail_spacci_f1": "F1",
+          "cci_mosta_s37b_detail_spatalk_recall": "Recall"
+        },
+        "direction_by_metric": {
+          "F1": "higher",
+          "Precision": "higher",
+          "Recall": "higher"
+        },
+        "description": "Scores CCI predictions against F1/precision/recall targets.",
+        "would_score": false,
+        "executes_tools": false
+      },
+      "required_validators": [
+        {
+          "name": "cci_interaction_table",
+          "artifact_type": "prediction",
+          "required_columns": [
+            "source",
+            "target",
+            "interaction"
+          ],
+          "required_keys": [],
+          "description": "CCI ligand-receptor or pathway interaction prediction table.",
+          "executes_tools": false
+        },
+        {
+          "name": "cci_f1_precision_recall_metrics",
+          "artifact_type": "metrics",
+          "required_columns": [],
+          "required_keys": [
+            "F1",
+            "Precision",
+            "Recall"
+          ],
+          "description": "CCI F1/precision/recall metric JSON against paper truth.",
+          "executes_tools": false
+        }
+      ],
+      "arbitration_rule": {
+        "strategy": "best_validated_top_n_candidate",
+        "candidate_scope": "planned_top_n_tools",
+        "required_evidence": [
+          "fresh_agent_execution",
+          "artifact_validation",
+          "paper_aligned_metric_scoring"
+        ],
+        "metric_priority_order": [
+          "cci_mosta_s37b_detail_spacci_f1",
+          "cci_mosta_s37b_detail_cellphonedb_v3_precision",
+          "cci_mosta_s37b_detail_spatalk_recall"
+        ],
+        "direction_by_metric": {
+          "F1": "higher",
+          "Precision": "higher",
+          "Recall": "higher"
+        },
+        "tie_breakers": [
+          "metric_priority_order",
+          "selector_rank",
+          "tool_id"
+        ],
+        "claim_boundary": "Selects the best future candidate only after fresh Agent execution, artifact validation, paper-aligned scoring, and top-N arbitration.",
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "claim_gate": {
+        "claim_ready": false,
+        "requirements": [
+          {
+            "requirement_id": "fresh_agent_execution_completed",
+            "status": "pending_future_execution",
+            "description": "All planned top-N Agent tool runs finish on fresh inputs."
+          },
+          {
+            "requirement_id": "all_required_artifacts_validated",
+            "status": "pending_future_execution",
+            "description": "Required prediction and metric artifacts pass validators."
+          },
+          {
+            "requirement_id": "paper_aligned_metrics_scored",
+            "status": "pending_future_execution",
+            "description": "Future scorer computes the same metric family and direction as the paper target."
+          },
+          {
+            "requirement_id": "same_dataset_scope_as_paper_target",
+            "status": "pending_future_execution",
+            "description": "Inputs and target filters match the selected paper leaderboard scope."
+          },
+          {
+            "requirement_id": "top_n_arbitration_completed",
+            "status": "pending_future_execution",
+            "description": "Best candidate is selected only after all planned top-N candidates are scored."
+          }
+        ],
+        "blocked_reasons": [
+          "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+        ],
+        "would_execute": false,
+        "would_score": false,
+        "executes_tools": false
+      },
+      "scoring_candidates": [
+        {
+          "source_command_id": "cci_mosta_s37b_detail::01::spacci",
+          "tool_id": "spacci",
+          "runtime_tool_id": "spacci",
+          "rank": 1,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank01_spacci",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank01_spacci/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank01_spacci/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank01_spacci/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "SpaCCI",
+              "paper_best_value": 0.523,
+              "target_id": "cci_mosta_s37b_detail_spacci_f1"
+            },
+            {
+              "name": "Precision",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.418,
+              "target_id": "cci_mosta_s37b_detail_cellphonedb_v3_precision"
+            },
+            {
+              "name": "Recall",
+              "direction": "higher",
+              "paper_best_method": "SpaTalk",
+              "paper_best_value": 0.886,
+              "target_id": "cci_mosta_s37b_detail_spatalk_recall"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_pathway_prediction_table",
+              "description": "Paper-aligned pathway-level CCI predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_mosta_s37b_detail::02::commot",
+          "tool_id": "commot",
+          "runtime_tool_id": "commot_native_spatial_communication",
+          "rank": 2,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank02_commot",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank02_commot/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank02_commot/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank02_commot/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "SpaCCI",
+              "paper_best_value": 0.523,
+              "target_id": "cci_mosta_s37b_detail_spacci_f1"
+            },
+            {
+              "name": "Precision",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.418,
+              "target_id": "cci_mosta_s37b_detail_cellphonedb_v3_precision"
+            },
+            {
+              "name": "Recall",
+              "direction": "higher",
+              "paper_best_method": "SpaTalk",
+              "paper_best_value": 0.886,
+              "target_id": "cci_mosta_s37b_detail_spatalk_recall"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_pathway_prediction_table",
+              "description": "Paper-aligned pathway-level CCI predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_mosta_s37b_detail::03::cellphonedb",
+          "tool_id": "cellphonedb",
+          "runtime_tool_id": "cellphonedb",
+          "rank": 3,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank03_cellphonedb",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank03_cellphonedb/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank03_cellphonedb/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank03_cellphonedb/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "SpaCCI",
+              "paper_best_value": 0.523,
+              "target_id": "cci_mosta_s37b_detail_spacci_f1"
+            },
+            {
+              "name": "Precision",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.418,
+              "target_id": "cci_mosta_s37b_detail_cellphonedb_v3_precision"
+            },
+            {
+              "name": "Recall",
+              "direction": "higher",
+              "paper_best_method": "SpaTalk",
+              "paper_best_value": 0.886,
+              "target_id": "cci_mosta_s37b_detail_spatalk_recall"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_pathway_prediction_table",
+              "description": "Paper-aligned pathway-level CCI predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        },
+        {
+          "source_command_id": "cci_mosta_s37b_detail::04::spatialdm",
+          "tool_id": "spatialdm",
+          "runtime_tool_id": "spatialdm",
+          "rank": 4,
+          "source_out_dir": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank04_spatialdm",
+          "expected_metric_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank04_spatialdm/metrics.json",
+          "expected_contract_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank04_spatialdm/agent_function_result_contract.v1.json",
+          "expected_artifact_validation_json": "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank04_spatialdm/artifact_validation.v1.json",
+          "required_validators": [
+            {
+              "name": "cci_interaction_table",
+              "artifact_type": "prediction",
+              "required_columns": [
+                "source",
+                "target",
+                "interaction"
+              ],
+              "required_keys": [],
+              "description": "CCI ligand-receptor or pathway interaction prediction table.",
+              "executes_tools": false
+            },
+            {
+              "name": "cci_f1_precision_recall_metrics",
+              "artifact_type": "metrics",
+              "required_columns": [],
+              "required_keys": [
+                "F1",
+                "Precision",
+                "Recall"
+              ],
+              "description": "CCI F1/precision/recall metric JSON against paper truth.",
+              "executes_tools": false
+            }
+          ],
+          "metric_targets": [
+            {
+              "name": "F1",
+              "direction": "higher",
+              "paper_best_method": "SpaCCI",
+              "paper_best_value": 0.523,
+              "target_id": "cci_mosta_s37b_detail_spacci_f1"
+            },
+            {
+              "name": "Precision",
+              "direction": "higher",
+              "paper_best_method": "CellPhoneDB_v3",
+              "paper_best_value": 0.418,
+              "target_id": "cci_mosta_s37b_detail_cellphonedb_v3_precision"
+            },
+            {
+              "name": "Recall",
+              "direction": "higher",
+              "paper_best_method": "SpaTalk",
+              "paper_best_value": 0.886,
+              "target_id": "cci_mosta_s37b_detail_spatalk_recall"
+            }
+          ],
+          "expected_artifacts": [
+            {
+              "artifact_type": "prediction",
+              "relative_path": "csv/cell_communication.csv",
+              "required": true,
+              "validator": "cci_pathway_prediction_table",
+              "description": "Paper-aligned pathway-level CCI predictions.",
+              "planned": true
+            },
+            {
+              "artifact_type": "metrics",
+              "relative_path": "metrics/cci_metrics.v1.json",
+              "required": true,
+              "validator": "cci_f1_precision_recall_metrics",
+              "description": "F1/precision/recall metrics against paper-aligned pathway truth.",
+              "planned": true
+            }
+          ],
+          "would_execute": false,
+          "would_score": false,
+          "executes_tools": false
+        }
+      ],
+      "blocked_reasons": [
+        "Existing retained evidence is bounded/partial; fresh Agent top-N rerun required."
+      ],
+      "would_execute": false,
+      "would_score": false,
+      "executes_tools": false
+    }
+  ]
+}

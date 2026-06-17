@@ -1,0 +1,57 @@
+{
+  "schema_version": "agent_runtime_scorer_input_mapping_gate.v1",
+  "gate_status": "apply_ready",
+  "apply_allowed": true,
+  "eligible_mapping_count": 0,
+  "review_required_mapping_count": 0,
+  "blocked_mapping_count": 0,
+  "cci_scope_resolution_status": "scope_aligned",
+  "cci_scope_missing_manifest_slice_ids": [],
+  "cci_scope_missing_prepared_h5ad_slice_ids": [],
+  "gate_counts": {
+    "blocked": 0,
+    "passed": 4,
+    "review_required": 0
+  },
+  "blocked_counts": {},
+  "review_required_counts": {},
+  "source_paths": {
+    "mapping_preview": "docs/leaderboard10_20260609/agent_runtime_scorer_input_manifest_mapping_preview.v1.json",
+    "cci_scope_resolution_audit": "docs/leaderboard10_20260609/agent_runtime_cci_scope_resolution_audit.v1.json"
+  },
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "would_update_selection": false,
+  "would_apply_manifest_changes": false,
+  "gates": [
+    {
+      "gate_name": "schema_version",
+      "status": "passed",
+      "detail": "Mapping preview schema matches expected version.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "no_execution_or_apply_flags",
+      "status": "passed",
+      "detail": "Mapping preview is non-executable and does not apply manifest changes.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "blocked_mappings",
+      "status": "passed",
+      "detail": "No scorer input mappings are blocked in the preview.",
+      "issue_type": "",
+      "count": 0
+    },
+    {
+      "gate_name": "scope_warnings",
+      "status": "passed",
+      "detail": "No proposed scorer input mappings carry scope warnings.",
+      "issue_type": "",
+      "count": 0
+    }
+  ]
+}

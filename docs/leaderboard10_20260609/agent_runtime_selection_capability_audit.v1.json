@@ -1,0 +1,72 @@
+{
+  "schema_version": "agent_runtime_selection_capability_audit.v1",
+  "audit_status": "data_feature_ranking_ready",
+  "source_path": "docs/leaderboard10_20260609/agent_runtime_selection_report.v1.json",
+  "candidate_count": 36,
+  "blocker_counts": {},
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "functions": [
+    {
+      "function": "cell_communication",
+      "candidate_count": 8,
+      "data_feature_ready_count": 8,
+      "registry_tool_missing_count": 0,
+      "data_feature_match_missing_count": 0,
+      "runner_unavailable_count": 0,
+      "data_feature_ranking_ready": true,
+      "selection_bases": [
+        "static_prior_with_capability_audit"
+      ]
+    },
+    {
+      "function": "cell_type_annotation",
+      "candidate_count": 8,
+      "data_feature_ready_count": 8,
+      "registry_tool_missing_count": 0,
+      "data_feature_match_missing_count": 0,
+      "runner_unavailable_count": 0,
+      "data_feature_ranking_ready": true,
+      "selection_bases": [
+        "static_prior_with_capability_audit"
+      ]
+    },
+    {
+      "function": "deconvolution",
+      "candidate_count": 4,
+      "data_feature_ready_count": 4,
+      "registry_tool_missing_count": 0,
+      "data_feature_match_missing_count": 0,
+      "runner_unavailable_count": 0,
+      "data_feature_ranking_ready": true,
+      "selection_bases": [
+        "static_prior_with_capability_audit"
+      ]
+    },
+    {
+      "function": "spatial_domain_detection",
+      "candidate_count": 8,
+      "data_feature_ready_count": 8,
+      "registry_tool_missing_count": 0,
+      "data_feature_match_missing_count": 0,
+      "runner_unavailable_count": 0,
+      "data_feature_ranking_ready": true,
+      "selection_bases": [
+        "static_prior_with_capability_audit"
+      ]
+    },
+    {
+      "function": "spatial_variable_genes",
+      "candidate_count": 8,
+      "data_feature_ready_count": 8,
+      "registry_tool_missing_count": 0,
+      "data_feature_match_missing_count": 0,
+      "runner_unavailable_count": 0,
+      "data_feature_ranking_ready": true,
+      "selection_bases": [
+        "static_prior_with_capability_audit"
+      ]
+    }
+  ]
+}

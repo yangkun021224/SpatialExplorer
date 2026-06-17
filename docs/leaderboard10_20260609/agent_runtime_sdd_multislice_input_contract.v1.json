@@ -1,0 +1,404 @@
+{
+  "schema_version": "agent_runtime_sdd_multislice_input_contract.v1",
+  "root": "/mnt/f/resource/spatialexplorer_standalone",
+  "task_count": 2,
+  "status_counts": {
+    "resolved": 2
+  },
+  "executes_tools": false,
+  "would_execute": false,
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "dataset_scope": "DLPFC 12 slices",
+      "input_status": "resolved",
+      "runner_adapter_status": "adapter_planned",
+      "recommended_runner_mode": "multi_slice_original_h5ad",
+      "sample_group_count": 3,
+      "slice_count": 12,
+      "sample_groups": [
+        {
+          "sample_id": "DLPFC_sample1",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151507",
+            "151508",
+            "151509",
+            "151510"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151507",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151508",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151509",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151510",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        },
+        {
+          "sample_id": "DLPFC_sample2",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151669",
+            "151670",
+            "151671",
+            "151672"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151669",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151670",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151671",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151672",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        },
+        {
+          "sample_id": "DLPFC_sample3",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151673",
+            "151674",
+            "151675",
+            "151676"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151673",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151674",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151675",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151676",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        }
+      ],
+      "scientific_guardrails": [
+        "Do not collapse the selected multi-slice paper scope into one representative h5ad.",
+        "Keep sample groups and original slice IDs explicit for future paper-aligned scoring.",
+        "This contract is input preparation only; it does not run SDD tools or score metrics."
+      ],
+      "executes_tools": false,
+      "would_execute": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "dataset_scope": "iSTBench DLPFC_sample1/2/3",
+      "input_status": "resolved",
+      "runner_adapter_status": "adapter_planned",
+      "recommended_runner_mode": "multi_slice_original_h5ad",
+      "sample_group_count": 3,
+      "slice_count": 12,
+      "sample_groups": [
+        {
+          "sample_id": "DLPFC_sample1",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151507",
+            "151508",
+            "151509",
+            "151510"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151507",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151508",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151509",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151510",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        },
+        {
+          "sample_id": "DLPFC_sample2",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151669",
+            "151670",
+            "151671",
+            "151672"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151669",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151670",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151671",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151672",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        },
+        {
+          "sample_id": "DLPFC_sample3",
+          "sample_root": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3",
+          "sample_root_status": "present",
+          "slice_ids": [
+            "151673",
+            "151674",
+            "151675",
+            "151676"
+          ],
+          "original_slice_count": 4,
+          "original_slices": [
+            {
+              "slice_id": "151673",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151674",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151675",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "151676",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "sample_data_slice_count": 4,
+          "sample_data_slices": [
+            {
+              "slice_id": "slices1",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices1.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices2",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices2.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices3",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices3.h5ad",
+              "path_status": "present"
+            },
+            {
+              "slice_id": "slices4",
+              "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_data/slices4.h5ad",
+              "path_status": "present"
+            }
+          ],
+          "combined_h5ad": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/sample_all_data/Slices_combind_data.h5ad",
+          "combined_h5ad_status": "present"
+        }
+      ],
+      "scientific_guardrails": [
+        "Do not collapse the selected multi-slice paper scope into one representative h5ad.",
+        "Keep sample groups and original slice IDs explicit for future paper-aligned scoring.",
+        "This contract is input preparation only; it does not run SDD tools or score metrics."
+      ],
+      "executes_tools": false,
+      "would_execute": false
+    }
+  ]
+}

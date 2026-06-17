@@ -1,0 +1,79 @@
+{
+  "schema_version": "agent_runtime_cci_prepared_h5ad_manifest.v1",
+  "prepared_count": 5,
+  "executes_tools": false,
+  "would_execute": false,
+  "runs_cci_tools": false,
+  "prepared_inputs": [
+    {
+      "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
+      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+      "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
+      "status": "prepared",
+      "n_obs": 4181,
+      "n_vars": 33522,
+      "x_column": "x",
+      "y_column": "y",
+      "cell_id_column": "cell",
+      "cell_type_column": "cell_type",
+      "executes_tools": false,
+      "would_execute": false
+    },
+    {
+      "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
+      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+      "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
+      "status": "prepared",
+      "n_obs": 4273,
+      "n_vars": 33522,
+      "x_column": "x",
+      "y_column": "y",
+      "cell_id_column": "cell",
+      "cell_type_column": "cell_type",
+      "executes_tools": false,
+      "would_execute": false
+    },
+    {
+      "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
+      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+      "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
+      "status": "prepared",
+      "n_obs": 4730,
+      "n_vars": 33522,
+      "x_column": "x",
+      "y_column": "y",
+      "cell_id_column": "cell",
+      "cell_type_column": "cell_type",
+      "executes_tools": false,
+      "would_execute": false
+    },
+    {
+      "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
+      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+      "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
+      "status": "prepared",
+      "n_obs": 4596,
+      "n_vars": 33522,
+      "x_column": "x",
+      "y_column": "y",
+      "cell_id_column": "cell",
+      "cell_type_column": "cell_type",
+      "executes_tools": false,
+      "would_execute": false
+    },
+    {
+      "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
+      "csv_path": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+      "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
+      "status": "prepared",
+      "n_obs": 8494,
+      "n_vars": 22385,
+      "x_column": "x",
+      "y_column": "y",
+      "cell_id_column": "cell",
+      "cell_type_column": "cell_type",
+      "executes_tools": false,
+      "would_execute": false
+    }
+  ]
+}

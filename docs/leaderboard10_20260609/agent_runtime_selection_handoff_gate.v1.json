@@ -1,0 +1,278 @@
+{
+  "schema_version": "agent_runtime_selection_handoff_gate.v1",
+  "handoff_status": "manual_review_required",
+  "auto_handoff_allowed": false,
+  "task_count": 10,
+  "order_changed_count": 2,
+  "blocker_counts": {
+    "shadow_order_changed": 2
+  },
+  "warning_counts": {
+    "no_selected_candidates": 1
+  },
+  "source_paths": {
+    "capability_audit": "docs/leaderboard10_20260609/agent_runtime_selection_capability_audit.v1.json",
+    "shadow_ranking": "docs/leaderboard10_20260609/agent_runtime_selection_shadow_ranking.v1.json"
+  },
+  "would_update_selection": false,
+  "executes_tools": false,
+  "would_execute": false,
+  "would_score": false,
+  "issues": [],
+  "tasks": [
+    {
+      "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+      "function": "spatial_domain_detection",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "shadow_data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "order_changed": true,
+      "handoff_decision": "manual_review_required",
+      "issues": [
+        {
+          "issue_type": "shadow_order_changed",
+          "severity": "blocker",
+          "detail": "Shadow data-feature order differs from current static-prior order: ['graphst', 'banksy', 'stagate', 'spagcn'] -> ['stagate', 'banksy', 'graphst', 'spagcn'].",
+          "leaderboard_id": "sdd_dlpfc_12_slices_crossbenchmark",
+          "function": "spatial_domain_detection"
+        }
+      ],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+      "function": "spatial_domain_detection",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "graphst",
+        "banksy",
+        "stagate",
+        "spagcn"
+      ],
+      "shadow_data_feature_order": [
+        "stagate",
+        "banksy",
+        "graphst",
+        "spagcn"
+      ],
+      "order_changed": true,
+      "handoff_decision": "manual_review_required",
+      "issues": [
+        {
+          "issue_type": "shadow_order_changed",
+          "severity": "blocker",
+          "detail": "Shadow data-feature order differs from current static-prior order: ['graphst', 'banksy', 'stagate', 'spagcn'] -> ['stagate', 'banksy', 'graphst', 'spagcn'].",
+          "leaderboard_id": "sdd_istbench_dlpfc_block_f",
+          "function": "spatial_domain_detection"
+        }
+      ],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "svg_01_10x_visium_mouse_brain",
+      "function": "spatial_variable_genes",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "shadow_data_feature_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "svg_02_10x_visium_human_heart_mi",
+      "function": "spatial_variable_genes",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "shadow_data_feature_order": [
+        "sparkx",
+        "moran_i",
+        "spanve",
+        "nnsvg"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_hypothalamic",
+      "function": "cell_type_annotation",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "shadow_data_feature_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "celltype_merfish_retina",
+      "function": "cell_type_annotation",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "shadow_data_feature_order": [
+        "stamapper",
+        "rctd",
+        "tangram",
+        "singler"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "deconv_seqfish_figure3a",
+      "function": "deconvolution",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "spatialdwls",
+        "rctd",
+        "card",
+        "cell2location"
+      ],
+      "shadow_data_feature_order": [
+        "spatialdwls",
+        "rctd",
+        "card",
+        "cell2location"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "deconv_merfish_figure3b",
+      "function": "deconvolution",
+      "shadow_status": "no_selected_candidates",
+      "current_static_order": [],
+      "shadow_data_feature_order": [],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [
+        {
+          "issue_type": "no_selected_candidates",
+          "severity": "warning",
+          "detail": "No current selected candidates were available for shadow comparison.",
+          "leaderboard_id": "deconv_merfish_figure3b",
+          "function": "deconvolution"
+        }
+      ],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "cci_dlpfc_s36b",
+      "function": "cell_communication",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "spacci",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "shadow_data_feature_order": [
+        "spacci",
+        "cellphonedb",
+        "commot",
+        "spatialdm"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    },
+    {
+      "leaderboard_id": "cci_mosta_s37b_detail",
+      "function": "cell_communication",
+      "shadow_status": "compared",
+      "current_static_order": [
+        "spacci",
+        "commot",
+        "cellphonedb",
+        "spatialdm"
+      ],
+      "shadow_data_feature_order": [
+        "spacci",
+        "commot",
+        "cellphonedb",
+        "spatialdm"
+      ],
+      "order_changed": false,
+      "handoff_decision": "auto_handoff_ready",
+      "issues": [],
+      "would_update_selection": false,
+      "executes_tools": false,
+      "would_execute": false,
+      "would_score": false
+    }
+  ]
+}
