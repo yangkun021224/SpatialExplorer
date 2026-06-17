@@ -199,3 +199,24 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 2. 抬高偏小预算:topology 500→2000;interpreter/knowledge_validator/moderator/vlm/planner/tool_selector/skill_manager/repair 全 →1500-2000。(仅 scripts/run_finding_judge.py 的 300 未改 = metrics 脚本非产品路径,且自愈也兜底。)
 3. 回归测试 `test_completion_with_retry_escalates_tokens_on_length_cutoff`(6 llm_utils 全绿)。
 **全 e2e 验证(istbench_starmap, --core8-pipeline --predict-visual --with-literature, 198s, rc=0):** scout 成功→Core8 5/5 完成。产出核验:main_notebook 5 张嵌入图;figures/ 5 张真实图(2 空间域 BANKSY/GraphST + SVG柱 + pathway柱 + 域间接触);analysis_report.md 10 个 PubMed URL/5 文献区块/6 处证据指标+可查证明文件路径;predicted_visualization.png 2.87MB **写实 H&E 风**(7 GraphST 域标注+CCI内嵌+通路图例+诚实声明)。→ 用户 4 问题全部在 output 中兑现。
+
+## 24. Phase 10 — 排行榜真实数据集跑指标 + notebook 展示质量大改造(2026-06-16, Session 4)
+**用户新指示(政策放宽 + 新质量诉求):** ① 可做指标对比(只是不跑全量数据集/指标);② 现阶段=单真实数据集**跑出指标** + **完善 output** + **不断完善框架**;③ **notebook 展示质量是 Nature Methods 级核心交付**——见用户金标准 `F:\Resource\ipynb参考标准`。
+
+**金标准 notebook 结构(`ipynb参考标准/main_notebook.ipynb`,45 cell,实测):**
+- 41 markdown + 4 code;**图全部以 base64 内联进 markdown cell**(21 张),每图一个 cell,标题 `![Step N: <title> — Figure M](data:image/png;base64,...)`;code cell 0 张 image 输出(图不靠 inline output,靠 markdown 嵌入,鲁棒)。
+- 叙事弧:顶部 `# 标题` + **Plan Debate Record + Approved Plan** → 每步 `## Step N: <title>` → 长 code cell(234/517/347 行)→ **多张带标题的图**(Step1=12, Step2=3, Step3=6)→ `### Interpretation` → **`### Visual Evidence (VLM)`** → `### Validation`;末尾 `## Summary` + `## Accuracy Validation`。
+- Step2 含 **GraphST/STAGATE/Novae 四联空间域对比(含 Ground Truth)+ ARI/NMI 柱图**(GraphST 0.434/STAGATE 0.405/Novae 0.381)→ 指标可视化本就是金标准一部分。
+- 长 code cell 是用户要折叠的对象(ipynb 支持 `metadata.jupyter.source_hidden`)。
+
+**当前 output 差距(实测 leaderboard run 的 step1_quality_control.ipynb):** 5 cell、**0 张图**(磁盘 figures/ 也空——QC 模板不出图)、无折叠、无 Interpretation/VLM/Validation 叙事。差距巨大。
+
+**Phase 10 改造清单(待 Explore 代码图精确定位后实施):**
+1. **每功能 DIRECT 模板产多张结果图**存 figures/(QC: violin/scatter/doublet hist;SDD: 每法空间域图+GT 叠加+ARI/NMI 柱;SVG: top基因空间图网格+HVG散点;pathway: 富集柱;CCI: 互作热图/网络)。
+2. **鲁棒嵌图**:每步把 figures/*.png 以 base64 嵌成带标题 markdown cell(进 sub + main notebook)。
+3. **每步叙事**:Interpretation(InterpreterAgent)+ Visual Evidence(VLM 读图)+ Validation 三段 markdown。
+4. **长 code cell 折叠**:`metadata.jupyter.source_hidden=true`(>~40 行)。
+5. **去中文**:输出向代码(DIRECT 模板/core8_report/figure 标题/notebook builder markdown)全英文(Nature Methods 硬要求)。
+6. **指标进 SDD 步**:计算 ARI/NMI vs GT 并出柱图(统一"跑出指标"+ 金标准)。
+
+**OOM 框架短板(实测):** iSTBench DLPFC **多切片**(sample1, 17985×33538)QC 后 adata_cache **densify 到 9.6GB**,Step2 GraphST(TF)加载即 OOM 静默 kill(无 traceback)。→ 多切片需内存高效化(保 sparse / 避免多份 dense / 子采样)记为框架 TODO。**展示用单切片 `dlpfc151673_visium`(3611×33538, proven 5/5)**,Hu2024 单切片 SDD 目标另算(151507 STAGATE ARI 0.5076 等);iSTBench 多切片目标 ARI 0.5184(BANKSY)留内存修复后。

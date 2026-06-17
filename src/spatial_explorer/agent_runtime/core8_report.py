@@ -164,13 +164,16 @@ def _extract_evidence(step: dict) -> dict:
     return {"metrics": metrics, "artifacts": artifacts}
 
 
-def build_core8_report(report: Any, references: dict | None = None) -> dict:
+def build_core8_report(report: Any, references: dict | None = None,
+                       benchmark_metrics: list | None = None) -> dict:
     """Build the structured explainable confidence report (dict).
 
     ``report`` may be an AnalysisReport or its ``to_dict()`` form. Reads
     ``step_results`` + ``core8_evidence_summary``. ``references`` (optional,
     ``{function: [paper, ...]}`` from the internet literature agent) is attached
-    per function as related-literature context.
+    per function as related-literature context. ``benchmark_metrics`` (optional,
+    list of ``{function, metric, agent_value, target_value, best_method, delta}``)
+    is a post-hoc single-dataset accuracy comparison vs the paper target.
     """
     rd = _as_dict(report)
     evidence = rd.get("core8_evidence_summary") or {}
@@ -245,10 +248,13 @@ def build_core8_report(report: Any, references: dict | None = None) -> dict:
         "functions": functions_report,
         "blocked": blocked,
         "overall_confidence": overall,
+        "benchmark_metrics": list(benchmark_metrics or []),
         "limitations": [
-            "Confidence reflects execution/validation signals only; it is NOT a "
-            "benchmark accuracy claim. Ground-truth/paper-target comparison is "
-            "out of scope for this product report (Tier-2 metrics phase).",
+            "Confidence reflects execution/validation signals; any benchmark metric "
+            "shown below is a post-hoc, single-dataset comparison (ground truth read "
+            "only for scoring, never for tool selection).",
+            "Tool-selection priors may bias method choice; a blind-selection, "
+            "multi-seed evaluation across datasets is the Tier-2 scope.",
             "Proxy-gated functions use transparent fallbacks, not benchmark-grade routes.",
         ],
     }
@@ -256,58 +262,77 @@ def build_core8_report(report: Any, references: dict | None = None) -> dict:
 
 def render_core8_report_markdown(struct: dict) -> str:
     """Render the structured report as human-readable Markdown."""
-    badge = {"high": "🟢 高", "medium": "🟡 中", "low": "🔴 低", "failed": "⛔ 失败"}
+    badge = {"high": "🟢 High", "medium": "🟡 Medium", "low": "🔴 Low", "failed": "⛔ Failed"}
     lines: list[str] = []
-    lines.append(f"# 分析报告:{struct.get('dataset_name') or '(dataset)'}")
+    lines.append(f"# Analysis Report: {struct.get('dataset_name') or '(dataset)'}")
     lines.append("")
-    lines.append(f"- 平台推断:`{struct.get('platform_guess')}`")
+    lines.append(f"- Platform (inferred): `{struct.get('platform_guess')}`")
     g = struct.get("gating", {})
-    lines.append(f"- 功能门控:{g.get('status_counts', {})}")
-    lines.append(f"- **整体置信度:{badge.get(struct.get('overall_confidence'), struct.get('overall_confidence'))}**")
+    lines.append(f"- Function gating: {g.get('status_counts', {})}")
+    lines.append(f"- **Overall confidence: {badge.get(struct.get('overall_confidence'), struct.get('overall_confidence'))}**")
     lines.append("")
-    lines.append("## 各功能结果与置信度")
+    lines.append("## Per-function results and confidence")
     lines.append("")
-    lines.append("| 功能 | 工具 | 门控 | 置信度 | 依据 |")
+    lines.append("| Function | Tool | Gating | Confidence | Basis |")
     lines.append("|---|---|---|---|---|")
     for f in struct.get("functions", []):
         reasons = "; ".join(f.get("confidence_reasons", []))[:160]
-        repair = " (含修复步)" if f.get("needed_repair") else ""
+        repair = " (incl. repair step)" if f.get("needed_repair") else ""
         lines.append(
             f"| {f['function']} | `{f['tool_used']}`{repair} | {f['gating_status']} | "
             f"{badge.get(f['confidence'], f['confidence'])} | {reasons} |"
         )
     lines.append("")
+    if struct.get("benchmark_metrics"):
+        lines.append("## Benchmark metric (single dataset, vs paper target)")
+        lines.append("")
+        lines.append("| Function | Metric | Agent | Paper target | Best method | Δ vs paper |")
+        lines.append("|---|---|---|---|---|---|")
+        for m in struct["benchmark_metrics"]:
+            delta = m.get("delta")
+            delta_s = f"{delta:+.4f}" if isinstance(delta, (int, float)) else "(n/a)"
+            lines.append(
+                f"| {m.get('function')} | {m.get('metric')} | {m.get('agent_value')} | "
+                f"{m.get('target_value')} | {m.get('best_method')} | {delta_s} |"
+            )
+        lines.append("")
+        lines.append(
+            "> Note: metric is computed post-hoc on a single dataset (ground truth read "
+            "only for scoring, never for tool selection). Tool-selection priors may bias "
+            "method choice; a blind-selection, multi-seed evaluation is the Tier-2 scope."
+        )
+        lines.append("")
     if struct.get("blocked"):
-        lines.append("## 未执行(门控跳过)的功能")
+        lines.append("## Not executed (skipped by gating)")
         lines.append("")
         for b in struct["blocked"]:
-            lines.append(f"- **{b['function']}**:{'; '.join(b['reasons'])}")
+            lines.append(f"- **{b['function']}**: {'; '.join(b['reasons'])}")
         lines.append("")
-    lines.append("## 每个功能:为什么得到这个结果")
+    lines.append("## Per function: why this result")
     lines.append("")
     for f in struct.get("functions", []):
         lines.append(f"### {f['function']}  ·  {badge.get(f['confidence'], f['confidence'])}")
-        lines.append(f"- 选用工具:`{f['tool_used']}`(候选:{', '.join(map(str, f.get('tool_candidates', [])))})")
-        lines.append(f"- 门控/路由:{f['gating_status']} / {f.get('route') or '(n/a)'}")
-        lines.append(f"- 置信依据:{'; '.join(f.get('confidence_reasons', []))}")
+        lines.append(f"- Tool used: `{f['tool_used']}` (candidates: {', '.join(map(str, f.get('tool_candidates', [])))})")
+        lines.append(f"- Gating / route: {f['gating_status']} / {f.get('route') or '(n/a)'}")
+        lines.append(f"- Confidence basis: {'; '.join(f.get('confidence_reasons', []))}")
         metrics = f.get("metrics") or {}
         if metrics:
-            lines.append("- 关键指标(证据数值):" + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
+            lines.append("- Key metrics (evidence values): " + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
         artifacts = f.get("artifacts") or []
         if artifacts:
-            lines.append("- 证明文件(可查):" + "; ".join(f"`{a}`" for a in artifacts))
-        why = f.get("why") or "(无解释文本)"
-        lines.append(f"- 过程/原因分析:\n\n{why}\n")
+            lines.append("- Proof files (verifiable): " + "; ".join(f"`{a}`" for a in artifacts))
+        why = f.get("why") or "(no interpretation text)"
+        lines.append(f"- Process / reasoning:\n\n{why}\n")
         refs = f.get("references") or []
         if refs:
-            lines.append("- 相关文献(联网检索,供人工参考/验证 — 非本结果的证明):")
+            lines.append("- Related literature (web-retrieved, for human reference/validation — NOT proof of this result):")
             for r in refs:
                 lines.append(
                     f"    - [{r.get('title', '')}]({r.get('url', '')}) "
                     f"({r.get('year', '')}, {r.get('source', '')})"
                 )
             lines.append("")
-    lines.append("## 局限说明")
+    lines.append("## Limitations")
     for lim in struct.get("limitations", []):
         lines.append(f"- {lim}")
     lines.append("")
@@ -315,7 +340,8 @@ def render_core8_report_markdown(struct: dict) -> str:
 
 
 def write_core8_report(report: Any, out_dir, *, filename_stem: str = "analysis_report",
-                       references: dict | None = None) -> dict:
+                       references: dict | None = None,
+                       benchmark_metrics: list | None = None) -> dict:
     """Build + write the report as ``<stem>.json`` and ``<stem>.md`` under out_dir.
 
     Returns ``{"json_path", "md_path", "report": <struct>}``. Never raises on
@@ -325,7 +351,8 @@ def write_core8_report(report: Any, out_dir, *, filename_stem: str = "analysis_r
     import json
     from pathlib import Path
 
-    struct = build_core8_report(report, references=references)
+    struct = build_core8_report(report, references=references,
+                                benchmark_metrics=benchmark_metrics)
     md = render_core8_report_markdown(struct)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

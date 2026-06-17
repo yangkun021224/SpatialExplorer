@@ -724,6 +724,25 @@ def _resolve_tissue_type(ds):
     return "unknown"
 
 
+def _sdd_targets_for_dataset(dataset_name: str | None):
+    """Paper target-to-beat for spatial-domain-detection on a dataset family.
+
+    Used post-hoc (scoring only, never tool selection) to annotate the SDD
+    ARI/NMI figure + report with a "to beat" reference. Source:
+    data/datasets/targets/sdd/sdd_target_to_beat.csv. Returns a dict
+    ``{"ARI": (value, best_method), "NMI": (value, best_method)}`` or None.
+    """
+    name = (dataset_name or "").lower()
+    if "istbench_dlpfc" in name:
+        # CrossBenchmark block F — iSTBench multi-slice DLPFC.
+        return {"ARI": (0.5184, "BANKSY"), "NMI": (0.6054, "STAligner")}
+    if "dlpfc" in name:
+        # BenchmarkST single-slice DLPFC reference (Hu2024 leaderboard range).
+        return {"ARI": (0.55, "GraphST (BenchmarkST DLPFC)"),
+                "NMI": (0.6425, "BASS (BenchmarkST DLPFC)")}
+    return None
+
+
 _DATASET_PLATFORM = {
     "mouse_brain":           "visium",
     "dlpfc":                 "visium",
@@ -2097,23 +2116,34 @@ def _main_body(args, ds, output_dir):
         print(f"  [Core8] blocked_functions={_ev.get('blocked_functions')}")
         try:
             from spatial_explorer.agent_runtime.core8_report import write_core8_report
+            _gt_col = ds.get("ground_truth_col")
+            _sdd_targets = _sdd_targets_for_dataset(args.dataset)
             _rep = write_core8_report(report, output_dir)
             print(f"  [Core8] confidence report: {_rep['md_path']} "
                   f"(overall_confidence={_rep['report'].get('overall_confidence')})")
-            # Phase 9.2: generate real spatial-map figures from the cached adata
-            # (colored by agent-produced domain/cell-type columns) and embed all
-            # run figures into the main notebook so the flow is visually clear.
+            # Phase 9.2 / Phase 10: generate the gold-standard figure set from the
+            # cached adata (spatial maps, QC, SVG grid, SDD-vs-GT comparison +
+            # ARI/NMI metric bars), embed into every sub-notebook AND the main
+            # notebook, fold long code cells, and score SDD vs the paper target.
+            _benchmark_metrics: list = []
             try:
                 from spatial_explorer.agent_runtime.core8_figures import (
                     enrich_outputs_with_figures,
                 )
-                _fig = enrich_outputs_with_figures(output_dir)
-                print(f"  [Core8] figures: {len(_fig.get('overviews', []))} real "
-                      f"spatial maps; {_fig.get('embedded', 0)} embedded into main_notebook")
+                _fig = enrich_outputs_with_figures(
+                    output_dir, gt_col=_gt_col, targets=_sdd_targets)
+                _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
+                print(f"  [Core8] figures: overviews={len(_fig.get('overviews', []))} "
+                      f"qc={len(_fig.get('qc', []))} svg={len(_fig.get('svg', []))} "
+                      f"sdd={len(_fig.get('sdd', []))}; embedded main={_fig.get('embedded', 0)} "
+                      f"sub={_fig.get('sub_embedded', 0)}")
+                if _benchmark_metrics:
+                    print(f"  [Core8] SDD metric vs paper target: {_benchmark_metrics}")
             except Exception as _fe:
                 print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}")
             # Phase 9.4: internet literature agent — add related-paper references
             # (PubMed URLs) per function to the report (context, not proof).
+            _refs = None
             if getattr(args, "with_literature", False):
                 try:
                     from spatial_explorer.agents.literature_agent import (
@@ -2121,13 +2151,21 @@ def _main_body(args, ds, output_dir):
                     )
                     _refs = references_for_report(_rep["report"])
                     if _refs:
-                        write_core8_report(report, output_dir, references=_refs)
                         print(f"  [Core8] literature: PubMed refs added for "
                               f"{len(_refs)} functions")
                     else:
                         print("  [Core8] literature: no references found (offline/blocked?)")
                 except Exception as _le:
                     print(f"  [Core8] literature skipped: {type(_le).__name__}: {_le}")
+            # Final report write with the SDD benchmark metric (+ literature refs)
+            # so both land in analysis_report.{md,json} and the predicted visual.
+            if _benchmark_metrics or _refs:
+                try:
+                    _rep = write_core8_report(
+                        report, output_dir, references=_refs,
+                        benchmark_metrics=_benchmark_metrics)
+                except Exception as _re2:
+                    print(f"  [Core8] final report rewrite skipped: {type(_re2).__name__}: {_re2}")
             if getattr(args, "predict_visual", False):
                 from spatial_explorer.agent_runtime.core8_visualization import (
                     generate_predicted_visualization,

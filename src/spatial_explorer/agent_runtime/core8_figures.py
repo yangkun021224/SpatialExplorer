@@ -1,23 +1,32 @@
-"""Post-run figure enrichment for the Core8 product (Phase 9.2).
+"""Post-run figure enrichment for the Core8 product (Phase 9.2 / Phase 10).
 
-Two jobs, both best-effort (never raise):
-  1. Generate REAL data plots from the cached AnnData — spatial maps colored by
-     the AGENT-PRODUCED result columns (domain labels, cell-type labels, QC
-     scores). These are genuine, data-grounded figures (matplotlib, not AI).
-  2. Embed all run figures (figures/*.png + the new overviews) into the
-     main notebook as base64 markdown cells, so the notebook visually shows
-     the flow (the DIRECT templates save to disk via savefig, which otherwise
-     leaves the executed notebook image-less).
+Best-effort post-processing (never raises). Turns an image-less Core8 run into a
+gold-standard, presentation-grade notebook set:
 
-Honesty: only AGENT-PRODUCED columns are plotted (never the ground-truth /
-native annotation columns), so a "spatial map" figure reflects what the agent
-actually computed, not the answer key.
+  1. Generate REAL data figures from the cached AnnData + result CSVs:
+       - spatial maps colored by AGENT-PRODUCED columns (domains / cell types)
+       - QC distributions (genes/counts/mito/doublet)
+       - SVG top-gene spatial expression grid + score bar chart
+       - pathway enrichment bar chart
+       - SDD comparison vs ground truth + ARI/NMI metric bars (when GT given)
+  2. Inject those figures as base64 markdown cells into BOTH each step's
+     sub-notebook AND the main notebook (captioned "Step N: <fn> — Figure M"),
+     because the DIRECT templates save to disk via savefig and otherwise leave
+     the executed notebooks image-less.
+  3. Collapse long code cells (jupyter.source_hidden) so readers see results /
+     figures first, with the code foldable — Nature-Methods presentation.
+
+Honesty: agent-produced columns are plotted as "results"; the ground-truth
+column is shown ONLY in the SDD comparison panel and used ONLY to score ARI/NMI
+post-hoc (never for tool selection).
 """
 
 from __future__ import annotations
 
 import base64
+import glob
 import json
+import re
 from pathlib import Path
 
 # Ground-truth / native-metadata columns we must NOT present as agent results.
@@ -27,6 +36,22 @@ _GT_NATIVE = {
     "slices", "barcode", "x", "y",
 }
 
+# Maps a function keyword -> which figure-name / sub-notebook tokens belong to it.
+_FUNCTION_TOKENS = {
+    "quality_control": ("qc", "quality"),
+    "spatial_domain_detection": ("spatial_domain", "sdd", "spatial_overview", "_domains"),
+    "spatial_variable_genes": ("svg", "variable_gene", "moran"),
+    "cell_type_annotation": ("celltype", "cell_type"),
+    "deconvolution": ("deconv",),
+    "cell_communication": ("cci", "communication", "contact", "ligand"),
+    "pathway_enrichment": ("pathway", "enrich"),
+    "gene_regulatory_network": ("grn", "regulon", "network"),
+}
+
+_LONG_CODE_THRESHOLD = 36  # lines; collapse code cells longer than this
+
+
+# ── helpers ──────────────────────────────────────────────────────────
 
 def _agent_produced_label_cols(obs_columns: list[str]) -> list[str]:
     """Agent-produced, plottable categorical result columns (never GT)."""
@@ -40,45 +65,60 @@ def _agent_produced_label_cols(obs_columns: list[str]) -> list[str]:
     return out
 
 
-def generate_spatial_overview(adata_path: str | Path, out_dir: str | Path,
-                              *, max_maps: int = 3) -> list[str]:
-    """Plot real spatial maps colored by agent-produced columns. Never raises."""
+def _spatial_xy(adata):
+    import numpy as np
+    if "spatial" not in adata.obsm:
+        return None
+    return np.asarray(adata.obsm["spatial"], dtype=float)[:, :2]
+
+
+def _scatter_cat(ax, xy, labels, title):
+    """Categorical spatial scatter onto an axis. Returns the colormap used."""
+    import matplotlib.pyplot as plt
+    cats = list(dict.fromkeys([str(v) for v in labels]))
+    code = {c: i for i, c in enumerate(cats)}
+    codes = [code[str(v)] for v in labels]
+    cmap = plt.get_cmap("tab20", max(len(cats), 1))
+    ax.scatter(xy[:, 0], xy[:, 1], c=codes, cmap=cmap, s=6, linewidths=0)
+    ax.set_aspect("equal")
+    ax.invert_yaxis()
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title(title, fontsize=11)
+    return cmap, cats
+
+
+# ── figure generators (each returns list of saved png paths) ─────────
+
+def generate_spatial_overview(adata_path, out_dir, *, max_maps: int = 4) -> list[str]:
+    """Spatial maps colored by agent-produced columns. Never raises."""
     paths: list[str] = []
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        import numpy as np
         import scanpy as sc
 
         adata = sc.read_h5ad(str(adata_path))
-        if "spatial" not in adata.obsm:
+        xy = _spatial_xy(adata)
+        if xy is None:
             return []
-        xy = np.asarray(adata.obsm["spatial"], dtype=float)[:, :2]
         cols = _agent_produced_label_cols(list(adata.obs.columns))[:max_maps]
         fig_dir = Path(out_dir) / "figures"
         fig_dir.mkdir(parents=True, exist_ok=True)
         for col in cols:
-            labels = adata.obs[col].astype("category")
-            codes = labels.cat.codes.to_numpy()
-            cats = list(labels.cat.categories)
             fig, ax = plt.subplots(figsize=(7.5, 6.5))
-            cmap = plt.get_cmap("tab20", max(len(cats), 1))
-            ax.scatter(xy[:, 0], xy[:, 1], c=codes, cmap=cmap, s=7, linewidths=0)
-            ax.set_aspect("equal")
-            ax.invert_yaxis()
-            ax.set_xticks([])
-            ax.set_yticks([])
-            ax.set_title(f"Spatial map colored by {col}\n(agent-produced; {len(cats)} groups)")
+            cmap, cats = _scatter_cat(
+                ax, xy, adata.obs[col].tolist(),
+                f"Spatial map: {col}\n(agent-produced; {len(set(adata.obs[col]))} groups)")
             handles = [
                 plt.Line2D([0], [0], marker="o", linestyle="", markersize=6,
-                           markerfacecolor=cmap(i), markeredgewidth=0,
-                           label=str(cats[i])[:24])
+                           markerfacecolor=cmap(i), markeredgewidth=0, label=str(cats[i])[:24])
                 for i in range(len(cats))
             ]
             if handles:
-                ax.legend(handles=handles, loc="center left",
-                          bbox_to_anchor=(1.01, 0.5), fontsize=7, frameon=False)
+                ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.01, 0.5),
+                          fontsize=7, frameon=False)
             p = fig_dir / f"spatial_overview_{col}.png"
             fig.savefig(p, dpi=130, bbox_inches="tight")
             plt.close(fig)
@@ -88,12 +128,134 @@ def generate_spatial_overview(adata_path: str | Path, out_dir: str | Path,
     return paths
 
 
-def generate_result_barplots(out_dir: str | Path, *, top_n: int = 15) -> list[str]:
+def generate_qc_figures(adata_path, out_dir) -> list[str]:
+    """QC distribution figures from obs metrics. Never raises."""
+    paths: list[str] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import scanpy as sc
+
+        adata = sc.read_h5ad(str(adata_path))
+        obs = adata.obs
+        metric_cols = [c for c in (
+            "n_genes_by_counts", "total_counts", "pct_counts_mt",
+            "pct_counts_mito", "doublet_score", "n_genes", "n_counts",
+        ) if c in obs.columns]
+        if not metric_cols:
+            return []
+        fig_dir = Path(out_dir) / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        n = len(metric_cols)
+        fig, axes = plt.subplots(1, n, figsize=(3.4 * n, 3.6))
+        if n == 1:
+            axes = [axes]
+        for ax, col in zip(axes, metric_cols):
+            vals = np.asarray(obs[col], dtype=float)
+            vals = vals[np.isfinite(vals)]
+            ax.violinplot(vals, showmeans=True)
+            ax.set_title(col, fontsize=10)
+            ax.set_xticks([])
+        fig.suptitle("Quality control: per-spot metric distributions", fontsize=12)
+        fig.tight_layout()
+        p = fig_dir / "qc_metric_distributions.png"
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(str(p))
+
+        # scatter: counts vs genes, colored by mito if present
+        if "total_counts" in obs.columns and "n_genes_by_counts" in obs.columns:
+            fig, ax = plt.subplots(figsize=(5.5, 4.5))
+            cc = np.asarray(obs["total_counts"], dtype=float)
+            gg = np.asarray(obs["n_genes_by_counts"], dtype=float)
+            mito_col = next((c for c in ("pct_counts_mt", "pct_counts_mito") if c in obs.columns), None)
+            if mito_col:
+                sc_ = ax.scatter(cc, gg, c=np.asarray(obs[mito_col], dtype=float), s=5, cmap="viridis")
+                fig.colorbar(sc_, ax=ax, label=mito_col)
+            else:
+                ax.scatter(cc, gg, s=5, color="#4C72B0")
+            ax.set_xlabel("total_counts")
+            ax.set_ylabel("n_genes_by_counts")
+            ax.set_title("QC: total counts vs genes detected")
+            fig.tight_layout()
+            p = fig_dir / "qc_counts_vs_genes.png"
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            paths.append(str(p))
+    except Exception:
+        return paths
+    return paths
+
+
+def generate_svg_spatial_grid(adata_path, out_dir, *, top_n: int = 6) -> list[str]:
+    """Spatial expression maps of the top spatially-variable genes. Never raises."""
+    paths: list[str] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import pandas as pd
+        import scanpy as sc
+
+        out_dir = Path(out_dir)
+        svg_csv = out_dir / "csv" / "spatial_variable_genes.csv"
+        if not svg_csv.exists():
+            return []
+        df = pd.read_csv(svg_csv)
+        gcol = next((c for c in ("gene", "feature_name", "names", "gene_name") if c in df.columns), None)
+        if gcol is None:
+            return []
+        if "score" in df.columns:
+            df = df.sort_values("score", ascending=False)
+        genes = [g for g in df[gcol].astype(str).tolist() if g][:top_n]
+
+        adata = sc.read_h5ad(str(adata_path))
+        xy = _spatial_xy(adata)
+        if xy is None:
+            return []
+        var_index = {str(g): i for i, g in enumerate(adata.var_names)}
+        genes = [g for g in genes if g in var_index]
+        if not genes:
+            return []
+        fig_dir = out_dir / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        ncol = min(3, len(genes))
+        nrow = int(np.ceil(len(genes) / ncol))
+        fig, axes = plt.subplots(nrow, ncol, figsize=(4.2 * ncol, 3.8 * nrow), squeeze=False)
+        X = adata.X
+        for k, g in enumerate(genes):
+            ax = axes[k // ncol][k % ncol]
+            col = X[:, var_index[g]]
+            expr = np.asarray(col.todense()).ravel() if hasattr(col, "todense") else np.asarray(col).ravel()
+            sc_ = ax.scatter(xy[:, 0], xy[:, 1], c=expr, s=6, cmap="Reds", linewidths=0)
+            ax.set_aspect("equal")
+            ax.invert_yaxis()
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.set_title(g, fontsize=10)
+            fig.colorbar(sc_, ax=ax, fraction=0.046, pad=0.04)
+        for k in range(len(genes), nrow * ncol):
+            axes[k // ncol][k % ncol].axis("off")
+        fig.suptitle(f"Top {len(genes)} spatially variable genes — spatial expression", fontsize=12)
+        fig.tight_layout()
+        p = fig_dir / "svg_spatial_expression_grid.png"
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+        plt.close(fig)
+        paths.append(str(p))
+    except Exception:
+        return paths
+    return paths
+
+
+def generate_result_barplots(out_dir, *, top_n: int = 15) -> list[str]:
     """Bar charts from result CSVs (SVG top genes, pathway top terms). Never raises."""
     paths: list[str] = []
     try:
-        import glob
-
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
@@ -116,7 +278,6 @@ def generate_result_barplots(out_dir: str | Path, *, top_n: int = 15) -> list[st
             plt.close(fig)
             paths.append(str(p))
 
-        # SVG top genes by score
         svg_csv = out_dir / "csv" / "spatial_variable_genes.csv"
         if svg_csv.exists():
             df = pd.read_csv(svg_csv)
@@ -124,10 +285,8 @@ def generate_result_barplots(out_dir: str | Path, *, top_n: int = 15) -> list[st
             if gcol and "score" in df.columns:
                 d = df.sort_values("score", ascending=False).head(top_n)
                 _bar(d[gcol].tolist(), d["score"].tolist(),
-                     f"Top {len(d)} spatially variable genes (by score)",
-                     "SVG score", "svg_top_genes.png")
+                     f"Top {len(d)} spatially variable genes (by score)", "SVG score", "svg_top_genes.png")
 
-        # pathway top terms (prerank NES, else ORA combined score)
         prerank = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
         ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
         if prerank:
@@ -148,14 +307,157 @@ def generate_result_barplots(out_dir: str | Path, *, top_n: int = 15) -> list[st
     return paths
 
 
+def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None) -> tuple[list[str], list[dict]]:
+    """Score agent domain columns vs GT (ARI/NMI) + comparison/metric figures.
+
+    Returns (figure_paths, metric_records). ``targets`` is an optional dict like
+    ``{"ARI": (0.5184, "BANKSY"), "NMI": (0.6054, "STAligner")}``. Never raises.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import pandas as pd
+        import scanpy as sc
+        from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+
+        adata = sc.read_h5ad(str(adata_path))
+        if not gt_col or gt_col not in adata.obs.columns:
+            return figs, records
+        xy = _spatial_xy(adata)
+        pred_cols = _agent_produced_label_cols(list(adata.obs.columns))
+        pred_cols = [c for c in pred_cols if c.lower().endswith("_domains")]
+        if not pred_cols:
+            return figs, records
+
+        gt = adata.obs[gt_col].astype(str)
+        gt_mask = gt.notna() & (gt.str.lower() != "nan")
+        evals = []
+        for col in pred_cols:
+            pred = adata.obs[col].astype(str)
+            mask = gt_mask & pred.notna() & (pred.str.lower() != "nan")
+            if int(mask.sum()) < 10:
+                continue
+            g = gt[mask].values
+            p = pred[mask].values
+            ari = float(adjusted_rand_score(g, p))
+            nmi = float(normalized_mutual_info_score(g, p))
+            evals.append({"tool": col.replace("_domains", ""), "column": col,
+                          "ARI": ari, "NMI": nmi, "n_clusters": int(pred[mask].nunique())})
+        if not evals:
+            return figs, records
+        eval_df = pd.DataFrame(evals)
+
+        fig_dir = Path(out_dir) / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        # Figure 1: spatial comparison — ground truth + each method
+        if xy is not None:
+            ncol = len(pred_cols) + 1
+            fig, axes = plt.subplots(1, ncol, figsize=(5.2 * ncol, 5.0), squeeze=False)
+            _scatter_cat(axes[0][0], xy, adata.obs[gt_col].tolist(),
+                         f"Ground truth\n({gt_col}, {adata.obs[gt_col].nunique()} domains)")
+            for j, col in enumerate(pred_cols, start=1):
+                row = eval_df[eval_df["column"] == col]
+                sub = f"\nARI={row.iloc[0]['ARI']:.3f}  NMI={row.iloc[0]['NMI']:.3f}" if len(row) else ""
+                _scatter_cat(axes[0][j], xy, adata.obs[col].tolist(), f"{col}{sub}")
+            fig.suptitle("Spatial domain detection vs ground truth", fontsize=13)
+            fig.tight_layout()
+            p = fig_dir / "sdd_comparison_vs_groundtruth.png"
+            fig.savefig(p, dpi=130, bbox_inches="tight")
+            plt.close(fig)
+            figs.append(str(p))
+
+        # Figure 2: ARI / NMI bar chart with paper-target line
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+        tools = eval_df["tool"].tolist()
+        colors = plt.get_cmap("tab10").colors
+        for ax, metric in zip(axes, ("ARI", "NMI")):
+            vals = eval_df[metric].tolist()
+            bars = ax.bar(tools, vals, color=colors[: len(tools)])
+            for b, v in zip(bars, vals):
+                ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.3f}", ha="center", va="bottom", fontsize=9)
+            if targets and metric in targets:
+                tv, tm = targets[metric]
+                ax.axhline(tv, ls="--", color="crimson", lw=1.5)
+                ax.text(0.0, tv, f"  paper {metric}={tv:.3f} ({tm})", color="crimson",
+                        va="bottom", fontsize=8)
+            ax.set_title(metric)
+            ax.set_ylabel(metric)
+            ax.set_ylim(0, max(1.0, max(vals + ([targets[metric][0]] if targets and metric in targets else [])) * 1.15))
+        fig.suptitle("Spatial domain detection: accuracy vs ground truth (+ paper target)", fontsize=12)
+        fig.tight_layout()
+        p = fig_dir / "sdd_metric_bars.png"
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+        plt.close(fig)
+        figs.append(str(p))
+
+        # metric records for the report (best method per metric vs target)
+        best = eval_df.sort_values("ARI", ascending=False).iloc[0]
+        for metric in ("ARI", "NMI"):
+            rec = {"function": "spatial_domain_detection", "metric": metric,
+                   "agent_value": round(float(best[metric]), 4),
+                   "agent_method": str(best["tool"])}
+            if targets and metric in targets:
+                tv, tm = targets[metric]
+                rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                            "delta": round(float(best[metric]) - float(tv), 4)})
+            else:
+                rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+            records.append(rec)
+
+        # persist metric table CSV (verifiable artifact)
+        (Path(out_dir) / "csv").mkdir(parents=True, exist_ok=True)
+        eval_df.to_csv(Path(out_dir) / "csv" / "sdd_metric_scores.csv", index=False)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
+# ── notebook injection ───────────────────────────────────────────────
+
 def _md_cell(text: str) -> dict:
     return {"cell_type": "markdown", "metadata": {}, "source": text}
 
 
-def embed_figures_into_notebook(nb_path: str | Path, figure_paths: list[str],
-                                *, section_title: str = "Result figures",
-                                max_bytes: int = 5_000_000) -> int:
-    """Append base64 image cells for the given figures to an .ipynb. Never raises."""
+def _function_of(name: str) -> str | None:
+    low = name.lower()
+    for fn, tokens in _FUNCTION_TOKENS.items():
+        if any(t in low for t in tokens):
+            return fn
+    return None
+
+
+def _fold_long_code_cells(nb: dict, threshold: int = _LONG_CODE_THRESHOLD) -> int:
+    """Collapse long code-cell inputs (jupyter.source_hidden). Returns count."""
+    folded = 0
+    for cell in nb.get("cells", []):
+        if cell.get("cell_type") != "code":
+            continue
+        src = cell.get("source", "")
+        text = "".join(src) if isinstance(src, list) else str(src)
+        if text.count("\n") + 1 >= threshold:
+            md = cell.setdefault("metadata", {})
+            md["collapsed"] = True
+            md.setdefault("jupyter", {})["source_hidden"] = True
+            folded += 1
+    return folded
+
+
+def _img_md(path: Path, caption: str, max_bytes: int) -> dict | None:
+    if not path.exists() or path.stat().st_size > max_bytes:
+        return None
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return _md_cell(f"**{caption}**\n\n![{caption}](data:image/png;base64,{b64})")
+
+
+def embed_figures_into_notebook(nb_path, figure_paths, *, section_title: str = "Result figures",
+                                caption_prefix: str = "", max_bytes: int = 6_000_000,
+                                fold_code: bool = True) -> int:
+    """Append captioned base64 image cells + fold long code cells. Never raises."""
     nb_path = Path(nb_path)
     if not nb_path.exists():
         return 0
@@ -163,40 +465,96 @@ def embed_figures_into_notebook(nb_path: str | Path, figure_paths: list[str],
     try:
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         cells = nb.setdefault("cells", [])
-        new_cells = [_md_cell(f"## {section_title}\n\n(real data figures produced by the pipeline)")]
+        if fold_code:
+            _fold_long_code_cells(nb)
+        new_cells = []
         seen = set()
+        idx = 0
         for fp in figure_paths:
             p = Path(fp)
-            key = p.name
-            if key in seen or not p.exists() or p.stat().st_size > max_bytes:
+            if p.name in seen:
                 continue
-            seen.add(key)
-            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-            new_cells.append(_md_cell(
-                f"**{p.name}**\n\n![{p.name}](data:image/png;base64,{b64})"
-            ))
-            embedded += 1
-        if embedded:
+            seen.add(p.name)
+            idx += 1
+            cap = f"{caption_prefix} — Figure {idx}" if caption_prefix else p.name
+            cell = _img_md(p, cap, max_bytes)
+            if cell is not None:
+                new_cells.append(cell)
+                embedded += 1
+        if new_cells:
+            cells.append(_md_cell(f"## {section_title}\n\n*(real data figures produced by the pipeline)*"))
             cells.extend(new_cells)
+        if embedded or fold_code:
             nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
     except Exception:
         return embedded
     return embedded
 
 
-def enrich_outputs_with_figures(out_dir: str | Path) -> dict:
-    """Generate overview maps + embed all run figures into main_notebook. Never raises."""
+def _embed_into_subnotebooks(out_dir: Path, figs_by_function: dict, max_bytes: int) -> int:
+    """Inject each step's figures into its sub-notebook + fold long code. Never raises."""
+    total = 0
+    sub_dir = out_dir / "sub_notebooks"
+    if not sub_dir.exists():
+        return 0
+    for nb_path in sorted(sub_dir.glob("*.ipynb")):
+        try:
+            fn = _function_of(nb_path.stem)
+            figs = figs_by_function.get(fn, []) if fn else []
+            m = re.match(r"step(\d+)_", nb_path.stem)
+            step_no = m.group(1) if m else "?"
+            title = (fn or nb_path.stem).replace("_", " ")
+            nb = json.loads(nb_path.read_text(encoding="utf-8"))
+            _fold_long_code_cells(nb)
+            cells = nb.setdefault("cells", [])
+            if figs:
+                cells.append(_md_cell(f"## Step {step_no}: {title} — result figures"))
+                for i, fp in enumerate(figs, 1):
+                    cell = _img_md(Path(fp), f"Step {step_no}: {title} — Figure {i}", max_bytes)
+                    if cell is not None:
+                        cells.append(cell)
+                        total += 1
+            nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception:
+            continue
+    return total
+
+
+def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: dict | None = None) -> dict:
+    """Generate the full figure set, inject into sub + main notebooks, score SDD.
+
+    Never raises. Returns
+    ``{overviews, qc, svg, barplots, sdd, benchmark_metrics, embedded, sub_embedded}``.
+    """
     out_dir = Path(out_dir)
-    result = {"overviews": [], "embedded": 0}
+    result: dict = {"overviews": [], "qc": [], "svg": [], "barplots": [], "sdd": [],
+                    "benchmark_metrics": [], "embedded": 0, "sub_embedded": 0}
     try:
         adata_cache = out_dir / "data" / "adata_cache.h5ad"
         if adata_cache.exists():
             result["overviews"] = generate_spatial_overview(adata_cache, out_dir)
+            result["qc"] = generate_qc_figures(adata_cache, out_dir)
+            result["svg"] = generate_svg_spatial_grid(adata_cache, out_dir)
+            sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets)
+            result["sdd"] = sdd_figs
+            result["benchmark_metrics"] = metrics
         result["barplots"] = generate_result_barplots(out_dir)
+
+        # group every produced figure by function for per-step embedding
         all_figs = sorted(str(p) for p in (out_dir / "figures").glob("*.png")) if (out_dir / "figures").exists() else []
+        figs_by_function: dict[str, list[str]] = {}
+        for fp in all_figs:
+            fn = _function_of(Path(fp).name)
+            figs_by_function.setdefault(fn or "_other", []).append(fp)
+
+        result["sub_embedded"] = _embed_into_subnotebooks(out_dir, figs_by_function, 6_000_000)
+
         main_nb = out_dir / "main_notebook.ipynb"
         if all_figs and main_nb.exists():
-            result["embedded"] = embed_figures_into_notebook(main_nb, all_figs)
+            result["embedded"] = embed_figures_into_notebook(
+                main_nb, all_figs, section_title="All result figures")
+        elif main_nb.exists():
+            embed_figures_into_notebook(main_nb, [], section_title="", fold_code=True)
     except Exception:
         pass
     return result

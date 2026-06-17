@@ -81,9 +81,9 @@ def test_build_report_structure_and_overall():
 
 def test_markdown_renders_key_sections():
     md = render_core8_report_markdown(build_core8_report(_report()))
-    assert "# 分析报告" in md
-    assert "整体置信度" in md
-    assert "未执行(门控跳过)的功能" in md
+    assert "# Analysis Report" in md
+    assert "Overall confidence" in md
+    assert "Not executed (skipped by gating)" in md
     assert "deconvolution" in md
     assert "quality_control" in md
 

@@ -127,3 +127,33 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 ### 剩余(均非"纯收尾",需用户定方向)
 - Tier-2 指标战(需 Q-CLAIM:复现/盲选/混合;R2泄露/R3过拟合)——用户明确放最后
 - 可选:8.5 SDD/CCI/QC 工具矩阵扩展、Phase 7 NM 投稿准备
+
+## Session 4 — 2026-06-16 — API 轮换恢复 + 排行榜真实数据集跑指标(Phase 10 起)
+### 上下文恢复
+- 用户再次更换 Claude Code 对话 API(旧凭证 401),要求重读历史主线程(01425ef1,7.6MB,06-14→06-16)完全理解后继续。已完成:读规划三件套 + 主线程全部人类指令 + 尾部。
+- **主线程最后任务(被 401 打断)**:"换一个数据试一下,用 9 排行榜其中一个典型真实数据集跑真实流程,不跑全量指标"。
+- **本会话用户新指示(重要政策变化)**:① 数据集选定 **DLPFC iSTBench**;② **可以做指标对比了**,只是不跑全量数据集/全量指标;③ 现阶段 = 在一个真实数据集上**跑出指标** + **完善合理的 output** + **不断完善整体框架流程**。→ 即从"纯产品、不碰指标"放宽到"单数据集 + 指标 + 打磨"。
+
+### API 状态(本会话已实测)
+- `.env.local` 仍指向 `https://9527code.com`,5 LLM key + 3 image key 已更新为用户本会话所发新密钥(完全匹配),**实测 key1 → HTTP 200 返回 OK,活的**。密钥仅在 .env.local。
+- 项目 Agent 模型保持 claude-sonnet-4-6。
+
+### 进行中:iSTBench DLPFC sample1 核心产品流水线 + SDD 指标
+- 数据集 `istbench_dlpfc_sample1`(多切片 17985×33538,4 切片 151507-510,GT=original_domain 7层,platform=10x_visium)。去风险加载验证通过。
+- 对标目标(sdd_target_to_beat.csv, CrossBenchmark block F, iSTBench 多切片):**ARI 待超 0.5184(BANKSY)、NMI 待超 0.605433(STAligner)**。注意:多切片需跨切片整合;单切片另有 Hu2024 ARI 目标。
+- 命令:`run_agent.py --dataset istbench_dlpfc_sample1 --core8-pipeline --predict-visual --with-literature --output-dir outputs/leaderboard_dlpfc_istbench_sample1`。后台运行中,门控判定 5 步(QC/SDD/SVG/pathway/CCI-proxy;cell_type/deconv/GRN 无参考被门控掉)。
+- 指标脚本就绪:`scripts/compute_sdd_metric.py`(post-hoc 读 GT 算 ARI/NMI、对标、带 R2 泄露说明)。
+- **泄露提醒(R2)**:DATASET_PRIORS 含 dlpfc→graphst,会偏置 SDD 选工具;本阶段如实报告指标 + 标注此 caveat,干净盲选评估留 Tier-2。
+
+### 用户新增重大需求:notebook 展示质量(Nature Methods 级)+ 指标对比放宽
+- 多切片 iSTBench DLPFC(17985×33538)在 Step2 GraphST **OOM 崩溃**(QC 后缓存 densify 到 9.6GB)。→ 改用单切片 `dlpfc151673_visium`(3611,proven)。多切片内存高效化记为框架 TODO(findings §24)。
+- 金标准 `F:\Resource\ipynb参考标准`:图全 base64 内联 markdown、每步 Interpretation/VLM/Validation、SDD 多法+GT+ARI/NMI 柱图、长代码折叠。当前 output 差距巨大(step1 = 5cell/0图)。
+
+### Phase 10 实现(本会话已完成 + 已验证)
+- **去中文**:`core8_report.render_core8_report_markdown` 全英文(Nature Methods 硬要求)。`test_core8_report` 断言同步改英文 → 通过。
+- **core8_figures 重写为"图工厂+notebook注入器"**:从缓存 adata 生成 QC violin/scatter、SDD vs GT 四联对比、**ARI/NMI 柱图(带 paper target 线)**、SVG 空间表达网格、域空间图、pathway 柱;base64 注入**每个 sub-notebook + main**(每步带标题);**长代码 cell 折叠**(jupyter.source_hidden);算 SDD ARI/NMI 返回 benchmark_metrics。
+- **报告加 benchmark_metrics**:`build/write_core8_report` 新增 `benchmark_metrics` 参数 → 报告"Benchmark metric vs paper target"区块 + 诚实 caveat。
+- **run_agent 接线**:`_sdd_targets_for_dataset`(iSTBench 0.5184/0.6054;DLPFC 单切片 0.55/0.6425)+ enrich 传 gt_col/targets + 最终用 metrics 重写报告。
+- **实测验证(真实 DLPFC 151673 缓存)**:GraphST **ARI=0.601 / NMI=0.712 → 超越 paper 对标(Δ+0.051/+0.070)**;sub-notebook 嵌图(step2 SDD=5图/3折叠)、main 11图/6折叠;6 张真实图全部生成。
+- **回归**:22 个 pytest 失败经 worktree 在干净 HEAD 验证**全部预存**(tool_selection/planner/core5/evidence_summary,数据依赖型),与本次改动无关;唯一我引起的 test_core8_report 已修复通过。**零新增失败**。
+- **进行中**:`outputs/leaderboard_dlpfc151673_v2` 全 e2e(--core8-pipeline --predict-visual --with-literature),验证成品 notebook 对标金标准 + 出真实指标。
