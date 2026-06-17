@@ -51,6 +51,28 @@ _FUNCTION_TOKENS = {
 _LONG_CODE_THRESHOLD = 12  # lines; collapse code cells longer than this (VS Code / Lab honor jupyter.source_hidden)
 
 
+def _apply_pub_style() -> None:
+    """Publication-grade matplotlib defaults (clean, textured, consistent). Idempotent."""
+    try:
+        import matplotlib as mpl
+        mpl.rcParams.update({
+            "savefig.dpi": 160, "figure.dpi": 120, "figure.autolayout": False,
+            "font.size": 11, "font.family": "DejaVu Sans",
+            "axes.titlesize": 12.5, "axes.titleweight": "bold",
+            "axes.labelsize": 11, "axes.labelcolor": "#222222",
+            "axes.spines.top": False, "axes.spines.right": False,
+            "axes.edgecolor": "#444444", "axes.linewidth": 1.0,
+            "axes.grid": True, "axes.axisbelow": True,
+            "grid.color": "#d9d9d9", "grid.alpha": 0.6, "grid.linewidth": 0.6,
+            "xtick.color": "#333333", "ytick.color": "#333333",
+            "figure.facecolor": "white", "savefig.facecolor": "white",
+            "savefig.bbox": "tight", "legend.frameon": False,
+            "image.cmap": "viridis",
+        })
+    except Exception:
+        pass
+
+
 # ── helpers ──────────────────────────────────────────────────────────
 
 def _agent_produced_label_cols(obs_columns: list[str]) -> list[str]:
@@ -266,15 +288,24 @@ def generate_result_barplots(out_dir, *, top_n: int = 15) -> list[str]:
         fig_dir.mkdir(parents=True, exist_ok=True)
 
         def _bar(labels, values, title, xlabel, fname):
-            fig, ax = plt.subplots(figsize=(7.5, max(3, 0.32 * len(labels) + 1)))
-            ax.barh(range(len(labels)), values, color="#4C72B0")
+            import numpy as np
+            fig, ax = plt.subplots(figsize=(8.0, max(3, 0.36 * len(labels) + 1.2)))
+            vals = np.asarray(values, dtype=float)
+            norm = (vals - vals.min()) / (np.ptp(vals) + 1e-9)
+            colors = plt.get_cmap("viridis")(0.15 + 0.7 * norm)
+            bars = ax.barh(range(len(labels)), vals, color=colors, edgecolor="white", linewidth=0.6)
             ax.set_yticks(range(len(labels)))
-            ax.set_yticklabels([str(l)[:32] for l in labels], fontsize=8)
+            ax.set_yticklabels([str(l)[:34] for l in labels], fontsize=8.5)
             ax.invert_yaxis()
             ax.set_xlabel(xlabel)
             ax.set_title(title)
+            ax.grid(axis="y", visible=False)
+            off = (vals.max() - min(0, vals.min())) * 0.01
+            for b, v in zip(bars, vals):
+                ax.text(v + (off if v >= 0 else -off), b.get_y() + b.get_height() / 2,
+                        f"{v:.3g}", va="center", ha="left" if v >= 0 else "right", fontsize=7.5, color="#333333")
             p = fig_dir / fname
-            fig.savefig(p, dpi=130, bbox_inches="tight")
+            fig.savefig(p, dpi=150, bbox_inches="tight")
             plt.close(fig)
             paths.append(str(p))
 
@@ -845,6 +876,7 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
     embedded, sub_embedded, vlm}``.
     """
     out_dir = Path(out_dir)
+    _apply_pub_style()
     result: dict = {"overviews": [], "qc": [], "svg": [], "barplots": [], "sdd": [],
                     "benchmark_metrics": [], "embedded": 0, "sub_embedded": 0, "vlm": 0}
     try:
