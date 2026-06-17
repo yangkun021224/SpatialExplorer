@@ -2174,8 +2174,8 @@ def _main_body(args, ds, output_dir):
                 _viz = generate_predicted_visualization(
                     _rep["report"], output_dir, tissue=_resolve_tissue_type(ds))
                 if _viz.get("status") == "ok":
-                    print(f"  [Core8] predicted visualization (AI illustrative, "
-                          f"NOT measured data): {_viz['path']}")
+                    print(f"  [Core8] predicted visualization (AI illustrative, NOT measured "
+                          f"data): {_viz.get('n_panels', 1)} panel(s); overview={_viz['path']}")
                 else:
                     print(f"  [Core8] predicted visualization skipped: {_viz.get('error')}")
         except Exception as _e:  # report + visual are additive; never block the run

@@ -205,6 +205,70 @@ def _maybe_upscale(path: Path, target_px: int) -> None:
         pass
 
 
+_FOCUS_ORDER = [
+    ("spatial_domain_detection", "domains", "Spatial domain architecture"),
+    ("spatial_variable_genes", "genes", "Spatially variable gene gradients"),
+    ("cell_communication", "communication", "Cell-cell communication network"),
+    ("pathway_enrichment", "pathway", "Region-specific pathway activity"),
+    ("cell_type_annotation", "celltype", "Cell-type spatial distribution"),
+    ("deconvolution", "composition", "Cell-type composition"),
+]
+
+
+def _panel_specs(report: dict, *, max_panels: int = 5) -> list[dict]:
+    """Dynamic set of prediction panels — one comprehensive view + one focused view
+    per executed analysis dimension (count adapts to the report)."""
+    funcs = {f.get("function") for f in report.get("functions", [])}
+    panels = [{"key": "overview", "title": "Photorealistic spatial organization", "focus": "overview"}]
+    for fn, key, title in _FOCUS_ORDER:
+        if fn in funcs and len(panels) < max_panels:
+            panels.append({"key": key, "title": title, "focus": key})
+    return panels
+
+
+def build_panel_prompt(report: dict, out_dir, panel: dict, tissue: str = "", feedback: str = "") -> str:
+    """Per-panel prompt. Gives gpt-image-2 the OVERALL direction (focus + grounded
+    findings), not over-detailed drawing instructions."""
+    if panel.get("focus") == "overview":
+        return build_visualization_prompt(report, out_dir, feedback, tissue)
+    dataset = report.get("dataset_name") or "sample"
+    platform = report.get("platform_guess") or "spatial"
+    fnd = _gather_findings(report, out_dir)
+    nd = fnd["n_domains"] or 6
+    tissue = (tissue or "").strip()
+    tclause = (f" The tissue is a real {tissue} sample — render it as {tissue} with anatomically "
+               f"appropriate identities; do not relabel it as a different tissue type."
+               if tissue and tissue.lower() != "unknown" else "")
+    focus_text = {
+        "domains": f"FOCUS OF THIS PANEL: emphasise the {nd} spatial domains as bold, clearly-"
+                   "separated coloured regions that reveal the tissue's spatial architecture, with a "
+                   "clean domain legend.",
+        "genes": "FOCUS OF THIS PANEL: emphasise spatially variable gene expression — render the marker "
+                 f"genes ({', '.join(fnd['genes'][:5])}) as smooth low-to-high expression gradients across "
+                 "the tissue, like a multiplexed expression map, each with a small gradient legend.",
+        "communication": "FOCUS OF THIS PANEL: emphasise inter-domain cell-cell communication — show "
+                         f"signalling flow as labelled arrows between domains ({', '.join(fnd['comm'][:4])}) "
+                         "over the tissue, like a spatial communication network, with a strength legend.",
+        "pathway": "FOCUS OF THIS PANEL: emphasise region-specific pathway activity — show which pathways "
+                   f"({'; '.join(fnd['pathways'][:3])}) are active in which domains as a spatial activity "
+                   "map, with a pathway legend.",
+        "celltype": "FOCUS OF THIS PANEL: emphasise the spatial distribution of annotated cell types across "
+                    "the tissue, with a cell-type legend.",
+        "composition": "FOCUS OF THIS PANEL: emphasise per-region cell-type composition across the tissue.",
+    }.get(panel.get("focus"), "")
+    prompt = (
+        f"Create a PUBLICATION-QUALITY, PHOTOREALISTIC {platform} {dataset} tissue-section figure "
+        f"(annotated H&E / fluorescence micrograph style; realistic, NOT a cartoon).{tclause} {focus_text} "
+        "Centre the whole tissue with margins so nothing is cropped. IMPORTANT: render ALL English text "
+        "and labels SHARP, high-contrast and clearly legible. Title at the top: "
+        f"'{panel['title']} — {dataset}'. Small bottom caption: 'AI-generated from analysis findings - "
+        "not raw microscopy'."
+    )
+    if feedback:
+        prompt += f" Revision needed - fix: {feedback[:400]}"
+    return prompt
+
+
 def _interpret_prediction(image_path: Path, report: dict, findings: dict) -> str:
     """VLM reads the final figure + the run's findings and writes a short scientific
     interpretation (what it shows, the predicted direction, limitations). Never raises."""
@@ -246,52 +310,81 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict) -> str
         return ""
 
 
-def _embed_prediction_into_notebook(out_dir: Path, image_path: Path, interpretation: str,
-                                    findings: dict, result: dict) -> bool:
-    """Append the predicted figure + its interpretation to main_notebook.ipynb."""
+def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict, report: dict) -> bool:
+    """Embed the dynamic set of predicted figures (each with its interpretation) into
+    main_notebook.ipynb under one section. Never raises."""
     try:
         import base64
         import json
         nb_path = out_dir / "main_notebook.ipynb"
-        if not nb_path.exists() or not image_path.exists():
+        if not nb_path.exists():
             return False
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         cells = nb.setdefault("cells", [])
-        b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
 
         def md(t):
             return {"cell_type": "markdown", "metadata": {}, "source": t}
 
-        cells.append(md("## Predicted spatial organization (AI illustration)"))
-        cells.append(md(f"![predicted spatial organization](data:image/png;base64,{b64})"))
-        # what / why this figure
         nd = findings.get("n_domains")
-        why = (
-            "### What this figure shows and why\n\n"
-            f"This is an AI-rendered conceptual summary of the analysis: it places the "
-            f"**{nd} spatial domains** detected on the tissue and annotates the directions of "
-            "the other findings — spatially variable marker genes"
-            + (f" ({', '.join(findings.get('genes', [])[:5])})" if findings.get("genes") else "")
-            + ", region-specific pathway activity"
-            + (f" ({'; '.join(findings.get('pathways', [])[:2])})" if findings.get("pathways") else "")
-            + ", and inferred cell-cell communication"
-            + (f" ({', '.join(findings.get('comm', [])[:4])})" if findings.get("comm") else "")
-            + ". Its purpose is to communicate the **predicted spatial structure and the "
-            "relationships between functions** at a glance."
-        )
-        cells.append(md(why))
-        if interpretation:
-            cells.append(md("### Interpretation of the prediction\n\n" + interpretation))
-        rounds = result.get("rounds_run")
-        consistent = result.get("final_consistent")
+        cells.append(md("## Predicted visualizations (AI illustrations)"))
         cells.append(md(
-            f"### Validation\n\nThe figure passed a VLM consistency check against the run's "
-            f"findings (rounds run: {rounds}; final verdict consistent: {consistent}). "
-            f"\n\n> {_DISCLAIMER}"))
+            "### What these figures show and why\n\n"
+            f"A dynamic set of AI-rendered conceptual views of this analysis. The first is a "
+            f"comprehensive photorealistic summary placing the **{nd} spatial domains** with all "
+            "annotations; each subsequent panel focuses on ONE analysis dimension (domain "
+            "architecture, gene gradients, cell-cell communication, pathway activity) so the "
+            "report's reasoning is conveyed from multiple complementary angles. They are "
+            "illustrations grounded in our actual findings — not measured data."))
+        for p in panels:
+            if p.get("status") != "ok" or not p.get("path") or not Path(p["path"]).exists():
+                continue
+            b64 = base64.b64encode(Path(p["path"]).read_bytes()).decode("ascii")
+            cells.append(md(f"### {p.get('title', 'Predicted view')}"))
+            cells.append(md(f"![{p.get('title', 'predicted')}](data:image/png;base64,{b64})"))
+            if p.get("interpretation"):
+                cells.append(md(p["interpretation"]))
+        cells.append(md(f"> {_DISCLAIMER}"))
         nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
         return True
     except Exception:
         return False
+
+
+def _gen_one_panel(report: dict, out_dir, panel: dict, findings: dict, tissue: str,
+                   size: str, refine_rounds: int, target_px: int) -> dict:
+    """Generate ONE prediction panel (overview gets the VLM refine loop; focused panels
+    are single-shot) + a VLM interpretation. Never raises."""
+    from spatial_explorer.bridges.image_bridge import generate_image
+    out_dir = Path(out_dir)
+    key = panel["key"]
+    stem = "predicted_visualization" if key == "overview" else f"predicted_visualization_{key}"
+    out_path = out_dir / f"{stem}.png"
+    res: dict[str, Any] = {"key": key, "title": panel["title"], "rounds": []}
+    rounds = refine_rounds if key == "overview" else 0
+    prompt = build_panel_prompt(report, out_dir, panel, tissue)
+    ok = False
+    for rnd in range(max(1, rounds + 1)):
+        gen = generate_image(prompt, out_path=out_path, size=size)
+        if gen.get("status") != "ok":
+            res["rounds"].append({"round": rnd + 1, "gen": "fail", "error": gen.get("error")})
+            continue
+        ok = True
+        if rounds == 0:
+            break
+        check = _vlm_consistency_check(out_path, report, findings)
+        res["rounds"].append({"round": rnd + 1, "consistent": check["consistent"], "feedback": check["feedback"]})
+        if check["consistent"] or rnd >= rounds:
+            break
+        prompt = build_panel_prompt(report, out_dir, panel, tissue, feedback=check["feedback"])
+    if not ok:
+        res["status"] = "fail"
+        return res
+    _maybe_upscale(out_path, target_px)
+    res["status"] = "ok"
+    res["path"] = str(out_path)
+    res["interpretation"] = _interpret_prediction(out_path, report, findings)
+    res["consistent"] = res["rounds"][-1].get("consistent") if res["rounds"] else None
+    return res
 
 
 def generate_predicted_visualization(
@@ -303,52 +396,33 @@ def generate_predicted_visualization(
     refine_rounds: int = 2,
     target_px: int = 2048,
     tissue: str = "",
+    max_panels: int = 5,
 ) -> dict[str, Any]:
-    """gpt-image-2 renders the full annotated figure; a VLM loop keeps it on-findings.
-    Best-effort; never raises."""
-    out_path = Path(out_dir) / f"{filename_stem}.png"
+    """Render a DYNAMIC set of predicted figures (one comprehensive overview + one focused
+    panel per executed analysis dimension), each VLM-interpreted, embedded into the
+    notebook. Best-effort; never raises."""
     findings = _gather_findings(report, out_dir)
     result: dict[str, Any] = {
         "schema_version": VISUALIZATION_SCHEMA_VERSION,
         "disclaimer": _DISCLAIMER,
         "findings": findings,
-        "validation_rounds": [],
+        "panels": [],
     }
     try:
-        from spatial_explorer.bridges.image_bridge import generate_image
-
-        prompt = build_visualization_prompt(report, out_dir, tissue=tissue)
-        last_ok = False
-        for rnd in range(max(1, refine_rounds + 1)):
-            gen = generate_image(prompt, out_path=out_path, size=size)
-            if gen.get("status") != "ok":
-                result["validation_rounds"].append({"round": rnd + 1, "gen": "fail", "error": gen.get("error")})
-                continue
-            last_ok = True
-            check = _vlm_consistency_check(out_path, report, findings)
-            result["validation_rounds"].append({
-                "round": rnd + 1, "consistent": check["consistent"],
-                "feedback": check["feedback"], "vlm": check["raw"][:300]})
-            if check["consistent"] or rnd >= refine_rounds:
-                break
-            prompt = build_visualization_prompt(report, out_dir, feedback=check["feedback"], tissue=tissue)
-
-        if not last_ok:
+        panels = _panel_specs(report, max_panels=max_panels)
+        panel_results = [_gen_one_panel(report, out_dir, p, findings, tissue, size, refine_rounds, target_px)
+                         for p in panels]
+        result["panels"] = panel_results
+        ok_panels = [p for p in panel_results if p.get("status") == "ok"]
+        if not ok_panels:
             result["status"] = "fail"
-            result["error"] = "image generation failed on all rounds"
+            result["error"] = "no prediction panels generated"
             return result
-
-        _maybe_upscale(out_path, target_px)
         result["status"] = "ok"
-        result["path"] = str(out_path)
-        result["prompt"] = prompt
-        result["rounds_run"] = len(result["validation_rounds"])
-        result["final_consistent"] = result["validation_rounds"][-1].get("consistent") if result["validation_rounds"] else None
-        # Interpret the figure (don't just draw it) + embed image + reading into the notebook
-        interp = _interpret_prediction(out_path, report, findings)
-        result["interpretation"] = interp
+        result["n_panels"] = len(ok_panels)
+        result["path"] = next((p["path"] for p in ok_panels if p["key"] == "overview"), ok_panels[0]["path"])
         result["embedded_in_notebook"] = _embed_prediction_into_notebook(
-            Path(out_dir), out_path, interp, findings, result)
+            Path(out_dir), ok_panels, findings, report)
     except Exception as e:  # noqa: BLE001
         result["status"] = "fail"
         result["error"] = f"{type(e).__name__}: {str(e)[:160]}"
