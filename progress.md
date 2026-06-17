@@ -177,3 +177,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
   - 实证审计 ARI/NMI 计算(`compute_sdd_metric_and_figures`):**诚实正确**——GT 不入 pred_cols(无泄露)、ARI/NMI 对齐无关(无需标签匹配)、best-by-ARI 选择报同方法 NMI(无交叉摘樱桃)、落 CSV 可验证。
   - `enrich_outputs_with_figures` 编排稳健(never-raises,传 `report or {}`)。31 模块测试 green。
 - **下一个:门控蓝图(core8_pipeline_blueprint)** —— 产品"诚实门"。决定每功能 ready/proxy/blocked;若门控错,整个诚实置信度故事崩塌。
+
+- **门控(core8_pipeline_blueprint)✅** 审查完成(commit bc0b256)。已有 21 测试。
+  - 逻辑审计:**诚实正确**——需参考的功能(cell_type/deconv)无参考即 blocked(不造假 proxy);proxy 路由带 warning;GRN 的 ready 隐含要求 expr(`enough_cells_for_grn` ⟹ `expression_matrix`)。与 v6 实证完全一致。无需改代码。
+  - 补缺口:**route 字符串是门控→下游的契约**(标注功能实际如何跑),但 CCI-ready-via-LR 分支 + 各 proxy route 串(cci_ligand_receptor_agent_contract / spatial_contact_proxy / pathway_marker_fallback / pathway_from_svg_gene_ranking)从未被断言。新增 2 测试跨 LR/spatial/gmt 可用性钉死。23 测试 green。
+- **跨模块 sweep ✅(硬编码工具名 bug 类)** 我已两次发现"用户可见输出里硬编码工具名、与实际跑的工具不符"的 bug(SDD tool_used、CCI groupby)。全 src/ 扫描确认该 bug 类**仅限已修的两处**;其余命中皆合法(工具注册表/打分先验/列名归一化映射/识别集)。**根因层 column_normalizer 是诚实的**:命名 `{actual_tool}_domains` 且显式防误标(scale 说 GraphST 但工具解析为 banksy 且 graphst_domains 已存在→跳过不劫持;_is_honest_fallback 跳过回退列)。→ 报告/notebook 显示层现已与诚实的数据源对齐。
+- **下一个(建议新开):执行 agent**(analyst_agent / orchestrator)——较大,适合新会话起。
