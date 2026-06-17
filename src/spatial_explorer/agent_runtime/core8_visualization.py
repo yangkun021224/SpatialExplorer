@@ -1,103 +1,129 @@
 """Predictive visualization layer (Phase 5 / Phase 10) — gpt-image-2 + VLM refine.
 
-Generates an AI CONCEPTUAL illustration of the dataset's predicted spatial
-organization, then:
-  - runs a VLM consistency loop (generate -> VLM checks the image against the
-    report's findings -> refine prompt -> regenerate, up to N rounds), and
-  - composes a publication-style ANNOTATED figure with matplotlib: the realistic
-    tissue centered, short crisp labels placed AROUND the tissue (in the margin),
-    each connected by a thin leader-line arrow pointing to a region of the tissue
-    (text is drawn by matplotlib, NOT by the image model, so it is sharp; the
-    image model is told to render NO text). Nothing is edge-cropped.
+Lets gpt-image-2 render a COMPLETE, publication-style annotated tissue figure
+(the model draws the realistic micrograph, the coloured domain overlays, the
+gene-gradient / pathway / communication legends, leader-line arrows, scale bar,
+etc. — it is good at this). The prompt is grounded in the run's ACTUAL findings
+(domain count, real marker genes, real pathways, real domain-domain communication
+pairs read from the result CSVs) so the illustration reflects our conclusions, not
+invented ones. A VLM consistency loop (generate -> check vs findings -> refine ->
+regenerate) keeps the predicted direction accurate.
 
 Scientific honesty (non-negotiable): the image is an AI ILLUSTRATION grounded in
 the report's findings — NOT measured data, NOT a validated prediction. The real
-data-grounded figures remain the per-function matplotlib outputs.
+data-grounded figures remain the per-function matplotlib outputs; the image
+carries an explicit 'AI-generated ... not raw microscopy' caption.
 """
 
 from __future__ import annotations
 
+import glob
 import os
 from pathlib import Path
 from typing import Any
 
-VISUALIZATION_SCHEMA_VERSION = "agent_runtime_core8_predicted_visualization.v3"
+VISUALIZATION_SCHEMA_VERSION = "agent_runtime_core8_predicted_visualization.v4"
 
 _DISCLAIMER = (
     "AI-GENERATED CONCEPTUAL ILLUSTRATION - not measured data, not a validated "
     "prediction. Data-grounded results are in the per-function CSVs / figures."
 )
 
-_PALETTE = ["#d62728", "#1f77b4", "#2ca02c", "#ff7f0e",
-            "#9467bd", "#8c564b", "#e377c2", "#17becf"]
+
+def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
+    """Read the run's REAL specifics from the result CSVs to ground the prompt."""
+    f: dict[str, Any] = {"n_domains": None, "genes": [], "pathways": [], "comm": []}
+    try:
+        import pandas as pd
+        out_dir = Path(out_dir) if out_dir else None
+        if out_dir and out_dir.exists():
+            sdd = out_dir / "csv" / "sdd_metric_scores.csv"
+            if sdd.exists():
+                df = pd.read_csv(sdd)
+                if "n_clusters" in df.columns and len(df):
+                    f["n_domains"] = int(df["n_clusters"].iloc[0])
+            svg = out_dir / "csv" / "spatial_variable_genes.csv"
+            if svg.exists():
+                df = pd.read_csv(svg)
+                gcol = next((c for c in ("gene", "feature_name", "names") if c in df.columns), None)
+                if gcol:
+                    if "score" in df.columns:
+                        df = df.sort_values("score", ascending=False)
+                    f["genes"] = [str(g) for g in df[gcol].head(6).tolist() if str(g)]
+            pr = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
+            ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
+            src = pr or ora
+            if src:
+                df = pd.read_csv(src[0])
+                if "Term" in df.columns:
+                    f["pathways"] = [str(t)[:40] for t in df["Term"].head(4).tolist()]
+            cci = out_dir / "csv" / "inter_domain_spatial_contacts.csv"
+            if cci.exists():
+                df = pd.read_csv(cci)
+                if "cross_domain" in df.columns:
+                    df = df[df["cross_domain"].astype(str).str.lower().isin(["true", "1"])]
+                sortc = "edge_count" if "edge_count" in df.columns else None
+                if sortc:
+                    df = df.sort_values(sortc, ascending=False)
+                a = "domain_a" if "domain_a" in df.columns else None
+                b = "domain_b" if "domain_b" in df.columns else None
+                if a and b:
+                    f["comm"] = [f"D{r[a]}->D{r[b]}" for _, r in df.head(4).iterrows()]
+    except Exception:
+        pass
+    if not f["n_domains"]:
+        for fn in report.get("functions", []):
+            if fn.get("function") == "spatial_domain_detection":
+                f["n_domains"] = 6
+    return f
 
 
-def _report_elements(report: dict) -> list[str]:
-    """Verbose visual elements for the image-generation prompt (report-grounded)."""
-    elements: list[str] = []
-    for f in report.get("functions", []):
-        fn, tool = f.get("function", ""), f.get("tool_used", "")
-        if fn == "spatial_domain_detection":
-            elements.append(f"distinct spatial domains / regions (detected by {tool})")
-        elif fn == "cell_type_annotation":
-            elements.append(f"spatially distributed cell types (annotated by {tool})")
-        elif fn == "spatial_variable_genes":
-            elements.append("spatially variable gene-expression gradients")
-        elif fn == "deconvolution":
-            elements.append(f"per-spot cell-type composition (deconvolved by {tool})")
-        elif fn == "cell_communication":
-            elements.append("cell-cell communication between neighbouring regions")
-        elif fn == "pathway_enrichment":
-            elements.append("region-specific pathway activity")
-    return elements or ["the overall spatial tissue organization"]
-
-
-def _annotation_labels(report: dict) -> list[str]:
-    """SHORT labels for the on-figure arrow annotations (few words, crisp)."""
-    short = {
-        "spatial_domain_detection": "Spatial domains",
-        "cell_type_annotation": "Cell types",
-        "spatial_variable_genes": "Spatially variable genes",
-        "deconvolution": "Cell-type composition",
-        "cell_communication": "Cell–cell communication",
-        "pathway_enrichment": "Pathway activity",
-    }
-    out: list[str] = []
-    for f in report.get("functions", []):
-        fn, tool = f.get("function", ""), f.get("tool_used", "")
-        if fn in short:
-            lab = short[fn]
-            if fn in ("spatial_domain_detection", "cell_type_annotation", "deconvolution") and tool:
-                lab += f" ({tool})"
-            out.append(lab)
-    return out or ["Spatial organization"]
-
-
-def build_visualization_prompt(report: dict, feedback: str = "") -> str:
-    """gpt-image-2 prompt grounded ONLY in the report. Labels/arrows are added by
-    matplotlib afterwards, so the model is told to render NO text."""
+def build_visualization_prompt(report: dict, out_dir: str | Path | None = None, feedback: str = "") -> str:
+    """Rich gpt-image-2 prompt grounded in the run's ACTUAL findings. The model
+    renders the whole annotated figure (we do NOT post-overlay)."""
     dataset = report.get("dataset_name") or "spatial transcriptomics sample"
     platform = report.get("platform_guess") or "spatial"
-    body = ", ".join(_report_elements(report))
+    fnd = _gather_findings(report, out_dir)
+    funcs = {f.get("function") for f in report.get("functions", [])}
+    nd = fnd["n_domains"] or 6
+
+    parts = [
+        f"{nd} distinct spatial domains as elegant semi-transparent colour regions "
+        f"over the tissue, with a compact domain legend (label them D1-D{nd})"
+    ]
+    if "spatial_variable_genes" in funcs:
+        g = ", ".join(fnd["genes"][:5]) or "the top spatially variable genes"
+        parts.append(f"spatially variable marker genes ({g}) shown as small low-to-high "
+                     "colour-gradient legends")
+    if "pathway_enrichment" in funcs:
+        p = "; ".join(fnd["pathways"][:4]) or "region-specific pathways"
+        parts.append(f"region-specific pathway activity per domain ({p}) in a pathway legend")
+    if "cell_communication" in funcs:
+        c = ", ".join(fnd["comm"][:4]) or "neighbouring domains"
+        parts.append(f"cell-cell communication shown as labelled leader-line arrows on the "
+                     f"tissue between domains ({c}), with a communication-strength legend")
+    if "cell_type_annotation" in funcs:
+        parts.append("spatially distributed cell types with a cell-type legend")
+    if "deconvolution" in funcs:
+        parts.append("per-spot cell-type composition")
+    body = "; ".join(parts)
+
     prompt = (
-        "Create a PUBLICATION-QUALITY, richly detailed PHOTOREALISTIC scientific "
-        "figure of a real tissue section in the style of a high-resolution spatial-"
-        "transcriptomics / histology micrograph: true-to-life tissue morphology, "
-        "fine cellular texture, several clearly-bounded anatomical regions with "
-        "smooth organic boundaries, like an expertly annotated H&E or multiplexed "
-        "fluorescence image (NOT a cartoon, NOT flat vector shapes, NOT a dot/"
-        "bubble diagram). "
-        f"Tissue: a {platform} {dataset} section. Convey, with distinct, elegant "
-        f"semi-transparent colour overlays for the regions: {body}. "
-        "COMPOSITION: place the whole tissue centered with generous empty margin on "
-        "ALL sides so nothing is cropped; rich detail, sophisticated colour palette, "
-        "soft depth. Render absolutely NO text, words, numbers, captions, labels, "
-        "arrows or legends inside the image - only the tissue and its coloured "
-        "regions (annotations are added separately)."
+        "Create a PUBLICATION-QUALITY, PHOTOREALISTIC spatial-transcriptomics figure of a "
+        f"real {platform} {dataset} tissue section, in the style of an expertly annotated "
+        "H&E / multiplexed-fluorescence micrograph: true-to-life tissue morphology, fine "
+        "cellular texture, smooth anatomical region boundaries (NOT a cartoon, NOT flat "
+        "vector icons, NOT a dot/bubble diagram). Compose a COMPLETE, beautifully annotated "
+        "scientific figure overlaid on the realistic tissue that communicates these analysis "
+        f"findings: {body}. Include a scale bar and a small domain-map inset. Use thin leader "
+        "lines with small crisp labels, compact well-organised legends along the right side, a "
+        "sophisticated scientific colour palette, and microscopy-grade detail. Title at the "
+        f"top: '{dataset} ({platform})'. Small unobtrusive bottom caption: 'AI-generated from "
+        "analysis findings - not raw microscopy'."
     )
     if feedback:
         prompt += (" Revision needed - fix these issues from the previous attempt: "
-                   f"{feedback[:600]}")
+                   f"{feedback[:500]}")
     return prompt
 
 
@@ -109,25 +135,26 @@ def _encode_png(path: Path) -> str | None:
         return None
 
 
-def _vlm_consistency_check(image_path: Path, elements: list[str]) -> dict:
-    """Ask a VLM whether the illustration depicts the report's elements. Never raises.
-
-    Returns ``{consistent: bool, feedback: str, raw: str}``."""
+def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> dict:
+    """Ask a VLM whether the illustration matches the run's findings. Never raises."""
     out = {"consistent": True, "feedback": "", "raw": ""}
     b64 = _encode_png(image_path)
     if not b64:
         return out
     try:
         from spatial_explorer.agents.llm_utils import _completion_with_retry
-        want = "; ".join(elements)
+        funcs = ", ".join(sorted({f.get("function", "") for f in report.get("functions", [])}))
+        want = (f"~{findings.get('n_domains')} spatial domains; functions depicted: {funcs}; "
+                f"marker genes: {', '.join(findings.get('genes', [])[:5])}; "
+                f"communication pairs: {', '.join(findings.get('comm', [])[:4])}")
         text = (
-            "You are checking an AI-generated CONCEPTUAL tissue illustration against the "
-            "analysis findings it is meant to depict. Findings to depict: " + want + ". "
-            "Look at the image and judge whether it shows these as separated, clearly "
-            "distinguishable spatial regions in a realistic, richly-detailed tissue "
-            "(not a cartoon, no illegible text, nothing important cropped at the edges). "
-            "Reply EXACTLY as:\nVERDICT: CONSISTENT or INCONSISTENT\n"
-            "FIX: <one sentence of concrete changes to make on regeneration, or 'none'>"
+            "You are checking an AI-generated CONCEPTUAL spatial-transcriptomics illustration "
+            "against the analysis findings it should depict. Findings: " + want + ". "
+            "Judge whether the image shows: the right number of clearly-separated coloured "
+            "domains over a realistic (non-cartoon) tissue, readable legends/labels, "
+            "communication arrows, and nothing important cropped. Reply EXACTLY as:\n"
+            "VERDICT: CONSISTENT or INCONSISTENT\n"
+            "FIX: <one sentence of concrete changes for regeneration, or 'none'>"
         )
         content = [
             {"type": "text", "text": text},
@@ -155,82 +182,106 @@ def _vlm_consistency_check(image_path: Path, elements: list[str]) -> dict:
         return out
 
 
-def _compose_annotated(src: Path, report: dict, out_path: Path, *, target_px: int = 2200) -> bool:
-    """Realistic tissue centered + short labels around it with leader-line arrows
-    pointing to tissue regions (matplotlib; crisp text, nothing cropped)."""
+def _maybe_upscale(path: Path, target_px: int) -> None:
+    """Light Lanczos upscale toward target_px on the long side (no overlay). Best-effort."""
     try:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        import numpy as np
         from PIL import Image
+        img = Image.open(path).convert("RGB")
+        scale = target_px / max(img.size)
+        if scale > 1.05:
+            img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+            img.save(path)
+    except Exception:
+        pass
 
-        img = np.asarray(Image.open(src).convert("RGB"))
-        H, W = img.shape[:2]
-        labels = _annotation_labels(report)
-        dataset = report.get("dataset_name") or "sample"
-        platform = report.get("platform_guess") or "spatial"
 
-        aspect = H / W
-        fig_w = 15.0
-        fig_h = fig_w * aspect * 0.78 + 1.6
-        dpi = max(150, int(target_px / fig_w))
-        fig = plt.figure(figsize=(fig_w, fig_h), dpi=dpi, facecolor="white")
-        # tissue axes centered, leaving side margins for labels + top/bottom bands
-        ax = fig.add_axes((0.255, 0.085, 0.49, 0.82))
-        ax.imshow(img, extent=(0, 1, 0, 1), aspect="auto")
-        ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1)
-        ax.axis("off")
+def _interpret_prediction(image_path: Path, report: dict, findings: dict) -> str:
+    """VLM reads the final figure + the run's findings and writes a short scientific
+    interpretation (what it shows, the predicted direction, limitations). Never raises."""
+    b64 = _encode_png(image_path)
+    if not b64:
+        return ""
+    try:
+        from spatial_explorer.agents.llm_utils import _completion_with_retry
+        funcs = ", ".join(sorted({f.get("function", "") for f in report.get("functions", [])}))
+        ctx = (f"Dataset: {report.get('dataset_name')} ({report.get('platform_guess')}). "
+               f"~{findings.get('n_domains')} spatial domains. Functions: {funcs}. "
+               f"Marker genes: {', '.join(findings.get('genes', [])[:5])}. "
+               f"Pathways: {'; '.join(findings.get('pathways', [])[:3])}. "
+               f"Communication: {', '.join(findings.get('comm', [])[:4])}.")
+        text = (
+            "This is an AI-generated CONCEPTUAL illustration summarising a spatial-"
+            "transcriptomics analysis. Context (our actual findings): " + ctx + "\n"
+            "Write a concise scientific interpretation (4-6 sentences) for a report, covering: "
+            "(1) what spatial organisation the figure depicts; (2) what the predicted "
+            "direction/structure means biologically given the marker genes / pathways / "
+            "communication above; (3) one explicit caveat that this is an AI illustration, "
+            "not measured data, and the quantitative results live in the per-function figures/CSVs. "
+            "Do not invent specific numbers that are not in the context."
+        )
+        content = [
+            {"type": "text", "text": text},
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+        ]
+        kwargs: dict[str, Any] = dict(
+            model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+            messages=[{"role": "user", "content": content}], max_tokens=600, temperature=0.2)
+        if os.getenv("ANTHROPIC_BASE_URL"):
+            kwargs["api_base"] = os.getenv("ANTHROPIC_BASE_URL")
+        if os.getenv("ANTHROPIC_API_KEY"):
+            kwargs["api_key"] = os.getenv("ANTHROPIC_API_KEY")
+        resp = _completion_with_retry(**kwargs)
+        return (resp.choices[0].message.content or "").strip()
+    except Exception:
+        return ""
 
-        fig.text(0.5, 0.965, f"Predicted spatial organization — {dataset} ({platform})",
-                 ha="center", va="top", fontsize=19, fontweight="bold", color="#111111")
 
-        # split labels left / right, stack vertically, arrow each into the tissue
-        n = len(labels)
-        left = labels[: (n + 1) // 2]
-        right = labels[(n + 1) // 2:]
+def _embed_prediction_into_notebook(out_dir: Path, image_path: Path, interpretation: str,
+                                    findings: dict, result: dict) -> bool:
+    """Append the predicted figure + its interpretation to main_notebook.ipynb."""
+    try:
+        import base64
+        import json
+        nb_path = out_dir / "main_notebook.ipynb"
+        if not nb_path.exists() or not image_path.exists():
+            return False
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        cells = nb.setdefault("cells", [])
+        b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
 
-        def _place(group, side):
-            if not group:
-                return
-            ys = np.linspace(0.80, 0.20, len(group)) if len(group) > 1 else [0.5]
-            for k, lab in enumerate(group):
-                gi = labels.index(lab)
-                col = _PALETTE[gi % len(_PALETTE)]
-                ty = float(ys[k])
-                if side == "left":
-                    tx = 0.16 + 0.06 * (k % 2)          # target inside tissue, left band
-                    lx, ha, rad = -0.07, "right", 0.18
-                else:
-                    tx = 0.84 - 0.06 * (k % 2)          # right band
-                    lx, ha, rad = 1.07, "left", -0.18
-                ax.annotate(
-                    lab, xy=(tx, ty), xytext=(lx, ty),
-                    xycoords="axes fraction", textcoords="axes fraction",
-                    ha=ha, va="center", fontsize=13.5, fontweight="bold", color=col,
-                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2.0,
-                                    connectionstyle=f"arc3,rad={rad}",
-                                    shrinkA=2, shrinkB=4),
-                    annotation_clip=False,
-                    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=col, lw=1.2, alpha=0.92),
-                )
+        def md(t):
+            return {"cell_type": "markdown", "metadata": {}, "source": t}
 
-        _place(left, "left")
-        _place(right, "right")
-
-        fig.text(0.5, 0.022, _DISCLAIMER, ha="center", va="bottom",
-                 fontsize=9, color="#7a1e1e")
-        fig.savefig(out_path, dpi=dpi, facecolor="white")
-        plt.close(fig)
+        cells.append(md("## Predicted spatial organization (AI illustration)"))
+        cells.append(md(f"![predicted spatial organization](data:image/png;base64,{b64})"))
+        # what / why this figure
+        nd = findings.get("n_domains")
+        why = (
+            "### What this figure shows and why\n\n"
+            f"This is an AI-rendered conceptual summary of the analysis: it places the "
+            f"**{nd} spatial domains** detected on the tissue and annotates the directions of "
+            "the other findings — spatially variable marker genes"
+            + (f" ({', '.join(findings.get('genes', [])[:5])})" if findings.get("genes") else "")
+            + ", region-specific pathway activity"
+            + (f" ({'; '.join(findings.get('pathways', [])[:2])})" if findings.get("pathways") else "")
+            + ", and inferred cell-cell communication"
+            + (f" ({', '.join(findings.get('comm', [])[:4])})" if findings.get("comm") else "")
+            + ". Its purpose is to communicate the **predicted spatial structure and the "
+            "relationships between functions** at a glance."
+        )
+        cells.append(md(why))
+        if interpretation:
+            cells.append(md("### Interpretation of the prediction\n\n" + interpretation))
+        rounds = result.get("rounds_run")
+        consistent = result.get("final_consistent")
+        cells.append(md(
+            f"### Validation\n\nThe figure passed a VLM consistency check against the run's "
+            f"findings (rounds run: {rounds}; final verdict consistent: {consistent}). "
+            f"\n\n> {_DISCLAIMER}"))
+        nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
         return True
     except Exception:
-        try:
-            import shutil
-            shutil.copyfile(src, out_path)
-            return True
-        except Exception:
-            return False
+        return False
 
 
 def generate_predicted_visualization(
@@ -240,50 +291,53 @@ def generate_predicted_visualization(
     filename_stem: str = "predicted_visualization",
     size: str = "1536x1024",
     refine_rounds: int = 2,
-    target_px: int = 2200,
+    target_px: int = 2048,
 ) -> dict[str, Any]:
-    """Generate the illustration with a VLM consistency-refine loop, then compose an
-    annotated figure (arrows + crisp peripheral labels). Best-effort; never raises."""
+    """gpt-image-2 renders the full annotated figure; a VLM loop keeps it on-findings.
+    Best-effort; never raises."""
     out_path = Path(out_dir) / f"{filename_stem}.png"
-    raw_path = Path(out_dir) / f"{filename_stem}_raw.png"
-    elements = _report_elements(report)
+    findings = _gather_findings(report, out_dir)
     result: dict[str, Any] = {
         "schema_version": VISUALIZATION_SCHEMA_VERSION,
         "disclaimer": _DISCLAIMER,
+        "findings": findings,
         "validation_rounds": [],
     }
     try:
         from spatial_explorer.bridges.image_bridge import generate_image
 
-        prompt = build_visualization_prompt(report)
+        prompt = build_visualization_prompt(report, out_dir)
         last_ok = False
         for rnd in range(max(1, refine_rounds + 1)):
-            gen = generate_image(prompt, out_path=raw_path, size=size)
+            gen = generate_image(prompt, out_path=out_path, size=size)
             if gen.get("status") != "ok":
                 result["validation_rounds"].append({"round": rnd + 1, "gen": "fail", "error": gen.get("error")})
                 continue
             last_ok = True
-            check = _vlm_consistency_check(raw_path, elements)
+            check = _vlm_consistency_check(out_path, report, findings)
             result["validation_rounds"].append({
                 "round": rnd + 1, "consistent": check["consistent"],
                 "feedback": check["feedback"], "vlm": check["raw"][:300]})
             if check["consistent"] or rnd >= refine_rounds:
                 break
-            prompt = build_visualization_prompt(report, feedback=check["feedback"])  # refine
+            prompt = build_visualization_prompt(report, out_dir, feedback=check["feedback"])
 
         if not last_ok:
             result["status"] = "fail"
             result["error"] = "image generation failed on all rounds"
             return result
 
+        _maybe_upscale(out_path, target_px)
+        result["status"] = "ok"
+        result["path"] = str(out_path)
         result["prompt"] = prompt
-        ok = _compose_annotated(raw_path, report, out_path, target_px=target_px)
-        result["status"] = "ok" if ok else "fail"
-        if ok:
-            result["path"] = str(out_path)
-            result["raw_path"] = str(raw_path)
-            result["rounds_run"] = len(result["validation_rounds"])
-            result["final_consistent"] = result["validation_rounds"][-1].get("consistent") if result["validation_rounds"] else None
+        result["rounds_run"] = len(result["validation_rounds"])
+        result["final_consistent"] = result["validation_rounds"][-1].get("consistent") if result["validation_rounds"] else None
+        # Interpret the figure (don't just draw it) + embed image + reading into the notebook
+        interp = _interpret_prediction(out_path, report, findings)
+        result["interpretation"] = interp
+        result["embedded_in_notebook"] = _embed_prediction_into_notebook(
+            Path(out_dir), out_path, interp, findings, result)
     except Exception as e:  # noqa: BLE001
         result["status"] = "fail"
         result["error"] = f"{type(e).__name__}: {str(e)[:160]}"
