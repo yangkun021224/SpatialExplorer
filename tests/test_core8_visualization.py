@@ -55,3 +55,32 @@ def test_register_view_extends_without_code_edits():
     assert "trajectory" in [v.key for v in sel]
     tv = next(v for v in cart.views if v.key == "trajectory")
     assert "inferred trajectory" in build_focused_prompt(report, findings, tv, "brain")
+
+
+def test_predicted_panels_placed_per_step(tmp_path):
+    """Place: a focused panel lands after ITS step; the overview goes to the end summary."""
+    import json
+    from spatial_explorer.agent_runtime.core8_visualization import _embed_prediction_into_notebook
+    nb = {"cells": [
+        {"cell_type": "markdown", "metadata": {}, "source": "## Step 2: Spatial Domain Detection"},
+        {"cell_type": "code", "metadata": {}, "source": "x = 1"},
+        {"cell_type": "markdown", "metadata": {}, "source": "## Step 3: Spatially Variable Genes"},
+        {"cell_type": "code", "metadata": {}, "source": "y = 2"},
+    ], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    (tmp_path / "main_notebook.ipynb").write_text(json.dumps(nb))
+    png = tmp_path / "a.png"
+    png.write_bytes(b"\x89PNG\r\n_dummy_")
+    panels = [
+        {"key": "domains", "title": "Domains", "function": "spatial_domain_detection",
+         "tone": "confident", "status": "ok", "path": str(png), "interpretation": "i"},
+        {"key": "overview", "title": "Overview", "function": None,
+         "tone": "confident", "status": "ok", "path": str(png), "interpretation": "o"},
+    ]
+    assert _embed_prediction_into_notebook(tmp_path, panels, {"n_domains": 7})
+    cells = json.loads((tmp_path / "main_notebook.ipynb").read_text())["cells"]
+    srcs = ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in cells]
+    sdd = next(i for i, s in enumerate(srcs) if s.startswith("## Step 2"))
+    svg = next(i for i, s in enumerate(srcs) if s.startswith("## Step 3"))
+    pred = next(i for i, s in enumerate(srcs) if "Predicted visualization — spatial domain" in s)
+    assert sdd < pred < svg                                  # domain panel placed inside the SDD step
+    assert any("Predicted spatial organization — summary" in s for s in srcs)  # overview -> summary

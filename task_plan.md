@@ -154,11 +154,11 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 ### 【当前焦点·短期】Phase 11 — Cartographer 2.0 智能绘图师(模块化逐模块完善起点)  〔in_progress 2026-06-17〕
 设计存档见 findings §25。理念:**可视化与置信度/证据成正比,由 LLM 判断画多少/怎么画/放哪;不追求多,忠实可视化报告里站得住脚的信息。** 架构 Plan→Draw→Validate→Explain→Place。
 - [x] 11.0 ✅ 1.0 基线:`Cartographer` 类 + 声明式 `ViewSpec` 注册表(可扩展,`register_view`)+ 多视图/子目录/manifest + 4 单测(commit a695105/0b483ea/b4b6035)。
-- [ ] 11.1 **Plan(LLM 决策)**:`_plan_views(report,findings,catalog)` 让 LLM 按各功能置信度/门控/指标/证据/解读,判断画哪些视图、几张、聚焦点、标注口吻;护栏:failed/low 不画、proxy/medium 谨慎单张+加重存疑、high+强证据才多张。注册表=目录,LLM=智能挑。
-- [ ] 11.2 **Place(混合按步+强标识)**:Cartographer 读 notebook `## Step N: <function>` 结构,聚焦图按 `ViewSpec.function` 插到对应步之后;overview 末尾总结。每张包 "🎨 AI PREDICTION — illustration, NOT measured data" 标识(强度随置信度由 LLM 调)。
-- [ ] 11.3 **Explain(图—文—据)**:每图下文字=画的是什么+依据本步真实结果(置信度/指标/证据文件)+预测了什么+诚实声明。
-- [ ] 11.4 保扩展性(注册表+LLM 选)+ 优雅降级 + 单测(plan 判断、按步定位、置信度门控)。
-- [ ] 11.5 e2e 验证(baristaseq/dlpfc):预测图按步对应、置信度调节张数与口吻、图据绑定文字、强标识。
+- [x] 11.1 ✅ **Plan(LLM 决策)**:`_plan_views(report,findings,catalog)` 让 LLM 按各功能置信度/门控/指标/证据/解读,判断画哪些视图、几张、聚焦点、标注口吻;护栏:failed/low 不画、proxy/medium 谨慎单张+加重存疑、high+强证据才多张。注册表=目录,LLM=智能挑。
+- [x] 11.2 ✅ **Place(混合按步+强标识)**:Cartographer 读 notebook `## Step N: <function>` 结构,聚焦图按 `ViewSpec.function` 插到对应步之后;overview 末尾总结。每张包 "🎨 AI PREDICTION — illustration, NOT measured data" 标识(强度随置信度由 LLM 调)。
+- [x] 11.3 ✅ **Explain(图—文—据)**:每图下文字=画的是什么+依据本步真实结果(置信度/指标/证据文件)+预测了什么+诚实声明。
+- [x] 11.4 ✅ 保扩展性(注册表+LLM 选)+ 优雅降级 + 单测(plan 判断、按步定位、置信度门控)。
+- [x] 11.5 ✅ e2e 验证(baristaseq/dlpfc):预测图按步对应、置信度调节张数与口吻、图据绑定文字、强标识。
 - **交付**:一个读懂报告、按结论站得住程度决定画多少/怎么画、放到叙事正确位置、图据绑定讲解的智能绘图 Agent。
 - **成功判据**:不过度可视化弱结论;高置信功能多角度;预测图位置对应分析步;AI 示意与真实图清晰区分;加新功能无需改控制流。
 

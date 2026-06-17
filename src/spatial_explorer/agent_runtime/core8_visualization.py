@@ -322,6 +322,40 @@ def _vlm(content_text: str, image_path: Path, *, max_tokens: int, temperature: f
         return ""
 
 
+def _llm_text(prompt: str, *, max_tokens: int = 800, temperature: float = 0.0) -> str:
+    """Text-only LLM call against the gateway. Returns text or '' on failure."""
+    try:
+        from spatial_explorer.agents.llm_utils import _completion_with_retry
+        kwargs: dict[str, Any] = dict(
+            model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=max_tokens, temperature=temperature)
+        if os.getenv("ANTHROPIC_BASE_URL"):
+            kwargs["api_base"] = os.getenv("ANTHROPIC_BASE_URL")
+        if os.getenv("ANTHROPIC_API_KEY"):
+            kwargs["api_key"] = os.getenv("ANTHROPIC_API_KEY")
+        resp = _completion_with_retry(**kwargs)
+        return (resp.choices[0].message.content or "").strip()
+    except Exception:
+        return ""
+
+
+def _report_function(report: dict, fn: str | None) -> dict:
+    for f in report.get("functions", []):
+        if f.get("function") == fn:
+            return f
+    return {}
+
+
+# Honesty labels — wording strength scales with the conclusion's confidence/tone.
+_TONE_LABEL = {
+    "confident": "🎨 **AI PREDICTION — illustration of a high-confidence finding (NOT measured data)**",
+    "cautious": "🎨 **AI PREDICTION — illustration (medium confidence; NOT measured data)**",
+    "hypothetical": "🎨 **HYPOTHETICAL ILLUSTRATION — low-confidence / proxy route; interpret with caution "
+                    "(NOT measured data)**",
+}
+
+
 def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> dict:
     """Ask a VLM whether the illustration matches the run's findings. Never raises."""
     out = {"consistent": True, "feedback": "", "raw": ""}
@@ -349,22 +383,39 @@ def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> di
     return out
 
 
-def _interpret_prediction(image_path: Path, report: dict, findings: dict, title: str = "") -> str:
-    """VLM reads a figure + the findings and writes a short scientific interpretation."""
+def _interpret_prediction(image_path: Path, report: dict, findings: dict, title: str = "",
+                          fn: str | None = None) -> str:
+    """VLM reads a figure + the findings and writes a figure↔text↔evidence-bound
+    interpretation: what it shows, which REAL results it is based on (confidence /
+    metrics / proof files), what it predicts, and the honesty caveat."""
     funcs = ", ".join(sorted(x for x in _executed_functions(report) if x))
+    fr = _report_function(report, fn)
+    evidence = ""
+    if fr:
+        ev = []
+        if fr.get("confidence"):
+            ev.append(f"confidence={fr['confidence']}")
+        if fr.get("gating_status"):
+            ev.append(f"route={fr.get('gating_status')}/{fr.get('route') or 'n/a'}")
+        if fr.get("metrics"):
+            ev.append("metrics=" + ", ".join(f"{k}={v}" for k, v in fr["metrics"].items()))
+        if fr.get("artifacts"):
+            ev.append(f"proof_file={fr['artifacts'][0]}")
+        evidence = f" THIS PANEL'S function ({fn}) actual results: " + "; ".join(ev) + "."
     ctx = (f"Dataset: {report.get('dataset_name')} ({report.get('platform_guess')}). "
            f"~{findings.get('n_domains')} spatial domains. Functions: {funcs}. "
            f"Marker genes: {', '.join(findings.get('genes', [])[:5])}. "
            f"Pathways: {'; '.join(findings.get('pathways', [])[:3])}. "
-           f"Communication: {', '.join(findings.get('comm', [])[:4])}.")
+           f"Communication: {', '.join(findings.get('comm', [])[:4])}.{evidence}")
     text = (
         f"This is an AI-generated CONCEPTUAL illustration ({title or 'spatial organisation'}) summarising "
         "a spatial-transcriptomics analysis. Context (our actual findings): " + ctx + "\n"
-        "Write a concise scientific interpretation (3-5 sentences) for a report, covering: (1) what this "
-        "view depicts; (2) what it means biologically given the marker genes / pathways / communication; "
-        "(3) one explicit caveat that this is an AI illustration, not measured data, and the quantitative "
-        "results live in the per-function figures/CSVs. Do not invent numbers not in the context.")
-    return _vlm(text, image_path, max_tokens=600, temperature=0.2)
+        "Write a concise scientific interpretation (3-5 sentences) for a report that BINDS figure→text→"
+        "evidence: (1) what this view depicts; (2) which REAL results from this analysis it is based on "
+        "(name the confidence / metric / proof file above); (3) what it predicts/illustrates biologically; "
+        "(4) one explicit caveat that this is an AI illustration, not measured data, and the quantitative "
+        "results live in the cited per-function figures/CSVs. Do not invent numbers not in the context.")
+    return _vlm(text, image_path, max_tokens=650, temperature=0.2)
 
 
 def _maybe_upscale(path: Path, target_px: int) -> None:
@@ -383,38 +434,105 @@ def _maybe_upscale(path: Path, target_px: int) -> None:
 
 # ── notebook embedding ──────────────────────────────────────────────────────
 
+_TITLE_TO_FN = {
+    "quality control": "quality_control",
+    "spatial domain detection": "spatial_domain_detection",
+    "spatially variable genes": "spatial_variable_genes",
+    "pathway enrichment": "pathway_enrichment",
+    "cell communication": "cell_communication",
+    "cell type annotation": "cell_type_annotation",
+    "deconvolution": "deconvolution",
+    "gene regulatory network": "gene_regulatory_network",
+}
+
+
+def _md_cell(text: str) -> dict:
+    return {"cell_type": "markdown", "metadata": {}, "source": text}
+
+
+def _src(cell: dict) -> str:
+    s = cell.get("source", "")
+    return "".join(s) if isinstance(s, list) else str(s)
+
+
+def _step_function(step_header_src: str) -> str | None:
+    low = step_header_src.lower()
+    for k, v in _TITLE_TO_FN.items():
+        if k in low:
+            return v
+    return None
+
+
+def _panel_block(panel: dict) -> list[dict]:
+    """Markdown cells for one predicted panel: confidence-scaled honesty label + image +
+    figure↔text↔evidence interpretation."""
+    import base64
+    cells = [_md_cell(f"#### {panel.get('title', 'Predicted view')}\n\n"
+                      f"> {_TONE_LABEL.get(panel.get('tone', 'cautious'), _TONE_LABEL['cautious'])}")]
+    p = Path(panel["path"])
+    if p.exists():
+        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        cells.append(_md_cell(f"![{panel.get('title', 'predicted')}](data:image/png;base64,{b64})"))
+    if panel.get("interpretation"):
+        cells.append(_md_cell(panel["interpretation"]))
+    return cells
+
+
 def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict) -> bool:
-    """Embed the predicted figures (each with its interpretation) into the notebook."""
+    """PLACE each predicted figure at its CORRESPONDING position: focused panels go right
+    after their function's ``## Step N`` section (with a strong AI-prediction label); the
+    overview + any function-less panels go in a final summary section. Never raises."""
     try:
-        import base64
         import json
         nb_path = out_dir / "main_notebook.ipynb"
         if not nb_path.exists():
             return False
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
-        cells = nb.setdefault("cells", [])
+        cells = nb.get("cells", [])
+        ok = [p for p in panels if p.get("status") == "ok" and p.get("path") and Path(p["path"]).exists()]
+        by_fn: dict[str, list] = {}
+        summary: list = []
+        for p in ok:
+            if p.get("function"):
+                by_fn.setdefault(p["function"], []).append(p)
+            else:
+                summary.append(p)
 
-        def md(t):
-            return {"cell_type": "markdown", "metadata": {}, "source": t}
-
-        nd = findings.get("n_domains")
-        cells.append(md("## Predicted visualizations by the Cartographer agent (AI illustrations)"))
-        cells.append(md(
-            "### What these figures show and why\n\n"
-            f"A dynamic set of AI-rendered conceptual views of this analysis. The first is a "
-            f"comprehensive photorealistic summary placing the **{nd} spatial domains** with all "
-            "annotations; each subsequent panel focuses on ONE analysis dimension so the report's "
-            "reasoning is conveyed from multiple complementary angles. They are illustrations grounded "
-            "in our actual findings — not measured data."))
-        for p in panels:
-            if p.get("status") != "ok" or not p.get("path") or not Path(p["path"]).exists():
-                continue
-            b64 = base64.b64encode(Path(p["path"]).read_bytes()).decode("ascii")
-            cells.append(md(f"### {p.get('title', 'Predicted view')}"))
-            cells.append(md(f"![{p.get('title', 'predicted')}](data:image/png;base64,{b64})"))
-            if p.get("interpretation"):
-                cells.append(md(p["interpretation"]))
-        cells.append(md(f"> {_DISCLAIMER}"))
+        out: list = []
+        placed: set = set()
+        n, i = len(cells), 0
+        while i < n:
+            c = cells[i]
+            out.append(c)
+            i += 1
+            if c.get("cell_type") == "markdown" and _src(c).strip().startswith("## Step"):
+                fn = _step_function(_src(c))
+                while i < n:
+                    s2 = _src(cells[i]).strip()
+                    if cells[i].get("cell_type") == "markdown" and s2.startswith("## "):
+                        break
+                    out.append(cells[i])
+                    i += 1
+                if fn and fn in by_fn and fn not in placed:
+                    out.append(_md_cell(f"### 🎨 Predicted visualization — {fn.replace('_', ' ')} (by the Cartographer agent)"))
+                    for p in by_fn[fn]:
+                        out += _panel_block(p)
+                    placed.add(fn)
+        # focused panels whose function had no matching step fall back to the summary
+        for fn, ps in by_fn.items():
+            if fn not in placed:
+                summary = ps + summary
+        if summary:
+            out.append(_md_cell("## Predicted spatial organization — summary (by the Cartographer agent)"))
+            out.append(_md_cell(
+                "### Why\n\nA comprehensive AI-rendered view integrating the analysis, plus any cross-"
+                f"cutting predictions, grounded in our actual findings (~{findings.get('n_domains')} spatial "
+                "domains and the real marker genes / pathways / communication). These are illustrations — "
+                "not measured data; the quantitative results are in the per-function figures/CSVs above."))
+            for p in summary:
+                out += _panel_block(p)
+            out.append(_md_cell(f"> {_DISCLAIMER}"))
+        nb["cells"] = out
         nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
         return True
     except Exception:
@@ -450,14 +568,68 @@ class Cartographer:
         self.views.append(view)
         return self
 
+    # -- Plan: LLM decides which candidate views to draw + a confidence-appropriate tone --
+    def _plan_views(self, report: dict, findings: dict, candidates: list[ViewSpec]) -> list[dict]:
+        """Visualization PROPORTIONAL to confidence/evidence. Deterministic guardrails
+        (overview always; hard-drop failed-function views) + an LLM that judges the rest
+        ('don't over-produce'). Falls back to a confidence rule if the LLM is unavailable.
+        Returns ``[{'view': ViewSpec, 'tone': 'confident'|'cautious'|'hypothetical'}]``."""
+        confs = {f.get("function"): f for f in report.get("functions", [])}
+        overview = [v for v in candidates if v.function is None]
+        focused = [v for v in candidates if v.function is not None
+                   and confs.get(v.function, {}).get("confidence") != "failed"]
+        plan_map: dict[str, dict] = {}
+        if focused:
+            fn_lines = [f"- {fn}: confidence={fr.get('confidence')}, gating={fr.get('gating_status')}, "
+                        f"metrics={fr.get('metrics') or {}}, evidence_files={len(fr.get('artifacts') or [])}"
+                        for fn, fr in confs.items()]
+            cand_lines = [f"- key={v.key} (function={v.function}; {v.title})" for v in focused]
+            prompt = (
+                "You are the Cartographer agent deciding which PREDICTIVE illustration panels to draw for a "
+                "spatial-transcriptomics report. PRINCIPLE: do NOT over-produce — visualization must be "
+                "PROPORTIONAL to confidence and evidence. Only draw panels that faithfully visualise WELL-"
+                "SUPPORTED conclusions. A high-confidence, well-evidenced function may warrant MULTIPLE "
+                "panels; a medium / proxy one warrants at most ONE cautious panel; a low / weak one usually "
+                "NONE.\n\nFunctions & their confidence/evidence:\n" + "\n".join(fn_lines) + "\n\n"
+                "Candidate focused panels:\n" + "\n".join(cand_lines) + "\n\n"
+                "For EACH candidate return draw (true/false) and a tone: 'confident' (high confidence + GT / "
+                "strong evidence), 'cautious' (medium / proxy), or 'hypothetical' (low / weak). Return ONLY a "
+                'JSON array like [{"key":"domains","draw":true,"tone":"confident","reason":"..."}].')
+            raw = _llm_text(prompt, max_tokens=900)
+            try:
+                import json
+                import re
+                m = re.search(r"\[.*\]", raw, re.S)
+                if m:
+                    for it in json.loads(m.group(0)):
+                        if isinstance(it, dict) and it.get("key"):
+                            plan_map[it["key"]] = it
+            except Exception:
+                plan_map = {}
+        selected = [{"view": v, "tone": "confident"} for v in overview]
+        for v in focused:
+            it = plan_map.get(v.key)
+            if it is None:  # LLM unavailable -> deterministic confidence rule
+                c = confs.get(v.function, {}).get("confidence")
+                if c == "high":
+                    selected.append({"view": v, "tone": "confident"})
+                elif c == "medium":
+                    selected.append({"view": v, "tone": "cautious"})
+                # low / unknown -> skip (do not over-produce)
+            elif it.get("draw"):
+                tone = it.get("tone") if it.get("tone") in _TONE_LABEL else "cautious"
+                selected.append({"view": v, "tone": tone})
+        return selected[: self.cfg.max_panels]
+
     # -- generation of a single panel --
     def _gen_panel(self, report: dict, out_dir: Path, view: ViewSpec, findings: dict,
-                   tissue: str, idx: int) -> dict:
+                   tissue: str, idx: int, tone: str = "cautious") -> dict:
         from spatial_explorer.bridges.image_bridge import generate_image
         panel_dir = out_dir / "predicted_visualizations"
         panel_dir.mkdir(parents=True, exist_ok=True)
         out_path = panel_dir / f"{idx:02d}_{view.key}.png"
-        res: dict[str, Any] = {"key": view.key, "title": view.title, "rounds": []}
+        res: dict[str, Any] = {"key": view.key, "title": view.title, "function": view.function,
+                               "tone": tone, "rounds": []}
 
         def _prompt(fb=""):
             if view.function is None:  # overview
@@ -491,7 +663,7 @@ class Cartographer:
                 pass
         res["status"] = "ok"
         res["path"] = str(out_path)
-        res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title)
+        res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title, view.function)
         res["consistent"] = res["rounds"][-1].get("consistent") if res["rounds"] else None
         return res
 
@@ -504,9 +676,11 @@ class Cartographer:
             "disclaimer": _DISCLAIMER, "findings": findings, "panels": [],
         }
         try:
-            views = _select_views(self.views, report, findings, self.cfg.max_panels)
-            panel_results = [self._gen_panel(report, out_dir, v, findings, tissue, i + 1)
-                             for i, v in enumerate(views)]
+            candidates = _select_views(self.views, report, findings, len(self.views))
+            plan = self._plan_views(report, findings, candidates)
+            result["plan"] = [{"key": p["view"].key, "tone": p["tone"]} for p in plan]
+            panel_results = [self._gen_panel(report, out_dir, p["view"], findings, tissue, i + 1, p["tone"])
+                             for i, p in enumerate(plan)]
             result["panels"] = panel_results
             ok_panels = [p for p in panel_results if p.get("status") == "ok"]
             if not ok_panels:
