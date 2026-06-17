@@ -43,3 +43,26 @@ def test_base_tokens_still_recognized():
 def test_missing_evidence_still_flagged():
     summary = _summary("pathway_enrichment", "nothing useful here")
     assert "not found" in summary
+
+
+def test_sdd_summary_reports_actually_produced_columns_not_just_candidates():
+    # Regression (real MERFISH run): the SDD summary must name the domain columns
+    # ACTUALLY produced, not echo the selected candidates as "executed". banksy
+    # and novae produced columns while graphst/stagate/spagcn produced none — and
+    # novae is not even in selected_tools. Deriving the summary from selected_tools
+    # alone both overstated (claimed non-producers ran) and omitted novae.
+    step = SimpleNamespace(
+        skill_category="spatial_domain_detection",
+        selected_tools=["graphst", "banksy", "stagate", "spagcn"],
+    )
+    findings = (
+        "DIRECT_TOOL_START: banksy\nREAL_TOOL_IMPORTED: banksy\n"
+        "adata.obs['banksy_domains'] = labels\n"
+        "PRODUCED_COLUMN: adata.obs['novae_domains']\n"
+    )
+    summary = Orchestrator._local_direct_step_summary(step, findings)
+    assert "banksy_domains" in summary          # actually produced
+    assert "novae_domains" in summary           # actually produced (not a candidate)
+    assert "stagate_domains" not in summary     # produced nothing -> not claimed
+    assert "spagcn_domains" not in summary
+    assert "graphst" in summary and "spagcn" in summary  # candidates still shown

@@ -122,11 +122,29 @@ def quick_validate(adata: "ad.AnnData", platform: str = "unknown") -> Validation
         warnings.append(f"DUPLICATE_VAR_NAMES: {n_dup} duplicate gene names")
 
     # ── 4. Obs dtype check ──────────────────────────────────────────
+    # Object dtype alone is NOT an h5ad-write blocker: pandas stores plain
+    # strings as object dtype, and anndata serialises string/NaN object
+    # columns fine (e.g. a unique-per-cell `barcode` column). Flagging every
+    # object column as blocking produced a false positive that triggered the
+    # DataAnalyst LLM fix loop unnecessarily. Only flag columns that hold
+    # genuinely non-serialisable values (mixed / real Python objects).
+    def _h5ad_unsafe(series) -> bool:
+        sample = series.to_numpy()[:1000]
+        for v in sample:
+            if v is None:
+                continue
+            if isinstance(v, float) and np.isnan(v):
+                continue
+            if not isinstance(v, str):
+                return True
+        return False
+
     obj_cols = [c for c in adata.obs.columns if adata.obs[c].dtype == object]
-    if obj_cols:
+    unsafe_cols = [c for c in obj_cols if _h5ad_unsafe(adata.obs[c])]
+    if unsafe_cols:
         issues.append(
-            f"OBJECT_DTYPE: {len(obj_cols)} obs columns have object dtype "
-            f"(will fail h5ad write): {obj_cols[:5]}"
+            f"OBJECT_DTYPE: {len(unsafe_cols)} obs columns hold non-serialisable "
+            f"(mixed/object) values that break h5ad write: {unsafe_cols[:5]}"
         )
 
     # ── 5. Gene count sanity ────────────────────────────────────────

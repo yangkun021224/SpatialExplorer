@@ -254,6 +254,30 @@ DATASETS = {
             "imagerow", "imagecol", "slices",
         ],
     },
+    # iSTBench MERFISH mouse brain, single coronal slice (mouse1_slice153) —
+    # registered to validate the core8 pipeline on a NOT-YET-RUN iSTBench
+    # leaderboard dataset (the "Mouse" entry) and to confirm the report's
+    # tool_used / CCI groupby render the method that ACTUALLY ran on fresh data.
+    # 7626 cells x 254-gene imaging panel; GT = original_domain (7 spatial
+    # regions). Single slice extracted from the 33-slice combined h5ad so the
+    # spatial graph is within one section (cross-slice would be meaningless).
+    # No matched scRNA reference -> cell_type/deconvolution gate as blocked.
+    "istbench_mouse_slice153": {
+        "h5ad_path": "data/derived/istbench_mouse_slice153.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Adult mouse brain coronal section (MERFISH, iSTBench Mouse slice mouse1_slice153), 254-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (slice mouse1_slice153). 254-gene "
+            "imaging-based panel, volume-normalised expression. Spatial domains "
+            "annotated as original_domain (7 regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "slices", "sample", "X", "Y",
+        ],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",

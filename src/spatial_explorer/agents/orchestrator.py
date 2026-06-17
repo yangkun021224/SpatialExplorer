@@ -2087,19 +2087,27 @@ class Orchestrator:
                 "Detailed artifacts are persisted through the step notebook, CSV, "
                 "figures, and h5ad safety-net write."
             )
-        tool_names = ", ".join(getattr(step, "selected_tools", []) or []) or "unknown"
-        produced = []
-        findings_lower = (findings or "").lower()
-        for tool in getattr(step, "selected_tools", []) or []:
-            col = f"{str(tool).lower()}_domains"
-            if col in findings_lower:
-                produced.append(col)
-        produced_txt = ", ".join(dict.fromkeys(produced)) if produced else "see column audit"
+        selected = [str(t) for t in (getattr(step, "selected_tools", []) or [])]
+        tool_names = ", ".join(selected) or "unknown"
+        # Report the domain columns ACTUALLY produced, not merely the selected
+        # candidates. A template can emit a column under a different tool name
+        # (e.g. novae) and some selected candidates may produce nothing, so
+        # deriving from selected_tools alone both overstates (lists candidates
+        # that produced no column) and understates (omits the tool that did).
+        # Use the same extractor the cross-step column audit uses.
+        produced_cols = [
+            c for c in Orchestrator._extract_produced_columns(findings or "")
+            if c.lower().endswith("_domains") and c.lower() != "original_domain"
+        ]
+        produced_txt = (
+            ", ".join(dict.fromkeys(produced_cols)) if produced_cols else "see column audit"
+        )
         return (
-            "Direct SDD local summary: executed verified spatial-domain "
-            f"tool template(s) for {tool_names}; produced domain column evidence: "
-            f"{produced_txt}. Final ARI/NMI/PAS are computed by run_agent.py "
-            "from the persisted h5ad when ground truth is available."
+            "Direct SDD local summary: ran spatial-domain template(s) for the "
+            f"selected candidates ({tool_names}); domain columns actually "
+            f"produced: {produced_txt}. Final ARI/NMI/PAS are computed by "
+            "run_agent.py from the persisted h5ad when ground truth is "
+            "available, and the best-scoring method is reported as the tool used."
         )
 
     # ── Column persistence audit (Task 2.5: diagnose cross-step column loss) ──
