@@ -220,3 +220,21 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 6. **指标进 SDD 步**:计算 ARI/NMI vs GT 并出柱图(统一"跑出指标"+ 金标准)。
 
 **OOM 框架短板(实测):** iSTBench DLPFC **多切片**(sample1, 17985×33538)QC 后 adata_cache **densify 到 9.6GB**,Step2 GraphST(TF)加载即 OOM 静默 kill(无 traceback)。→ 多切片需内存高效化(保 sparse / 避免多份 dense / 子采样)记为框架 TODO。**展示用单切片 `dlpfc151673_visium`(3611×33538, proven 5/5)**,Hu2024 单切片 SDD 目标另算(151507 STAGATE ARI 0.5076 等);iSTBench 多切片目标 ARI 0.5184(BANKSY)留内存修复后。
+
+## 25. Cartographer 绘图师 Agent — 设计与 2.0 升级蓝图(2026-06-17, Session 4 模块审查)
+**模块 = `agent_runtime/core8_visualization.py`,Agent 名 = `Cartographer`(制图师)。** 把可解释报告"制图"成多视角空间预测图,嵌入 notebook。
+
+**1.0 现状(已实现+提交 a695105/0b483ea/b4b6035):**
+- 后处理智能绘图:读报告+真实结论(从 CSV via `_gather_findings`)→ **动态选视图**(声明式 `ViewSpec` 注册表 `DEFAULT_VIEWS`,可 `register_view` 扩展,加新功能=加一条数据零控制流改动)→ image2 基于真实结论绘制 → VLM 校验+精修 → VLM 逐图解读 → 嵌 `predicted_visualizations/` 子目录(`NN_key.png`+manifest.json)+ main_notebook **末尾一个区**。
+- 每视图 = `ViewSpec(key,title,function,focus(findings,nd),overview_element,condition,refine)`;`function` 触发该视图(None=overview)。baristaseq→7-8 张(域架构+域身份、基因梯度×2、通讯网络+强度矩阵、通路)。组织上下文(脑)+字体清晰+优雅降级(单图失败不影响整组)。4 单测(含扩展性)。
+
+**2.0 升级蓝图(用户 2026-06-17 拍板,待实现):核心 = "可视化与置信度/证据成正比,由 LLM 智能判断画多少/怎么画/放哪"。**
+> 理念:绘图师不追求多,而是"用最合适的图,把报告里**站得住脚**的信息忠实可视化"。强证据高置信→多角度;弱证据低置信→少画/不画/强存疑。让画图本身也诚实。
+
+架构 **Plan→Draw→Validate→Explain→Place**:
+- **① Plan(LLM 决策,最大升级)**:输入=每功能的置信度/门控/指标/证据文件/解读 + findings + 视图目录(注册表)。LLM 逐功能判断"够重要/够高置信/证据够足/文字够准到值得可视化吗?多画一张增值还是噪音?"→ 输出绘图计划(选哪些视图+聚焦+为什么+标注口吻)。**护栏**:failed/low 默认不画;proxy/medium 谨慎单张+加重存疑;high+强证据(如 SDD ARI=0.72 经 GT 验证)才可多张。多出的图必须高置信+充分证据撑。注册表=可扩展"目录",LLM=从目录智能挑+定参。
+- **② Draw / ③ Validate**:不变(真实结论绘制 + VLM 校验精修;反复不过→放弃,不塞烂图)。
+- **④ Explain(图—文—据,已认可)**:每图下文字=画的是什么 + 依据本步哪些真实结果(置信度/指标/证据文件)+ 预测/示意了什么 + 诚实声明。
+- **⑤ Place(混合按步+强标识,用户选)**:`ViewSpec.function` 一物两用(触发+定位)→ 聚焦图按 function 插到对应 `## Step N` 之后,overview 放末尾总结。Cartographer 升级为"读懂 notebook 步骤结构、智能定位"。每张按步预测图包醒目 "🎨 AI PREDICTION — illustration, NOT measured data" 标识防混淆。
+- **视觉区分强度**:不一刀切,Plan 步让 LLM 按该功能置信度/证据定标注口吻/视觉框定(高置信→"Predicted structure(GT 验证)"较肯定;proxy/中→"Hypothetical illustration(代理,存疑)"更谨慎),统一底线诚实标识强度随置信度由 LLM 调。
+- **红线**:AI 示意图与真实数据图清晰区分(强标识);只可视化报告真有的结论;失败/低置信不过度可视化。
