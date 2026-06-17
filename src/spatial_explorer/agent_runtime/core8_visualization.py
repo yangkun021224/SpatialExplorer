@@ -116,8 +116,10 @@ def build_visualization_prompt(report: dict, out_dir: str | Path | None = None, 
         "vector icons, NOT a dot/bubble diagram). Compose a COMPLETE, beautifully annotated "
         "scientific figure overlaid on the realistic tissue that communicates these analysis "
         f"findings: {body}. Include a scale bar and a small domain-map inset. Use thin leader "
-        "lines with small crisp labels, compact well-organised legends along the right side, a "
-        "sophisticated scientific colour palette, and microscopy-grade detail. Title at the "
+        "lines with small labels, compact well-organised legends along the right side, a "
+        "sophisticated scientific colour palette, and microscopy-grade detail. "
+        "IMPORTANT: render ALL English text, labels and legends as SHARP, high-contrast, "
+        "clearly legible type (no blurry, warped or garbled characters). Title at the "
         f"top: '{dataset} ({platform})'. Small unobtrusive bottom caption: 'AI-generated from "
         "analysis findings - not raw microscopy'."
     )
