@@ -1,0 +1,18 @@
+{
+  "_README": "Copy this file to config/literature_sources.json (gitignored) and fill in any keys you have. ALL fields are OPTIONAL — the agent works key-less via EuropePMC + Crossref. Keys only raise rate limits / unlock extra sources. Env vars (LITERATURE_CONTACT_EMAIL, NCBI_API_KEY, SEMANTIC_SCHOLAR_API_KEY, UNPAYWALL_EMAIL) override these.",
+
+  "contact_email": "",
+  "_contact_email": "Your email. Sent to Crossref/NCBI as a politeness header -> higher, more reliable rate limits. No signup needed.",
+
+  "ncbi_api_key": "",
+  "_ncbi_api_key": "Free from https://www.ncbi.nlm.nih.gov/account/settings/ (NCBI account -> API Key Management). Raises PubMed E-utilities from 3 to 10 req/s. NOTE: NCBI TLS currently fails from this network, so PubMed is a fallback only.",
+
+  "semantic_scholar_api_key": "",
+  "_semantic_scholar_api_key": "Free from https://www.semanticscholar.org/product/api#api-key-form . Without it Semantic Scholar 429-rate-limits immediately, so the agent skips it unless a key is set.",
+
+  "unpaywall_email": "",
+  "_unpaywall_email": "Required by the Unpaywall OA API (https://unpaywall.org/products/api) to fetch open-access full-text PDF links. Any real email works.",
+
+  "preferred_sources": ["europepmc", "crossref", "pubmed", "semanticscholar"],
+  "_preferred_sources": "Order the agent tries sources; first non-empty result wins. europepmc + crossref need no keys and work now."
+}
