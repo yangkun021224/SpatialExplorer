@@ -164,3 +164,16 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **DLPFC151673 最终 run**(`outputs/leaderboard_dlpfc151673_final`):main 47cells/11图/6折叠/6 VLM/0中文;SDD GraphST **ARI 0.601>paper 0.55**、NMI 0.712>0.6425;报告 5 功能真实 EuropePMC 引用;预测图 2.1MB。commit `99a78df`+`e50c24e`。
 - **跨平台延续性验证 — BARISTAseq**(`outputs/leaderboard_baristaseq`,**第 4 个平台**,5257×79,132s):门控 4ready/1proxy/3blocked;main 48cells/11图/6折叠/6 VLM/0中文(与 DLPFC 完全一致);SDD GraphST **ARI 0.7215/NMI 0.7513**;5 功能真实 EuropePMC 引用;平台自动识别 baristaseq;预测图。→ **所有 Phase 10 改进(嵌图/VLM/折叠/英文/指标/联网文献)在不同数据集+新平台上 100% 延续。**
 - **产品现已验证 4 平台**:STARmap / Stereo-seq / Visium(DLPFC)/ BARISTAseq。
+
+## Session 5 — 2026-06-17 — 逐模块审查(Phase 11 后)
+模块逐个检查/验收。
+- **Cartographer(core8_visualization)✅** 审查+2.0升级完成(Plan/Place/Explain;commit a695105/0b483ea/b4b6035/6b76bdc)。v6 验收发现并修复跨模块 bug:SDD `tool_used`=graphst 实际 banksy。
+- **core8_report ✅** 审查完成(commit 9384001/c233ab2):①`_primary_tool` 补识别 SDD `DIRECT_TOOL_START/REAL_TOOL_IMPORTED`(原回退 rank-1 候选 graphst,实际 banksy)②置信度行加"execution/validation confidence — not benchmark accuracy"澄清 ③类型修复 ④回归测试。实证审计(MERFISH v6):置信度诚实、证据/路径无截断、串联一致(banksy_domains)。7 测试。
+- **下一个:core8_figures**(1110 行,**零测试**,风险最高——Phase 10/11 大改的真实图工厂+notebook 按步组装)。
+
+- **core8_figures ✅** 审查完成(commit 8b8cdd4)。1110 行、原零测试。
+  - 找到并修复 1 个真 bug(与 SDD tool_used 同类):`_chaining_note` 硬编码 `groupby = graphst_domains`,而 MERFISH v6 实际跑的是 banksy → notebook 谎报了不存在的 groupby。改为从 report 派生真实分组列(CCI metrics.groupby,否则 `{sdd_tool}_domains`),并区分域分组 vs 细胞类型分组(Phase 8.3)。已 patch v6 notebook(graphst→banksy_domains)。
+  - **首个测试文件**(19 测试)覆盖 notebook 组装纯逻辑(_function_of/_fn_from_step_title/_agent_produced_label_cols/_fold_long_code_cells/_clean_interp/_chaining_note 回归/_validation_md/_sdd_bio_interp/_format_vlm_md)。
+  - 实证审计 ARI/NMI 计算(`compute_sdd_metric_and_figures`):**诚实正确**——GT 不入 pred_cols(无泄露)、ARI/NMI 对齐无关(无需标签匹配)、best-by-ARI 选择报同方法 NMI(无交叉摘樱桃)、落 CSV 可验证。
+  - `enrich_outputs_with_figures` 编排稳健(never-raises,传 `report or {}`)。31 模块测试 green。
+- **下一个:门控蓝图(core8_pipeline_blueprint)** —— 产品"诚实门"。决定每功能 ready/proxy/blocked;若门控错,整个诚实置信度故事崩塌。

@@ -390,3 +390,71 @@ def test_core8_pipeline_selected_tools_carry_capability_audit(tmp_path: Path):
     assert sparkx["capability_audit"]["registry_source"] == "runtime_overlay"
     assert sparkx["capability_audit"]["data_feature_match_ready_for_ranking"] is True
     assert "registry_tool_missing" not in sparkx["risks"]
+
+
+def test_cci_route_contract_across_resource_availability(tmp_path: Path):
+    """The route string is the gating->downstream contract that labels proxies.
+    A regression in it silently mislabels how a function actually ran."""
+    lr_db = tmp_path / "lr.tsv"
+    lr_db.write_text("ligand\treceptor\n", encoding="utf-8")
+
+    # LR resource present + spatial -> real ligand-receptor route (ready)
+    ready = build_core8_pipeline_blueprint(
+        _profile(spatial=True),
+        Core8PipelineResources(ligand_receptor_resource=lr_db),
+        top_n=2,
+    ).to_dict()["functions"]["cell_communication"]
+    assert ready["status"] == "ready"
+    assert ready["route"] == "cci_ligand_receptor_agent_contract"
+
+    # no LR but spatial present -> spatial-contact PROXY (clearly labelled)
+    proxy = build_core8_pipeline_blueprint(
+        _profile(spatial=True),
+        Core8PipelineResources(),
+        top_n=2,
+    ).to_dict()["functions"]["cell_communication"]
+    assert proxy["status"] == "proxy"
+    assert proxy["route"] == "spatial_contact_proxy"
+    assert any("proxy" in w.lower() for w in proxy["warnings"])
+
+    # neither LR nor spatial -> blocked, route 'none'
+    blocked = build_core8_pipeline_blueprint(
+        _profile(spatial=False),
+        Core8PipelineResources(),
+        top_n=2,
+    ).to_dict()["functions"]["cell_communication"]
+    assert blocked["status"] == "blocked"
+    assert blocked["route"] == "none"
+
+
+def test_pathway_route_contract_across_resource_availability(tmp_path: Path):
+    gmt = tmp_path / "genesets.gmt"
+    gmt.write_text("HALLMARK\tdesc\tG1\tG2\n", encoding="utf-8")
+
+    # spatial present -> ranks from SVG genes (ready)
+    spatial = build_core8_pipeline_blueprint(
+        _profile(spatial=True),
+        Core8PipelineResources(),
+        top_n=2,
+    ).to_dict()["functions"]["pathway_enrichment"]
+    assert spatial["status"] == "ready"
+    assert spatial["route"] == "pathway_from_svg_gene_ranking"
+
+    # no spatial, no gmt -> marker-fallback PROXY (honest warning, not paper evidence)
+    proxy = build_core8_pipeline_blueprint(
+        _profile(spatial=False),
+        Core8PipelineResources(),
+        top_n=2,
+    ).to_dict()["functions"]["pathway_enrichment"]
+    assert proxy["status"] == "proxy"
+    assert proxy["route"] == "pathway_marker_fallback"
+    assert any("proxy" in w.lower() for w in proxy["warnings"])
+
+    # no spatial but a real gmt database -> ready (real resource), still marker route
+    gmt_ready = build_core8_pipeline_blueprint(
+        _profile(spatial=False),
+        Core8PipelineResources(pathway_gmt=gmt),
+        top_n=2,
+    ).to_dict()["functions"]["pathway_enrichment"]
+    assert gmt_ready["status"] == "ready"
+    assert gmt_ready["route"] == "pathway_marker_fallback"
