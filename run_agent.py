@@ -347,6 +347,22 @@ DATASETS = {
         "ground_truth_col": "original_domain",
         "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
     },
+    # iSTBench MERFISH brain S10 single slice — NOT-YET-RUN dataset for the
+    # selection_policy (M11) review. 374-gene panel, 8 spatial domains.
+    "istbench_merfish_s10": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s10_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S10 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S10, single slice). 374-gene "
+            "imaging panel. Spatial domains annotated as original_domain (8 "
+            "regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",

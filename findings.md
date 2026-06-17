@@ -257,3 +257,9 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - **观察(非bug,不改)**:LLM 拓扑失败会丢弃整个 scout(含成功的确定性剖析)。可隔离 LLM 拓扑使其只降级 topology。但这是**刻意的、被测试钉死的设计**,且已有 run_agent 层优雅降级;为假设性 LLM 故障改动被测契约属钻牛角尖→**遵循现设计**。
 - DataAnalyst 在 Visium 上正确跳过("already stable")。
 - 已有充分测试(8+ 文件:test_data_profiler/test_data_scout_agent/test_topology_classifier/test_platform_gating 等)。
+
+## §28 — M9 core8_pipeline_runner 审计(2026-06-17, Phase 12)
+**结论:模块健康,在产品活路径上,无需改代码。** 75行纯转换器 `build_core8_steps`(blueprint→AnalysisStep list)。
+- 确认是**活路径**:orchestrator 可执行 core8 管线(execute_core8_pipeline,line 1580)用它;`build_core8_pipeline_steps` 只用于无执行 preview(1621)。
+- 正确性:recommended_order(ready/proxy,blocked排除)、selected_tools(tool_id rank序)、depends_on、prompt_context(proxy 加 NOTE 降级标记)、predefined=True。纯函数无 I/O/LLM/kernel。
+- 已有 5 测试(blocked跳过/DAG序/工具+类别传播/proxy标记/全blocked空)全过。每次真实运行端到端验证步骤正确执行。
