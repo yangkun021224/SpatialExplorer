@@ -78,7 +78,8 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
     return f
 
 
-def build_visualization_prompt(report: dict, out_dir: str | Path | None = None, feedback: str = "") -> str:
+def build_visualization_prompt(report: dict, out_dir: str | Path | None = None,
+                               feedback: str = "", tissue: str = "") -> str:
     """Rich gpt-image-2 prompt grounded in the run's ACTUAL findings. The model
     renders the whole annotated figure (we do NOT post-overlay)."""
     dataset = report.get("dataset_name") or "spatial transcriptomics sample"
@@ -86,6 +87,13 @@ def build_visualization_prompt(report: dict, out_dir: str | Path | None = None, 
     fnd = _gather_findings(report, out_dir)
     funcs = {f.get("function") for f in report.get("functions", [])}
     nd = fnd["n_domains"] or 6
+    tissue = (tissue or "").strip()
+    tissue_clause = ""
+    if tissue and tissue.lower() not in ("unknown", ""):
+        tissue_clause = (
+            f" The tissue is a real {tissue} sample — render it as {tissue} tissue with "
+            f"anatomically appropriate domain/region identities; do NOT relabel the domains as a "
+            f"different tissue type (e.g. do not call {tissue} 'epithelial/stromal' if that is wrong).")
 
     parts = [
         f"{nd} distinct spatial domains as elegant semi-transparent colour regions "
@@ -115,7 +123,7 @@ def build_visualization_prompt(report: dict, out_dir: str | Path | None = None, 
         "cellular texture, smooth anatomical region boundaries (NOT a cartoon, NOT flat "
         "vector icons, NOT a dot/bubble diagram). Compose a COMPLETE, beautifully annotated "
         "scientific figure overlaid on the realistic tissue that communicates these analysis "
-        f"findings: {body}. Include a scale bar and a small domain-map inset. Use thin leader "
+        f"findings: {body}.{tissue_clause} Include a scale bar and a small domain-map inset. Use thin leader "
         "lines with small labels, compact well-organised legends along the right side, a "
         "sophisticated scientific colour palette, and microscopy-grade detail. "
         "IMPORTANT: render ALL English text, labels and legends as SHARP, high-contrast, "
@@ -294,6 +302,7 @@ def generate_predicted_visualization(
     size: str = "1536x1024",
     refine_rounds: int = 2,
     target_px: int = 2048,
+    tissue: str = "",
 ) -> dict[str, Any]:
     """gpt-image-2 renders the full annotated figure; a VLM loop keeps it on-findings.
     Best-effort; never raises."""
@@ -308,7 +317,7 @@ def generate_predicted_visualization(
     try:
         from spatial_explorer.bridges.image_bridge import generate_image
 
-        prompt = build_visualization_prompt(report, out_dir)
+        prompt = build_visualization_prompt(report, out_dir, tissue=tissue)
         last_ok = False
         for rnd in range(max(1, refine_rounds + 1)):
             gen = generate_image(prompt, out_path=out_path, size=size)
@@ -322,7 +331,7 @@ def generate_predicted_visualization(
                 "feedback": check["feedback"], "vlm": check["raw"][:300]})
             if check["consistent"] or rnd >= refine_rounds:
                 break
-            prompt = build_visualization_prompt(report, out_dir, feedback=check["feedback"])
+            prompt = build_visualization_prompt(report, out_dir, feedback=check["feedback"], tissue=tissue)
 
         if not last_ok:
             result["status"] = "fail"

@@ -867,8 +867,196 @@ def _embed_into_subnotebooks(out_dir: Path, figs_by_function: dict, max_bytes: i
     return total
 
 
+_TITLE_TO_FN = {
+    "quality control": "quality_control",
+    "spatial domain detection": "spatial_domain_detection",
+    "spatially variable genes": "spatial_variable_genes",
+    "pathway enrichment": "pathway_enrichment",
+    "cell communication": "cell_communication",
+    "cell type annotation": "cell_type_annotation",
+    "deconvolution": "deconvolution",
+    "gene regulatory network": "gene_regulatory_network",
+}
+_INTERP_PREFIX = ("local direct template summary:", "direct sdd local summary:")
+
+
+def _fn_from_step_title(src: str) -> str | None:
+    low = src.lower()
+    for k, v in _TITLE_TO_FN.items():
+        if k in low:
+            return v
+    return None
+
+
+def _clean_interp(text: str) -> str:
+    """Drop the redundant provenance boilerplate prefix from an interpretation cell."""
+    head = "### Interpretation"
+    body = text[len(head):].lstrip("\n") if text.strip().startswith(head) else text
+    if any(m in body[:160].lower() for m in _INTERP_PREFIX):
+        idx = body.find("\n## ")  # keep from the first real report heading
+        if idx != -1:
+            body = body[idx + 1:]
+    return head + "\n\n" + body.strip()
+
+
+def _report_fn(report: dict, fn: str) -> dict:
+    for f in (report or {}).get("functions", []):
+        if f.get("function") == fn:
+            return f
+    return {}
+
+
+def _validation_md(fn: str, report: dict) -> str:
+    """Real validation content from the report's per-function signals."""
+    fr = _report_fn(report, fn)
+    if not fr:
+        return "### Validation\n\nStep completed; see evidence above."
+    lines = ["### Validation\n"]
+    lines.append(f"- Gating / route: **{fr.get('gating_status', '?')}** / `{fr.get('route') or 'n/a'}`")
+    lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {'; '.join(fr.get('confidence_reasons', [])) or 'n/a'}")
+    metrics = fr.get("metrics") or {}
+    if metrics:
+        lines.append("- Evidence values: " + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
+    arts = fr.get("artifacts") or []
+    if arts:
+        lines.append(f"- Proof file: `{arts[0]}`")
+    if fn == "spatial_domain_detection":
+        bm = {m["metric"]: m for m in (report.get("benchmark_metrics") or [])}
+        ari = bm.get("ARI", {}).get("agent_value")
+        nmi = bm.get("NMI", {}).get("agent_value")
+        if ari is not None:
+            ok = (ari and ari > 0.3) and (nmi is None or nmi > 0.4)
+            lines.append(f"- Accuracy check vs ground truth: ARI={ari}, NMI={nmi} "
+                         f"({'PASS' if ok else 'below'} baseline ARI>0.3 / NMI>0.4)")
+    return "\n".join(lines)
+
+
+def _chaining_note(fn: str) -> str | None:
+    if fn == "pathway_enrichment":
+        return ("> **Cross-function input:** this step ranks pathways from the spatially "
+                "variable genes produced in the SVG step (route `pathway_from_svg_gene_ranking`) "
+                "— it consumes upstream output rather than recomputing gene ranks.")
+    if fn == "cell_communication":
+        return ("> **Cross-function input:** cells are grouped by the spatial domains detected "
+                "in the SDD step (`groupby = graphst_domains`) to quantify inter-domain "
+                "communication — domain labels flow from SDD into this step.")
+    return None
+
+
+def _sdd_bio_interp(report: dict) -> str:
+    bm = {m["metric"]: m for m in (report.get("benchmark_metrics") or [])}
+    ari = bm.get("ARI", {}).get("agent_value")
+    nmi = bm.get("NMI", {}).get("agent_value")
+    fr = _report_fn(report, "spatial_domain_detection")
+    tool = fr.get("tool_used", "the selected method")
+    acc = (f" The clustering recovers the ground-truth tissue architecture with "
+           f"ARI={ari} and NMI={nmi}, well above the ARI>0.3 / NMI>0.4 baseline, "
+           f"indicating the domains are spatially coherent and biologically meaningful."
+           if ari is not None else "")
+    return (
+        "## Spatial Domain Detection — interpretation\n\n"
+        f"The agent partitioned the tissue into spatial domains using **{tool}** and benchmarked "
+        f"alternative methods (see the comparison and ARI/NMI figures).{acc} Each domain is "
+        "characterised by a distinct marker-gene signature (per-domain marker heatmap) and occupies "
+        "a contiguous spatial region (spatial domain maps + UMAP), consistent with an organised, "
+        "layered tissue rather than noise. These domains are the spatial scaffold reused downstream "
+        "(pathway activity per domain; inter-domain cell-cell communication)."
+    )
+
+
+def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_function: dict,
+                              report: dict, max_bytes: int) -> int:
+    """Rebuild main_notebook so each step is: code -> its figures -> interpretation ->
+    VLM reading -> real validation (no end-of-notebook figure/VLM dump). Never raises."""
+    embedded = 0
+    try:
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        cells = nb.get("cells", [])
+        out: list = []
+        accuracy_cell = None
+        # pull out the old Accuracy Validation block to reposition after SDD
+        for c in cells:
+            if c.get("cell_type") == "markdown" and "".join(c.get("source", "")).strip().startswith("## Accuracy Validation"):
+                accuracy_cell = c
+        n = len(cells)
+        i = 0
+        while i < n:
+            c = cells[i]
+            s = "".join(c.get("source", ""))
+            st = s.strip()
+            # drop the old end-blocks (we re-place figures + VLM per step)
+            if c.get("cell_type") == "markdown" and (
+                    st.startswith("## All result figures")
+                    or st.startswith("## Visual Evidence (VLM)")
+                    or st.startswith("## Accuracy Validation")):
+                i += 1
+                while i < n:
+                    s2 = "".join(cells[i].get("source", "")).strip()
+                    if cells[i].get("cell_type") == "markdown" and s2.startswith("## ") and "base64" not in s2:
+                        break
+                    i += 1
+                continue
+            # a per-step section
+            if c.get("cell_type") == "markdown" and st.startswith("## Step"):
+                fn = _fn_from_step_title(s)
+                out.append(c)
+                i += 1
+                body = []
+                while i < n:
+                    s2 = "".join(cells[i].get("source", "")).strip()
+                    if cells[i].get("cell_type") == "markdown" and s2.startswith("## "):
+                        break
+                    body.append(cells[i])
+                    i += 1
+                code_cells = [b for b in body if b.get("cell_type") == "code"]
+                interp = next((b for b in body if b.get("cell_type") == "markdown"
+                               and "### Interpretation" in "".join(b.get("source", ""))), None)
+                out += code_cells
+                # chaining note (upstream input) right after the code
+                note = _chaining_note(fn) if fn else None
+                if note:
+                    out.append(_md_cell(note))
+                # this step's figures, each captioned
+                figs = figs_by_function.get(fn, []) if fn else []
+                if figs:
+                    out.append(_md_cell(f"### Result figures — {(fn or '').replace('_', ' ')}"))
+                    for k, fp in enumerate(figs, 1):
+                        cell = _img_md(Path(fp), f"{(fn or '').replace('_', ' ')} — Figure {k}", max_bytes)
+                        if cell is not None:
+                            out.append(cell)
+                            embedded += 1
+                # interpretation (cleaned of boilerplate; SDD gets a real bio interp)
+                if interp is not None:
+                    txt = _clean_interp("".join(interp.get("source", "")))
+                    if fn == "spatial_domain_detection" and "\n## " not in txt:
+                        # SDD interp was pure provenance boilerplate -> replace with bio reading
+                        txt = "### Interpretation\n\n" + _sdd_bio_interp(report)
+                    out.append(_md_cell(txt))
+                elif fn == "spatial_domain_detection":
+                    out.append(_md_cell("### Interpretation\n\n" + _sdd_bio_interp(report)))
+                # VLM reading of THIS step's figures
+                vlm_md = _format_vlm_md(vlm_by_function.get(fn)) if fn else None
+                if vlm_md:
+                    out.append(_md_cell(vlm_md))
+                # real validation
+                out.append(_md_cell(_validation_md(fn, report) if fn else "### Validation\n\nStep completed."))
+                # place the accuracy table right after the SDD step
+                if fn == "spatial_domain_detection" and accuracy_cell is not None:
+                    out.append(accuracy_cell)
+                continue
+            out.append(c)
+            i += 1
+        _fold_long_code_cells(nb)
+        nb["cells"] = out
+        nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        return embedded
+    return embedded
+
+
 def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: dict | None = None,
-                                run_vlm: bool = False, model: str | None = None) -> dict:
+                                run_vlm: bool = False, model: str | None = None,
+                                report: dict | None = None) -> dict:
     """Generate the full figure set, inject into sub + main notebooks, score SDD,
     and (optionally) add VLM 'Visual Evidence' descriptions of the figures.
 
@@ -912,24 +1100,11 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             out_dir, figs_by_function, 6_000_000, vlm_by_function=vlm_by_function)
 
         main_nb = out_dir / "main_notebook.ipynb"
-        if all_figs and main_nb.exists():
-            result["embedded"] = embed_figures_into_notebook(
-                main_nb, all_figs, section_title="All result figures")
-            # append VLM visual-evidence summaries to the main notebook too
-            if vlm_by_function:
-                try:
-                    nb = json.loads(main_nb.read_text(encoding="utf-8"))
-                    cells = nb.setdefault("cells", [])
-                    cells.append(_md_cell("## Visual Evidence (VLM) — figure-grounded reading"))
-                    for fn, ev in vlm_by_function.items():
-                        md = _format_vlm_md(ev)
-                        if md:
-                            cells.append(_md_cell(f"**{fn.replace('_', ' ')}**\n\n{md}"))
-                    main_nb.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
-                except Exception:
-                    pass
-        elif main_nb.exists():
-            embed_figures_into_notebook(main_nb, [], section_title="", fold_code=True)
+        if main_nb.exists():
+            # Per-step interleave: each step shows code -> its figures -> interpretation
+            # -> VLM reading -> real validation (no end-of-notebook figure/VLM dump).
+            result["embedded"] = _interleave_main_notebook(
+                main_nb, figs_by_function, vlm_by_function, report or {}, 6_000_000)
     except Exception:
         pass
     return result

@@ -2131,7 +2131,8 @@ def _main_body(args, ds, output_dir):
                     enrich_outputs_with_figures,
                 )
                 _fig = enrich_outputs_with_figures(
-                    output_dir, gt_col=_gt_col, targets=_sdd_targets, run_vlm=True)
+                    output_dir, gt_col=_gt_col, targets=_sdd_targets, run_vlm=True,
+                    report=_rep["report"])
                 _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
                 print(f"  [Core8] figures: overviews={len(_fig.get('overviews', []))} "
                       f"qc={len(_fig.get('qc', []))} svg={len(_fig.get('svg', []))} "
@@ -2170,7 +2171,8 @@ def _main_body(args, ds, output_dir):
                 from spatial_explorer.agent_runtime.core8_visualization import (
                     generate_predicted_visualization,
                 )
-                _viz = generate_predicted_visualization(_rep["report"], output_dir)
+                _viz = generate_predicted_visualization(
+                    _rep["report"], output_dir, tissue=_resolve_tissue_type(ds))
                 if _viz.get("status") == "ok":
                     print(f"  [Core8] predicted visualization (AI illustrative, "
                           f"NOT measured data): {_viz['path']}")
