@@ -157,3 +157,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **实测验证(真实 DLPFC 151673 缓存)**:GraphST **ARI=0.601 / NMI=0.712 → 超越 paper 对标(Δ+0.051/+0.070)**;sub-notebook 嵌图(step2 SDD=5图/3折叠)、main 11图/6折叠;6 张真实图全部生成。
 - **回归**:22 个 pytest 失败经 worktree 在干净 HEAD 验证**全部预存**(tool_selection/planner/core5/evidence_summary,数据依赖型),与本次改动无关;唯一我引起的 test_core8_report 已修复通过。**零新增失败**。
 - **进行中**:`outputs/leaderboard_dlpfc151673_v2` 全 e2e(--core8-pipeline --predict-visual --with-literature),验证成品 notebook 对标金标准 + 出真实指标。
+
+### Phase 10 收尾 — 联网文献修复 + 跨平台延续性验证(2026-06-17)
+- **联网文献 0 引用根因**:旧 Agent 只用 NCBI eutils,而 **NCBI HTTPS TLS 握手在本网络被杀**(`unexpected eof`;明文 HTTP 503)——非地理(实测美国 egress),是 provider 特定 TLS 阻断。
+- **修复**:`literature_agent` 重写为多源(**EuropePMC 主源**,免 key 可用 → Crossref → NCBI 备用 → Semantic Scholar key-gated),首个非空源即用;`LAST_DIAG` 记录每源命中/错误;查询锚定 "spatial transcriptomics" 防跑偏。配置文件 `config/literature_sources.json`(gitignored)+ `.example.json` 模板(可选 NCBI/SemanticScholar key、contact/unpaywall email)。commit `9c85e86`。
+- **DLPFC151673 最终 run**(`outputs/leaderboard_dlpfc151673_final`):main 47cells/11图/6折叠/6 VLM/0中文;SDD GraphST **ARI 0.601>paper 0.55**、NMI 0.712>0.6425;报告 5 功能真实 EuropePMC 引用;预测图 2.1MB。commit `99a78df`+`e50c24e`。
+- **跨平台延续性验证 — BARISTAseq**(`outputs/leaderboard_baristaseq`,**第 4 个平台**,5257×79,132s):门控 4ready/1proxy/3blocked;main 48cells/11图/6折叠/6 VLM/0中文(与 DLPFC 完全一致);SDD GraphST **ARI 0.7215/NMI 0.7513**;5 功能真实 EuropePMC 引用;平台自动识别 baristaseq;预测图。→ **所有 Phase 10 改进(嵌图/VLM/折叠/英文/指标/联网文献)在不同数据集+新平台上 100% 延续。**
+- **产品现已验证 4 平台**:STARmap / Stereo-seq / Visium(DLPFC)/ BARISTAseq。
