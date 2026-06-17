@@ -931,15 +931,30 @@ def _validation_md(fn: str, report: dict) -> str:
     return "\n".join(lines)
 
 
-def _chaining_note(fn: str) -> str | None:
+def _chaining_note(fn: str, report: dict | None = None) -> str | None:
+    report = report or {}
     if fn == "pathway_enrichment":
         return ("> **Cross-function input:** this step ranks pathways from the spatially "
                 "variable genes produced in the SVG step (route `pathway_from_svg_gene_ranking`) "
                 "— it consumes upstream output rather than recomputing gene ranks.")
     if fn == "cell_communication":
-        return ("> **Cross-function input:** cells are grouped by the spatial domains detected "
-                "in the SDD step (`groupby = graphst_domains`) to quantify inter-domain "
-                "communication — domain labels flow from SDD into this step.")
+        # The real grouping column — never hardcode the SDD tool. CCI groups either by
+        # the spatial domains that actually ran (e.g. banksy_domains) or, when cell-type
+        # annotation ran, by the annotated cell-type labels (Phase 8.3 chaining).
+        gb = (_report_fn(report, "cell_communication").get("metrics") or {}).get("groupby")
+        if not gb:
+            tool = _report_fn(report, "spatial_domain_detection").get("tool_used")
+            gb = f"{tool}_domains" if tool else None
+        if gb and "domain" in gb:
+            return (f"> **Cross-function input:** cells are grouped by the spatial domains detected "
+                    f"in the SDD step (`groupby = {gb}`) to quantify inter-domain communication "
+                    f"— domain labels flow from SDD into this step.")
+        if gb:
+            return (f"> **Cross-function input:** cells are grouped by the annotated cell types "
+                    f"(`groupby = {gb}`) to quantify inter-cell-type communication — labels flow "
+                    f"from the cell-type annotation step into this step.")
+        return ("> **Cross-function input:** cells are grouped by the upstream spatial domains / "
+                "cell types to quantify inter-group communication.")
     return None
 
 
@@ -1013,7 +1028,7 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
                                and "### Interpretation" in "".join(b.get("source", ""))), None)
                 out += code_cells
                 # chaining note (upstream input) right after the code
-                note = _chaining_note(fn) if fn else None
+                note = _chaining_note(fn, report) if fn else None
                 if note:
                     out.append(_md_cell(note))
                 # this step's figures, each captioned
