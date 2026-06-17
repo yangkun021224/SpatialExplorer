@@ -263,3 +263,10 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - 确认是**活路径**:orchestrator 可执行 core8 管线(execute_core8_pipeline,line 1580)用它;`build_core8_pipeline_steps` 只用于无执行 preview(1621)。
 - 正确性:recommended_order(ready/proxy,blocked排除)、selected_tools(tool_id rank序)、depends_on、prompt_context(proxy 加 NOTE 降级标记)、predefined=True。纯函数无 I/O/LLM/kernel。
 - 已有 5 测试(blocked跳过/DAG序/工具+类别传播/proxy标记/全blocked空)全过。每次真实运行端到端验证步骤正确执行。
+
+## §29 — M11 selection_policy 审计 + 系统性 Tier-2 fixture 修复(2026-06-17, Phase 12)
+真实运行 istbench_merfish_s10(374基因8域)。**M11 结论:selection_policy 代码健全。**
+- 排序合理(非任意):pathway 候选 gseapy>decoupler>clusterprofiler>fgsea、CCI spacci>cellphonedb>commot>spatalk、SDD graphst>banksy>stagate>spagcn(BASE_PRIORS 反映 benchmark 表现);capability_audit 诚实标注 registry/runner 可用性;最终选择由 DIRECT 执行按 ARI 数据驱动(非锁定 prior)。
+- s10 运行:SDD=banksy ARI=0.7304/NMI=0.7781、rank_genes_groups 0警告、CCI groupby=banksy_domains、0中文、pathway 诚实low(MERFISH小panel)。
+- **发现并修复系统性问题(commit b6c56d8)**:2026-06-14 docs 清理(c5769ca "prune historical docs/audits")误删 ~46 个 .json/.csv **测试数据 fixture**(docs/leaderboard10_20260609/ + docs/tool_strategy/),留下 selection/scorer/handoff/arbitration/execution-manifest 等 Tier-2 审计测试 FileNotFoundError 红。从删除前提交逐一恢复(真实文件非捏造)。**Tier-1 产品不依赖这些文件**(运行正常)。
+- **遗留(DEFERRED 至 Tier-2 阶段,不在 Tier-1 审计钻牛角尖)**:约 19 个 Tier-2 审计测试仍红——部分是源码动态构造路径引用的未捕获缺失文件、部分是 stale fixture 的 AssertionError(fixture 内容与演进后的代码不符)。属延后的 Tier-2 指标战基础设施,非 Tier-1 产品问题。

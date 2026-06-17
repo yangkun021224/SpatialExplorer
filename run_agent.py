@@ -363,6 +363,24 @@ DATASETS = {
         "ground_truth_col": "original_domain",
         "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
     },
+    # iSTBench 10x Visium DLPFC sample3 slice 151674 (Br8100) — FINAL overall
+    # acceptance dataset: full 7 cortical layers, paper-target, distinct from the
+    # M8 sample2/151671 (5-layer) slice. 33538-gene whole-transcriptome.
+    "istbench_dlpfc_s3_151674": {
+        "h5ad_path": "data/derived/istbench_dlpfc_sample3_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151674 (Br8100)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench 10x Visium DLPFC slice 151674 (Maynard 2021 cohort, Br8100). "
+            "Whole-transcriptome (33538 genes). Spatial domains annotated as "
+            "original_domain (7 regions: cortical layers L1-L6 + white matter). "
+            "No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",

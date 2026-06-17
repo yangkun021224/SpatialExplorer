@@ -215,3 +215,7 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **M9 core8_pipeline_runner ✅**(findings §28,无需改代码)。真实运行 istbench_merfish_s9(374基因8域):SDD=banksy ARI=0.6414/NMI=0.6533(诚实);rank_genes_groups 0警告(4处修复全保持);pathway 诚实low(MERFISH小panel"No gene sets passed filtering");0中文。runner 是产品活路径上的纯转换器,5测试。
 - **M10 vlm_interpreter ✅**(代码预审 + s9 运行验证,无需改代码)。代码:interpret_figures 永不抛(disabled/无图/构造失败/调用失败均优雅返回空+error)、_parse_response 只报 VLM 实际输出(验证 verdict + clamp 置信度,无捏造)、14测试。s9 运行 VLM 证据**真实且图锚定**(SDD VLM 准确读出"BANKSY 8 个转录不同的域(0-7)、可分 UMAP、域特异 marker")。VLM 每次管线必跑→s9 即合法验证。
 - **M11 selection_policy(进行中)** 数据集:istbench_merfish_brain_s10(新)。该运行的工具排序("candidates: ...")即 selection_policy 输出。
+
+- **M11 selection_policy ✅**(findings §29;代码健全 + commit b6c56d8)。真实运行 istbench_merfish_s10:排序合理、capability_audit 诚实、最终选择数据驱动;SDD banksy ARI=0.7304/NMI=0.7781、0警告、CCI groupby=banksy_domains、0中文。
+  - **副产物**:发现 2026-06-14 docs 清理误删 ~46 测试 fixture→恢复(b6c56d8),修复大批 Tier-2 审计测试。遗留 ~19 个 Tier-2 测试(动态路径缺文件/stale 断言)DEFERRED。
+- **FINAL 整体验收(进行中)** 新数据集:DLPFC sample3 单切片(Visium,paper-target 强收尾)。
