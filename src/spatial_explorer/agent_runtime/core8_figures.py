@@ -463,7 +463,13 @@ def generate_advanced_figures(adata_path, out_dir) -> list[str]:
         try:
             col = dom_cols[0]
             ad = adata.copy()
-            sc.tl.rank_genes_groups(ad, col, method="wilcoxon", n_genes=5)
+            # Rank markers + render the heatmap on log-normalised expression, not
+            # raw counts (raw-count DE is statistically invalid; scanpy warns).
+            # ad is a copy, so swapping X to the QC-produced layer is safe and the
+            # heatmap below then shows normalised mean expression.
+            if "normalized_log1p" in ad.layers:
+                ad.X = ad.layers["normalized_log1p"]
+            sc.tl.rank_genes_groups(ad, col, method="wilcoxon", n_genes=5, use_raw=False)
             groups = list(ad.uns["rank_genes_groups"]["names"].dtype.names)
             top = []
             for g in groups:
