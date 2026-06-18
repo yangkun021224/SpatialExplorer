@@ -22,6 +22,14 @@
 - **默认输出非 benchmark 级**(细胞类型 acc 1.5%,因 62k 未注释)。**全规模 = 纯 config**(无需改码):`SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=0`、`SPATIAL_EXPLORER_CELLTYPE_MAX_REFERENCE_CELLS=0`(query/ref 不设上限);max_spatial_cells/epochs/reference 都已 env-gated。
 - **产品含义(给用户)**:① Tier-2 广度 benchmark 要用全规模 env;② 产品**正常分析新数据**时,reference-based 功能默认 smoke 会留大量 `unassigned`——若要真注释,需开全规模(是否改默认是产品决策)。`overall_confidence=low` 已诚实反映(默认 bounded)。
 
+## 跨组织鲁棒性(2 个 tissue,全规模盲跑)
+| tissue | 盲跑 accuracy | STAMapper | gap | 覆盖 |
+|---|---|---|---|---|
+| 下丘脑 hypothalamic | 0.8338 | 0.863 | −0.029 | 100% |
+| 视网膜 retina | 0.8286 | 0.90 | −0.071 | 100% |
+- **两组织一致 ~0.83**(对手 0.86–0.90),都自主盲选 STAMapper 本身 → **稳健逼近 SOTA(config/执行差距 −0.03~−0.07),非单切片偶然**。retina gap 略大,可由 epochs/reference config 对齐缩小(未追)。
+- **结论:盲匹配 SOTA 在 cell-type 上跨 2 组织复现**,广度主张稳健。
+
 ## 广度全景评估(哪些第二功能今晚可盲跑,2026-06-18)
 | 功能 | 状态 | 原因 |
 |---|---|---|
