@@ -71,7 +71,11 @@ def test_selection_policy_uses_runtime_overlay_for_svg_capability_audit():
     assert "data_feature_match_missing" not in payload["risks"]
 
 
-def test_selection_policy_ranks_svg_visium_candidates_from_evidence_and_objective():
+def test_selection_policy_ranks_svg_visium_candidates_from_evidence_and_objective(monkeypatch):
+    # Objective-keyed priors (metric -> tool) are LEAKAGE for the Tier-2 blind claim
+    # and are disabled by default; this test validates that opt-in mechanism, so it
+    # explicitly enables it. The dataset-name-independent ranking below holds either way.
+    monkeypatch.setenv("SE_ALLOW_SELECTION_LEAKAGE", "1")
     item = _manifest_item("svg_01_10x_visium_mouse_brain")
 
     candidates = select_candidate_tools(item, fresh_execution_status="planned", top_n=4)

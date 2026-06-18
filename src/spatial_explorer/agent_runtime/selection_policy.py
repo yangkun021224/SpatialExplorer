@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -522,17 +523,27 @@ def _score_tool(
     rationale = [f"base_prior[{function_name}]={score:.2f}"]
     risks: list[str] = []
     text = _text_blob(item)
-    for token, priors in DATASET_PRIORS.items():
-        if token in text and tool_id in priors:
-            bonus = priors[tool_id]
-            score += bonus
-            rationale.append(f"dataset_hint[{token}]={bonus:+.2f}")
-    for metric, priors in OBJECTIVE_PRIORS.items():
-        if metric in _metrics(item) and tool_id in priors:
-            bonus = priors[tool_id]
-            score += bonus
-            display_metric = METRIC_DISPLAY.get(metric, metric)
-            rationale.append(f"objective_metric[{display_metric}]={bonus:+.2f}")
+    # Tier-2 BLIND SELECTION (2026-06-18): the dataset-name priors (DATASET_PRIORS,
+    # e.g. dlpfc->graphst) and objective-keyed priors (OBJECTIVE_PRIORS, e.g.
+    # ari->graphst) are LEAKAGE — they encode the leaderboard answer keyed on the
+    # dataset / metric, so "the Agent autonomously selected the tool" would be
+    # invalid. They are DISABLED by default. Only BASE_PRIORS (general per-function
+    # method-quality priors, dataset-independent) remain. Re-enable the leaky priors
+    # for non-benchmark debugging via SE_ALLOW_SELECTION_LEAKAGE=1.
+    if os.getenv("SE_ALLOW_SELECTION_LEAKAGE", "").strip().lower() in {"1", "true", "yes"}:
+        for token, priors in DATASET_PRIORS.items():
+            if token in text and tool_id in priors:
+                bonus = priors[tool_id]
+                score += bonus
+                rationale.append(f"dataset_hint[{token}]={bonus:+.2f}")
+        for metric, priors in OBJECTIVE_PRIORS.items():
+            if metric in _metrics(item) and tool_id in priors:
+                bonus = priors[tool_id]
+                score += bonus
+                display_metric = METRIC_DISPLAY.get(metric, metric)
+                rationale.append(f"objective_metric[{display_metric}]={bonus:+.2f}")
+    else:
+        rationale.append("blind_selection=on (dataset/objective priors disabled)")
     penalty = RESOURCE_RISK_PENALTIES.get(tool_id, 0.0)
     if penalty:
         score += penalty
