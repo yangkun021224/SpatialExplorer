@@ -25,7 +25,8 @@
 | 151676 | 0.4627 | graphst | 0.5860 | adept | −0.123 |
 
 → **median gap = −0.0147,mean ARI = 0.544(≈ BST GraphST 跨片均值 0.541),beat 2/6**。
-→ **🔑 关键模式**:**凡 BST-best=GraphST 的片(151669/151673),我们都赢**(多 restart+PAS 的 graphst > 对手单配置 graphst = 自主改进生效);只在 BST-best 是**别的工具**(STAGATE/adept)时追平/输。**→ 输的根因不是"算法不行",是"我们只改进了 graphst,没改 stagate;adept 跑不了"**。**可用杠杆:把多 restart+PAS 也用到 STAGATE**(本机能跑)→ 有望翻 151507/508。
+→ **🔑 关键模式**:**凡 BST-best=GraphST 的片(151669/151673),我们都赢**(多 restart+PAS 的 graphst > 对手单配置 graphst = 自主改进生效);只在 BST-best 是**别的工具**(STAGATE/adept)时追平/输。
+→ **已测杠杆(诚实负结果)**:把多 restart+PAS 推广到 STAGATE 后**重跑 151507/508 未翻盘**——DLPFC 上 stagate PAS(~0.036)远高于 graphst(~0.008),盲选正确保留 graphst;且**我们的 stagate(0.49)< BenchmarkST stagate(0.51/0.57)**,是另一处 config/执行差距(未追,避免钻牛角尖)。**holistic 表不变,beat 2/6 维持。** 工具通用化本身有效(STARmap banksy 验证),只是 DLPFC 上 graphst 仍是盲最优。**→ DLPFC 上稳定超越的真杠杆仍是 adept 工具多样性。**
 
 **STARmap(成像/鼠脑,跨平台对比):** 盲跑 **banksy ARI=0.5734** / NMI=0.696(盲 PAS 选 banksy)。无同协议 leaderboard(跨源参考 STAGATE~0.31)→ **强但仅 suggestive**;证明范式**跨平台泛化**(第三个工具 banksy 盲选胜出)。
 **✅ 自主改进"工具通用"验证(2026-06-18)**:把多 restart + PAS 盲择优从 graphst **推广到 runner-based 工具(stagate/banksy)**——回答 NM reviewer 必问的"你的改进是不是 graphst 专属?"。STARmap banksy 跑 5 restart(notebook cell:seed0 pas=0.041/…/seed4 **pas=0.0091**),PAS 盲选 seed4 → ARI **0.5587→0.5734(+0.015)**,盲、无 GT、无破坏。`analyst_agent._baseline_runner_direct_template` + 回归测试 `tests/test_runner_template_multirestart.py`。

@@ -253,3 +253,17 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **⭐ Stage-C-lite 诊断(151669,K=5,真实 GraphST 多 seed,`scripts/tier2_graphst_seed_diagnostic.py`)**:ARI 跨 seed 0.434–0.550;我们原跑(seed42)撞最差;**多 seed+盲 PAS:0.434→0.498(+0.064)**;seed1=0.550 超参考 0.541。PAS 是有噪 ARI 代理 → 跑增强诊断(8 seed,测 PAS/silhouette/共识 ensemble,`tier2_graphst_seed_ensemble.py`)选最佳盲策略。
 
 **就绪**:STARmap 对比片已注册 `starmap_benchmarkst`(成像/鼠脑/K=7/spatial,pre-flight 通过)。**多 seed 产品实现已设计**(GraphST 模板 3632-3645 套 seed 循环 + env `SPATIAL_EXPLORER_SDD_SEEDS`),待 ensemble 诊断定策略后实施。
+
+### 2026-06-18 晚 — Stage-C 闸门垂直打通(自主续跑,详见 `docs/tier2/gate_decision.md`)
+
+**两个根因修复(都 commit + 回归测试):**
+- **F1 坐标 bug(commit f209d3a)**:iSTBench DLPFC h5ad 把 array 网格索引(row,col 0–127)存进 `obsm['spatial']`,真像素坐标(imagerow/imagecol)只在 obs;产品 loader 原样喂空间图 → 邻接扭曲。对手 BenchmarkST 用 `read_visium`=像素(参考 0.541 是像素口径)。修复 `run_agent._prefer_physical_spatial`(盲/通用,整数网格+有物理列时换像素)→ **151669 0.477→0.683**,惠及所有 Visium SDD/SVG/CCI。
+- **F2 上报泄露(commit 07b5017)**:`core8_figures` 按 **GT-ARI 最高**选上报工具(oracle=泄露),违反报告自己的声明。修复改 **PAS 盲选**上报(GT 只打分),oracle 另列标注 → 151676 虚高 0.513→真实 0.463。**自查自纠泄露**。
+
+**自主改进工具通用化(commit 91d3550)**:多 restart+PAS 从 graphst 推广到 stagate/banksy(runner 模板)。STARmap banksy 验证:5 restart,PAS 盲选 → 0.5587→0.5734。回答"改进是否 graphst 专属"。
+
+**诚实盲跑结果(6 片 DLPFC + STARmap)**:median gap −0.0147,mean ARI 0.544(≈BST GraphST 0.541),**beat 2/6**(151669 +0.142、151673 +0.009——凡 BST-best=GraphST 我们都赢=自主改进生效);输的是 BST-best 为 STAGATE/adept 的片(adept 跑不了)。**PAS vs ARI Spearman −0.771(n=6)= 可校准诚实**;泄露 vs 盲选 delta=0(去泄露不损失)。
+
+**🚦 判定 CONDITIONAL GO**:范式(盲匹配 SOTA+自主改进+泄露受控+校准诚实)成立 → 立即 NatComms/GB 级;NM "稳定超越" 缺口=**工具多样性(adept,需 legacy_pyg 重装)**,已 flag 用户([[project_adept_tooldiversity_lever]])。commit:f209d3a/07b5017/ce8d66b/92f4288/91d3550。测试零回归(17 既存红=删除 fixture+stale,与我无关)。
+
+**进行中**:151507/508 带工具通用多 restart 重跑(测 stagate 是否翻盘 DLPFC)。**下一步**:据结果定;然后考虑横向第二功能(SVG)广度 或 等用户指向。
