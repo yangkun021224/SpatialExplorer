@@ -779,6 +779,24 @@ DATASETS = {
         "ground_truth_col": "celltype",
         "native_obs_cols": ["Animal_ID", "celltype"],
     },
+    # Second cell-type tissue (robustness): MERFISH retina. Opponent STAMapper
+    # median accuracy 0.90. Query DV1.h5ad (10.8k cells, 500-gene panel, GT
+    # celltype 7 ontology classes), reference mouse_LD_P60.h5ad (celltype, 11).
+    "celltype_merfish_retina": {
+        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/spatial/DV1.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse retina (MERFISH, STAMapper cell-type benchmark, 500-gene panel)",
+        "tissue_type": "retina",
+        "paper_summary": (
+            "STAMapper cell-type benchmark. MERFISH mouse retina query DV1 (10.8k "
+            "cells, 500-gene panel) annotated from a matched scRNA reference "
+            "(mouse_LD_P60.h5ad, celltype). Ground truth: celltype (7 ontology "
+            "classes). Opponent STAMapper median accuracy 0.90."
+        ),
+        "ground_truth_col": "celltype",
+        "native_obs_cols": ["region", "dataset", "sampleid", "batch", "majorclass", "celltype"],
+    },
     "slide_seq_hippocampus": {
         "h5ad_path": None,
         "data_path": "data/datasets/slide_seq_v2/hippocampus_puck_200115_08",
