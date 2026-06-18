@@ -1,0 +1,67 @@
+{
+  "per_seed": [
+    {
+      "seed": 0,
+      "ari": 0.6833,
+      "pas": 0.0063,
+      "sil": 0.1011
+    },
+    {
+      "seed": 1,
+      "ari": 0.4671,
+      "pas": 0.0096,
+      "sil": 0.0636
+    },
+    {
+      "seed": 2,
+      "ari": 0.4949,
+      "pas": 0.0099,
+      "sil": 0.0576
+    },
+    {
+      "seed": 3,
+      "ari": 0.5086,
+      "pas": 0.0088,
+      "sil": 0.0686
+    },
+    {
+      "seed": 7,
+      "ari": 0.4198,
+      "pas": 0.0127,
+      "sil": 0.0544
+    },
+    {
+      "seed": 13,
+      "ari": 0.4419,
+      "pas": 0.0099,
+      "sil": 0.0526
+    },
+    {
+      "seed": 21,
+      "ari": 0.4109,
+      "pas": 0.011,
+      "sil": 0.054
+    },
+    {
+      "seed": 42,
+      "ari": 0.4434,
+      "pas": 0.0083,
+      "sil": 0.0495
+    }
+  ],
+  "blind_PAS_best": {
+    "seed": 0,
+    "ari": 0.6833
+  },
+  "blind_silhouette_best": {
+    "seed": 0,
+    "ari": 0.6833
+  },
+  "blind_consensus_ensemble_ari": 0.4252,
+  "oracle_ARI_best": {
+    "seed": 0,
+    "ari": 0.6833
+  },
+  "single_seed_mean": 0.4837,
+  "reference_graphst": 0.541
+}

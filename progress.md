@@ -243,3 +243,13 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **验证**:7 个全新数据集真实跑通;**深层 ORA 端到端确认**(DLPFC 151507:pathway low→**high**、7条显著通路、overall low→**medium**、预测图 6→**7**)。27 新测试全过;回归 132 passed(唯 1 红为既存 Tier-2)。
 - **基线固化**:master 5 个逻辑 commit(63b3af2 runtime / 1fc3e46 core8诚实 / 27e0b4a pipeline+ORA / 428eb75 tests / ae9d601 docs)。清理无关垃圾(`"$LOG"`、`omnipathr-log/`)。工作树干净。
 - **遗留非阻塞**:F2 内容级提示词硬化、prerank 功效、真 GraphST 跨切片 ARI 方差。
+
+### 2026-06-18 — Tier 2 指标战 Phase 0–1 + Stage-C 起步(自主会话)
+
+**Phase 0 rigor 地基完成**:13.0.1 去泄露(commit 7fe1aa2)/13.0.3 Track A 盲选审计 PASS(只用平台+基因数)/13.0.2 ARI 我们=BenchmarkST=同一 sklearn 实现/13.0.4 对手目标表 `docs/tier2/tier2_targets.csv`(Tier2=5功能有真榜单;SDD 多平台)。
+
+**13.1 DLPFC 差距表(`docs/tier2/dlpfc_gap_table.md`)重大发现**:盲跑产品在 151676 上**已超 SOTA 最佳**(0.604>adept 0.586);协议已对齐(我们 GraphST≈BenchmarkST GraphST 按切片);"整体落后"是中位数 vs 12片均值口径错配。151669 是 seed 方差非本质差距。
+
+**⭐ Stage-C-lite 诊断(151669,K=5,真实 GraphST 多 seed,`scripts/tier2_graphst_seed_diagnostic.py`)**:ARI 跨 seed 0.434–0.550;我们原跑(seed42)撞最差;**多 seed+盲 PAS:0.434→0.498(+0.064)**;seed1=0.550 超参考 0.541。PAS 是有噪 ARI 代理 → 跑增强诊断(8 seed,测 PAS/silhouette/共识 ensemble,`tier2_graphst_seed_ensemble.py`)选最佳盲策略。
+
+**就绪**:STARmap 对比片已注册 `starmap_benchmarkst`(成像/鼠脑/K=7/spatial,pre-flight 通过)。**多 seed 产品实现已设计**(GraphST 模板 3632-3645 套 seed 循环 + env `SPATIAL_EXPLORER_SDD_SEEDS`),待 ensemble 诊断定策略后实施。

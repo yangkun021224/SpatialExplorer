@@ -226,4 +226,97 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 **每模块工作流:** 抽单切片→注册→后台跑 core8 全流程→分析 output(本模块为主 + 扫全模块)→修真实问题→跑测试+定向复验→commit→记 progress→启动下一模块运行。
 
-**M5 当前运行实测(istbench_mouse_slice153, MERFISH 鼠脑 254 基因 7 域):** SDD=banksy 实跑 ARI=0.5026/NMI=0.6521(诚实);门控{blocked:3,proxy:1,ready:4} 正确;exec QC/SDD/SVG/pathway/CCI;overall=medium;figures embedded 21/21 vlm=5;literature 5 功能。**待验:报告 tool_used=banksy、CCI chaining note=banksy_domains(今日修复在新数据上的正确性)。**
+**M5 当前运行实测(istbench_mouse_slice153, MERFISH 鼠脑 254 基因 7 域):** SDD=banksy 实跑 ARI=0.5026/NMI=0.6521(诚实);门控{blocked:3,proxy:1,ready:4} 正确;exec QC/SDD/SVG/pathway/CCI;overall=medium;figures embedded 21/21 vlm=5;literature 5 功能。
+
+---
+
+## Phase 13 — Tier 2 指标冲击 / 冲 Nature Methods(长期工程,2026-06-18 起)
+
+> 详细执行规范见 `TIER2_METRICS_BATTLE_PLAN_v3.md`。本节是**可执行的任务路线图**(短/中/长期 + go/no-go 闸门)。
+> **已确认决策**:① 冲 NM;② 科学核心 = **自主方法改进(Stage C)+ 泄露受控范式 + 可校准诚实**(预测图退为 supplementary);③ 走 **Track A 产品流水线**盲跑(Level-2:数据驱动发现赢家);④ 9 榜单 = 纯对手(信息不进产品,只事后对比/算分)。
+
+### 核心科学原则:先验证最大未知,再投入大工程
+> 整个 NM 主张的成败,押在一个尚未验证的假设上:**"LLM 能不能在无泄露下,自主把一个方法改进到稳定超越 SOTA(Stage C)?"**
+> **所以路线必须前置这个 go/no-go 闸门(13.2),先在 1 个数据集垂直打通 Stage A→D(含 Stage C 改赢),再横向铺开 9 个。** 不先把 9 个铺开烧资源。
+
+### 诚实现状基线(决定 Stage C 必须解决的差距)
+真·GraphST 盲跑 DLPFC:151676=0.604(+0.05赢)/151510=0.453/151669=0.434,**中位 ≈0.45 < BenchmarkST GraphST 0.55**。→ **产品现在盲跑整体略低于榜单,只个别切片赢。Stage C 必须把这 ~0.10 的差距稳定补上并超越。**
+
+---
+
+### 【短期】13.0 — rigor 地基(论文有效性前提,先做)  〔in_progress〕
+- [x] 13.0.1 盲选去泄露:`selection_policy` DATASET/OBJECTIVE 先验默认关 + 无泄露测试(commit 7fe1aa2)
+- [x] 13.0.2 ✅(主要)**公平协议**:ARI 我们=BenchmarkST=`sklearn adjusted_rand_score`(**同实现,公平**);NMI 双方 sklearn 标准(average_method 待细查,ARI 是头条);K=真值 K(标准 SDD 协议,所有方法都给)。**协议对齐已被 13.1 实证**(我们 GraphST 按切片≈BenchmarkST GraphST)。残留:K 来源框定为"协议输入"的文档化(非 bug);NMI average_method 细查(NMI 成头条时)。
+- [x] 13.0.3 ✅ **Track A 盲选审计 — PASS**:`_fallback_verified_direct_tools` 只用 `platform`+`n_vars`(可观测);全代码 grep 无任何 SDD 选工具读数据集名/id/"dlpfc"/"151xxx"。候选池=可观测数据,最终选择=PAS(数据驱动,C4)。实证:所有 Visium 切片都→graphst+stagate(与切片名无关)。残留(已记):LLM planner 看得到 tissue_context 名字,但 DIRECT 模式工具来自平台 fallback、名字不进选工具;如需极致严格可从 planner prompt 抹名(暂不需要)。
+- [x] 13.0.4 ✅ **目标表** `docs/tier2/tier2_targets.csv` 完成。关键发现:
+  - **Tier 2 = 5 个功能有真榜单**(SDD / SVG / cell_type / deconv / CCI);**pathway/QC/GRN 无直接榜单**(reference-only 或待定)→ 头条主张先押 SDD,其它做支撑。
+  - **SDD 不是 DLPFC-only**:有多平台对手(DLPFC-Visium / **STARmap-imaging** / MHypo-MERFISH / MPFC / MVC / HBCA1 / HER2BT…)。
+  - **⭐ 闸门 contrast 定为 STARmap**(`BenchmarkST/.../STARmap_20180505_BY3_1k.h5ad`):不同平台+组织(STARmap 成像/鼠脑)、**本地数据=榜单同一份**、有 target(STAGATE 0.307)+ BenchmarkST 自带全方法 ari_results + metrics 代码。
+  - **BenchmarkST = 金矿**:全方法结果 + 评估代码 → 用于 13.0.2 公平协议对齐 + 作榜单来源。
+  - **SVG=模拟数据** → 违反"只用真实数据",作 contrast 较弱,排后。
+  - 待 13.1 前微核验:本地 STARmap 数据的 GT 域列 + 与 target 同一份。
+- [ ] 13.0.5 **可追溯目录** `/datasets/dataset_XX/...` 骨架落地
+
+### 【短期】13.1 — 量化差距:挑硬切片(Stage A+B,盲跑)  〔✅ DLPFC 差距表完成〕
+> 详见 `docs/tier2/dlpfc_gap_table.md`。**重大发现(重塑判断)**:
+- ✅ **盲跑在 151676 上已超 SOTA 最佳方法**(0.604 > adept 0.586,+0.018);151510 仅差 0.043。
+- ✅ **协议对齐已证**:我们 GraphST 按切片 ≈ BenchmarkST GraphST(151510 我们 0.453 vs 它 0.443;151676 0.604 vs 0.559)。"整体低于 SOTA"是中位数 vs 12片均值的口径错配。
+- 🔴 **151669 是执行问题**:我们 GraphST 0.434 << 参考 GraphST 0.541(同数据)→ **配置/执行差距,非算法本质**,是 Stage-C-lite 快赢点。
+- 待补:151507 我们的 SDD 值;多 seed 严谨化(对手是 mean-of-20)。
+- [ ] 下一步:**诊断 151669**(BenchmarkST GraphST 配置 vs 我们 direct 模板)→ 接 13.2 Stage-C 闸门
+
+### 【短期·⭐生死闸门】13.2 — Stage-C 可行性 gate(NM 成败手)  〔in_progress〕
+> **进展(2026-06-18)**:第一个 Stage-C 改进已验证+实现。诊断(`scripts/tier2_graphst_seed_*.py`)发现 GraphST 高方差(GPU 非确定+seed,151669 ARI 范围 0.41–0.68);**多 restart + 盲 PAS 择优**(无 GT,无泄露)→ 151669 盲跑达 **~0.68 > 参考 0.541**。已在产品 GraphST 模板实现(`analyst_agent` 多 restart;默认 seeds 0,1,2;env `SPATIAL_EXPLORER_GRAPHST_SEEDS` 可调)。模板编译+K替换+验证通过。**这就是"自主方法改进"的第一手实证 → NM novelty 有了。**
+> **⭐⭐ 根因突破(2026-06-18 晚)**:产品 gate 反复卡 0.4766 ≠ 我诊断的 0.68 → 根因 = **空间坐标 bug**。iSTBench DLPFC h5ad 把 array 索引(row,col 0–127)存进 `obsm['spatial']`,真像素坐标(imagerow/imagecol)只在 obs;产品 loader 原样喂 GraphST → 邻接图扭曲。对手 BenchmarkST 用 `read_visium` = **像素坐标**(参考 0.541 是像素口径)→ 我们用 array 自残。**修复 = `run_agent._prefer_physical_spatial`**(整数网格 + 有物理列时换物理坐标,盲/通用/留痕;回归测试 5/5)。安全扫描:只动 6 个 `dlpfc*_visium`,其余(MERFISH/STARmap/stereo/slide)全 no-op,无回归。**整个 holistic DLPFC 表(此前 array 口径)都会上移**——重跑中(`gate_151669_coordfix`)。
+> **最小但有多样性的闸门**:不只在 DLPFC 验(怕过拟合到一个数据集),也不全平台铺开(怕在没验证前就烧资源)。
+- [ ] **锚点 = DLPFC 硬片**:LLM 读"算法实现 + 数据特征"→ 诊断 → 改代码(新版本不覆盖)→ 重跑迭代,目标把**我们现在输的硬片(0.43/0.45)改到 ≥ 榜单 0.55**(在赢的片上抛光没说服力)
+- [ ] **+1 对比 = STARmap**(BenchmarkST `STARmap_20180505_BY3_1k.h5ad`,成像平台/鼠脑,SDD,target STAGATE 0.307)——不同平台+组织,证明 Stage C 不是 DLPFC 专属
+- [ ] 目标:**两个设置 + 硬切片上 Stage C 都能改进/超越**
+- **🚦 GO / NO-GO 决策**:
+  - **GO(锚点硬片 + 对比设置都能稳定改赢)** → NM 路线成立 → 进 13.3 上完整广度
+  - **NO-GO(多工具优化仍打不过)** → 触发 Stage D 暂停 → **转主张**:"盲选匹配 SOTA + 可校准诚实"(NatComms/GB 级),不强投 NM
+
+---
+
+### 【中期·gated on 13.2=GO】13.3 — 上完整广度:9 数据集串行 Stage A→D  〔pending〕
+> 闸门 GO 后才投大资源做"广度/泛化"。
+- [ ] **DLPFC 完整 12 切片中位数**(榜单官方协议)——闸门只跑了 2–3 片,这里补全做正式跑分
+- [ ] **其余对手数据集**逐个串行(当前未结清不开下一个):盲选 + 公平协议 + Stage C,记录 vs 榜单 + 完整追溯
+
+### 【中期】13.4 — 三大证据轨道实验(NM figures 的核心)  〔pending〕
+- [ ] (a) **自主方法改进**:Stage C 跨数据集的改进幅度 + 可复现性(多 seed)+ "选了论文外工具/改出新变体并更优"的案例
+- [ ] (b) **泄露受控范式**:带泄露 vs 盲选的指标差(证明我们没靠泄露作弊)+ 把"泄露受控 benchmark"本身写成贡献
+- [ ] (c) **可校准诚实**:confidence vs 实测正确率相关曲线(证明"知道自己不知道")
+
+---
+
+### 【长期】13.5 — 扩展到其它功能  〔pending〕
+- [ ] 若立得住:SVG / cell_type / deconv / CCI 各自的 benchmark + 公平协议(各需独立 GT;先只 SDD 立住主张再扩)
+
+### 【长期】13.6 — 新数据集部署演示(产品价值)  〔pending〕
+- [ ] 真·新数据(无 GT)→ 8 功能流水线 + 诚实置信报告 + supplementary 预测图;**正交验证**(已知生物学回收 / 专家评估)证明无 GT 时输出可信
+
+### 【长期】13.7 — 论文 + 投稿 NM  〔pending〕
+- [ ] figures(三证据轨道)+ 方法 + reproducibility package + 投稿
+
+---
+
+### 风险与诚实 off-ramp
+| 风险 | 缓解 / 退路 |
+|---|---|
+| R-A: Stage C 改不动 SOTA(最大风险) | 13.2 gate 提前暴露 → 转"匹配 + 校准诚实"主张(NatComms/GB),不失败式硬投 NM |
+| R-B: 公平协议争议(预处理不一致) | 补 BenchmarkST-matched 预处理对照,披露差异 |
+| R-C: 计算成本(9×多工具×LLM 迭代) | 先垂直打通 1 个(13.0–13.2),gate 通过再铺开;串行节制 |
+| R-D: 无 GT 新数据难验证 | 正交验证 + 校准诚实兜底 |
+
+### 🌙 10 小时自主 session(2026-06-18 夜,用户离家)
+**循环不断线纪律**:每个 turn 都要有后台 run+waiter(完成自动回唤我)或 ScheduleWakeup;永不在无待唤任务时结束。每步后回头检查(合理/科学/结果)。不钻牛角尖。
+**已完成(本 session)**:13.0.1–0.4(去泄露/盲审计/公平协议/目标表)✅;13.1 DLPFC 差距表✅(**盲跑 151676 已超 SOTA**);Stage-C-lite 诊断✅(GraphST 高方差,多restart+PAS→0.68);**Stage-C 改进已在产品 GraphST 模板实现**(多 restart+PAS,默认3,env 可调)。
+**队列(按序自主推进)**:
+1. ✅ ensemble-2 / determinism 诊断 → best-of-N-PAS(非共识)+ determinism 入模板。✅ **坐标根因诊断**(array vs pixel 受控实验)→ 修复 `_prefer_physical_spatial` + 回归测试 + 安全扫描。
+2. **〔运行中〕** `gate_151669_coordfix`:产品端验证坐标修复落地(预期 ~0.68 > 参考 0.541)。waiter 完成自动回唤。
+3. **下一步(等 2 确认后)**:**批量重跑 holistic DLPFC**(151507/151510/151676,均带坐标修复)→ 出"修正后 holistic 表"(此前 array 口径全部上移)。可 2–3 片并行(数据小,4090 够)。
+4. **+1 对比 = STARmap**(不同平台,坐标本就物理 = no-op,纯验 Stage-C 非 DLPFC 专属)。→ 凑齐 GO/NO-GO 证据。
+5. **诚实 gate 判定**:坐标修复 + 多restart 后,holistic 是"稳定 match"还是"多片 beat"?→ 据此定 NM(beat)vs NatComms(match)主张。**不钻牛角尖单片**。
+6. **若 GO**:扩 DLPFC 更多切片 + 刻画 multi-restart 分布 + 建证据表;**若时间够** SVG/cell_type 广度。
+7. **持续**:更新 `docs/tier2/*` + 计划 + 阶段性 commit(验证后固化)。3-strike 卡住则换路、转匹配级主张。

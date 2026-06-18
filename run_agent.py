@@ -445,6 +445,23 @@ DATASETS = {
         "ground_truth_col": "original_domain",
         "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
     },
+    # ── Tier-2 gate CONTRAST: STARmap (BenchmarkST), imaging platform, mouse brain ──
+    # Different platform + tissue from DLPFC-Visium; real data = BenchmarkST's exact
+    # dataset; leaderboard target STAGATE ~0.31-0.51. GT=label (7 regions: CC/HPC/L1-L6).
+    "starmap_benchmarkst": {
+        "h5ad_path": "data/datasets/SDD/BenchmarkST/BenchmarkST/BenchmarkST-main/ADEPT/dataset/STARmap/STARmap_20180505_BY3_1k.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "starmap",
+        "tissue_context": "Mouse brain visual cortex (STARmap, BenchmarkST STARmap_20180505_BY3_1k), 1020-gene imaging panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "STARmap mouse visual cortex (BenchmarkST STARmap_20180505_BY3_1k). "
+            "1020-gene imaging panel, 1207 cells. 7 annotated regions "
+            "(CC/HPC/L1-L6). No matched scRNA reference."
+        ),
+        "ground_truth_col": "label",
+        "native_obs_cols": _BASE_QC_COLS + ["label", "Total_counts", "X", "Y"],
+    },
     # ── ORA-fix confirmation (pathway-enrichment deep fix) — FRESH ──
     "dlpfc151507_visium": {
         "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
@@ -1119,6 +1136,58 @@ def _sanitize_obs_for_h5ad(adata) -> None:
                 pass
 
 
+def _prefer_physical_spatial(adata) -> None:
+    """Ensure obsm['spatial'] holds PHYSICAL coordinates, not array/grid indices.
+
+    Standard spatial-domain methods (GraphST, STAGATE, BANKSY ...) build their
+    neighbour graph from physical positions — this is exactly what `sc.read_visium`
+    stores (pixel coords) and what every published leaderboard (e.g. BenchmarkST)
+    used. Some prepared h5ads (notably the iSTBench DLPFC export) instead stored
+    array/grid indices (row,col ∈ 0..~150) in obsm['spatial'] while keeping the true
+    pixel coords in obs. Feeding array indices to the graph distorts neighbourhoods
+    and silently handicaps every spatial function.
+
+    This normalisation is BLIND and GENERAL: it is applied uniformly to all data,
+    uses no labels/leaderboard info, and only fires when obsm['spatial'] is clearly
+    an integer grid *and* genuine physical coords are available in obs. For data
+    that already carries physical coords (float, large range) it is a no-op.
+    """
+    import numpy as _np
+
+    if "spatial" not in adata.obsm:
+        return
+    sp = _np.asarray(adata.obsm["spatial"], dtype=float)
+    finite = sp[_np.isfinite(sp)]
+    if finite.size == 0:
+        return
+    looks_like_grid = bool(_np.allclose(finite, _np.round(finite))) and float(_np.max(_np.abs(finite))) < 1000.0
+    if not looks_like_grid:
+        return
+    # Standard physical-coordinate column names, in priority order.
+    for r_col, c_col in (
+        ("imagerow", "imagecol"),
+        ("pxl_row_in_fullres", "pxl_col_in_fullres"),
+        ("pixel_x", "pixel_y"),
+        ("x_pixel", "y_pixel"),
+    ):
+        if r_col in adata.obs and c_col in adata.obs:
+            pix = adata.obs[[r_col, c_col]].to_numpy(dtype=float)
+            if not _np.all(_np.isfinite(pix)):
+                continue
+            pix_max = float(_np.max(_np.abs(pix[_np.isfinite(pix)])))
+            # Only swap if the candidate is genuinely a finer/physical scale.
+            if pix_max <= float(_np.max(_np.abs(finite))):
+                continue
+            adata.obsm["spatial_array"] = sp  # keep original for provenance
+            adata.obsm["spatial"] = pix
+            print(
+                f"  [_load_data] obsm['spatial'] looked like array indices "
+                f"(max={float(_np.max(_np.abs(finite))):.0f}); swapped to physical "
+                f"coords ('{r_col}','{c_col}', max={pix_max:.0f}) for the spatial graph"
+            )
+            return
+
+
 def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None = None):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
@@ -1178,6 +1247,7 @@ def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None =
         print(f"  [_load_data] loading direct h5ad: {data_path}")
         adata = sc.read_h5ad(str(data_path))
         adata.var_names_make_unique()
+        _prefer_physical_spatial(adata)
         h5ad_path = str(data_path)
 
     # ── Phase 6 Q0-1: non-Visium dispatch ───────────────────────────
