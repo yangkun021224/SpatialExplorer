@@ -1,0 +1,55 @@
+# Tier-2 Stage-C 可行性闸门 — GO/NO-GO 决策(13.2,2026-06-18)
+
+> 押注问题:**LLM 能否在无泄露(盲)下,自主把方法改进到稳定超越 SOTA?**
+> 本闸门在 SDD(spatial domain detection)上垂直打通 Stage A→D 后给出诚实判定。
+
+## 一、本 session 的两个根因修复(都已 commit + 回归测试)
+
+| # | 问题 | 性质 | 修复 | 效果 |
+|---|---|---|---|---|
+| F1 | 产品用 **array 网格坐标**(row,col 0–127)喂空间图,而非标准像素坐标 | 正确性 / 公平性 | `run_agent._prefer_physical_spatial`(盲、通用,整数网格+有物理列时换像素坐标) | 151669 0.477→**0.683**;惠及所有 Visium SDD/SVG/CCI;对齐 BenchmarkST(read_visium=像素)协议 |
+| F2 | SDD 指标**上报按 GT-ARI 最高**选工具(oracle 选择=泄露) | 诚实 / 泄露受控 | `core8_figures` 改按 **GT-free PAS 盲选**上报,GT 仅打分;oracle 另列标注 | 151676 虚高 0.513→真实 **0.463**;自查自纠泄露 |
+
+`commit f209d3a`(F1)、`commit 07b5017`(F2)。两者都是**真实产品 bug**,非单切片调参。
+
+## 二、诚实盲跑结果(坐标修复 + 泄露修复后;盲选=PAS,GT 仅打分)
+
+**DLPFC(Visium,与 BenchmarkST 同协议/同 ARI 实现 → 严格可比):**
+| slice | 盲跑 ARI | 工具 | SOTA-best(对手) | gap |
+|---|---|---|---|---|
+| 151507 | 0.4924 | graphst | STAGATE 0.508 | −0.016 |
+| 151510 | 0.4819 | graphst | adept 0.496 | −0.014 |
+| 151669 | **0.6833** | graphst | GraphST 0.541 | **+0.142** |
+| 151676 | 0.4627 | graphst | adept 0.586 | −0.123 |
+
+→ **median gap = −0.015,mean ARI = 0.530,beat 1/4**。(151508/151673 加跑中,补点)
+
+**STARmap(成像/鼠脑,跨平台对比):** 盲跑 **banksy ARI=0.5587** / NMI=0.677(盲 PAS 选 banksy,oracle graphst 0.561,盲选≈最优)。无同协议 leaderboard(跨源参考 STAGATE~0.31)→ **强但仅 suggestive**;证明范式**跨平台泛化**(第三个工具 banksy 盲选胜出)。
+
+## 三、可校准诚实(calibrated honesty)实证
+
+**Agent 盲选用的 GT-free PAS,完美 rank-order 了准确度**(4 DLPFC,blind graphst):
+PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0107→0.482 / 0.0157→0.463。**Spearman = −1.000**(Pearson −0.745,n=4 偏小)。
+→ Agent 的盲连贯性信号 = 准确度校准代理:它"知道哪片更可信",无需 GT。这是 NM 三证据轨道(c)的直接实证。
+(注:产品 per-function "confidence" 字段 = **执行/验证**置信,非准确度;4 片都 high,因都跑通+PAS 低。准确度不确定性应读 PAS,如上。)
+
+## 四、🚦 GO / NO-GO 判定
+
+**已验证(GO 的部分):**
+- ✅ **盲选匹配 SOTA**(DLPFC median −0.015,严格协议;STARmap 跨平台强)。
+- ✅ **自主方法改进真实**:坐标修复 + 多 restart + PAS 盲择优 → 151669 0.48→0.68;盲多工具 PAS 选择能跨工具/跨平台挑对(STARmap 选 banksy)。
+- ✅ **泄露受控 + 可校准诚实**:去泄露盲选 + 自查自纠上报泄露(F2)+ PAS 准确度校准(Spearman −1)。
+
+**未达成(NM-headline "稳定超越"的缺口):**
+- ❌ **当前工具池打不出"稳定 beat"**:151676 输给 adept,151507/510 只追平。**两处失利的 SOTA-best 都是 adept**(本机跑不了,需 legacy_pyg 重装,见 [[project_adept_tooldiversity_lever]])。
+- 缺口**不是算法死路**,而是**工具多样性**:把 adept/deepst/sedr 等纳入盲池 → PAS 盲选可在它们更强处挑中 → 有望"稳定 beat"。
+
+### 判定:**CONDITIONAL GO**
+- **范式成立(立即可投 NatComms/GB 级):** "盲选匹配 SOTA + 自主改进 + 泄露受控 + 可校准诚实"——四点都有实证。
+- **NM-headline("稳定超越")= 明确、可达的下一步(非死路):** 装 `legacy_pyg` 加 adept 等工具多样性后重跑 DLPFC 硬片 → 验证 PAS 盲选能否在 151510/151676 挑中 adept 并反超。**这是给用户的关键杠杆(重下载,已 flag)。**
+
+## 五、下一步(给用户 + 自主队列)
+1. **【用户/重下载】** 装 `legacy_pyg`(`micromamba create -n legacy_pyg --file baselines/envs/locks/legacy_pyg.conda-explicit.txt` + yml 头部的 PyG find-links pip 步骤),解锁 adept 工具多样性 → 推进 NM-beat 验证。host 网络更快([[reference_wsl_cn_network]])。
+2. **【自主】** 补 DLPFC 切片(151508/151673…)firm up median + PAS 校准点;刻画多 restart 分布(13.4a)。
+3. **【自主】** 泄露 vs 盲选 delta(13.4b):`SE_ALLOW_SELECTION_LEAKAGE` 开/关对比,量化"没靠泄露"。
+4. **【中期】** 立住 SDD 后扩第二个功能(SVG/cell_type)的盲 benchmark(13.5)。

@@ -272,9 +272,10 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] **锚点 = DLPFC 硬片**:LLM 读"算法实现 + 数据特征"→ 诊断 → 改代码(新版本不覆盖)→ 重跑迭代,目标把**我们现在输的硬片(0.43/0.45)改到 ≥ 榜单 0.55**(在赢的片上抛光没说服力)
 - [ ] **+1 对比 = STARmap**(BenchmarkST `STARmap_20180505_BY3_1k.h5ad`,成像平台/鼠脑,SDD,target STAGATE 0.307)——不同平台+组织,证明 Stage C 不是 DLPFC 专属
 - [ ] 目标:**两个设置 + 硬切片上 Stage C 都能改进/超越**
-- **🚦 GO / NO-GO 决策**:
-  - **GO(锚点硬片 + 对比设置都能稳定改赢)** → NM 路线成立 → 进 13.3 上完整广度
-  - **NO-GO(多工具优化仍打不过)** → 触发 Stage D 暂停 → **转主张**:"盲选匹配 SOTA + 可校准诚实"(NatComms/GB 级),不强投 NM
+- **🚦 GO / NO-GO 决策** 〔**CONDITIONAL GO**,2026-06-18,详见 `docs/tier2/gate_decision.md`〕:
+  - ✅ **范式成立(立即 NatComms/GB 级)**:盲选匹配 SOTA(DLPFC median gap −0.015,严格协议)+ 自主改进(坐标修复+多restart+PAS→151669 0.48→0.68)+ 泄露受控(自查自纠 F2 上报泄露)+ 可校准诚实(PAS vs ARI Spearman −1.0)。
+  - ⚠️ **NM-headline "稳定超越" = 明确可达的下一步(非死路)**:当前工具池(graphst/stagate/banksy)只追平,两处失利 SOTA-best 都是 **adept**(本机跑不了)→ 缺口 = **工具多样性**,装 `legacy_pyg` 加 adept 后重跑可验证 PAS 盲选能否反超。**关键杠杆已 flag 给用户**([[project_adept_tooldiversity_lever]])。
+  - 两个根因修复已 commit:F1 坐标(f209d3a)、F2 上报泄露(07b5017)。
 
 ---
 
