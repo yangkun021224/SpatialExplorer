@@ -233,3 +233,13 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 
 - **Run A 数据集**:全新注册 `dlpfc151508_visium`(Br5292,**全新供体**,7层,Visium 33538基因,生counts)。
 - **启动暴露真实代码 bug**:`_compat.py` **无条件**关 dask `query-planning`(为老 dask 写),但当前 **dask 2026.1.1 删了 legacy 后端** → `import dask.dataframe` 在包导入期 `NotImplementedError`,整条流水线起不来。**根因修复**:改成**探测式版本自适应**(设 False→探测导入→失败则还原默认再导入);实测崩溃链 → IMPORT CHAIN OK。旁注 `grn_adapters.py:2095` 子进程同类设置暂不动(GRN 被门控)。
+
+### 2026-06-18 验收闭环 ✅ 完成(基线已固化)
+
+**3-审计并行复核**(A/B/C 三个全自主 run 各一个只读审计 agent)→ 汇总 ~40 条问题 → 14 处修复 → 3 批真实零介入运行验证 → 提交基线。详见 `ACCEPTANCE_FINDINGS_20260618.md`。
+
+- **关键澄清(F1)**:core8 DIRECT 跑的是**真 GraphST/STAGATE/banksy**(Run C 实测真 GraphST,ARI 0.6037>paper 合法)。Run A 的 PCA+KMeans 是真 GraphST 失败后 **LLM 自修复的替身**,已由 C5 降级为 medium+needed_repair。**工具不是假的、不用重配**。
+- **14 处修复**:C1 CCI按边数 / C2 pathway显著性 / C3 SVG滤MT / C4 PAS域选择 / C5 needed_repair / C6 QC覆盖率 / C7+C10 回退路由 / C8 CCI规模 / C9 Ensembl物种 / C13 goal去假平台 / F2 预测图证据门控 / F3 不冒称VLM校验 / **深层ORA**(背景集改全基因全集→pathway真富集)。
+- **验证**:7 个全新数据集真实跑通;**深层 ORA 端到端确认**(DLPFC 151507:pathway low→**high**、7条显著通路、overall low→**medium**、预测图 6→**7**)。27 新测试全过;回归 132 passed(唯 1 红为既存 Tier-2)。
+- **基线固化**:master 5 个逻辑 commit(63b3af2 runtime / 1fc3e46 core8诚实 / 27e0b4a pipeline+ORA / 428eb75 tests / ae9d601 docs)。清理无关垃圾(`"$LOG"`、`omnipathr-log/`)。工作树干净。
+- **遗留非阻塞**:F2 内容级提示词硬化、prerank 功效、真 GraphST 跨切片 ARI 方差。
