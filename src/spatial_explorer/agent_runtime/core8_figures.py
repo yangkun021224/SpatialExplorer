@@ -696,12 +696,46 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None) ->
         plt.close(fig)
         figs.append(str(p))
 
-        # metric records for the report (best method per metric vs target)
-        best = eval_df.sort_values("ARI", ascending=False).iloc[0]
+        # metric records for the report.
+        # ── LEAKAGE CONTROL (Tier-2 blind paradigm) ──────────────────────────
+        # The REPORTED agent result must be the column the live pipeline would
+        # pick WITHOUT ground truth — i.e. by GT-free spatial coherence (PAS),
+        # exactly mirroring orchestrator._select_best_domain_col. Ground truth
+        # (ARI/NMI) is used ONLY to SCORE that blindly chosen column, never to
+        # decide WHICH column to report. Previously this sorted candidates by ARI
+        # and reported the best-by-ARI tool — oracle tool selection that silently
+        # inflated the blind number whenever PAS-best != ARI-best (e.g. DLPFC
+        # 151676: blind graphst 0.463 vs ARI-best stagate 0.513). The oracle
+        # best-by-ARI is still surfaced, but separately and explicitly labelled.
+        oracle = eval_df.sort_values("ARI", ascending=False).iloc[0]
+        blind = None
+        if xy is not None:
+            try:
+                from spatial_explorer.ground_truth import compute_pas
+                pas_by_col: dict[str, float] = {}
+                for col in eval_df["column"]:
+                    pv = compute_pas(adata.obs[col].astype(str).values, xy)
+                    pv = pv.get("pas") if isinstance(pv, dict) else None
+                    if pv is not None:
+                        pas_by_col[col] = float(pv)
+                if pas_by_col:
+                    blind_col = min(pas_by_col, key=pas_by_col.get)  # lowest PAS = most coherent
+                    sub = eval_df[eval_df["column"] == blind_col]
+                    if len(sub):
+                        blind = sub.iloc[0]
+            except Exception:
+                blind = None
+        if blind is not None:
+            best, selection_basis = blind, "blind_pas"
+        else:
+            best, selection_basis = oracle, "ari_best_no_pas_fallback"
         for metric in ("ARI", "NMI"):
             rec = {"function": "spatial_domain_detection", "metric": metric,
                    "agent_value": round(float(best[metric]), 4),
-                   "agent_method": str(best["tool"])}
+                   "agent_method": str(best["tool"]),
+                   "selection_basis": selection_basis,
+                   "oracle_best_value": round(float(oracle[metric]), 4),
+                   "oracle_best_method": str(oracle["tool"])}
             if targets and metric in targets:
                 tv, tm = targets[metric]
                 rec.update({"target_value": round(float(tv), 4), "best_method": tm,

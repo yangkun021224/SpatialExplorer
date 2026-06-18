@@ -84,6 +84,26 @@ ARI 跨 seed:0=**0.683**/3=0.517/2=0.495/1=0.467/13=0.441/7=0.416/21=0.413(范�
 **修复(产品级、盲、通用):** `run_agent._prefer_physical_spatial`(`run_agent.py`)——当 `obsm['spatial']` 是整数网格且 obs 有物理像素列(imagerow/imagecol、pxl_*_in_fullres、pixel_x/y)时,换成物理坐标(原值存 `obsm['spatial_array']` 留痕)。统一应用、不用任何标签/排行榜信息;对已是物理坐标(float、大尺度)的数据 = no-op。回归测试 `tests/test_run_agent_physical_spatial.py`(5/5 PASS)。
 - **这不是钻牛角尖**:是真实产品 bug(非标准坐标),修一次惠及**所有 Visium 的 SDD/SVG/CCI**(已核 `analyst_agent`:SVG 的 Moran's I 权重矩阵 @1400/1560、CCI 的邻接都从 `obsm['spatial']` 建图 → array 索引会扭曲整套空间分析),且有干净的公平性依据(对齐 BenchmarkST 协议)。
 - **重跑 `gate_151669_coordfix`(像素坐标 + 多 restart + determinism)** 验证落地 → 预期 ~0.68(远超参考 0.541)。
+- ✅✅ **端到端确认(2026-06-18)**:产品 `gate_151669_coordfix` → **graphst_domains ARI=0.6833**(原 0.4766;参考 0.541;target 0.55)→ **delta +0.133 over target,+0.14 over reference GraphST**。NMI=0.6874(+0.045)。PAS=0.0063(低=连贯)。**与受控实验预测的 0.683 完全吻合**。最硬切片(原本最大输 −0.107)现**反超**。盲(PAS 选)、公平(像素=BenchmarkST 口径)、可复现(determinism)。其余 3 片(151507/510/676)重跑中。
+
+## ⭐⭐ 第二个根因:SDD 指标上报的泄露(自查自纠,2026-06-18)
+坐标修复后重跑 4 片,151676 暴露**第二个 bug**:上报的 SDD 指标选的是 **GT-ARI 最高**的列(stagate 0.5135),而不是产品盲选的列(PAS-best graphst 0.4627)。其余 3 片 PAS-best 恰好 = ARI-best,bug 隐形;151676 二者分裂才暴露。
+- **根因**:`core8_figures.compute_sdd_metric_and_figures` 里 `best = eval_df.sort_values("ARI").iloc[0]` —— **用 GT 选要上报哪个工具** = oracle 选择 = 泄露。直接违反报告自己的声明"ground truth read only for scoring, never for tool selection"。
+- **修复**:改为按 **GT-free PAS 盲选**上报列(镜像 `orchestrator._select_best_domain_col`),GT 只用于给盲选列打分;另把 oracle best-by-ARI 作为**单独、明确标注**的 ceiling 字段(`oracle_best_value/method`)。回归测试 `tests/test_core8_sdd_blind_metric_selection.py`(构造 PAS-best≠ARI-best 的发散用例,2/2 PASS)。报告模板加"Agent (blind)"列 + oracle 注脚。
+- **诚实方向**:这把 151676 从虚高的 0.513 改回真实的 0.463(更难看但真实)。**自查自纠泄露 = 强化"可校准诚实"范式可信度**。
+
+## ✅✅ 诚实盲跑 holistic 表(坐标修复 + 泄露修复后,GT 仅打分)
+| slice | 盲跑 ARI | 工具 | oracle(GT-best) | SOTA-best | gap |
+|---|---|---|---|---|---|
+| 151507 | 0.4924 | graphst | =graphst | STAGATE 0.508 | −0.016 |
+| 151510 | 0.4819 | graphst | =graphst | adept 0.496 | −0.014 |
+| 151669 | **0.6833** | graphst | =graphst | GraphST 0.541 | **+0.142 赢** |
+| 151676 | 0.4627 | graphst | stagate 0.513 | adept 0.586 | −0.123 |
+
+- **median gap = −0.015,mean ARI = 0.530,beat 1/4**。
+- **诚实结论:盲跑在 DLPFC "匹配 SOTA"**(2 片噪声内,1 片大赢 +0.14,1 片明显输给 adept—我们跑不了的工具)。**不是"稳定超越"**。
+- vs 坐标修复前(array 口径 median −0.03):坐标修复把 worst slice 151669 从 0.48→0.68、median 略升;但 151676 因坐标噪声 + 泄露修复回落。净:**worst-case 大幅改善 + 更诚实**,但"稳定 beat"仍需**工具多样性(adept,本机缺 legacy_pyg)**。
+- → **gate 判定倾向**:支撑"盲选匹配 SOTA + 泄露受控 + 校准诚实"(NatComms/GB 级);"稳定 beat → NM"需补 adept 等工具多样性。STARmap 跨平台对比待跑以补全证据。
 
 ## Gate 目标 + 运行(13.2)
 | gate 数据集 | 平台 | SOTA-best(对手) | 来源 | 我们产品(8-restart) |

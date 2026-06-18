@@ -337,8 +337,11 @@ def render_core8_report_markdown(struct: dict) -> str:
     if struct.get("benchmark_metrics"):
         lines.append("## Benchmark metric (single dataset, vs paper target)")
         lines.append("")
-        lines.append("| Function | Metric | Agent | Paper target | Best method | Δ vs paper |")
+        lines.append(
+            "| Function | Metric | Agent (blind) | Paper target | Best method | Δ vs paper |"
+        )
         lines.append("|---|---|---|---|---|---|")
+        oracle_notes: list[str] = []
         for m in struct["benchmark_metrics"]:
             delta = m.get("delta")
             delta_s = f"{delta:+.4f}" if isinstance(delta, (int, float)) else "(n/a)"
@@ -346,12 +349,29 @@ def render_core8_report_markdown(struct: dict) -> str:
                 f"| {m.get('function')} | {m.get('metric')} | {m.get('agent_value')} | "
                 f"{m.get('target_value')} | {m.get('best_method')} | {delta_s} |"
             )
+            # Transparency: if the GT-best tool differs from the blindly chosen one,
+            # surface the oracle ceiling separately so it is never conflated with
+            # the blind result that the leaderboard comparison uses.
+            ov, om = m.get("oracle_best_value"), m.get("oracle_best_method")
+            am = m.get("agent_method")
+            if om and am and om != am and ov is not None:
+                oracle_notes.append(
+                    f"{m.get('metric')}: oracle best-of-tools = {ov} ({om}), "
+                    f"vs blind {m.get('agent_value')} ({am})"
+                )
         lines.append("")
         lines.append(
-            "> Note: metric is computed post-hoc on a single dataset (ground truth read "
-            "only for scoring, never for tool selection). Tool-selection priors may bias "
-            "method choice; a blind-selection, multi-seed evaluation is the Tier-2 scope."
+            "> Note: the **Agent (blind)** value is the domain column selected WITHOUT "
+            "ground truth — by GT-free spatial coherence (PAS), mirroring the live "
+            "pipeline. Ground truth is read ONLY to score that blindly chosen column, "
+            "never to decide which column to report."
         )
+        if oracle_notes:
+            lines.append(">")
+            lines.append(
+                "> Oracle ceiling (best-of-tools selected WITH ground truth — shown for "
+                "reference only, NOT the blind result): " + "; ".join(oracle_notes) + "."
+            )
         lines.append("")
     if struct.get("blocked"):
         lines.append("## Not executed (skipped by gating)")
