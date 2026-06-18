@@ -381,6 +381,137 @@ DATASETS = {
         "ground_truth_col": "original_domain",
         "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
     },
+    # iSTBench 10x Visium DLPFC sample1 slice 151508 (Br5292) — FRESH, NOT-YET-RUN
+    # dataset for the end-to-end OVERALL acceptance re-verification (zero-intervention
+    # discipline). Distinct donor from the s2 (Br5595) / s3 (Br8100) slices already
+    # run. Full 7 cortical layers (L1-L6 + WM), 33538-gene whole-transcriptome, raw
+    # counts -> exercises QC normalisation + the full-capability Visium tool path.
+    # No matched scRNA reference -> cell_type/deconvolution gate as blocked.
+    "dlpfc151508_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151508 (Br5292)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151508 (Br5292 cohort). "
+            "Whole-transcriptome (33538 genes). 7 manually annotated regions: "
+            "cortical layers L1-L6 + white matter (WM). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
+    # iSTBench 10x Visium DLPFC sample3 slice 151676 (Br8100) — FRESH, NOT-YET-RUN
+    # parallel overall-acceptance dataset (Run C). Second Visium donor's sibling
+    # slice for a cross-slice consistency check vs the s3 151674 already run and
+    # vs Run A (151508, Br5292). Full 7 cortical layers, 33538-gene whole-
+    # transcriptome, raw counts. No matched scRNA reference -> cell_type/deconv blocked.
+    "dlpfc151676_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151676 (Br8100)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151676 (Br8100 cohort). "
+            "Whole-transcriptome (33538 genes). 7 manually annotated regions: "
+            "cortical layers L1-L6 + white matter (WM). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
+    # iSTBench MERFISH brain S11, largest single slice (slices==1, 14195 cells) —
+    # FRESH, NOT-YET-RUN parallel overall-acceptance dataset (Run B). 374-gene
+    # imaging panel, 8 anatomical domains (striatum / cortical layers II-VI /
+    # corpus callosum / olfactory / pia mater / ventricle). celltype dropped to
+    # avoid GT leakage. No matched scRNA reference -> cell_type/deconvolution blocked.
+    "istbench_merfish_s11": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s11_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S11 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S11, largest single slice). "
+            "374-gene imaging panel. Spatial domains annotated as original_domain "
+            "(8 anatomical regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
+    # ── ORA-fix confirmation (pathway-enrichment deep fix) — FRESH ──
+    "dlpfc151507_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151507 (Br5292)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151507 (Br5292 cohort). "
+            "Whole-transcriptome (33538 genes). 7 annotated regions: cortical "
+            "layers L1-L6 + white matter (WM). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
+    # ── 2026-06-18 verification batch (13 acceptance fixes) — 3 FRESH, never-run ──
+    "dlpfc151669_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151669 (Br5595)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151669 (Br5595 cohort). "
+            "Whole-transcriptome (33538 genes). 5 annotated regions (L3-L6 + WM; "
+            "L1/L2 sparse in this donor). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151510_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151510 (Br5292)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151510 (Br5292 cohort). "
+            "Whole-transcriptome (33538 genes). 7 annotated regions: cortical "
+            "layers L1-L6 + white matter (WM). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col",
+            "imagerow", "imagecol", "slices",
+        ],
+    },
+    "istbench_merfish_s12": {
+        "h5ad_path": "data/derived/istbench_merfish_brain_s12_slice.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse brain coronal section (MERFISH, iSTBench Brain S12 single slice), 374-gene panel",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "iSTBench MERFISH mouse brain (Brain S12, largest single slice). "
+            "374-gene imaging panel. Spatial domains annotated as original_domain "
+            "(8 anatomical regions). No matched scRNA reference."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + ["original_domain", "barcode", "slices", "X", "Y"],
+    },
     "mouse_brain": {
         "h5ad_path": None,  # uses squidpy.datasets.visium_hne_adata()
         "tissue_context": "Adult mouse brain sagittal section (Visium)",
@@ -1643,7 +1774,7 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
     p.add_argument(
         "--user-goal",
         default="Analyze spatial domain structure, cell type composition, "
-                "and key spatially variable genes in this Visium dataset",
+                "and key spatially variable genes in this spatial transcriptomics dataset",
     )
     p.add_argument("--output-dir", default=None)
     p.add_argument("--max-debate-rounds", type=int, default=3)
