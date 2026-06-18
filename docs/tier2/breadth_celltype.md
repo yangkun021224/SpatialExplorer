@@ -22,6 +22,15 @@
 - **默认输出非 benchmark 级**(细胞类型 acc 1.5%,因 62k 未注释)。**全规模 = 纯 config**(无需改码):`SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=0`、`SPATIAL_EXPLORER_CELLTYPE_MAX_REFERENCE_CELLS=0`(query/ref 不设上限);max_spatial_cells/epochs/reference 都已 env-gated。
 - **产品含义(给用户)**:① Tier-2 广度 benchmark 要用全规模 env;② 产品**正常分析新数据**时,reference-based 功能默认 smoke 会留大量 `unassigned`——若要真注释,需开全规模(是否改默认是产品决策)。`overall_confidence=low` 已诚实反映(默认 bounded)。
 
+## 广度全景评估(哪些第二功能今晚可盲跑,2026-06-18)
+| 功能 | 状态 | 原因 |
+|---|---|---|
+| **cell_type** | ✅ 已做(0.834 vs 0.863) | 数据 ready(query+ref h5ad,GT celltype),全规模 config 可跑 |
+| SVG | ❌ 不宜 | benchmark 是 **simulated** 数据,违反"只用真实数据"约束 |
+| **deconvolution** | ⛔ 本地阻塞 | **GT proportions `Out_cell_ratio_1x.csv` 本地缺失**(zip 只有 Out_gene_expressions + ref),JSD/RMSE 算不了 → 需下载(走下载协议,已 flag) |
+| CCI | ⚠️ 弱 | 同 DLPFC 组织(无多样性)+ 需 pathway-level 评分;且 reference-based 默认 smoke |
+→ **今晚能干净盲跑的第二功能只有 cell_type(已做)**。deconv 需下载 GT;SVG 违约束;CCI 弱。**广度继续推进需用户决策(下载 deconv GT / 选功能 / 默认规模)。**
+
 ## 判断
 - **广度主张获第二个支点**:盲选匹配 SOTA 从 SDD 扩到 cell-type(0.834 vs 0.863)。
 - **下一步**:① 同法测 deconvolution(STdeconv,需 GT proportions);② 是否把 reference-based 功能默认提到 benchmark 规模(产品决策);③ STAMapper config 对齐(epochs/reference)缩小 −0.029。
