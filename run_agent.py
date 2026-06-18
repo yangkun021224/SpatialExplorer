@@ -759,6 +759,26 @@ DATASETS = {
         ],
         "loader_kwargs": {"subsample_n": 200000},
     },
+    # ── Tier-2 BREADTH: cell-type annotation benchmark (STAMapper opponent) ──
+    # Reference-based annotation: query = MERFISH spatial (GT celltype), reference
+    # = matched scRNA (hypothalamic_sc.h5ad, celltype). Opponent STAMapper accuracy
+    # 0.863 (docs/tier2 targets). Run with --reference-h5ad <scRNA> --reference-
+    # label-column celltype. 153/160 query genes overlap the reference (96%).
+    "celltype_merfish_hypothalamic": {
+        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/spatial/MERFISH_hypothalamic_1.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "merfish",
+        "tissue_context": "Mouse hypothalamic preoptic (MERFISH, STAMapper cell-type benchmark, 160-gene panel)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "STAMapper cell-type annotation benchmark. MERFISH mouse hypothalamic "
+            "preoptic query (64k cells, 160-gene panel) annotated from a matched "
+            "scRNA reference (hypothalamic_sc.h5ad, 30k cells, celltype). Ground "
+            "truth: celltype (9 classes). Opponent STAMapper accuracy 0.863."
+        ),
+        "ground_truth_col": "celltype",
+        "native_obs_cols": ["Animal_ID", "celltype"],
+    },
     "slide_seq_hippocampus": {
         "h5ad_path": None,
         "data_path": "data/datasets/slide_seq_v2/hippocampus_puck_200115_08",
