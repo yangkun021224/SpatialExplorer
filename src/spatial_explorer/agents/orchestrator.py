@@ -1282,16 +1282,48 @@ class Orchestrator:
                     # domains). Non-domain outputs still land in
                     # `produced_columns` for visibility.
                     if step.skill_category == "spatial_domain_detection":
+                        # GT-free spatial-coherence (PAS) per produced domain col,
+                        # so selection prefers the most spatially coherent result
+                        # rather than a static platform priority. Non-fatal.
+                        _col_pas: dict[str, float] = {}
+                        if h5ad_path_for_audit and new_cols:
+                            try:
+                                import anndata as _ad_pas
+                                from spatial_explorer.ground_truth import (
+                                    compute_pas as _compute_pas,
+                                )
+                                _ad = _ad_pas.read_h5ad(h5ad_path_for_audit)
+                                _sp = _ad.obsm.get("spatial")
+                                if _sp is None:
+                                    for _xy in (("X", "Y"), ("imagerow", "imagecol"),
+                                                ("row", "col"), ("array_row", "array_col")):
+                                        if set(_xy) <= set(_ad.obs.columns):
+                                            _sp = _ad.obs[list(_xy)].to_numpy()
+                                            break
+                                if _sp is not None:
+                                    for _c in new_cols:
+                                        if _c in _ad.obs.columns:
+                                            _p = _compute_pas(_ad.obs[_c], _sp).get("pas")
+                                            if _p is not None:
+                                                _col_pas[_c] = float(_p)
+                            except Exception as _pas_e:
+                                print(f"  [Context] PAS selection skipped: "
+                                      f"{type(_pas_e).__name__}: {_pas_e}")
                         best = (
                             canonical_col
                             if canonical_col
                             else self._select_best_domain_col(
                                 new_cols, sr.findings,
                                 platform_context=platform_context,
+                                col_pas=_col_pas or None,
                             )
                         )
                         domain_context["latest_domain_col"] = best
                         print(f"  [Context] Produced columns: {new_cols}")
+                        if _col_pas:
+                            print("  [Context] domain PAS (lower=better): "
+                                  + ", ".join(f"{c}={_col_pas[c]:.3f}"
+                                              for c in _col_pas))
                         print(f"  [Context] Best domain col: '{best}'")
 
                         # P0-3 safety: flag n_clusters drift vs scout
@@ -1437,6 +1469,12 @@ class Orchestrator:
             # cap total injected fix steps; additionally cap VLM-only triggers.
             if not getattr(step, "is_fix_step", False):
                 source = self._fix_trigger_source(sr)
+                # C5: a direct-template that auto-repaired its own generated code
+                # DID need a repair — surface it so the function is scored at
+                # medium (not high) confidence, honestly reflecting needed_repair.
+                if getattr(self.analyst, "_last_analysis", None) and \
+                        self.analyst._last_analysis.get("direct_repaired"):
+                    source = "+".join(filter(None, [source, "direct_repair"]))
                 sr.fix_trigger_source = source
             else:
                 source = ""
@@ -2200,13 +2238,17 @@ class Orchestrator:
 
     @staticmethod
     def _select_best_domain_col(
-        cols: list[str], findings: str, platform_context=None
+        cols: list[str], findings: str, platform_context=None,
+        col_pas: dict | None = None,
     ) -> str:
-        """Pick the best domain column from *cols* using ARI scores in *findings*.
+        """Pick the best domain column from *cols*.
 
         Strategy:
           1. If ARI scores are reported alongside column names, pick highest ARI.
-          2. If no ARI info, prefer any column containing 'spatial_leiden'.
+          1b. Else, if per-column PAS (GT-free spatial coherence, lower = better)
+              is supplied, prefer the most spatially coherent column; only break
+              near-ties with the platform priority below.
+          2. If no metric, platform-aware priority / 'spatial_leiden'.
           3. Fallback: last column in the list (original behaviour).
         """
         if not cols:
@@ -2231,6 +2273,28 @@ class Orchestrator:
         if col_ari:
             best = max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
             return best
+
+        # ── 1b. GT-free spatial-coherence (PAS) selection ──
+        # In a live run there is no ground truth, so the old code dropped straight
+        # to a STATIC platform priority (e.g. visium -> graphst first) and could
+        # pick a spatially INCOHERENT column over a clearly better one (observed on
+        # DLPFC 151508: graphst PAS=0.148 picked over stagate PAS=0.022, which also
+        # scored worse against GT). When the caller supplies per-column PAS (lower =
+        # more spatially coherent, computed without GT), prefer the most coherent
+        # column; only columns within a small PAS margin are treated as tied and
+        # handed to the platform-priority tie-breaker below.
+        if col_pas:
+            scored = {
+                c: float(col_pas[c]) for c in cols
+                if c in col_pas and isinstance(col_pas[c], (int, float))
+            }
+            if scored:
+                best_pas = min(scored.values())
+                near = [c for c, p in scored.items() if p <= best_pas + 0.02]
+                if len(near) == 1:
+                    return near[0]
+                # narrow to the spatially-coherent contenders, then tie-break below
+                cols = [c for c in cols if c in near]
 
         # ── 2. Platform-aware fallback when no metric is available yet ──
         platform = str(getattr(platform_context, "platform", "") or "").lower()

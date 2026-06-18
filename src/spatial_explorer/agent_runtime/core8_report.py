@@ -55,6 +55,21 @@ def _evidence_token_missing(step: dict) -> bool:
     return "evidence token" in interp and "not found" in interp
 
 
+def _pathway_significant_count(step: dict):
+    """Pathways passing significance, parsed from the adapter evidence line
+    (``prerank_sig=<n>`` / ``ora_sig=<n>`` / ``n_significant=<n>``).
+
+    Returns ``None`` when the run did not report significance (so callers can
+    distinguish 'no significant terms' from 'not measured').
+    """
+    import re as _re
+    findings = step.get("findings") or ""
+    sig = None
+    for m in _re.finditer(r"\b(?:prerank_sig|ora_sig|n_significant)=(\d+)", findings):
+        sig = (sig or 0) + int(m.group(1))
+    return sig
+
+
 def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     """Deterministic per-step confidence from observable signals.
 
@@ -100,7 +115,14 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
         }
 
     level = "high"
-    reasons.append("step completed and validator confirmed")
+    # F3: do NOT imply a figure/VLM check happened when none did. The visual
+    # (VLM) validation only counts if it actually produced evidence; otherwise
+    # the result is grounded in captured text/CSV evidence only — say so honestly.
+    if step.get("visual_evidence"):
+        reasons.append("step completed; grounded in captured evidence + visual (VLM) check")
+    else:
+        reasons.append("step completed; grounded in captured text/CSV evidence "
+                       "(no visual/VLM validation performed)")
     if gating_status == "proxy":
         level = "medium"
         reasons.append("gated as proxy/fallback route (no benchmark-grade resource)")
@@ -116,6 +138,14 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     if not evidence_grounded:
         level = "medium"
         reasons.append("validator could not ground the result in captured evidence")
+    # C2 (last, so nothing raises it back up): a pathway-enrichment step that
+    # produced ZERO statistically significant terms is a null result and must not
+    # be reported as high confidence. Only fires when significance was measured.
+    if step.get("skill_category") == "pathway_enrichment":
+        _sig = _pathway_significant_count(step)
+        if _sig is not None and _sig == 0:
+            level = "low"
+            reasons.append("no pathway passed significance (FDR<0.05) — null enrichment")
     return {"level": level, "reasons": reasons}
 
 
@@ -213,12 +243,22 @@ def build_core8_report(report: Any, references: dict | None = None,
         ]
         worst = min(scored, key=lambda x: _CONFIDENCE_ORDER[x["level"]])
         primary = func_steps[-1]  # last step = final state for this function
+        # C10/C7: if the selected tool FELL BACK to a proxy route, the reported
+        # tool_used must say so (not headline the tool that never produced the
+        # result), and the realized route is surfaced even when the *planned*
+        # gate was 'ready'.
+        _findings_primary = (primary.get("findings") or "")
+        _fell_back = ("_ADAPTER_FALLBACK" in _findings_primary
+                      or "_FALLBACK:" in _findings_primary)
+        _tool = _primary_tool(primary)
         functions_report.append(
             {
                 "function": func,
                 "gating_status": gating,
                 "route": function_routes.get(func, ""),
-                "tool_used": _primary_tool(primary),
+                "realized_route": "fallback_proxy" if _fell_back else "primary",
+                "tool_used": (f"{_tool} (fell back to proxy route)"
+                              if _fell_back else _tool),
                 "tool_candidates": primary.get("selected_tools") or [],
                 "confidence": worst["level"],
                 "confidence_reasons": worst["reasons"],

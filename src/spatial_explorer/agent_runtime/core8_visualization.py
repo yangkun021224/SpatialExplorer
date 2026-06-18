@@ -576,8 +576,33 @@ class Cartographer:
         Returns ``[{'view': ViewSpec, 'tone': 'confident'|'cautious'|'hypothetical'}]``."""
         confs = {f.get("function"): f for f in report.get("functions", [])}
         overview = [v for v in candidates if v.function is None]
-        focused = [v for v in candidates if v.function is not None
-                   and confs.get(v.function, {}).get("confidence") != "failed"]
+
+        # F2: HARD evidence gate (applied BEFORE the LLM, so the LLM can only pick
+        # among genuinely-supported panels). A function gets a focused panel ONLY
+        # if it actually executed and produced a non-failed, non-null result:
+        #   - blocked / not-executed (no confidence entry)  -> NO panel
+        #   - confidence failed/low (incl. null pathway via C2) -> NO panel
+        #   - gating_status == 'blocked'                     -> NO panel
+        # This stops the predicted viz from depicting cell-type identities,
+        # directional L-R networks, or pathway activity that were never computed.
+        def _eligible(v) -> bool:
+            fr = confs.get(v.function)
+            if not fr:
+                return False
+            if fr.get("confidence") in ("failed", "low"):
+                return False
+            if fr.get("gating_status") == "blocked":
+                return False
+            return True
+
+        def _cap_tone(v, tone: str) -> str:
+            # A function that fell back to a proxy route did NOT produce its
+            # primary tool's output, so any panel must read as hypothetical.
+            if confs.get(v.function, {}).get("realized_route") == "fallback_proxy":
+                return "hypothetical"
+            return tone
+
+        focused = [v for v in candidates if v.function is not None and _eligible(v)]
         plan_map: dict[str, dict] = {}
         if focused:
             fn_lines = [f"- {fn}: confidence={fr.get('confidence')}, gating={fr.get('gating_status')}, "
@@ -612,13 +637,13 @@ class Cartographer:
             if it is None:  # LLM unavailable -> deterministic confidence rule
                 c = confs.get(v.function, {}).get("confidence")
                 if c == "high":
-                    selected.append({"view": v, "tone": "confident"})
+                    selected.append({"view": v, "tone": _cap_tone(v, "confident")})
                 elif c == "medium":
-                    selected.append({"view": v, "tone": "cautious"})
+                    selected.append({"view": v, "tone": _cap_tone(v, "cautious")})
                 # low / unknown -> skip (do not over-produce)
             elif it.get("draw"):
                 tone = it.get("tone") if it.get("tone") in _TONE_LABEL else "cautious"
-                selected.append({"view": v, "tone": tone})
+                selected.append({"view": v, "tone": _cap_tone(v, tone)})
         return selected[: self.cfg.max_panels]
 
     # -- generation of a single panel --
