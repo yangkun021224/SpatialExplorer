@@ -313,11 +313,22 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 ### 🌙 10 小时自主 session(2026-06-18 夜,用户离家)
 **循环不断线纪律**:每个 turn 都要有后台 run+waiter(完成自动回唤我)或 ScheduleWakeup;永不在无待唤任务时结束。每步后回头检查(合理/科学/结果)。不钻牛角尖。
 **已完成(本 session)**:13.0.1–0.4(去泄露/盲审计/公平协议/目标表)✅;13.1 DLPFC 差距表✅(**盲跑 151676 已超 SOTA**);Stage-C-lite 诊断✅(GraphST 高方差,多restart+PAS→0.68);**Stage-C 改进已在产品 GraphST 模板实现**(多 restart+PAS,默认3,env 可调)。
-**队列(按序自主推进)**:
-1. ✅ ensemble-2 / determinism 诊断 → best-of-N-PAS(非共识)+ determinism 入模板。✅ **坐标根因诊断**(array vs pixel 受控实验)→ 修复 `_prefer_physical_spatial` + 回归测试 + 安全扫描。
-2. **〔运行中〕** `gate_151669_coordfix`:产品端验证坐标修复落地(预期 ~0.68 > 参考 0.541)。waiter 完成自动回唤。
-3. **下一步(等 2 确认后)**:**批量重跑 holistic DLPFC**(151507/151510/151676,均带坐标修复)→ 出"修正后 holistic 表"(此前 array 口径全部上移)。可 2–3 片并行(数据小,4090 够)。
-4. **+1 对比 = STARmap**(不同平台,坐标本就物理 = no-op,纯验 Stage-C 非 DLPFC 专属)。→ 凑齐 GO/NO-GO 证据。
-5. **诚实 gate 判定**:坐标修复 + 多restart 后,holistic 是"稳定 match"还是"多片 beat"?→ 据此定 NM(beat)vs NatComms(match)主张。**不钻牛角尖单片**。
-6. **若 GO**:扩 DLPFC 更多切片 + 刻画 multi-restart 分布 + 建证据表;**若时间够** SVG/cell_type 广度。
-7. **持续**:更新 `docs/tier2/*` + 计划 + 阶段性 commit(验证后固化)。3-strike 卡住则换路、转匹配级主张。
+**队列(已大量完成 — 见下"晚间成果")**
+
+### ✅ 晚间成果(2026-06-18,10 commits,详见 `docs/tier2/gate_decision.md` + `breadth_celltype.md`)
+**SDD Stage-C 闸门:完成 = CONDITIONAL GO**
+- F1 坐标 bug 修复(f209d3a):151669 0.477→0.683;F2 上报泄露自查自纠(07b5017):151676 0.513→0.463。
+- 工具通用多 restart+PAS(91d3550):graphst+stagate+banksy;STARmap banksy 0.559→0.573。
+- 6 片 DLPFC + STARmap:median gap −0.0147,mean 0.544,beat 2/6(BST-best=GraphST 的片都赢)。
+- 三证据轨道:可靠性(PAS-best=max ARI 可复现)、泄露 delta=0、校准 Spearman −0.771。
+- stagate 多restart 重跑 151507/508 **未翻盘**(诚实负结果);DLPFC beat 真杠杆 = **adept 工具多样性**(legacy_pyg 重装,已 flag 用户)。
+
+**广度第二功能:cell-type 匹配 SOTA**
+- MERFISH 下丘脑,盲跑 **0.834 vs STAMapper 0.863**(−0.029,全规模 100% 覆盖);盲选自主挑中 STAMapper 本身。
+- ⚠️ reference-based 功能(cell_type/deconv/CCI)**默认 bounded-smoke**(query~2000),全规模 = 纯 env config。
+
+### 下一步(优先级)
+1. **〔进行中〕广度第三功能 = deconvolution**(STdeconv,seqFISH+/visium,JSD/RMSE)——zip 待解压 + GT proportions + 全规模 config + 连续指标 eval。同 cell-type 模式增量推进。
+2. **【用户决策】** ① 是否装 legacy_pyg 解锁 adept(DLPFC 稳定 beat 的真杠杆);② reference-based 功能默认规模是否提到 benchmark 级(影响产品正常分析新数据的可用性)。
+3. **【续】** STAMapper config 对齐缩 −0.029;更多广度功能;最终 NM vs NatComms 主张定调(当前证据支撑"盲匹配 SOTA × 多功能 + 泄露受控 + 校准诚实"= NatComms/GB;NM"稳定超越"待 adept)。
+4. **持续**:阶段 commit + docs + 不钻牛角尖 + 循环不断线。
