@@ -219,3 +219,17 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **M11 selection_policy ✅**(findings §29;代码健全 + commit b6c56d8)。真实运行 istbench_merfish_s10:排序合理、capability_audit 诚实、最终选择数据驱动;SDD banksy ARI=0.7304/NMI=0.7781、0警告、CCI groupby=banksy_domains、0中文。
   - **副产物**:发现 2026-06-14 docs 清理误删 ~46 测试 fixture→恢复(b6c56d8),修复大批 Tier-2 审计测试。遗留 ~19 个 Tier-2 测试(动态路径缺文件/stale 断言)DEFERRED。
 - **FINAL 整体验收(进行中)** 新数据集:DLPFC sample3 单切片(Visium,paper-target 强收尾)。
+
+- **整体验收 — 测试层 ✅**:Tier-1 产品测试套件(M5-M11 所有审查模块 + 修复)**167 passed**(core8_figures/report/visualization/runner/blueprint/gating/quick_validate/orchestrator/literature/vlm/data_profiler/scout/topology/intake/selection_policy)。
+- **FINAL 整体验收运行中**:DLPFC 151674(Br8100,7层,Visium 33538基因,paper-target)。等运行完做产品层验收(全功能/报告/预测图/notebook/指标 vs paper)。
+
+---
+
+## 2026-06-18 — 严格零介入"整体验收"重做(用户纠偏后)
+
+**纪律**(findings.md 顶部核心原则):产品全自主跑完,我**运行中绝不碰**;跑完才介入分析它**自产**的输出 → 找不足 → **改根因代码** → 干净重跑验证。任何手工补结果=作弊。
+
+**决策:整体验收(端到端)为单位** — `--core8-pipeline` 架构上只能整体跑(8功能共享状态);最关键缺陷只在端到端暴露(如预测图依赖整跑的置信报告)。跑完用固定清单(8功能+门控+置信报告+预测图+VLM)逐项抠,跨≥2平台(Visium+MERFISH)。
+
+- **Run A 数据集**:全新注册 `dlpfc151508_visium`(Br5292,**全新供体**,7层,Visium 33538基因,生counts)。
+- **启动暴露真实代码 bug**:`_compat.py` **无条件**关 dask `query-planning`(为老 dask 写),但当前 **dask 2026.1.1 删了 legacy 后端** → `import dask.dataframe` 在包导入期 `NotImplementedError`,整条流水线起不来。**根因修复**:改成**探测式版本自适应**(设 False→探测导入→失败则还原默认再导入);实测崩溃链 → IMPORT CHAIN OK。旁注 `grn_adapters.py:2095` 子进程同类设置暂不动(GRN 被门控)。

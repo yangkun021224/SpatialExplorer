@@ -192,3 +192,35 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 | 错误 | 尝试次数 | 解决方案 |
 |---|---|---|
 | (暂无) | | |
+
+---
+
+## Phase 12 — 10h 无人值守:逐模块"真实新数据集"严谨验收优化(2026-06-17 起)
+
+**指令(用户离家 ~10h,完全自主,严禁断线):** 一个一个模块严谨检查/优化(对标 Cartographer 收尾级别)。每个模块用**9 榜单家族里之前没用过的新真实数据集**跑出真实指标 → 看 output → 分析本模块表现 + 该运行是否暴露**其它模块**问题 → 用真实结果反向优化 → 反复检查到本模块无问题 → 再下一个。全部完成后用又一个新数据集做**整体验收优化**。慢慢来、反复磨合,但**不要钻牛角尖**。每步后回头检查。**绝不断线**。
+
+**断线纪律:** 每个回合结束前必须有后台任务在跑(数据集运行)或已排程唤醒,直到 10h 工作完成。计划/进度写在 task_plan/progress/findings + 记忆 [[project_autonomous_10h_mandate]],抗上下文压缩。
+
+**数据集池(本地、未用、合法 SDD 目标):**
+- 已用(勿复用):istbench_merfish(小5片)、istbench_baristaseq、istbench_starmap、dlpfc151673_visium、zf10_embryo、**istbench_mouse_slice153(M5 当前)**。
+- 可用新数据:istbench_mouse 其它切片、istbench_merfish_brain_s2..s12(各需单切片抽取)、istbench_dlpfc_sample2/3 单切片(visium,平台多样性)。
+
+**模块顺序 + 配套新数据集:**
+| # | 模块 | 数据集 | 状态 |
+|---|------|--------|------|
+| M1 | Cartographer (core8_visualization) | (前期已验) | ✅ |
+| M2 | core8_report | (前期 v6 + 本次新数据复验) | ✅→复验中 |
+| M3 | core8_figures | (前期 + 本次新数据复验) | ✅→复验中 |
+| M4 | 门控 blueprint | (前期已验) | ✅ |
+| M5 | analyst_agent(选工具/写码/执行) | istbench_mouse_slice153 | ▶ 运行完待分析 |
+| M6 | orchestrator(运行循环/证据/串联) | istbench_merfish_brain_s7(新) | 待 |
+| M7 | literature_agent | istbench_merfish_brain_s8(新) | 待 |
+| M8 | data_scout / dataset_intake | istbench_merfish_brain_s9(新) | 待 |
+| M9 | core8_pipeline_runner | dlpfc_sample2 单切片(visium 新) | 待 |
+| M10 | vlm_interpreter | istbench_merfish_brain_s10(新) | 待 |
+| M11 | selection_policy | istbench_merfish_brain_s11(新) | 待 |
+| FINAL | 整体验收优化 | istbench_merfish_brain_s12(新) | 待 |
+
+**每模块工作流:** 抽单切片→注册→后台跑 core8 全流程→分析 output(本模块为主 + 扫全模块)→修真实问题→跑测试+定向复验→commit→记 progress→启动下一模块运行。
+
+**M5 当前运行实测(istbench_mouse_slice153, MERFISH 鼠脑 254 基因 7 域):** SDD=banksy 实跑 ARI=0.5026/NMI=0.6521(诚实);门控{blocked:3,proxy:1,ready:4} 正确;exec QC/SDD/SVG/pathway/CCI;overall=medium;figures embedded 21/21 vlm=5;literature 5 功能。**待验:报告 tool_used=banksy、CCI chaining note=banksy_domains(今日修复在新数据上的正确性)。**
