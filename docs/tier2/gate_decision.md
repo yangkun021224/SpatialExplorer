@@ -14,23 +14,29 @@
 
 ## 二、诚实盲跑结果(坐标修复 + 泄露修复后;盲选=PAS,GT 仅打分)
 
-**DLPFC(Visium,与 BenchmarkST 同协议/同 ARI 实现 → 严格可比):**
-| slice | 盲跑 ARI | 工具 | SOTA-best(对手) | gap |
-|---|---|---|---|---|
-| 151507 | 0.4924 | graphst | STAGATE 0.508 | −0.016 |
-| 151510 | 0.4819 | graphst | adept 0.496 | −0.014 |
-| 151669 | **0.6833** | graphst | GraphST 0.541 | **+0.142** |
-| 151676 | 0.4627 | graphst | adept 0.586 | −0.123 |
+**DLPFC(Visium,6 片,与 BenchmarkST 同协议/同 ARI 实现 → 严格可比;BST-best=该片所有方法 mean-ARI 最大者):**
+| slice | 盲跑 ARI | 工具 | BST-best | 对手方法 | gap |
+|---|---|---|---|---|---|
+| 151507 | 0.4924 | graphst | 0.5076 | STAGATE | −0.015 |
+| 151508 | 0.4971 | graphst | 0.5707 | STAGATE | −0.074 |
+| 151510 | 0.4819 | graphst | 0.4961 | adept | −0.014 |
+| 151669 | **0.6833** | graphst | 0.5413 | GraphST | **+0.142** |
+| 151673 | **0.6477** | graphst | 0.6383 | GraphST | **+0.009** |
+| 151676 | 0.4627 | graphst | 0.5860 | adept | −0.123 |
 
-→ **median gap = −0.015,mean ARI = 0.530,beat 1/4**。(151508/151673 加跑中,补点)
+→ **median gap = −0.0147,mean ARI = 0.544(≈ BST GraphST 跨片均值 0.541),beat 2/6**。
+→ **🔑 关键模式**:**凡 BST-best=GraphST 的片(151669/151673),我们都赢**(多 restart+PAS 的 graphst > 对手单配置 graphst = 自主改进生效);只在 BST-best 是**别的工具**(STAGATE/adept)时追平/输。**→ 输的根因不是"算法不行",是"我们只改进了 graphst,没改 stagate;adept 跑不了"**。**可用杠杆:把多 restart+PAS 也用到 STAGATE**(本机能跑)→ 有望翻 151507/508。
 
 **STARmap(成像/鼠脑,跨平台对比):** 盲跑 **banksy ARI=0.5587** / NMI=0.677(盲 PAS 选 banksy,oracle graphst 0.561,盲选≈最优)。无同协议 leaderboard(跨源参考 STAGATE~0.31)→ **强但仅 suggestive**;证明范式**跨平台泛化**(第三个工具 banksy 盲选胜出)。
 
 ## 三、可校准诚实(calibrated honesty)实证
 
-**Agent 盲选用的 GT-free PAS,完美 rank-order 了准确度**(4 DLPFC,blind graphst):
-PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0107→0.482 / 0.0157→0.463。**Spearman = −1.000**(Pearson −0.745,n=4 偏小)。
-→ Agent 的盲连贯性信号 = 准确度校准代理:它"知道哪片更可信",无需 GT。这是 NM 三证据轨道(c)的直接实证。
+**Agent 盲选用的 GT-free PAS,跨片 rank-order 了准确度**(6 DLPFC,blind graphst):
+PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0096→0.497 / 0.0100→0.648 / 0.0107→0.482 / 0.0157→0.463。
+**Spearman = −0.771,Pearson = −0.621(n=6)**。(n=4 时曾 −1.0,补点后回落 = 更诚实,小样本别过度解读。)
+→ Agent 的盲连贯性信号 = 准确度校准代理:它"知道哪片更可信",无需 GT。这是 NM 三证据轨道(c)的实证。
+
+**泄露 vs 盲选 delta(轨道 b,定性):** `DATASET_PRIORS["dlpfc"]` 泄露 boost graphst(1.2);盲路径(`BASE_PRIORS` graphst 7.0 #1 + PAS)**也选 graphst** → 6 片**泄露选择 == 盲选择 == graphst,delta=0**(去泄露不损失)。且 PAS 做**真数据驱动**:STARmap 上**override** base prior(graphst#1)选 banksy 且近最优(0.559 vs oracle 0.561)→ 不是死记静态 prior。**盲范式既诚实(无泄露增益)又有效(数据驱动)。**
 (注:产品 per-function "confidence" 字段 = **执行/验证**置信,非准确度;4 片都 high,因都跑通+PAS 低。准确度不确定性应读 PAS,如上。)
 
 ## 四、🚦 GO / NO-GO 判定
