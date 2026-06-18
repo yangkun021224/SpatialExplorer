@@ -133,13 +133,13 @@ DEFAULT_VIEWS: list[ViewSpec] = [
                                     f"colour regions over the tissue, with a compact domain legend "
                                     f"(label them D1-D{_nd(f)})")),
     ViewSpec(
-        key="domain_identity", title="Domain identities & marker signatures",
+        key="domain_identity", title="Domain marker signatures",
         function="spatial_domain_detection",
-        focus=lambda f, nd: (f"FOCUS OF THIS PANEL: give each of the {nd} spatial domains a biological "
-                             "identity — annotate each region with the anatomical structure / cell-"
-                             "population it most likely represents and its defining marker genes "
-                             f"({', '.join(f['genes'][:5])}), as a labelled identity map with a per-"
-                             "domain legend.")),
+        focus=lambda f, nd: (f"FOCUS OF THIS PANEL: label each of the {nd} spatial domains by its "
+                             f"defining MEASURED marker genes ({', '.join(f['genes'][:5])}) as a "
+                             "labelled domain map with a per-domain marker legend. Identify domains "
+                             "ONLY by these measured marker genes — do NOT assign cell-type or cell-"
+                             "population names (cell-type annotation was not computed).")),
     ViewSpec(
         key="genes", title="Spatially variable gene gradients", function="spatial_variable_genes",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise spatially variable gene expression — render "
@@ -156,9 +156,11 @@ DEFAULT_VIEWS: list[ViewSpec] = [
                              "high gradients across the tissue, each with a small gradient legend.")),
     ViewSpec(
         key="communication", title="Cell-cell communication network", function="cell_communication",
-        focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise inter-domain cell-cell communication — show "
-                             f"signalling flow as labelled arrows between domains ({', '.join(f['comm'][:4])}) "
-                             "over the tissue, like a spatial communication network, with a strength legend."),
+        focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise inter-domain communication as connections "
+                             f"between the domain pairs that were actually measured ({', '.join(f['comm'][:4])}) "
+                             "over the tissue, with a contact-strength legend. Show ONLY these measured "
+                             "domain-pair connections — do NOT invent ligand-receptor pairs or directional "
+                             "signalling that were not computed."),
         overview_element=lambda f: (f"cell-cell communication shown as labelled leader-line arrows between "
                                     f"domains ({', '.join(f['comm'][:4]) or 'neighbouring domains'}), with a "
                                     "communication-strength legend")),
@@ -219,6 +221,16 @@ def _tissue_clause(tissue: str) -> str:
             f"(e.g. do not call {tissue} 'epithelial/stromal' if that is wrong).")
 
 
+# F2 content gate: forbid the image model from inventing biology that the pipeline
+# did not compute. The element/focus text is already gated to executed functions, so
+# anything NOT named there must not be drawn.
+_NO_FABRICATION_CLAUSE = (
+    " STRICT HONESTY: depict ONLY the analysis findings named above. Do NOT invent or "
+    "add cell-type / cell-population identities, ligand-receptor pairs, directional "
+    "signalling arrows, or pathway-activity overlays that are not explicitly listed above."
+)
+
+
 def build_overview_prompt(report: dict, findings: dict, tissue: str = "",
                           views: list[ViewSpec] | None = None, feedback: str = "") -> str:
     """The comprehensive overview prompt — its element list is assembled from the
@@ -250,6 +262,7 @@ def build_overview_prompt(report: dict, findings: dict, tissue: str = "",
         f"({platform})'. Small unobtrusive bottom caption: 'AI-generated from analysis findings - "
         "not raw microscopy'."
     )
+    prompt += _NO_FABRICATION_CLAUSE
     if feedback:
         prompt += f" Revision needed - fix these issues from the previous attempt: {feedback[:500]}"
     return prompt
@@ -282,6 +295,7 @@ def build_focused_prompt(report: dict, findings: dict, view: ViewSpec, tissue: s
         f"legible. Title at the top: '{view.title} — {dataset}'. Small bottom caption: 'AI-generated "
         "from analysis findings - not raw microscopy'."
     )
+    prompt += _NO_FABRICATION_CLAUSE
     if feedback:
         prompt += f" Revision needed - fix: {feedback[:400]}"
     return prompt
