@@ -247,8 +247,34 @@ def _dense_matrix(x: Any) -> np.ndarray:
     return np.asarray(x)
 
 
+_ARTIFACT_GENE_PATTERN = r"^(MT-|MT\.|MT_|MTRNR|MALAT1$)"
+
+
+def _drop_artifact_genes(adata: Any) -> Any:
+    """Drop mitochondrial / MALAT1 technical-artifact genes before SVG ranking.
+
+    MT-* (mouse ``mt-*`` after upper-casing) and MALAT1 carry very high
+    counts/variance reflecting dissociation and technical noise, not spatial
+    biology. Left in, they dominate the top SVGs and the pathway input derived
+    from them (observed on DLPFC 151508/151676: 10+ of the top-20 SVGs were
+    mitochondrial). The filter is skipped when too few genes would remain so a
+    small imaging panel is not gutted.
+    """
+    try:
+        import numpy as _np
+        mask = _np.asarray(
+            adata.var_names.astype(str).str.upper().str.match(_ARTIFACT_GENE_PATTERN),
+            dtype=bool,
+        )
+        if mask.any() and int((~mask).sum()) >= 50:
+            return adata[:, ~mask].copy()
+    except Exception:
+        pass
+    return adata
+
+
 def _select_spanve_input_genes(adata: Any, max_genes: int) -> Any:
-    selected = adata.copy()
+    selected = _drop_artifact_genes(adata.copy())
     if "counts" in selected.layers:
         selected.X = selected.layers["counts"].copy()
     x = _dense_matrix(selected.X)
@@ -265,7 +291,7 @@ def _select_spanve_input_genes(adata: Any, max_genes: int) -> Any:
 
 
 def _select_variance_input_genes(adata: Any, max_genes: int) -> Any:
-    selected = adata.copy()
+    selected = _drop_artifact_genes(adata.copy())
     if "counts" in selected.layers:
         selected.X = selected.layers["counts"].copy()
     x = _dense_matrix(selected.X)
@@ -311,6 +337,7 @@ def run_moran_i_svg(
     if "spatial" not in adata.obsm:
         raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
 
+    adata = _drop_artifact_genes(adata)  # C3: exclude MT/MALAT1 technical artifacts
     sc.pp.normalize_total(adata, target_sum=1e4)
     sc.pp.log1p(adata)
     n_top = min(max_genes, adata.n_vars)

@@ -36,6 +36,24 @@ def _guess_species(var_names: list[str]) -> tuple[str, str]:
 
     sample = var_names[: min(200, len(var_names))]
 
+    # Ensembl gene IDs are ALL-UPPERCASE regardless of species, so the casing
+    # heuristic below misreads them (ENSMUSG mouse genes look 'human'). Detect the
+    # species-specific Ensembl prefix FIRST — this is the mouse-as-human miscall
+    # that broke pathway GMT matching on iSTBench MERFISH (C9, 2026-06-18).
+    ens_votes: dict[str, int] = {}
+    for name in sample:
+        u = str(name).upper()
+        if u.startswith(("ENSMUSG", "ENSMUST")):
+            ens_votes["mouse"] = ens_votes.get("mouse", 0) + 1
+        elif u.startswith(("ENSG", "ENST")):
+            ens_votes["human"] = ens_votes.get("human", 0) + 1
+        elif u.startswith(("ENSRNOG", "ENSRNOT")):
+            ens_votes["rat"] = ens_votes.get("rat", 0) + 1
+    if ens_votes:
+        top = max(ens_votes, key=ens_votes.get)
+        if ens_votes[top] >= 20:
+            return top, "high"
+
     upper_count = 0
     title_count = 0
     total = 0

@@ -125,8 +125,17 @@ def run_gseapy_dual_pathway_trial(
     gmt_path: Path = DEFAULT_GMT,
     top_n: int = 100,
     permutations: int = 20,
+    background_genes=None,
 ) -> Path:
-    """Run gseapy prerank and local ORA on the same SVG ranking."""
+    """Run gseapy prerank and local ORA on the same SVG ranking.
+
+    ``background_genes`` is the FULL measured gene universe (e.g. all
+    ``adata.var_names``). It is the statistically correct ORA background —
+    without it, using only the pre-filtered SVG genes as the background makes
+    every hypergeometric test underpowered (all adjusted p-values -> 1.0, a
+    spurious null). Verified on DLPFC 151669: background=500 SVG -> 0/33
+    significant, background=full 33538 -> 8/33 significant.
+    """
     import gseapy as gp
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -156,10 +165,22 @@ def run_gseapy_dual_pathway_trial(
         seed=13,
         verbose=False,
     ).res2d.copy()
+    # ORA background = the full measured gene universe (normalised the SAME way
+    # as the ranking so it matches the GMT namespace). Falls back to the SVG
+    # genes only when no universe was supplied (backward compatible).
+    if background_genes:
+        _bg = [str(g) for g in background_genes]
+        if gene_symbol_transform == "uppercase":
+            _bg = [g.upper() for g in _bg]
+        # the foreground must be contained in the background
+        ora_background = sorted(set(_bg) | set(ranking["gene"].astype(str)))
+    else:
+        ora_background = ranking["gene"].tolist()
+
     ora = gp.enrichr(
         gene_list=ranking.head(top_n)["gene"].tolist(),
         gene_sets=gmt_path.as_posix(),
-        background=ranking["gene"].tolist(),
+        background=ora_background,
         outdir=(out_dir / "gseapy_ora").as_posix(),
         cutoff=1.0,
         no_plot=True,
@@ -173,6 +194,20 @@ def run_gseapy_dual_pathway_trial(
 
     prerank_terms = set(prerank.head(20).get("Term", pd.Series(dtype=str)).astype(str))
     ora_terms = set(ora.head(20).get("Term", pd.Series(dtype=str)).astype(str))
+
+    # C2: count statistically significant terms (FDR < 0.05) so confidence scoring
+    # can honestly flag a NULL enrichment (0 significant) instead of headlining the
+    # raw term counts as findings. Returns None when no FDR/adj-p column is present.
+    def _count_sig(df, cols, thresh: float = 0.05):
+        for c in cols:
+            if c in df.columns:
+                vals = pd.to_numeric(df[c], errors="coerce")
+                return int((vals < thresh).sum())
+        return None
+
+    n_prerank_sig = _count_sig(prerank, ["FDR q-val", "FDR", "fdr", "padj"])
+    n_ora_sig = _count_sig(ora, ["Adjusted P-value", "adjusted_p_value", "padj", "FDR"])
+
     payload: dict[str, Any] = {
         "schema_version": "pathway_dual_result.v1",
         "evidence_level": "bounded_bridge_smoke",
@@ -188,6 +223,10 @@ def run_gseapy_dual_pathway_trial(
         "ora_csv": ora_csv.as_posix(),
         "n_prerank_pathways": int(len(prerank)),
         "n_ora_pathways": int(len(ora)),
+        "n_prerank_sig": n_prerank_sig,
+        "n_ora_sig": n_ora_sig,
+        "fdr_threshold": 0.05,
+        "ora_background_size": int(len(ora_background)),
         "top20_overlap": sorted(prerank_terms.intersection(ora_terms)),
         "top_prerank_pathways": prerank.head(10).to_dict(orient="records"),
         "top_ora_pathways": ora.head(10).to_dict(orient="records"),

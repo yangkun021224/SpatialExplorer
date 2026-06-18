@@ -314,6 +314,11 @@ class AnalystAgent:
             "analysis_plan": [step.scale_goal],
             "first_step_code": code,
             "code_description": f"Direct execution: {step.scale_name}",
+            # C5: records the attempt number on which the direct-template code was
+            # auto-repaired (0 = ran first try). The orchestrator promotes a
+            # non-zero value into fix_trigger_source so the step honestly reports
+            # needed_repair=true and is scored at medium (not high) confidence.
+            "direct_repaired": 0,
         }
 
         print(f"  [Direct] Code generated ({len(code)} chars). Starting kernel...")
@@ -356,6 +361,7 @@ class AnalystAgent:
                     if success:
                         code = fixed_code
                         self._last_analysis["first_step_code"] = code
+                        self._last_analysis["direct_repaired"] = attempt
                         print(f"  [Direct] Fix successful on attempt {attempt}")
                         break
                 else:
@@ -749,7 +755,15 @@ class AnalystAgent:
             "        'output_h5': _qc_payload.get('output_h5') or '',\n"
             "        'metrics': _qc_payload.get('metrics', {}),\n"
             "    }\n"
-            "    print(f'QC_ADAPTER_EVIDENCE: tool={_qc_payload.get(\"tool\")} scored={_qc_payload.get(\"metrics\", {}).get(\"n_scored_cells\") or _qc_payload.get(\"metrics\", {}).get(\"found_cells\")} doublet_rate={_qc_payload.get(\"metrics\", {}).get(\"predicted_doublet_rate\")} csv={_qc_payload.get(\"output_csv\") or _qc_payload.get(\"metrics_csv\")} h5={_qc_payload.get(\"output_h5\")}')\n"
+            "    _qc_scored = _qc_payload.get('metrics', {}).get('n_scored_cells') or _qc_payload.get('metrics', {}).get('found_cells')\n"
+            "    _qc_total = int(adata.n_obs)\n"
+            "    try:\n"
+            "        _qc_cov = (float(_qc_scored) / _qc_total) if (_qc_scored and _qc_total) else None\n"
+            "    except Exception:\n"
+            "        _qc_cov = None\n"
+            "    _qc_cov_str = (f'{_qc_cov:.2f}' if _qc_cov is not None else 'NA')\n"
+            "    _qc_evlvl = _qc_payload.get('metrics', {}).get('evidence_level') or _qc_payload.get('evidence_level') or 'NA'\n"
+            "    print(f'QC_ADAPTER_EVIDENCE: tool={_qc_payload.get(\"tool\")} scored={_qc_scored} n_total={_qc_total} coverage={_qc_cov_str} doublet_rate={_qc_payload.get(\"metrics\", {}).get(\"predicted_doublet_rate\")} evidence_level={_qc_evlvl} csv={_qc_payload.get(\"output_csv\") or _qc_payload.get(\"metrics_csv\")} h5={_qc_payload.get(\"output_h5\")}')\n"
             "except Exception as _qc_adapter_err:\n"
             "    print(f'QC_ADAPTER_FALLBACK: {type(_qc_adapter_err).__name__}: {_qc_adapter_err}')\n"
             "print(f'QC_EVIDENCE: total_counts n_genes raw counts layers[\"counts\"] normalize_total log1p normalized_log1p csv={qc_csv}')\n"
@@ -1089,7 +1103,7 @@ class AnalystAgent:
             "        _derived_csv = _cci_derived_dir / 'current_adata_expression.v1.csv'\n"
             "        _expr_df.to_csv(_derived_csv, index=False)\n"
             "        _cci_expr_csv = str(_derived_csv)\n"
-            "        print(f'CCI_EXPRESSION_DERIVED: cells={_n_cells} genes={_n_genes} csv={_derived_csv}')\n"
+            "        print(f'CCI_EXPRESSION_DERIVED: cells={_n_cells} genes={_n_genes} note=bounded_spacci_export_subsample_not_analysis_scope csv={_derived_csv}')\n"
             "    except Exception as _cci_derive_err:\n"
             "        print(f'CCI_EXPRESSION_DERIVE_SKIPPED: {type(_cci_derive_err).__name__}: {_cci_derive_err}')\n"
             "if _cci_expr_csv and Path(_cci_expr_csv).exists() and _cci_tool_order and _cci_tool_order[0] == 'cellchat':\n"
@@ -1430,8 +1444,16 @@ class AnalystAgent:
             "    plt.close(fig)\n"
             "except Exception as _plot_err:\n"
             "    print(f'COMMUNICATION_PLOT_SKIPPED: {type(_plot_err).__name__}: {_plot_err}')\n"
-            "n_cross = int(summary['cross_domain'].sum()) if 'cross_domain' in summary else 0\n"
-            "print(f'COMMUNICATION_EVIDENCE: inter_domain spatial neighbor contacts groupby={groupby_col} pairs={len(summary)} cross_pairs={n_cross} csv={comm_csv}')\n"
+            "_cross_mask = summary['cross_domain'].astype(bool) if 'cross_domain' in summary else summary.get('cross_domain', pd.Series([], dtype=bool))\n"
+            "n_cross = int(_cross_mask.sum()) if len(summary) else 0\n"
+            "# Cross-domain share must be measured by CONTACT (edge) count, not by\n"
+            "# the number of domain-pair COMBINATIONS (rows): most pair *types* are\n"
+            "# trivially cross-domain, so a row-count fraction (e.g. 15/20=75%) is\n"
+            "# misleading and can invert the real conclusion. Sum edge_count instead.\n"
+            "_total_contacts = int(summary['edge_count'].sum()) if ('edge_count' in summary and len(summary)) else 0\n"
+            "_cross_contacts = int(summary.loc[_cross_mask, 'edge_count'].sum()) if ('edge_count' in summary and len(summary)) else 0\n"
+            "_cross_frac = (_cross_contacts / _total_contacts) if _total_contacts else 0.0\n"
+            "print(f'COMMUNICATION_EVIDENCE: inter_domain spatial neighbor contacts groupby={groupby_col} graph_cells={adata.n_obs} domain_pairs={len(summary)} cross_domain_pairs={n_cross} total_contacts={_total_contacts} cross_domain_contacts={_cross_contacts} cross_domain_contact_fraction={_cross_frac:.3f} csv={comm_csv}')\n"
         )
 
     @staticmethod
@@ -1727,6 +1749,7 @@ class AnalystAgent:
             "                gmt_path=_gmt,\n"
             "                top_n=int(os.getenv('SPATIAL_EXPLORER_PATHWAY_TOP_N', '100')),\n"
             "                permutations=int(os.getenv('SPATIAL_EXPLORER_PATHWAY_PERMUTATIONS', '20')),\n"
+            "                background_genes=[str(_g) for _g in adata.var_names],\n"
             "            )\n"
             "        _pathway_payload = json.loads(Path(_pathway_result).read_text(encoding='utf-8'))\n"
             "        adata.uns['pathway_enrichment_adapter'] = {\n"
@@ -1745,7 +1768,7 @@ class AnalystAgent:
             "        if _top.empty and _pathway_payload.get('activity_csv'):\n"
             "            _top = pd.read_csv(_pathway_payload['activity_csv']).head(50)\n"
             "        adata.uns['pathway_enrichment'] = _top.to_dict('list') if not _top.empty else {}\n"
-            "        print(f'PATHWAY_ADAPTER_EVIDENCE: tool={_pathway_payload.get(\"tool\")} prerank={_pathway_payload.get(\"n_prerank_pathways\")} ora={_pathway_payload.get(\"n_ora_pathways\")} activity={_pathway_payload.get(\"n_activity_pathways\")} result={_pathway_result}')\n"
+            "        print(f'PATHWAY_ADAPTER_EVIDENCE: tool={_pathway_payload.get(\"tool\")} prerank={_pathway_payload.get(\"n_prerank_pathways\")} ora={_pathway_payload.get(\"n_ora_pathways\")} prerank_sig={_pathway_payload.get(\"n_prerank_sig\")} ora_sig={_pathway_payload.get(\"n_ora_sig\")} activity={_pathway_payload.get(\"n_activity_pathways\")} result={_pathway_result}')\n"
             "        _pathway_adapter_done = True\n"
             "    else:\n"
             "        print('PATHWAY_ADAPTER_FALLBACK: no SVG ranking available for gseapy bridge')\n"
