@@ -109,3 +109,30 @@ def test_glue_returns_none_when_no_panel():
     X, genes, true, _ = _blocky_expression()
     out = marker_agreement_for_columns({"c": true}, X, genes, None, candidate_k=3)
     assert out is None
+
+
+# ── edge-case regression guards (harden the shipped Plan A code) ──
+
+def test_marker_agreement_handles_sparse_expression():
+    from scipy.sparse import csr_matrix
+    X, genes, true, panel = _blocky_expression()
+    dense = compute_marker_agreement(true, X, genes, panel)["marker_agreement"]
+    sparse = compute_marker_agreement(true, csr_matrix(X), genes, panel)["marker_agreement"]
+    assert dense is not None and sparse is not None
+    assert abs(dense - sparse) < 1e-9          # toarray path matches dense
+
+
+def test_marker_agreement_with_partially_present_panel():
+    X, genes, true, _ = _blocky_expression()
+    # one layer's markers present, another layer's absent -> prior formed from present layers only
+    panel = {"A": ["GENE_A"], "B": ["GENE_B"], "Z": ["MISSING_GENE"]}
+    out = compute_marker_agreement(true, X, genes, panel)
+    assert out["marker_agreement"] is not None
+    assert out["n_markers_found"] == 2         # GENE_A + GENE_B present, MISSING_GENE absent
+
+
+def test_gate_k_boundary_is_inclusive_of_tolerance():
+    panel = MarkerPanel(name="x", markers={"L": ["G"]}, expected_k=7, k_tolerance=1)
+    assert biology_gate_ok(panel, candidate_k=6, n_markers_found=5) is True   # |6-7|=1 == tol
+    assert biology_gate_ok(panel, candidate_k=8, n_markers_found=5) is True   # |8-7|=1 == tol
+    assert biology_gate_ok(panel, candidate_k=9, n_markers_found=5) is False  # |9-7|=2 > tol
