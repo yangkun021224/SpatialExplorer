@@ -267,3 +267,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **🚦 判定 CONDITIONAL GO**:范式(盲匹配 SOTA+自主改进+泄露受控+校准诚实)成立 → 立即 NatComms/GB 级;NM "稳定超越" 缺口=**工具多样性(adept,需 legacy_pyg 重装)**,已 flag 用户([[project_adept_tooldiversity_lever]])。commit:f209d3a/07b5017/ce8d66b/92f4288/91d3550。测试零回归(17 既存红=删除 fixture+stale,与我无关)。
 
 **进行中**:151507/508 带工具通用多 restart 重跑(测 stagate 是否翻盘 DLPFC)。**下一步**:据结果定;然后考虑横向第二功能(SVG)广度 或 等用户指向。
+
+### 2026-06-19 — "超越冠军"攻坚 + 目标函数研究(本会话,交接见 `docs/tier2/HANDOFF.md`)
+**adept 解锁但盲不可用**:环境其实早装好(micromamba);修 2 个 R bug(rpy2 抓错系统R<4.0→绑 legacy_pyg R4.2;mclust 子进程剥离泄露 R 变量)→ adept 能跑,但 PAS 高 6 倍,盲选不中(tied ARI)。
+**more-restarts 噪声**:12 seed 在 151510 盲跑 0.508>SOTA 0.496(产品确认),但 151507 反而 0.49→0.40(PAS 钻空子选中低PAS坏ARI离群种子)→ 不改默认 5。
+**⭐ 目标函数研究(commit b0e638b)**:4片×8seed 信号面板。①通用 GT-free 信号都不追踪 ARI(跨片翻转),无盲准则稳过 pas_min,oracle 也只 beat 3/4 → **盲选天花板量化**。②**生物学弱监督(已知层 marker)是唯一方向一致信号**,修好 151507 陷阱(0.40→0.49)、151676 反超(0.598),但粗、混 PAS 重引陷阱。
+**结论 + 定位**:"通杀超越 SOTA"被证伪;创新定位 = **盲 + 知识引导选择 + 量化天花板 + 校准诚实(匹配 SOTA 非通杀)**。
+**用户批准 Plan A**:扩验证生物学弱监督到全 12 片 DLPFC(+ 另一组织),净正则做进产品。**本会话收口,交接到新对话框。**
