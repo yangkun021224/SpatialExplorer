@@ -314,3 +314,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
   - **诚实权衡(已写入 biology_validation.md,不藏)**:换掉 2 个 SOTA-best beat(151510/151673,strict-PAS 撞到更高 ARI seed)→ beat-SOTA-best 3→1;但救回 151507(+0.091)/151674(+0.039),**均值↑、最差情况↑、但少了"撞运气" SOTA-best**;所有 pick 仍**在 median 红线 0.557 之上** → 符合"匹配 SOTA 上半区,非通杀最佳"主张。
 - **TDD**:core8_figures 新增 `test_biology_gated_selection_picks_marker_aligned_column`(门控开→basis blind_biology);既有 2 个无 marker 测试守 OFF 路径不回退;biology 8 + SDD 11 全过。
 - **结论**:verdict B 已真正进产品(两站点),净均值小幅↑、稳健性↑、自我门控有效、诚实记录权衡。**Plan A 闭环完成。** 下一步 Phase 15 广度。
+
+**Phase 15 广度评估(2026-06-19,Explore agent + 现有产物核查)**:
+- **deconv = 🔴 BLOCKED**:官方 benchmark 缺 `Out_cell_ratio_1x.csv`(seqFISH+ GT proportions,Google Drive 下载;CN+离家无法无人值守取)。补充 spatialDWLS GT 本地有(bounded)。zf10 可跑但无 GT(仅路由)。→ 记录阻塞,留用户回来取。
+- **CCI = 🔴 BELOW red-line(诚实)**:`cci_claim_readiness_audit.v1.json`(status ready_for_benchmark_claim)显示**最佳 paper-aligned + full-scale + claim-ready** = **SpaCCI DLPFC table_s2 F1=0.40**(precision 1.0,recall 0.25);CellPhoneDB 0.353。已发表 DLPFC S36B Avg-F1:SCOTIA 0.409/CellNEST 0.436/SpaCCI 0.492/CellPhoneDB 0.494,**median≈0.464**。→ 0.40 < floor 0.409 < median 0.464 = **垫底**。**诊断 = 召回(非精度)**:precision 1.0 但 recall 0.25 = Agent 太保守;若 recall↑~0.40 同精度 → F1~0.57(过红线)。**杠杆 = 放宽显著性/q 值门 或 拓宽 LR-pathway 覆盖,非换工具。**
+- **诚实广度记分**(4 个可比功能):SDD ✅~match(Plan A 门控 bio)、cell_type ✅~match、deconv 🔴 blocked、CCI 🔴 below(recall gap)。
+- **决策(不通杀不钻牛角尖)**:CCI 如实记为已知 gap + recall 改进路径,不强行 parity;deconv 阻塞待取。**广度主张立在 SDD+cell_type 匹配 SOTA + 对 CCI gap 的诚实披露(= 校准证据轨,非弱点)。**
+- **下一步**:评估 CCI recall 杠杆是否可**离线无重跑**验证(对已存预测改阈值重打分);可则做"Agent 用数据优化"低风险演示,否则转证据轨整合。

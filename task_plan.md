@@ -406,8 +406,10 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### Phase 15 — 广度红线校验(8 功能,Tier-2 校准锚)  〔pending〕
 > 依据 `docs/tier2/breadth_redline.md`。**只 ~4 个功能有真榜单可比**;红线 = 落已发表方法上半区,绝不垫底。
-- [ ] 15.1 deconv:取 GT proportions(seqFISH+,>2min 下载则按协议告知用户)→ 全规模 → JSD/RMSE vs RCTD/DestVI
-- [ ] 15.2 CCI:全规模 env(`SPATIAL_EXPLORER_CCI_MAX_CELLS=0`)+ 找一个**异组织** benchmark(当前同组织偏弱)
-- [ ] 15.3 SDD/cell_type:已达标,若 Plan A 落地则复验是否更稳
-- [ ] 15.4 QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法,不假装对标
+- [x] 15.0 ✅ 广度就绪评估(Explore agent)+ 现有产物核查 → `breadth_redline.md` Phase 15 节。
+- [~] 15.1 deconv:**🔴 BLOCKED**——官方 GT `Out_cell_ratio_1x.csv` 缺(Google Drive,CN+离家无法取);留用户回来下载。补充 spatialDWLS GT 可做 bounded。
+- [~] 15.2 CCI:**🔴 BELOW red-line(诚实)**——已有 paper-aligned full claim-ready 结果 SpaCCI F1=0.40(prec 1.0/recall 0.25)< median 0.464。**诊断=召回保守**;杠杆=放宽显著性门/拓宽 LR-pathway。**不强行 parity**,如实记 gap + 改进路径。
+- [x] 15.3 ✅ SDD/cell_type 已达标(Plan A 门控 bio 复验:K=5 零伤、K=7 +0.0123)。
+- [ ] 15.4 QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法,不假装对标。
+- **下一步**:评估 CCI recall 杠杆能否**离线重打分**验证(改阈值,不重跑全流程)= 低风险"Agent 优化"演示;否则转三证据轨整合。
 - **成功判据**:有榜单的功能落上半区/贴最佳;无榜单的诚实标注;全程公平(同协议/真 K/不偷看)。
