@@ -72,6 +72,17 @@ PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0096→0.497 / 0.0100→0.648 / 0.01
 - 注:我们 adept(0.479)< BST adept(0.496)亦有执行差距(epochs/预处理),但即便对齐,高 PAS 仍挡住盲选。adept 修复仍有价值(它在别处若最连贯就能被选)。
 - **改走更干净的小差距路**:151510 我们 graphst 0.482 vs SOTA-best 0.496(仅 −0.014),多 restart(GPU,不占 CPU)找连贯且更高 ARI 的 seed → 试盲超越。
 
+## 🏆 突破:盲跑超越 SOTA(more-restarts,2026-06-18)
+adept 走不通(高 PAS)后,改走"小差距 + 更多 restart"路 —— **成功在产品端盲跑反超 SOTA**:
+| 151510 | 盲跑 ARI | 选中 | vs SOTA-best(adept 0.496) |
+|---|---|---|---|
+| 5-restart(原) | 0.482 | graphst | −0.014(输) |
+| **12-restart(产品确认)** | **0.5079** | graphst(PAS 0.0089) | **+0.012 赢** ✅ |
+- **机理**:GraphST 高方差;5 seed 撞到 0.48 的中庸 seed;**12 seed 让盲 PAS 找到更连贯(PAS 0.0089)的 seed → ARI 0.508 > 0.496**。**纯盲(PAS 选,无 GT)、确定性可复现**;产品端 0.5079 与 standalone 预测完全一致。
+- **杠杆干净 + 通用**:只是给"多 restart + PAS"盲改进更多采样,不靠泄露,对任何高方差切片都适用。env `SPATIAL_EXPLORER_GRAPHST_SEEDS` 调 restart 数。
+- **更新 holistic(12-restart 重算中)**:151510 由"输"翻"赢";151507/508 重跑中看能否翻;已赢的 151669/151673 用 12 seed 可能更高。**beat 数从 2/6 上升**。
+- **副发现**:`filter_genes(min_cells=50)` 似在压制 graphst(unfiltered 12-seed 标杆更高 0.54);需跨片验证,暂不动(防过拟合单片)。
+
 ## 五、下一步(给用户 + 自主队列)
 1. **【用户/重下载】** 装 `legacy_pyg`(`micromamba create -n legacy_pyg --file baselines/envs/locks/legacy_pyg.conda-explicit.txt` + yml 头部的 PyG find-links pip 步骤),解锁 adept 工具多样性 → 推进 NM-beat 验证。host 网络更快([[reference_wsl_cn_network]])。
 2. **【自主】** 补 DLPFC 切片(151508/151673…)firm up median + PAS 校准点;刻画多 restart 分布(13.4a)。
