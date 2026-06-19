@@ -89,6 +89,52 @@ def test_reported_sdd_metric_is_blind_pas_not_ari_best():
     assert ari_rec["agent_value"] != ari_rec["oracle_best_value"], ari_rec
 
 
+def test_biology_gated_selection_picks_marker_aligned_column():
+    """Verdict B: when a marker panel FITS (genes present + K consistent), the reported SDD
+    column is the one most consistent with known biology, labelled 'blind_biology'. Here
+    'bio' aligns with horizontal marker bands; 'misaligned' is orthogonal vertical bands."""
+    from spatial_explorer.agent_runtime.core8_figures import compute_sdd_metric_and_figures
+    from spatial_explorer.agent_runtime.biology_markers import (
+        MarkerPanel, compute_marker_agreement,
+    )
+
+    n = 12
+    xs, ys = np.meshgrid(np.arange(n), np.arange(n))
+    xs = xs.ravel().astype(float); ys = ys.ravel().astype(float)
+    N = xs.size
+    genes = ["GENE_A", "GENE_B", "GENE_C"]
+    hband = (ys // (n / 3)).astype(int)          # 3 horizontal bands (0,1,2)
+    vband = (xs // (n / 3)).astype(int)          # 3 vertical bands (orthogonal)
+    X = np.full((N, 3), 0.1, dtype=float)
+    for i in range(3):
+        X[hband == i, i] = 5.0                   # gene i marks horizontal band i
+
+    a = AnnData(X)
+    a.var_names = genes
+    a.obsm["spatial"] = np.column_stack([xs, ys])
+    a.obs["gt"] = [str(v) for v in hband]
+    a.obs["bio_domains"] = [str(v) for v in hband]          # aligned with markers
+    a.obs["misaligned_domains"] = [str(v) for v in vband]   # orthogonal to markers
+
+    panel = MarkerPanel(
+        name="test3", markers={"A": ["GENE_A"], "B": ["GENE_B"], "C": ["GENE_C"]},
+        expected_k=3, k_tolerance=1,
+    )
+    # precondition: bio really is the more marker-consistent clustering
+    ag_bio = compute_marker_agreement(a.obs["bio_domains"].values, X, genes, panel.markers)["marker_agreement"]
+    ag_mis = compute_marker_agreement(a.obs["misaligned_domains"].values, X, genes, panel.markers)["marker_agreement"]
+    assert ag_bio > ag_mis, (ag_bio, ag_mis)
+
+    with tempfile.TemporaryDirectory() as out:
+        path = f"{out}/adata.h5ad"
+        a.write_h5ad(path)
+        _figs, recs = compute_sdd_metric_and_figures(path, out, gt_col="gt", marker_panel=panel)
+
+    ari_rec = next(r for r in recs if r["metric"] == "ARI")
+    assert ari_rec["selection_basis"] == "blind_biology", ari_rec
+    assert ari_rec["agent_method"] == "bio", ari_rec
+
+
 def test_when_pas_and_ari_agree_blind_equals_oracle():
     """Sanity: when the most-coherent column is also the best-ARI column, the
     blind report and the oracle coincide (no spurious divergence)."""

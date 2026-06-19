@@ -608,7 +608,7 @@ def generate_cci_heatmap(out_dir) -> list[str]:
     return paths
 
 
-def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None) -> tuple[list[str], list[dict]]:
+def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, marker_panel=None) -> tuple[list[str], list[dict]]:
     """Score agent domain columns vs GT (ARI/NMI) + comparison/metric figures.
 
     Returns (figure_paths, metric_records). ``targets`` is an optional dict like
@@ -725,7 +725,38 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None) ->
                         blind = sub.iloc[0]
             except Exception:
                 blind = None
-        if blind is not None:
+        # Biology marker-agreement (verdict B, GATED): when a literature marker panel FITS the
+        # data (enough panel genes present AND candidate K consistent with the panel's expected
+        # domains — biology_gate_ok), report the column most consistent with known biology;
+        # otherwise fall back to PAS (no regression). Blind: panel = literature prior, K is taken
+        # from the candidate n_clusters, and GT only SCORES the blindly chosen column.
+        bio_sel = None
+        try:
+            import numpy as _np
+            from spatial_explorer.agent_runtime.biology_markers import (
+                DLPFC_CORTEX_PANEL, marker_agreement_for_columns,
+            )
+            _panel = marker_panel or DLPFC_CORTEX_PANEL
+            _X = adata.X
+            _Xd = _X.toarray() if hasattr(_X, "toarray") else _np.asarray(_X)
+            _Xd = _np.asarray(_Xd, dtype=float)
+            if float(_Xd.max()) > 50:  # looks like raw counts -> CPM + log1p
+                _s = _Xd.sum(1, keepdims=True); _s[_s == 0] = 1.0
+                _Xd = _np.log1p(_Xd / _s * 1e4)
+            _labs = {c: adata.obs[c].astype(str).values for c in eval_df["column"]}
+            _ck = int(round(float(eval_df["n_clusters"].median())))
+            _col_bio = marker_agreement_for_columns(
+                _labs, _Xd, list(adata.var_names), _panel, candidate_k=_ck)
+            if _col_bio:
+                _bio_col = max(_col_bio, key=_col_bio.get)
+                _sub = eval_df[eval_df["column"] == _bio_col]
+                if len(_sub):
+                    bio_sel = _sub.iloc[0]
+        except Exception:
+            bio_sel = None
+        if bio_sel is not None:
+            best, selection_basis = bio_sel, "blind_biology"
+        elif blind is not None:
             best, selection_basis = blind, "blind_pas"
         else:
             best, selection_basis = oracle, "ari_best_no_pas_fallback"

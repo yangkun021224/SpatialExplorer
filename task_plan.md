@@ -398,8 +398,8 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 | 1 | 12 片信号 study | GPU / 中 | ✅ 96/96(跨 2 重启零丢失) |
 | 2 | **14.2 Plan A 裁决** → `biology_validation.md` | CPU / 低 | ✅ **裁决 B(门控)** |
 | 3 | **14.3** TDD 实现 biology 门控选择 + 测试 + 回归 | 代码 / 无 | ✅ biology_markers.py + 选择器 + orchestrator 接线,8+36 测试过,零新回归 |
-| 4 | **14.4** 若 A/B:重跑 6 片 SDD gate(**逐片 checkpoint**)确认 holistic 非回退 | GPU / 中 | ⬜ gated on #3 |
-| 5 | **Phase 15 广度**:按 `breadth_redline.md` 逐功能红线校验(deconv 取 GT / CCI 全规模 / …) | 混合 / 中 | ⬜ 后段填充 |
+| 4 | **14.4** 验证 in-product 净效应(改 GPU-free,镜像 core8_figures,12 片) | CPU / 无 | ✅ **两站点都接**(补 core8_figures 上报站);全12 Δ=+0.0082,K=5 零伤,诚实权衡已记 |
+| 5 | **Phase 15 广度**:按 `breadth_redline.md` 逐功能红线校验(deconv 取 GT / CCI 全规模 / …) | 混合 / 中 | ⏳ 进行中(Plan A 已闭环) |
 | 6 | 持续:docs/memory/handoff 更新 + 干净树 + 阶段 commit | 文档 / 无 | ⬜ 贯穿 |
 
 > **若裁决 = C(biology 不泛化)**:跳过 #3/#4,把 biology 负结果写成"盲选天花板"证据(强化诚实主张),直接进 #5 广度。

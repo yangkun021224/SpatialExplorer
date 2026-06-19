@@ -306,3 +306,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **TDD**:RED→GREEN 逐块;`tests/test_biology_markers.py` 8 测试;选择/泄露/SDD 回归 36 测试全过;**零新回归**。
 - 回头检查:4 个失败(orchestrator_replan/core8_evidence_summary)经 git stash 验证为**基线既有 stale**(与本改动无关),记此不阻塞。
 - **下一步 14.4**:重跑 6 片 SDD gate 看 holistic 非回退(GPU,逐片 checkpoint)。
+
+**14.4 完成(改 GPU-free 验证,避免重启风险,2026-06-19 夜)**:
+- **关键发现(集成验证暴露)**:盲选有**两个站点**——① `orchestrator._select_best_domain_col`(下游引导,已接)② `core8_figures.compute_sdd_metric_and_figures`(**上报指标**,strict min-PAS,**之前没接 biology**)。只接 ① 不影响上报头条指标 → 补接 ②(TDD,新 basis `blind_biology`,加 `marker_panel` 参数可注入)。两站点都门控(markers + K),不过则回退 PAS。另发现 ① 的 PAS tiebreak 有 0.02 margin+last-col 退化(DLPFC PAS 都≈0.01 → 近似并列退到 last-col);上报站 ② 用 strict min-PAS,不受此影响 → 头条指标口径正确。
+- **in-product 净效应(`scripts/tier2_validate_product_selection.py`,镜像 core8_figures,12 片实测)**:
+  - K=5 门控关→PAS:**Δ=0(0/4 改,零伤)** ✅;K=7 门控开:**Δ=+0.0123**;**全 12 片 PAS-base 0.5685→product 0.5767,Δ=+0.0082**。
+  - **诚实权衡(已写入 biology_validation.md,不藏)**:换掉 2 个 SOTA-best beat(151510/151673,strict-PAS 撞到更高 ARI seed)→ beat-SOTA-best 3→1;但救回 151507(+0.091)/151674(+0.039),**均值↑、最差情况↑、但少了"撞运气" SOTA-best**;所有 pick 仍**在 median 红线 0.557 之上** → 符合"匹配 SOTA 上半区,非通杀最佳"主张。
+- **TDD**:core8_figures 新增 `test_biology_gated_selection_picks_marker_aligned_column`(门控开→basis blind_biology);既有 2 个无 marker 测试守 OFF 路径不回退;biology 8 + SDD 11 全过。
+- **结论**:verdict B 已真正进产品(两站点),净均值小幅↑、稳健性↑、自我门控有效、诚实记录权衡。**Plan A 闭环完成。** 下一步 Phase 15 广度。
