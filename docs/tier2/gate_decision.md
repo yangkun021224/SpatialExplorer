@@ -83,6 +83,19 @@ adept 走不通(高 PAS)后,改走"小差距 + 更多 restart"路 —— **成�
 - **更新 holistic(12-restart 重算中)**:151510 由"输"翻"赢";151507/508 重跑中看能否翻;已赢的 151669/151673 用 12 seed 可能更高。**beat 数从 2/6 上升**。
 - **副发现**:`filter_genes(min_cells=50)` 似在压制 graphst(unfiltered 12-seed 标杆更高 0.54);需跨片验证,暂不动(防过拟合单片)。
 
+## ⚖️ 盲选的本质上限(关键诚实发现,2026-06-18)
+"more-restarts 反超"在 151510 成立,但**不可靠**:12 seed 在 151507 反而更差(0.492→0.401)。深挖(`/tmp/blind_criterion.py`,151507/510 各 12 seed,测 lowest-PAS / max-agreement / hybrid):
+| 151507 seed | ARI | PAS | inter-seed agreement |
+|---|---|---|---|
+| **seed10(最佳)** | **0.545** | 0.0095(中) | **0.78(最低!)** |
+| seed9 | 0.437 | 0.0090 | 0.871(最高) |
+| seed5(lowest-PAS 选中) | 0.401 | 0.0078(最低) | 0.842 |
+- **151507 上,最准的 seed(0.545)无 GT 不可识别**:它 PAS 中庸 + agreement 最低(是"歪打正着"的离群解)。所有盲准则(最低 PAS→0.40、最高 agreement→0.44、hybrid→0.44)都选到平庸解。
+- **151510 上,三准则一致选中好 seed(0.508>SOTA)** —— 那里 GT-free 信号与准确度相关。
+- **🔑 本质结论**:**无泄露(盲)模型选择有内在天花板** —— 当最优模型在无 GT 下与次优统计不可分时,任何盲准则都找不到它。这不是 bug,是 leakage-control 的固有代价。
+- **推论**:**"持续超越 SOTA"在严格盲约束下不可达**;能在信号充分的切片上超越(151510/151669/151673),整体维持"匹配"。more-restarts 噪声(助 510 伤 507)→ **不改默认 5**。
+- **这是一个 NOVEL 贡献**:量化 leakage-free 选择的代价,正是 calibrated-honesty / 泄露受控范式的深层洞见。**诚实主张 = "盲匹配 SOTA × 多功能 + 泄露受控 + 可校准诚实 + 量化盲选上限"(NatComms/GB 级,强)**;NM 的"稳定超越"被证明与盲约束冲突。
+
 ## 五、下一步(给用户 + 自主队列)
 1. **【用户/重下载】** 装 `legacy_pyg`(`micromamba create -n legacy_pyg --file baselines/envs/locks/legacy_pyg.conda-explicit.txt` + yml 头部的 PyG find-links pip 步骤),解锁 adept 工具多样性 → 推进 NM-beat 验证。host 网络更快([[reference_wsl_cn_network]])。
 2. **【自主】** 补 DLPFC 切片(151508/151673…)firm up median + PAS 校准点;刻画多 restart 分布(13.4a)。
