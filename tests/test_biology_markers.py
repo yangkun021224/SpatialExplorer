@@ -1,0 +1,111 @@
+"""Tests for biology weak-supervision domain selection (Plan A, verdict B = gated).
+
+The selection rule is blind (no GT): a literature marker panel -> per-spot argmax-layer
+pseudo-labels -> ARI agreement with a candidate clustering. Higher agreement = more
+consistent with known tissue biology. Gated ON only when the panel fits the data
+(enough markers present AND candidate K consistent with the panel's expected domains);
+otherwise the product falls back to the existing PAS behavior (no regression).
+"""
+import numpy as np
+
+from spatial_explorer.agent_runtime.biology_markers import (
+    MarkerPanel,
+    compute_marker_agreement,
+    biology_gate_ok,
+    marker_agreement_for_columns,
+)
+from spatial_explorer.agents.orchestrator import Orchestrator
+
+
+def _blocky_expression():
+    """30 spots, 3 marker genes; block i (10 spots) expresses gene i strongly."""
+    genes = ["GENE_A", "GENE_B", "GENE_C"]
+    X = np.full((30, 3), 0.1, dtype=float)
+    true = []
+    for bi, lab in enumerate(["A", "B", "C"]):
+        X[bi * 10:(bi + 1) * 10, bi] = 5.0
+        true += [lab] * 10
+    panel = {"A": ["GENE_A"], "B": ["GENE_B"], "C": ["GENE_C"]}
+    return X, genes, np.array(true), panel
+
+
+def test_marker_agreement_higher_for_biologically_aligned_labels():
+    X, genes, true, panel = _blocky_expression()
+    good = compute_marker_agreement(true, X, genes, panel)["marker_agreement"]
+
+    shuffled = true.copy()
+    np.random.RandomState(0).shuffle(shuffled)
+    bad = compute_marker_agreement(shuffled, X, genes, panel)["marker_agreement"]
+
+    assert good is not None and bad is not None
+    assert good > 0.9            # clustering matching marker biology -> near-perfect
+    assert good > bad            # and strictly better than a scrambled clustering
+
+
+def test_marker_agreement_none_when_no_markers_present():
+    X, genes, true, _ = _blocky_expression()
+    # panel genes absent from the data -> cannot form a prior -> None
+    out = compute_marker_agreement(true, X, genes, {"A": ["NOT_PRESENT"]})
+    assert out["marker_agreement"] is None
+    assert out["n_markers_found"] == 0
+
+
+def test_gate_off_when_k_inconsistent_with_panel():
+    panel = MarkerPanel(name="dlpfc", markers={"L1": ["AQP4"]}, expected_k=7, k_tolerance=1)
+    # K=5 (sample-2, no L1/L2) is far from the panel's expected 7 -> gate OFF (the verdict trap)
+    assert biology_gate_ok(panel, candidate_k=5, n_markers_found=6) is False
+    # K=7 full cortex matches the panel -> gate ON
+    assert biology_gate_ok(panel, candidate_k=7, n_markers_found=6) is True
+    # too few markers found -> OFF even if K matches
+    assert biology_gate_ok(panel, candidate_k=7, n_markers_found=1) is False
+
+
+def test_select_prefers_higher_marker_agreement_over_pas():
+    cols = ["graphst_domains", "stagate_domains"]
+    # PAS alone would pick graphst (lower pas); marker-agreement (gated-in) overrides -> stagate
+    pas = {"graphst_domains": 0.01, "stagate_domains": 0.05}
+    agree = {"graphst_domains": 0.30, "stagate_domains": 0.60}
+    pick = Orchestrator._select_best_domain_col(
+        cols, "", None, col_pas=pas, col_marker_agreement=agree)
+    assert pick == "stagate_domains"
+
+
+def test_select_unchanged_when_no_marker_agreement():
+    # regression guard: without marker agreement, min-PAS behaviour is preserved
+    cols = ["graphst_domains", "stagate_domains"]
+    pas = {"graphst_domains": 0.01, "stagate_domains": 0.05}
+    pick = Orchestrator._select_best_domain_col(cols, "", None, col_pas=pas)
+    assert pick == "graphst_domains"
+
+
+# ── the gated glue: marker_agreement_for_columns (resolve panel + per-col agreement + gate) ──
+
+def _panel3():
+    return MarkerPanel(
+        name="test3", markers={"A": ["GENE_A"], "B": ["GENE_B"], "C": ["GENE_C"]},
+        expected_k=3, k_tolerance=1,
+    )
+
+
+def test_glue_returns_per_column_agreement_when_gated_on():
+    X, genes, true, _ = _blocky_expression()
+    bad = true.copy(); np.random.RandomState(0).shuffle(bad)
+    label_by_col = {"good_domains": true, "bad_domains": bad}
+    out = marker_agreement_for_columns(label_by_col, X, genes, _panel3(), candidate_k=3)
+    assert out is not None
+    assert out["good_domains"] > out["bad_domains"]
+    assert out["good_domains"] > 0.9
+
+
+def test_glue_gated_off_returns_none_on_k_mismatch():
+    X, genes, true, _ = _blocky_expression()
+    label_by_col = {"good_domains": true}
+    # candidate K=10 is far from the panel's expected 3 -> gate OFF -> None (caller uses PAS)
+    out = marker_agreement_for_columns(label_by_col, X, genes, _panel3(), candidate_k=10)
+    assert out is None
+
+
+def test_glue_returns_none_when_no_panel():
+    X, genes, true, _ = _blocky_expression()
+    out = marker_agreement_for_columns({"c": true}, X, genes, None, candidate_k=3)
+    assert out is None

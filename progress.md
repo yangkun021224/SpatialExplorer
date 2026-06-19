@@ -298,3 +298,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
   - 失败完全限于 K=5 且 **K 不匹配可盲检** → 门控落地(panel 匹配 K 才用 biology,否则回退 PAS,无回退风险)。
   - **诚实幅度**:绝对增益小(K=7 +0.015),真价值 = **方向一致性(为正确生物学理由而选)+ 救 PAS 陷阱 + 自我门控(知道先验何时可靠)**;不比 PAS 更常超 SOTA。= 知识优化 + 校准的活证据。
 - **下一步 14.3**:TDD 实现门控 biology 选择(注入点见 codemap)。
+
+**14.3 完成(TDD,2026-06-19 夜)**:门控 biology 选择已落地产品。
+- 新模块 `src/spatial_explorer/agent_runtime/biology_markers.py`:`resolve_panel`(tissue→panel,含 LLM-panel hook)、`marker_pseudo_labels`、`compute_marker_agreement`(ARI vs marker 伪标签,GT-free)、`biology_gate_ok`(K 一致 + marker 足够才开,**K=5 vs expected_k=7 自动门控关**)、`marker_agreement_for_columns`(胶水,门控不过返 None)。
+- `orchestrator._select_best_domain_col` 加可选 `col_marker_agreement`(默认 None=原行为),新增 1a 分支:有 biology 信号则选最高一致性(近似并列回退 PAS)。
+- orchestrator SDD 选择处接线(~1324):resolve_panel(tissue_type)→ 若 panel 命中则 lognorm 表达 + 逐列算 agreement + gate → 传入选择器。**全程 try/except 非致命,门控不过/任何异常→回退 PAS,无回退风险**;盲(panel=文献,K=protocol n_classes,不读 GT)。
+- **TDD**:RED→GREEN 逐块;`tests/test_biology_markers.py` 8 测试;选择/泄露/SDD 回归 36 测试全过;**零新回归**。
+- 回头检查:4 个失败(orchestrator_replan/core8_evidence_summary)经 git stash 验证为**基线既有 stale**(与本改动无关),记此不阻塞。
+- **下一步 14.4**:重跑 6 片 SDD gate 看 holistic 非回退(GPU,逐片 checkpoint)。

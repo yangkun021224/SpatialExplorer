@@ -1321,6 +1321,44 @@ class Orchestrator:
                             except Exception as _pas_e:
                                 print(f"  [Context] PAS selection skipped: "
                                       f"{type(_pas_e).__name__}: {_pas_e}")
+                        # Biology marker-agreement (verdict B, GATED): when a literature marker
+                        # panel fits the tissue AND the candidate K (biology_gate_ok), prefer the
+                        # clustering most consistent with known biology; otherwise this stays None
+                        # and PAS decides (no regression). Blind: panel=literature, K=protocol,
+                        # no GT labels read. Non-fatal.
+                        _col_bio: dict | None = None
+                        if h5ad_path_for_audit and new_cols:
+                            try:
+                                from spatial_explorer.agent_runtime.biology_markers import (
+                                    resolve_panel as _resolve_panel,
+                                    marker_agreement_for_columns as _bio_for_cols,
+                                )
+                                _panel = _resolve_panel(tissue_type)
+                                if _panel is not None:
+                                    import anndata as _ad_bio
+                                    import scanpy as _sc_bio
+                                    _adb = _ad_bio.read_h5ad(h5ad_path_for_audit)
+                                    _adb.var_names_make_unique()
+                                    if float(_adb.X.max()) > 50:  # looks like counts -> lognorm
+                                        _sc_bio.pp.normalize_total(_adb, target_sum=1e4)
+                                        _sc_bio.pp.log1p(_adb)
+                                    _labs = {c: _adb.obs[c].values
+                                             for c in new_cols if c in _adb.obs.columns}
+                                    _ck = domain_context.get("n_classes")
+                                    if _ck is None and _labs:
+                                        _ck = int(_adb.obs[next(iter(_labs))].nunique())
+                                    _col_bio = _bio_for_cols(
+                                        _labs, _adb.X, list(_adb.var_names),
+                                        _panel, candidate_k=_ck)
+                                    if _col_bio:
+                                        print("  [Context] domain biology-agreement "
+                                              "(higher=better): "
+                                              + ", ".join(f"{c}={_col_bio[c]:.3f}"
+                                                          for c in _col_bio)
+                                              + f"  [panel={_panel.name}, K={_ck}]")
+                            except Exception as _bio_e:
+                                print(f"  [Context] biology selection skipped: "
+                                      f"{type(_bio_e).__name__}: {_bio_e}")
                         best = (
                             canonical_col
                             if canonical_col
@@ -1328,6 +1366,7 @@ class Orchestrator:
                                 new_cols, sr.findings,
                                 platform_context=platform_context,
                                 col_pas=_col_pas or None,
+                                col_marker_agreement=_col_bio,
                             )
                         )
                         domain_context["latest_domain_col"] = best
@@ -2252,11 +2291,16 @@ class Orchestrator:
     def _select_best_domain_col(
         cols: list[str], findings: str, platform_context=None,
         col_pas: dict | None = None,
+        col_marker_agreement: dict | None = None,
     ) -> str:
         """Pick the best domain column from *cols*.
 
         Strategy:
           1. If ARI scores are reported alongside column names, pick highest ARI.
+          1a. Else, if per-column biology marker-agreement (GT-free, higher = better)
+              is supplied (the caller gates this ON only when a literature marker panel
+              FITS the tissue + K — see biology_markers.biology_gate_ok), prefer the
+              clustering most consistent with known biology; near-ties fall through to PAS.
           1b. Else, if per-column PAS (GT-free spatial coherence, lower = better)
               is supplied, prefer the most spatially coherent column; only break
               near-ties with the platform priority below.
@@ -2285,6 +2329,24 @@ class Orchestrator:
         if col_ari:
             best = max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
             return best
+
+        # ── 1a. Biology marker-agreement (gated-in by caller; higher = better) ──
+        # When per-column agreement with a literature marker panel is supplied (the caller does
+        # this ONLY when biology_gate_ok passed: panel fits the tissue and the candidate K), prefer
+        # the clustering most consistent with known biology. Verdict B: this helps where the prior
+        # fits and is gated OFF where it does not, so PAS stays the fallback for near-ties / no-panel.
+        if col_marker_agreement:
+            ma = {
+                c: float(col_marker_agreement[c]) for c in cols
+                if c in col_marker_agreement and isinstance(col_marker_agreement[c], (int, float))
+            }
+            if ma:
+                best_ma = max(ma.values())
+                near = [c for c, v in ma.items() if v >= best_ma - 0.02]
+                if len(near) == 1:
+                    return near[0]
+                # narrow to the biologically-consistent contenders, then PAS/platform tie-break
+                cols = [c for c in cols if c in near]
 
         # ── 1b. GT-free spatial-coherence (PAS) selection ──
         # In a live run there is no ground truth, so the old code dropped straight

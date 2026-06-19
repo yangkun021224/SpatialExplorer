@@ -395,9 +395,9 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 ### 阶段流水(实时状态,每步更新)
 | # | 阶段 | 类型/重启风险 | 状态 |
 |---|---|---|---|
-| 1 | 12 片信号 study(剩 18 seed) | GPU / 中 | ⏳ 进行中(bqn8otkcm,78/96) |
-| 2 | **14.2 Plan A 裁决**:全 12 片 biology 分析 → 对照预注册门 → `biology_validation.md`(A/B/C) | CPU / 低 | ⬜ gated on #1 |
-| 3 | **14.3** 若 A/B:TDD 实现 biology 门控选择(注入点见 `biology_selection_codemap.md`)+ 测试 + 回归 | 代码 / 无 | ⬜ gated on #2 |
+| 1 | 12 片信号 study | GPU / 中 | ✅ 96/96(跨 2 重启零丢失) |
+| 2 | **14.2 Plan A 裁决** → `biology_validation.md` | CPU / 低 | ✅ **裁决 B(门控)** |
+| 3 | **14.3** TDD 实现 biology 门控选择 + 测试 + 回归 | 代码 / 无 | ✅ biology_markers.py + 选择器 + orchestrator 接线,8+36 测试过,零新回归 |
 | 4 | **14.4** 若 A/B:重跑 6 片 SDD gate(**逐片 checkpoint**)确认 holistic 非回退 | GPU / 中 | ⬜ gated on #3 |
 | 5 | **Phase 15 广度**:按 `breadth_redline.md` 逐功能红线校验(deconv 取 GT / CCI 全规模 / …) | 混合 / 中 | ⬜ 后段填充 |
 | 6 | 持续:docs/memory/handoff 更新 + 干净树 + 阶段 commit | 文档 / 无 | ⬜ 贯穿 |
