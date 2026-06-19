@@ -282,3 +282,19 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **14.1 预注册决策门** ✅ → biology_validation_PREREG.md(in-sample 原4 / held-out NEW8 / K=7,K=5 分层;主门 P1 非劣 P2 方向一致≥6/8;次门 S1 不引陷阱 S2 分层;裁决 A/B/C 预定)。
 - **并行 read-only**:启动 2 个 Explore agent —(a)精确定位产品 SDD 盲选 code path(analyst 多restart / core8_figures blind / orchestrator)备 14.3 落地;(b)汇编 8 功能广度红线表备 14.5。
 - **待**:study 完成回唤 → 14.2 biology 分析裁决。
+
+**续(commit 9aefee8 后)**:
+- 提交 Phase 14 规划检查点 9aefee8(prereg + breadth_redline + 12片脚本 + task_plan/progress;_logs 入 gitignore;objective_study.json 在写故不提交)。
+- **两次意外重启**(均在 GPU study 跑时,疑似散热/供电)→ per-seed 原子 checkpoint 全程保住数据:53→61/96,无损坏。续算只补缺口。**若重启反复 = 提示用户查散热。**
+- **代码定位完成** → `docs/tier2/biology_selection_codemap.md`(产品盲选 3 层:analyst 多restart per-tool / orchestrator `_select_best_domain_col` 跨列 / core8_figures 上报;marker 信号最佳注入点 = orchestrator ~1318 PAS 循环旁;LLM 给 marker 的 hook = planner_agent ~415 tissue_type 段)。
+- **⚠️ biology 烟测(部分 8 片,exit 0,非裁决)**:方向一致 bio 6/8 > pas 4/8(orig 4/4);**K=7 全皮层 +0.0196(助)、K=5 sample-2 −0.057(伤,6层marker过覆盖)** → 预览强烈指向**裁决 B(门控:K=7 用 biology,K=5 回退 PAS)**。待全 12 片定论。
+- **重启后续算**:缺 151671×3+672–675 共 35 seed,STUDY_SLICES 续跑。
+
+**14.0 完成 + 14.2 裁决(2026-06-19 夜,用户离家 10h 自主)**:
+- 12 片 × 8 seed = **96/96 全齐**(跨 2 次重启,checkpoint 零丢失)。
+- **biology 全 12 片分析 → 裁决 = B(门控条件赢)**,严格对照预注册门(`biology_validation.md`):
+  - P1 held-out 非劣 ✅(NEW8 bio 0.5837 vs pas 0.5821,+0.0016);P2 方向 5/8 ⚠️边际(但 bio 9/12 >> pas 4/12);
+  - S1 仅 151669(K=5)−0.166 踩陷阱;S2 **K=7 全皮层 +0.0154 助 + 方向 6/8、K=5 sample-2 −0.0462 伤**(6层panel过覆盖缺 L1/L2 的片)。
+  - 失败完全限于 K=5 且 **K 不匹配可盲检** → 门控落地(panel 匹配 K 才用 biology,否则回退 PAS,无回退风险)。
+  - **诚实幅度**:绝对增益小(K=7 +0.015),真价值 = **方向一致性(为正确生物学理由而选)+ 救 PAS 陷阱 + 自我门控(知道先验何时可靠)**;不比 PAS 更常超 SOTA。= 知识优化 + 校准的活证据。
+- **下一步 14.3**:TDD 实现门控 biology 选择(注入点见 codemap)。

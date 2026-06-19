@@ -378,3 +378,36 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 | 步骤 | 回头检查 | 结果 |
 |---|---|---|
 | 启动 study | pgrep guard 自匹配假阳性"ALREADY RUNNING" | 改直接启动(已验无真进程在跑);proc 3978 实跑 == 151508 == |
+| 2 次主机重启 | per-seed 原子 checkpoint 是否保住数据 | ✅ 53→61→78/96 跨重启零丢失;疑似 GPU 重活触发重启 |
+
+---
+
+## 🌙 10 小时自主运行计划(2026-06-19 夜,用户离家 10h,完全不介入)
+
+> **纪律(铁律)**:
+> 1. **不断线**:每个 turn 结束前必须有〔后台计算在跑〕**或**〔ScheduleWakeup 心跳已排程〕——两者至少一个,最好都有。每 turn 重新续排心跳。
+> 2. **状态全落盘**:每步结果写 progress.md;计划改动写 task_plan.md;新认知写 findings.md。抗重启 + 抗上下文压缩——任何一次重新唤醒,先读 task_plan/progress/HANDOFF 再行动。
+> 3. **每步回头检查**(合理?科学?结果对不对?),通过即自动下一步,**不等用户确认**。
+> 4. **3-strike 不钻牛角尖**:同一步骤 3 次失败 → 记 progress 错误表 → 跳到下一个可做的任务。
+> 5. **阶段 commit**(只提交完整、已验证的产物;在写的大文件如 objective_study.json 不提交)。
+> 6. **重启防护**:GPU 重活疑似触发主机重启 → GPU 任务必须**分片 checkpoint**(逐切片/逐 seed),CPU/代码类低风险任务优先穿插。
+
+### 阶段流水(实时状态,每步更新)
+| # | 阶段 | 类型/重启风险 | 状态 |
+|---|---|---|---|
+| 1 | 12 片信号 study(剩 18 seed) | GPU / 中 | ⏳ 进行中(bqn8otkcm,78/96) |
+| 2 | **14.2 Plan A 裁决**:全 12 片 biology 分析 → 对照预注册门 → `biology_validation.md`(A/B/C) | CPU / 低 | ⬜ gated on #1 |
+| 3 | **14.3** 若 A/B:TDD 实现 biology 门控选择(注入点见 `biology_selection_codemap.md`)+ 测试 + 回归 | 代码 / 无 | ⬜ gated on #2 |
+| 4 | **14.4** 若 A/B:重跑 6 片 SDD gate(**逐片 checkpoint**)确认 holistic 非回退 | GPU / 中 | ⬜ gated on #3 |
+| 5 | **Phase 15 广度**:按 `breadth_redline.md` 逐功能红线校验(deconv 取 GT / CCI 全规模 / …) | 混合 / 中 | ⬜ 后段填充 |
+| 6 | 持续:docs/memory/handoff 更新 + 干净树 + 阶段 commit | 文档 / 无 | ⬜ 贯穿 |
+
+> **若裁决 = C(biology 不泛化)**:跳过 #3/#4,把 biology 负结果写成"盲选天花板"证据(强化诚实主张),直接进 #5 广度。
+
+### Phase 15 — 广度红线校验(8 功能,Tier-2 校准锚)  〔pending〕
+> 依据 `docs/tier2/breadth_redline.md`。**只 ~4 个功能有真榜单可比**;红线 = 落已发表方法上半区,绝不垫底。
+- [ ] 15.1 deconv:取 GT proportions(seqFISH+,>2min 下载则按协议告知用户)→ 全规模 → JSD/RMSE vs RCTD/DestVI
+- [ ] 15.2 CCI:全规模 env(`SPATIAL_EXPLORER_CCI_MAX_CELLS=0`)+ 找一个**异组织** benchmark(当前同组织偏弱)
+- [ ] 15.3 SDD/cell_type:已达标,若 Plan A 落地则复验是否更稳
+- [ ] 15.4 QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法,不假装对标
+- **成功判据**:有榜单的功能落上半区/贴最佳;无榜单的诚实标注;全程公平(同协议/真 K/不偷看)。
