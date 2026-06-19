@@ -36,12 +36,17 @@ NM 路线(按序):**Plan A(知识引导选择) → 广度打满 8 功能 → ⭐
 - **生物学弱监督是唯一方向一致信号**(已知 DLPFC 层 marker→伪标签→一致性):修好 151507 陷阱(0.40→0.49)、151676 反超 SOTA(0.598)。但粗、均值略低、混 PAS 会重引陷阱。
 - 脚本:`scripts/tier2_objective_{study,analyze,biology}.py`;数据:`docs/tier2/objective_study.json`(4片×8seed 信号面板)。
 
-## 3. 🎯 下一步 = Plan A(用户已批准,接着干这个)
-**验证"生物学弱监督选择"是不是稳健净提升,是则做进产品。**
-1. **扩验证**:把 `tier2_objective_study.py` 跑到**全 12 片 DLPFC**(现有 151507/510/669/676,补 151508/151670/151671/151672/151673/151674/151675),`tier2_objective_biology.py` 看 biology-select vs pas-select 跨 12 片的净表现 + 方向一致性是否保持。**避免只在 4 片上过拟合准则。**
-2. **(可选)再找 1 个有已知 marker 的组织**(如小鼠脑层/海马)验证 biology 杠杆跨组织成立。
-3. **若净正**:把生物学弱监督做进产品选择逻辑(`orchestrator._select_best_domain_col` / `core8_figures` 选列)——marker 列表由 LLM agent 按组织提供(契合"Agent 用知识优化")。然后重跑 gate 看 holistic 是否更稳健。
-4. **每步回头检查**(合理/科学/结果),阶段 commit,不钻牛角尖,不通杀执念。
+## 3. ✅ Plan A 已完成(2026-06-19)→ 下一步 = Phase 15 广度
+**Plan A 闭环**(详见 `biology_validation.md` + `biology_validation_PREREG.md` + `biology_selection_codemap.md`):
+- 12 片 × 8 seed 全跑;**裁决 = B(门控)**,严格对照预注册门(P1 held-out 非劣过;失败限于 K=5 panel 过覆盖,K 不匹配可盲检)。
+- **已落地产品(两站点,TDD)**:`agent_runtime/biology_markers.py`(panel/agreement/gate/glue)+ `orchestrator._select_best_domain_col`(+col_marker_agreement)+ `core8_figures`(上报站,新 basis `blind_biology`,+marker_panel 参数)。门控:markers present + K 一致才开,否则回退 PAS(无回退风险)。
+- **in-product 净效应(12 片)**:K=5 门控关 Δ=0(零伤),K=7 Δ=+0.0123,全 12 Δ=+0.0082;**诚实权衡**:换 2 个 SOTA-best beat 换均值↑/稳健↑/救陷阱,所有 pick 仍在 median 红线上(= 匹配 SOTA 主张,非通杀)。
+- commit:ef7940b(裁决)/6449456(14.3)/9753329(14.4)。测试:biology 8 + SDD 11 全过,零新回归。
+
+**下一步 = Phase 15 广度**(见 `breadth_redline.md` + task_plan Phase 15):
+1. 只 ~4 功能有真榜单(SDD✅/cell_type✅ 已达标;**deconv / CCI 待补**)。SVG=模拟/QC/pathway/GRN=无榜单 → 诚实"覆盖/定性"。
+2. deconv(seqFISH+ GT proportions,JSD/RMSE)、CCI(全规模 env + 异组织)逐个红线校验。守红线:落已发表上半区/不垫底;公平(同协议/真 K/不偷看)。
+3. **每步回头检查**,阶段 commit,不钻牛角尖,不通杀执念;GPU 任务分片 checkpoint 防重启丢失。
 
 ## 4. 关键文件
 - 产品:`run_agent.py`、`src/spatial_explorer/agents/{orchestrator,analyst_agent}.py`、`src/spatial_explorer/agent_runtime/core8_figures.py`、`src/spatial_explorer/ground_truth.py`(compute_pas)。
