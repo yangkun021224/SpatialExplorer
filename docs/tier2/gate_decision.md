@@ -38,7 +38,7 @@ PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0096→0.497 / 0.0100→0.648 / 0.01
 **Spearman = −0.771,Pearson = −0.621(n=6)**。(n=4 时曾 −1.0,补点后回落 = 更诚实,小样本别过度解读。)
 → Agent 的盲连贯性信号 = 准确度校准代理:它"知道哪片更可信",无需 GT。这是 NM 三证据轨道(c)的实证。
 
-**多 restart 可靠性(轨道 a,151669,pixel,determinism ON,`docs/tier2/graphst_determinism.json`):** 4 seed ARI={0.683, 0.467, 0.495, 0.518},**盲 PAS-best(最低 PAS=seed0 0.0063)= 最高 ARI 0.683**;两遍跑完全可复现(determinism)。→ 盲多 restart+PAS **可靠地选中最好的 run**,不是碰运气;是"自主改进可复现"的实证。
+**多 restart 可靠性(轨道 a,151669,pixel,determinism ON):** 4 seed ARI={0.683, 0.467, 0.495, 0.518},**盲 PAS-best(最低 PAS=seed0 0.0063)= 最高 ARI 0.683**;两遍跑完全可复现(determinism)。→ 盲多 restart+PAS **可靠地选中最好的 run**,不是碰运气;是"自主改进可复现"的实证。
 
 **泄露 vs 盲选 delta(轨道 b,定性):** `DATASET_PRIORS["dlpfc"]` 泄露 boost graphst(1.2);盲路径(`BASE_PRIORS` graphst 7.0 #1 + PAS)**也选 graphst** → 6 片**泄露选择 == 盲选择 == graphst,delta=0**(去泄露不损失)。且 PAS 做**真数据驱动**:STARmap 上**override** base prior(graphst#1)选 banksy 且近最优(0.559 vs oracle 0.561)→ 不是死记静态 prior。**盲范式既诚实(无泄露增益)又有效(数据驱动)。**
 (注:产品 per-function "confidence" 字段 = **执行/验证**置信,非准确度;4 片都 high,因都跑通+PAS 低。准确度不确定性应读 PAS,如上。)

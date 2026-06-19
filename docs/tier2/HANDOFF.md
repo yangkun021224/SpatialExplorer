@@ -10,6 +10,14 @@
 诚实主张 = 盲跑跨功能**匹配 SOTA**、信息允许处超越、**不通杀(有物理天花板)**。目标 NatComms/GB 级。
 **不要再追"通杀超越 SOTA"——已被自己证据否定。**
 
+## 0.5 冲 NM 的路线 + 验收红线(2026-06-19 确认)
+**NM 不要"刷分超越 SOTA"(已证伪),要"新能力/新范式 + 社区价值 + 真实部署验证 + 严谨"。**
+NM 路线(按序):**Plan A(知识引导选择) → 广度打满 8 功能 → ⭐真实数据部署的"Wow"发现演示(NM 胜负手) → 三证据轨道 figures(自主改进+诚实天花板 / 泄露受控 / 校准诚实) → 论文**。
+**广度阶段验收红线(每个 benchmark 都要守)**:落点必须落在**已发表方法分布的上半区/贴近最佳**;
+- 贴近最佳(差 ≲0.02–0.05)或高于中位 = ✅ 达标(证明 Agent 能力);
+- 低于中位 = ⚠️ 诊断(选错工具? 执行没对齐?);明显垫底 = 🔴 必修。
+**9 个 benchmark = 校准锚点(对手),证明"自主盲选+执行达专家级",不需超越,但一个都不能踩红线。** 公平性守死(同协议/同指标/真 K/不偷看)。
+
 ## 1. 运行环境(必读)
 - 解释器:`/home/indulge/envs/spatial-explorer/bin/python3`(有 squidpy/instructor/GraphST/torch+cuda)。
 - baseline 工具 conda 环境**早就装好**(`micromamba env list` 见):`legacy_pyg`(adept,torch1.11+PyG,R 4.2)、`r_spatial`(mclust,R 4.6)、modern_pyg 等。**之前误判"adept 没装"是因为 `conda` 不在 PATH**。
