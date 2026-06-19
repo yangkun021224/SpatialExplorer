@@ -327,6 +327,19 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - MERFISH 下丘脑,盲跑 **0.834 vs STAMapper 0.863**(−0.029,全规模 100% 覆盖);盲选自主挑中 STAMapper 本身。
 - ⚠️ reference-based 功能(cell_type/deconv/CCI)**默认 bounded-smoke**(query~2000),全规模 = 纯 env config。
 
+### 🔥 用户拍板:超越冠军(adept 工具多样性,2026-06-18 续)
+**重大发现:`legacy_pyg` 环境其实早就装好了**(`/home/indulge/miniforge3/envs/legacy_pyg`;之前 `conda` 不在 PATH 误判为缺失)。torch1.11+PyG2.0+GAAE 全 import OK,**adept 直接可用,无需重装**。产品 adept 模板已指向该 env(`analyst_agent.py:2762`)。
+**缺口**:adept 的 BASE_PRIOR=1.5(rank~15),被 top-N 候选预先排除 → 盲 PAS 根本看不到它。**干净的盲做法 = 扩候选池**(adept 是正经 SDD 方法,1.5 是欠校准),让 PAS 按连贯性裁决(不靠 GT)。
+**进行中**:① 独立验证 adept 在 151510 的 ARI + PAS(`b7ickg11f`);② 若 ARI 好且 PAS 低(盲会选中)→ 把 adept 注入 SDD 池(env-gated)重跑 151510/151676 看是否反超。
+
+### 🔬 研究专题:重设盲选目标函数(解决"Agent 优化算法"病根,2026-06-19)
+**诊断**:当前盲选只用单一弱代理 PAS(空间连贯性)→ Goodhart 钻空子(151507:PAS 最低=ARI 最差);是"选种子"不是"改算法";硬编码非自主。
+**假设**:用"多信号 + 生物学有效性"的稳健目标(空间连贯 + 表达可分 + 标志基因强度 + 平衡度),能避开过平滑陷阱、与 ARI 更相关、稳定选中好结果。
+**科学流程(逐步,每步回头检查)**:
+- **Phase A 信号研究**:4 切片(151507/510/669/676)× 8 seed,存 labels+每个聚类的信号面板(pas/emb_sil/expr_sil/marker/balance)+ 真 ARI(仅评估)。→ 分析哪个信号/组合最能预测 ARI、最能避开 traps。〔进行中〕
+- **Phase B 设计目标**:据 A 设计稳健复合目标;验证它跨 4 切片是否比单 PAS 选得更好。
+- **Phase C 落地**:若 B 成立 → 改进产品选择逻辑 → 重跑 gate 看是否更稳定超越。
+
 ### 下一步(优先级)
 1. **〔进行中〕广度第三功能 = deconvolution**(STdeconv,seqFISH+/visium,JSD/RMSE)——zip 待解压 + GT proportions + 全规模 config + 连续指标 eval。同 cell-type 模式增量推进。
 2. **【用户决策】** ① 是否装 legacy_pyg 解锁 adept(DLPFC 稳定 beat 的真杠杆);② reference-based 功能默认规模是否提到 benchmark 级(影响产品正常分析新数据的可用性)。
