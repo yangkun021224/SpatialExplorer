@@ -410,6 +410,6 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [~] 15.1 deconv:**🔴 BLOCKED**——官方 GT `Out_cell_ratio_1x.csv` 缺(Google Drive,CN+离家无法取);留用户回来下载。补充 spatialDWLS GT 可做 bounded。
 - [~] 15.2 CCI:**🔴 BELOW red-line(诚实)**——已有 paper-aligned full claim-ready 结果 SpaCCI F1=0.40(prec 1.0/recall 0.25)< median 0.464。**诊断=召回保守**;杠杆=放宽显著性门/拓宽 LR-pathway。**不强行 parity**,如实记 gap + 改进路径。
 - [x] 15.3 ✅ SDD/cell_type 已达标(Plan A 门控 bio 复验:K=5 零伤、K=7 +0.0123)。
-- [ ] 15.4 QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法,不假装对标。
+- [x] 15.4 ✅ QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法(wired tools 核实:scrublet/sparkx·nnsvg·spanve/gseapy·prerank·ORA/celloracle·grnboost·pyscenic);SVG 唯一榜单是模拟数据,按"只用真实数据"原则保持定性。**8 功能记分卡完成**(见 breadth_redline)。
 - **下一步**:评估 CCI recall 杠杆能否**离线重打分**验证(改阈值,不重跑全流程)= 低风险"Agent 优化"演示;否则转三证据轨整合。
 - **成功判据**:有榜单的功能落上半区/贴最佳;无榜单的诚实标注;全程公平(同协议/真 K/不偷看)。

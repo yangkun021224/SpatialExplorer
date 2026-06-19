@@ -96,3 +96,21 @@ default env. Local truth tables + targets:
 diagnosis + improvement path; do NOT force a parity claim. Deconv blocked on download (user to fetch).
 The breadth thesis stands on SDD+cell_type matching SOTA + honest reporting of the CCI gap — that
 honesty IS the calibrated-confidence evidence track, not a weakness.
+
+## No-leaderboard functions — honest coverage (completes the 8-function scorecard)
+These 4 functions run with real tools on real data, but have **no real-data leaderboard** to
+match against, so we make **coverage/qualitative** claims only — never a parity number. This honest
+scoping is itself Track-3 (calibrated) evidence.
+| function | wired tools (real, default env) | output | why no red-line |
+|---|---|---|---|
+| quality_control | scrublet (doublets) + std QC metrics | flagged doublets, per-spot QC | no QC accuracy leaderboard; it's a preprocessing gate, not a ranked task |
+| spatial_variable_genes | sparkx, nnsvg, spanve (+rank-2/3) | ranked SVGs per method | only benchmark is **simulated** (50_datasets, Kendall-τ) → violates real-data-only rule |
+| pathway_enrichment | gseapy ORA + prerank (HALLMARK/GO) | enriched pathways per domain/SVG set | reference-method papers (GSEA), **no dataset leaderboard** with GT pathways |
+| gene_regulatory_network | celloracle, grnboost, pyscenic | TF→target GRN / regulons | no spatial-GRN GT leaderboard; target definition pending |
+**Honest framing:** "the Agent autonomously selects an appropriate tool and produces a real,
+interpretable result for each of these, with calibrated confidence — we do NOT claim leaderboard
+parity where no real-data leaderboard exists." Forcing the simulated SVG benchmark would break the
+real-data rule, so SVG stays qualitative by principle, not by inability.
+
+**8-function scorecard complete:** 2 match SOTA (SDD, cell_type), 1 blocked-on-download (deconv),
+1 honest-gap (CCI, lever known), 4 coverage-only (QC/SVG/pathway/GRN, no real leaderboard by nature).
