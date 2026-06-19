@@ -58,6 +58,20 @@ PAS 0.0063→ARI 0.683 / 0.0085→0.492 / 0.0096→0.497 / 0.0100→0.648 / 0.01
 - **范式成立(立即可投 NatComms/GB 级):** "盲选匹配 SOTA + 自主改进 + 泄露受控 + 可校准诚实"——四点都有实证。
 - **NM-headline("稳定超越")= 明确、可达的下一步(非死路):** 装 `legacy_pyg` 加 adept 等工具多样性后重跑 DLPFC 硬片 → 验证 PAS 盲选能否在 151510/151676 挑中 adept 并反超。**这是给用户的关键杠杆(重下载,已 flag)。**
 
+## ⭐ adept 工具多样性实测(2026-06-18,用户要"超越冠军")
+**环境其实早装好**(`/home/indulge/miniforge3/envs/legacy_pyg`)。修了 2 个真 bug 让 adept 跑通(commit):① rpy2 误抓系统 R(<4.0)致 JIT 致命崩溃 → 绑定 legacy_pyg 的 R 4.2;② mclust 子进程继承了错误 R_HOME → 剥离泄露的 R 变量(r_spatial R 4.6)。
+**但 adept 盲跑帮不上忙(诚实负结果):**
+| 151510 | ARI | PAS(越低越连贯) |
+|---|---|---|
+| 我们 graphst | **0.482** | **0.011** |
+| 我们 adept(500ep) | 0.393 | 0.054 |
+| 我们 adept(1000ep) | 0.479 | 0.068 |
+| BST adept(对手) | 0.496 | ? |
+- **满训 adept(0.479)与 graphst(0.482)打平**,且**PAS 高 6 倍**(域不连贯)→ **盲 PAS 正确保留 graphst,不会选 adept**。
+- **深层发现**:**最高准确度的工具不一定最连贯**;GT-free 选择准则(PAS)与准确度(ARI)会背离 → 盲范式有内在上限,**adept 这条"超越"路在盲约束下走不通**(除非换更好的盲准则,属研究级)。
+- 注:我们 adept(0.479)< BST adept(0.496)亦有执行差距(epochs/预处理),但即便对齐,高 PAS 仍挡住盲选。adept 修复仍有价值(它在别处若最连贯就能被选)。
+- **改走更干净的小差距路**:151510 我们 graphst 0.482 vs SOTA-best 0.496(仅 −0.014),多 restart(GPU,不占 CPU)找连贯且更高 ARI 的 seed → 试盲超越。
+
 ## 五、下一步(给用户 + 自主队列)
 1. **【用户/重下载】** 装 `legacy_pyg`(`micromamba create -n legacy_pyg --file baselines/envs/locks/legacy_pyg.conda-explicit.txt` + yml 头部的 PyG find-links pip 步骤),解锁 adept 工具多样性 → 推进 NM-beat 验证。host 网络更快([[reference_wsl_cn_network]])。
 2. **【自主】** 补 DLPFC 切片(151508/151673…)firm up median + PAS 校准点;刻画多 restart 分布(13.4a)。
