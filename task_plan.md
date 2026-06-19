@@ -345,3 +345,36 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 2. **【用户决策】** ① 是否装 legacy_pyg 解锁 adept(DLPFC 稳定 beat 的真杠杆);② reference-based 功能默认规模是否提到 benchmark 级(影响产品正常分析新数据的可用性)。
 3. **【续】** STAMapper config 对齐缩 −0.029;更多广度功能;最终 NM vs NatComms 主张定调(当前证据支撑"盲匹配 SOTA × 多功能 + 泄露受控 + 校准诚实"= NatComms/GB;NM"稳定超越"待 adept)。
 4. **持续**:阶段 commit + docs + 不钻牛角尖 + 循环不断线。
+
+---
+
+## Phase 14 — Plan A:生物学弱监督选择(12 片验证→条件落地)+ 广度红线规划  〔in_progress 2026-06-19〕
+
+> **5 小时自主 session(用户离家,不需介入,直到发指令才停)。** 纪律:每步后回头检查
+> (合理/科学/结果),检查通过即自动进入下一步,不逐步等确认;阶段 commit;循环不断线
+> (后台 run+完成回唤,不空转结束)。框架 = planning-with-files + superpowers(TDD/
+> systematic-debugging/verification-before-completion 按需)。
+> **科学锚点 = `docs/tier2/biology_validation_PREREG.md`(已先于结果写定决策门,防过拟合)。**
+
+### 关键路径(本 session 两根长杆 = 两段计算)
+信号study(运行中)→ biology 分析对照预注册门 → 裁决 A/B/C → 若落地则改产品(TDD)+ 重跑 6 片 gate → 广度红线规划。
+
+- [ ] **14.0 重生成 12 片信号数据**〔in_progress,后台 `study_plan_a.log` / proc 3978〕
+  现状:5 片已全(507/508*/510/669/676),**151508 缺 seed7**,**509/670/671/672/673/674/675 全缺**;补 ~57 seed。脚本 `tier2_objective_study.py` 已扩到 12 片,per-seed 原子 checkpoint + resume-skip + WSL2 CUDA 重试。**回头检查**:完成后校验 12 片 × 8 seed 齐全、字段完整。
+- [x] **14.1 预注册决策门**〔complete〕→ `docs/tier2/biology_validation_PREREG.md`:
+  - 划分 in-sample(原 4)vs **held-out NEW 8**(诚实泛化测试)+ K=7/K=5 分层。
+  - **主门(held-out NEW 8)**:P1 `mean ARI(bio) ≥ mean ARI(pas) − 0.005`;P2 方向一致 `rho(mbio,ARI)>0` 于 ≥6/8 片。
+  - **次门(全 12)**:S1 无片 `bio < pas` 超 0.03(不引新陷阱);S2 K=7/K=5 分开报。
+  - **裁决**:A 干净赢→落地为主选择器(marker 由 LLM agent 按组织给,PAS 兜底);B 条件赢→门控选择器;C 不泛化→不落地,作"盲选天花板"诚实证据。
+- [ ] **14.2 跑 biology 分析→裁决**〔pending,gated on 14.0〕:`tier2_objective_biology.py`(已支持 12 片 + 持出分层)→ 读结果对照 14.1 门 → 写 `docs/tier2/biology_validation.md`(逐片表 + held-out 净表现 + 方向一致 + K 分层 + A/B/C 结论)。
+- [ ] **14.3 (gated A/B)落地产品选择逻辑**〔pending〕:TDD。落点待 code-map agent 给精确 file:line(analyst_agent 多restart选择 / core8_figures blind 选列 / orchestrator)。新增"marker 一致性"信号,marker panel 由 LLM agent 按 tissue_context 提供;PAS 兜底。镜像现有 `tests/test_core8_sdd_blind_metric_selection.py` 加测试。
+- [ ] **14.4 (gated A/B)重跑 6 片 SDD gate**〔pending〕:确认 holistic 不回退(理想↑)→ 更新 `gate_decision.md`。
+- [ ] **14.5 广度红线表 + 规划**〔pending,read-only agent 进行中〕:8 功能 × benchmark × 指标 × 已发表方法分布(min/median/SOTA = 红线)→ `docs/tier2/breadth_redline.md`;标注已验(SDD 条件go / cell_type 2 组织)vs 待验(其余 6)。这是广度阶段的验收锚。
+- [ ] **14.6 收尾**:阶段 commit + docs + memory 更新(每步)。
+
+**成功判据**:① 12 片数据齐;② biology 裁决严格对照预注册门(不事后改门);③ 若 A/B 落地有测试+gate 非回退;④ 广度红线表可用于下一阶段验收。**红线**:不通杀执念、不伪造 SOTA、marker 不调参、负结果如实写成天花板证据。
+
+### 错误/回头检查记录(本 session)
+| 步骤 | 回头检查 | 结果 |
+|---|---|---|
+| 启动 study | pgrep guard 自匹配假阳性"ALREADY RUNNING" | 改直接启动(已验无真进程在跑);proc 3978 实跑 == 151508 == |

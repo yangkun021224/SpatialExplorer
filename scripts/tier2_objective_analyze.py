@@ -13,7 +13,13 @@ from sklearn.metrics import adjusted_rand_score as ARI
 
 REPO = Path(__file__).resolve().parent.parent
 D = json.loads((REPO / "docs/tier2/objective_study.json").read_text())
-SOTA = {"151507": 0.508, "151510": 0.496, "151669": 0.541, "151676": 0.586}
+# BenchmarkST per-slice best mean-ARI (gate_decision.md); 6 anchored, 6 unverified (None).
+SOTA = {
+    "151507": 0.508, "151508": 0.571, "151509": None, "151510": 0.496,
+    "151669": 0.541, "151670": None,  "151671": None, "151672": None,
+    "151673": 0.638, "151674": None,  "151675": None, "151676": 0.586,
+}
+ANCHORED = [s for s in SOTA if SOTA[s] is not None]
 
 # attach inter-seed agreement (GT-free) per row
 for sid, blk in D.items():
@@ -64,15 +70,18 @@ CRITERIA = {
     "z(emb+expr+marker)": comp_zsum(["emb_sil", "expr_sil", "marker"]),
 }
 
+n_anchor = sum(1 for s in D if SOTA[s] is not None)
+def nbeat(aris):
+    return sum(aris[s] > SOTA[s] for s in D if SOTA[s] is not None)
+
 print("\n=== selection ARI per criterion (vs SOTA-best) ===")
-hdr = f"{'criterion':26s}" + "".join(f"{sid:>9s}" for sid in D) + f"{'mean':>9s}{'#beat':>7s}"
+hdr = f"{'criterion':26s}" + "".join(f"{sid:>9s}" for sid in D) + f"{'mean':>9s}{'#beat':>9s}"
 print(hdr)
 for name, sc in CRITERIA.items():
     aris = {sid: select_by(blk, sc) for sid, blk in D.items()}
     mean = np.mean(list(aris.values()))
-    nbeat = sum(aris[sid] > SOTA[sid] for sid in D)
-    print(f"{name:26s}" + "".join(f"{aris[sid]:>9.4f}" for sid in D) + f"{mean:>9.4f}{nbeat:>5d}/4")
+    print(f"{name:26s}" + "".join(f"{aris[sid]:>9.4f}" for sid in D) + f"{mean:>9.4f}{nbeat(aris):>6d}/{n_anchor}")
 orc = {sid: max(r["ari"] for r in blk["rows"]) for sid, blk in D.items()}
 print(f"{'ORACLE (max ARI)':26s}" + "".join(f"{orc[sid]:>9.4f}" for sid in D) +
-      f"{np.mean(list(orc.values())):>9.4f}{sum(orc[sid]>SOTA[sid] for sid in D):>5d}/4")
-print(f"{'SOTA-best (target)':26s}" + "".join(f"{SOTA[sid]:>9.4f}" for sid in D))
+      f"{np.mean(list(orc.values())):>9.4f}{nbeat(orc):>6d}/{n_anchor}")
+print(f"{'SOTA-best (target)':26s}" + "".join((f"{SOTA[sid]:>9.4f}" if SOTA[sid] is not None else f"{'--':>9s}") for sid in D))

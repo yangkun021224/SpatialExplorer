@@ -74,6 +74,7 @@ venv/
 
 # Agent execution logs
 logs/
+docs/tier2/_logs/
 docs/environment_freeze/**/*.log
 docs/environment_freeze/**/*.stderr
 docs/environment_freeze/**/r46_toolfix_install_log.md

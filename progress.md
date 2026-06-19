@@ -274,3 +274,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **⭐ 目标函数研究(commit b0e638b)**:4片×8seed 信号面板。①通用 GT-free 信号都不追踪 ARI(跨片翻转),无盲准则稳过 pas_min,oracle 也只 beat 3/4 → **盲选天花板量化**。②**生物学弱监督(已知层 marker)是唯一方向一致信号**,修好 151507 陷阱(0.40→0.49)、151676 反超(0.598),但粗、混 PAS 重引陷阱。
 **结论 + 定位**:"通杀超越 SOTA"被证伪;创新定位 = **盲 + 知识引导选择 + 量化天花板 + 校准诚实(匹配 SOTA 非通杀)**。
 **用户批准 Plan A**:扩验证生物学弱监督到全 12 片 DLPFC(+ 另一组织),净正则做进产品。**本会话收口,交接到新对话框。**
+
+### 2026-06-19 续 — Plan A 5 小时自主 session(用户离家,不介入)
+**指令**:自主跑 5h,planning-with-files + superpowers 框架,每步回头检查通过即自动续下一步,不逐步等确认,循环不断线,直到发指令才停。**Phase 14 已加入 task_plan;科学门预注册于 `docs/tier2/biology_validation_PREREG.md`(先于结果写定,防过拟合)。**
+- **现状校验**:objective_study.json 实为 **5 片**(非交接说的 4),且 151508 缺 seed7;509/670–675 全缺 → 补 ~57 seed。
+- **14.0 启动信号 study**(后台 proc 3978,`study_plan_a.log`)。**回头检查**:首次 pgrep guard 因命令行自含脚本名 → 自匹配假阳性"ALREADY RUNNING";确认两个 pid(loop/seq)已死、无真进程后**改直接启动**,proc 3978 实跑 `== 151508 ==`。
+- **14.1 预注册决策门** ✅ → biology_validation_PREREG.md(in-sample 原4 / held-out NEW8 / K=7,K=5 分层;主门 P1 非劣 P2 方向一致≥6/8;次门 S1 不引陷阱 S2 分层;裁决 A/B/C 预定)。
+- **并行 read-only**:启动 2 个 Explore agent —(a)精确定位产品 SDD 盲选 code path(analyst 多restart / core8_figures blind / orchestrator)备 14.3 落地;(b)汇编 8 功能广度红线表备 14.5。
+- **待**:study 完成回唤 → 14.2 biology 分析裁决。
