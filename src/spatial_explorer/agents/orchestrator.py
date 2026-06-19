@@ -201,6 +201,18 @@ def _direct_sdd_plan_from_scout(
     if not tools:
         tools = _default_direct_sdd_tools_for_platform(platform_context)
         source = "platform defaults"
+    # Benchmark/blind knob: broaden the candidate pool with extra SDD tools that
+    # the general method-quality priors rank too low to make the default top-N
+    # (e.g. adept). This is leakage-safe: it only adds candidates to RUN — the
+    # blind GT-free PAS selection still decides which output is used, never GT.
+    # Prepended so injected tools survive any top-N cap; selection is post-hoc so
+    # execution order does not bias it. Off unless the env var is set.
+    _extra = os.getenv("SPATIAL_EXPLORER_SDD_EXTRA_TOOLS", "").strip()
+    if _extra:
+        _added = [t for t in (e.strip().lower() for e in _extra.split(",")) if t]
+        if _added:
+            tools = list(dict.fromkeys(_added + tools))
+            source += f" + extra_tools[{','.join(_added)}]"
     primary = " + ".join(t.upper() for t in tools[:2])
     return [{
         "step_number": 1,

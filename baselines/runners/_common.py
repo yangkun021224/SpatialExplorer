@@ -201,7 +201,20 @@ def mclust_via_subprocess(
             str(emb_tsv), str(out_tsv),
             str(n_clusters), str(seed), model_name,
         ]
-        env = {**os.environ, **_R_ENV_OVERRIDE}
+        # Strip R vars leaked from the *caller's* process before handing off to
+        # r_spatial's R. When the caller runs inside an env that imports rpy2
+        # (e.g. ADEPT/GAAE in legacy_pyg, which ships r-base 4.2), rpy2 sets
+        # R_HOME on import to that env's R. Passing a stale R_HOME to r_spatial's
+        # Rscript (R 4.6) makes it load the wrong R home → "package 'methods' not
+        # found / compareNumericVersion / JIT" fatal. Removing the leaked vars lets
+        # `conda run -n r_spatial` set the correct R_HOME; _R_ENV_OVERRIDE then
+        # re-points R_LIBS at r_spatial. graphst/stagate (no rpy2) are unaffected.
+        _LEAKY_R_VARS = (
+            "R_HOME", "R_LIBS", "R_LIBS_USER", "R_LIBS_SITE",
+            "R_PROFILE", "R_PROFILE_USER", "R_ENVIRON",
+        )
+        env = {k: v for k, v in os.environ.items() if k not in _LEAKY_R_VARS}
+        env.update(_R_ENV_OVERRIDE)
         print(f"[mclust] subprocess Rscript mclust.R (n_obs={emb.shape[0]} dim={emb.shape[1]} K={n_clusters} model={model_name})")
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800, env=env)
         sys.stderr.write(r.stderr)

@@ -20,6 +20,12 @@ from pathlib import Path
 os.environ["CUDA_VISIBLE_DEVICES"] = ""  # MUST be before torch import (sm_89 unsupported)
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# rpy2 (imported transitively by GAAE/ADEPT) auto-detects R_HOME=/usr/lib/R — an old
+# SYSTEM R (< 4.0) — and fatally crashes on init ("no .Internal compareNumericVersion
+# / unable to initialize the JIT"), which kills the whole process before our own
+# mclust subprocess can run. Bind R_HOME to THIS env's r-base (legacy_pyg ships 4.2)
+# so GAAE's internal rpy2-mclust initialises cleanly. Must be set before GAAE import.
+os.environ["R_HOME"] = str(Path(sys.prefix) / "lib" / "R")
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
