@@ -41,6 +41,12 @@ gaps *is* the calibrated-confidence evidence.
   GT, K is estimated **blindly** (silhouette over KMeans on the expression PCA) and the source is
   reported honestly (`ground_truth` vs `blind_silhouette`). Integration test: unlabeled 5-cluster
   data → K=5. **This unblocks the unlabeled-deployment path** (the substrate for downstream wet-lab).
+- **`--treat-unlabeled` deployment-mode flag**: run ANY dataset as if it had no labels (nulls
+  `ground_truth_col`) → blind K + PAS-based blind selection + no GT scoring. End-to-end demo on
+  DLPFC verified. This is how a new, unlabeled wet-lab sample would actually be analysed.
+- **Showcase demo** (`outputs/showcase_dlpfc_final`, `--predict-visual`): the complete product on
+  DLPFC — SDD ARI 0.6477 (blind), SVG-Leiden 0.244, **gpt-image predicted visualization produced**
+  (the image API is reachable even though PubMed isn't), 41 MB rich notebook. The full pipeline works.
 
 ## Honest caveats / what's left
 - **cell_type bounded-smoke trap (important):** the default caps STAMapper at
