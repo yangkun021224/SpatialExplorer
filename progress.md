@@ -384,3 +384,8 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **#6 cell_type retina 全规模 = 0.8221**(端到端进 retina-full report;vs bounded 0.149;≈STAMapper 对手 0.90;0% unassigned)。`compute_celltype_metric` 接线验证成功(retina-full report 4 条:SDD ARI 0.34 / SVG-Leiden 0.788 / cell_type 0.8221)。
 - **进度 6/9 真算**:SDD-DLPFC 0.633 / SDD-STARmap 0.5734(超 STAGATE 0.307)/ SVG-DLPFC 0.244 / SVG-her2st 0.144 / deconv 0.064 / **cell_type-retina 0.8221**。hypothalamic 全规模跑中(b898aj4oq)→ 7/9。CCI×2 deferred(慢~1hr)。
 - **教训2**:lazy import 让在跑的 run 会吃到中途改的代码——有利(retina 吃到 Leiden)也有风险(改代码时有 run 在跑要注意)。
+
+### 2026-06-20 晚 — hypothalamic 64k 卡死 → 20k 修复 + 回归确认
+- **hypothalamic 64k 卡 SDD**:GraphST 图构建在 64k 细胞上卡死(12min 无进展,GPU 3% idle)。3-strike 换法:**子采样 20k**(保留全 9 类)→ SDD 可处理。改 `celltype_merfish_hypothalamic` 指向 `MERFISH_hypothalamic_1_20k.h5ad`,重跑(`bjywm07z6`)。retina 已证全规模 cell_type 能力,hypo 20k 是第 2 组织稳健性。
+- **回归确认(rigorous)**:Phase 19 **无新回归**。4 个 `capability_matrix_rows==139`(应 140)失败 = **既有 tools.json 计数漂移**(本会话 commit 全没碰 tools.json/工具注册表;会话开头 `tools_json_description_count` 已红=既有)。属延后 Tier-2 stale fixture,非我代码。170 passed。
+- **教训3**:`pkill -f <pattern>` 会匹配到我自己的 shell(命令行含该 pattern)→ 自杀 exit 144。以后杀进程用更精确的匹配或 PID。

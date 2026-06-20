@@ -784,7 +784,10 @@ DATASETS = {
     # 0.863 (docs/tier2 targets). Run with --reference-h5ad <scRNA> --reference-
     # label-column celltype. 153/160 query genes overlap the reference (96%).
     "celltype_merfish_hypothalamic": {
-        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/spatial/MERFISH_hypothalamic_1.h5ad",
+        # 20k random subsample of the 64k MERFISH hypothalamic query (built by the
+        # autonomous run): the full 64k chokes the SDD/GraphST graph-construction step;
+        # 20k keeps all 9 cell types and a valid cell-type Accuracy benchmark.
+        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/spatial/MERFISH_hypothalamic_1_20k.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "merfish",
         "tissue_context": "Mouse hypothalamic preoptic (MERFISH, STAMapper cell-type benchmark, 160-gene panel)",
