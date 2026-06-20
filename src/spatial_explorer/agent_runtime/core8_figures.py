@@ -1062,6 +1062,45 @@ def _blind_validation_no_gt_md(agent_cols: list) -> str:
         "plus biological marker coherence are the validation the product uses on real, unlabelled data.")
 
 
+def _executive_summary_md(report: dict) -> str:
+    """A clean, rich executive summary built from the report struct — replaces the raw stdout log
+    dump that used to be the notebook's '## Summary'. This is the reader's at-a-glance verdict."""
+    name = report.get("dataset_name", "this dataset")
+    plat = report.get("platform_guess", "?")
+    g = report.get("gating") or {}
+    executed = g.get("executed_functions") or []
+    funcs = report.get("functions") or []
+    # overall confidence = the floor (worst) of the executed functions' confidences — honest.
+    rank = {"failed": 0, "low": 1, "medium": 2, "high": 3}
+    execs = [f for f in funcs if f.get("function") in executed]
+    levels = [str(f.get("confidence", "")).lower() for f in execs]
+    floor = min((rank.get(l, 2) for l in levels), default=2)
+    overall = {0: "failed", 1: "low", 2: "medium", 3: "high"}[floor]
+    lines = ["## Executive summary\n"]
+    lines.append(
+        f"**Dataset:** `{name}` ({plat}). The Agent autonomously ran **{len(executed)} of 8** core "
+        "functions (the rest gated off — see *Function gating* above) and selected **every tool blind** "
+        "(no ground truth).")
+    lines.append("\n**What ran — function · tool · confidence:**")
+    for f in execs:
+        m = f.get("metrics") or {}
+        extra = (" · " + ", ".join(f"{k}={v}" for k, v in list(m.items())[:2])) if m else ""
+        lines.append(f"- **{f.get('function')}** · `{f.get('tool_used')}` · "
+                     f"{f.get('confidence', '?')}{extra}")
+    bm = {x.get("metric"): x for x in (report.get("benchmark_metrics") or [])}
+    if bm.get("ARI"):
+        lines.append(
+            f"\n**Spatial domains** were selected **blind** (by PAS, no ground truth); as a benchmark "
+            f"audit only, they score ARI={bm['ARI'].get('agent_value')} against this slice's ground "
+            "truth — real target data has no labels, so this is not relied upon in production.")
+    lines.append(
+        f"\n**Overall confidence: {overall}** (the floor across executed functions). On unlabelled data "
+        "the validation rests on **blind spatial coherence (PAS) + biological marker coherence** — see "
+        "each step's *Evidence & Validation* block; ARI/NMI appear only where a benchmark ground truth "
+        "happens to exist, never for tool selection.")
+    return "\n".join(lines)
+
+
 def _validation_md(fn: str, report: dict, vlm_done: bool = False) -> str:
     """Evidence & validation cell — main_notebook.ipynb IS the final report a reader sees, so this
     must carry the FULL proof for the step: gating/confidence, key metrics, ALL artifact files,
@@ -1234,6 +1273,9 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
                 # inject the planning/gating section once, right before the first step
                 if not gating_injected:
                     gating_injected = True
+                    _es = _executive_summary_md(report)
+                    if _es:
+                        out.append(_md_cell(_es))
                     _gm = _planning_gating_md(report)
                     if _gm:
                         out.append(_md_cell(_gm))
@@ -1284,6 +1326,11 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
                 if fn == "spatial_domain_detection" and accuracy_cell is not None:
                     out.append(accuracy_cell)
                 continue
+            # demote the raw stdout 'Summary' log to a clearly-labelled appendix (kept, not deleted —
+            # the clean Executive summary now leads the notebook).
+            if c.get("cell_type") == "markdown" and st.startswith("## Summary") and (
+                    "Analysis Report:" in s or "Steps:" in s or "Debate:" in s):
+                c = _md_cell(s.replace("## Summary", "## Run log (raw execution trace)", 1))
             out.append(c)
             i += 1
         _fold_long_code_cells(nb)

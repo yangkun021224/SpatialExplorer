@@ -70,6 +70,29 @@ def test_validation_cell_shows_blind_tool_selection_with_candidates():
     assert "blind" in md.lower() and "ground truth" in md.lower()  # framed as blind / GT-free
 
 
+def test_executive_summary_built_from_report():
+    from spatial_explorer.agent_runtime.core8_figures import _executive_summary_md
+    report = {
+        "dataset_name": "dlpfc151673_visium", "platform_guess": "visium",
+        "gating": {"executed_functions": ["quality_control", "spatial_domain_detection"]},
+        "functions": [
+            {"function": "quality_control", "tool_used": "scrublet", "confidence": "medium",
+             "metrics": {"doublet_rate": 0.0072}},
+            {"function": "spatial_domain_detection", "tool_used": "graphst", "confidence": "high",
+             "metrics": {}},
+        ],
+        "benchmark_metrics": [{"metric": "ARI", "agent_value": 0.633}],
+    }
+    md = _executive_summary_md(report)
+    assert "Executive summary" in md
+    assert "dlpfc151673_visium" in md
+    assert "scrublet" in md and "graphst" in md          # per-function tools
+    assert "2 of 8" in md                                # ran count
+    assert "blind" in md.lower()
+    assert "Overall confidence: medium" in md            # floor (qc medium < sdd high)
+    assert "0.633" in md                                 # ARI shown as benchmark audit
+
+
 def test_confidence_downgrades_bounded_smoke_to_medium():
     from spatial_explorer.agent_runtime.core8_report import score_function_confidence
     step = {"status": "completed",
