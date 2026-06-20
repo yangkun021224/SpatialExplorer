@@ -395,4 +395,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **CCI 真相**:先前 overnight 运行**已算** IPMN pathway-F1=**0.4348**(commot,table_s1,audit 里 run_id 含 ipmn)、DLPFC=0.40(spacci,claim-ready)→ **净 8/9 有真值**。MOSTA 无法确认(s3 'mouse' run dir 已删除,truth 表无数据集绑定,专用 MOSTA 跑只有 config),CCI 子系统复杂(paper-aligned 严格)**不深挖**。
 - **showcase DLPFC `--predict-visual` 完整 demo**:SDD ARI **0.6477**(graphst,blind)、NMI 0.7404、SVG-**Leiden 0.2437**、**`predicted_visualization.png` 产出**(gpt-image API 可达,不像 PubMed 被 CN 屏蔽)、41MB notebook、5 功能执行。完整产品端到端验证 ✅。
 - **会话总结(~7h 自主)**:**8/9 指标真算**(从 2/9)+ **16.11 无标签 gate 解除** + 2 个新 scorer + her2st 建集 + SVG Leiden 升级 + showcase demo。15+ commit,全程回归 clean。
-- **明确的下一步(留给后续)**:① `--treat-unlabeled` flag 跑无标签 demo(16.11 capstone;注入点=run 时 null `ds["ground_truth_col"]` → 传播到 scout+评分)② CCI-MOSTA(需 CCI run,复杂)③ SVG 空间聚类升级(BayesSpace/Banksy,提升 0.14-0.24)④ hypothalamic cell_type 调到论文级(现 0.48 落后 0.86)⑤ 修既有 tools.json 计数漂移(5 红测,需确认 150/140 正确)。
+- **明确的下一步(留给后续)**:① ~~`--treat-unlabeled` demo~~ ✅ 已做 ② CCI-MOSTA(需 CCI run,复杂)③ SVG/blind-K 更优的聚类/K 估计(开放问题)④ hypothalamic cell_type 调到论文级(现 0.48 落后 0.86)⑤ 修既有 tools.json 计数漂移(5 红测)。
+
+### 2026-06-20 晚 — 无标签 demo 验证(16.11 capstone)+ blind K 诚实局限 + 会话最终
+- **`--treat-unlabeled` 实装 + demo 验证**:dlpfc151673 --treat-unlabeled 跑通(exit0)。**benchmark_metrics=0**(GT 已 null→无 ARI 评分,盲范式成立✅)、5 功能全执行、盲选 banksy。**无标签部署路径端到端工作。**
+- **blind K 诚实局限(实验定论)**:silhouette 盲估在 DLPFC 上给 **K=2**(真值 7)——偏好最分离切分(WM vs 皮层)。实验:expression-only 与 spatial-aware(neighbor-avg)**都给 2**(curve 峰 2-4)→ silhouette 对**层状/梯度组织固有低估**,非 bug。docstring 已诚实标注。feature 目标(去 GT 泄露+无泄露盲 K 默认)达成;K 质量是开放问题(可加显式 K 覆盖)。
+- **会话最终(~8h 自主)**:**8/9 指标真算**(从 2/9)+ **16.11 K 盲估** + **`--treat-unlabeled` 部署模式(验证)** + 2 scorer + her2st + SVG Leiden + showcase demo(predicted visuals)。**18 commit,全程回归 clean,全文档**(`AUTONOMOUS_RUN_RESULTS_20260620.md`)。

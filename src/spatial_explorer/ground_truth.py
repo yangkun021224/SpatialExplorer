@@ -115,6 +115,13 @@ def estimate_k_blind(adata: Any, k_min: int = 2, k_max: int = 12,
     Subsamples to ``max_cells`` for tractability. This replaces the
     ``ground_truth_n_classes`` leak on the unlabeled deployment path. Never raises;
     returns ``{"k": None, ...}`` when the data is degenerate.
+
+    LIMITATION (honest): silhouette favours the most-separated split, so for
+    layered/gradient tissue (e.g. DLPFC cortical layers, true K=7) it returns a
+    CONSERVATIVE K (~2-4 — the most robust domains, not the finest). Spatial-aware
+    augmentation (neighbour-averaged features) does NOT change this (verified
+    2026-06-20). It is a principled, leak-free *default*; for finer domains the
+    caller should pass an explicit K. Blind K is an open problem, not a bug here.
     """
     try:
         import numpy as np
