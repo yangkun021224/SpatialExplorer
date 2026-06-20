@@ -364,4 +364,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **本轮目标 = Phase 19**:把 9 个 benchmark 指标从"数据就绪"→"真算出"(现 2/9)。施工单 `docs/tier2/benchmark_9_wiring_checklist.md`。
 - **约束(用户)**:最多 **2** 个并行重任务(防重启);GPU 任务(SDD)串行;一步一步 + **每步回头检查**;限流=暂时,等一会重连不放弃。
 - **19.1 ✅ 完成**:架构=指标在图阶段算(`build_core8_figures` 用 `adata_cache.h5ad` 带 GT;SDD 模板 `compute_sdd_metric_and_figures`;ARI 原语 `ground_truth.compute_ari_nmi`)。新写 `compute_svg_downstream_metric`(top-N SVG 基因→KMeans K=n_GT→ARI vs `original_domain`)+ 3 TDD 单测 + 接线 SDD 调用后。**真算:DLPFC SVG-下游 ARI=0.168/NMI=0.30**(非空间 KMeans 弱于 GraphST 0.633,符合论文"SVG基因≠域检测")。17 回归测试过,无破坏。
-- **回头检查**:科学性 OK(论文真实数据轨方法);结果诚实可解释;**待校准**=缺论文 DLPFC-ARI 基线(Phase20 取)。**下一步 19.2 CCI**。
+- **回头检查**:科学性 OK(论文真实数据轨方法);结果诚实可解释;**待校准**=缺论文 DLPFC-ARI 基线(Phase20 取)。
+
+### 2026-06-20 晚 — 19.4 SDD STARmap ✅(重大加速发现)
+- **关键发现**:`run_agent.py:210 DATASETS` 已注册多数据集!`starmap_benchmarkst`/`celltype_merfish_hypothalamic`/`celltype_merfish_retina`/`stereo_seq_mosta` 都能直接 `--dataset` 跑。指标经现有 scorer 自动产出 → **不必逐个手写 scorer**,改为"跑已注册数据集"。
+- **STARmap 真跑出(`outputs/bench_starmap`,GPU 完成 exit0)**:**SDD ARI=0.5734**(banksy,blind_pas;**超 STAGATE 榜单 0.31-0.51**)、NMI=0.6962、SVG-下游 ARI=0.169。`benchmark_metrics` 3 条进 report。
+- **回头检查/教训**:一度误判"benchmark_metrics=0"——是**跑中途读了 report**(指标在末尾 figures 阶段才写);跑完后正确。→ **以后等 run 完成再验收**。
+- `_gt_col = ds.get("ground_truth_col")`(STARmap=`label`),工作正常。
+- **进度 4/9 真算**:DLPFC-SDD 0.633 / STARmap-SDD 0.5734 / DLPFC-SVG 0.168 / deconv 0.064。retina 跑中(bb4hjhshy)。**下一步**:验 retina cell_type Accuracy → 跑 hypothalamic → her2st/IPMN 注册。

@@ -478,7 +478,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [x] 19.1 **SVG-DLPFC 下游 ARI scorer** ✅ 真算 ARI=0.168(top500 SPARK-X→KMeans K=7 vs L1-6+WM);`compute_svg_downstream_metric`+3 单测+接线 `build_core8_figures`;17 回归过。TODO(Phase20):取论文 DLPFC-ARI 基线校准 + 可选 Leiden 聚类(更贴论文)
 - [ ] 19.2 **CCI IPMN + MOSTA F1 scorer**(路径/细胞类型已在)→ pathway-F1 / F1 vs target
 - [ ] 19.3 **cell_type hypothalamic + retina**(spatial+scRNA 参考都在)→ Accuracy vs 标签
-- [ ] 19.4 **SDD STARmap**(h5ad + `Annotation_STARmap…txt` GT 都在)→ 注册数据集 + ARI
+- [x] 19.4 **SDD STARmap** ✅ ARI=**0.5734**(banksy,blind_pas;**超 STAGATE 0.31-0.51 榜单**!)+ SVG-下游 ARI=0.169。`starmap_benchmarkst`(GT=`label` 7区)已注册,直接 `--core8-pipeline` 跑出,无需写代码。`outputs/bench_starmap`。TODO:加 STARmap SDD target 显示 delta(现 n/a)
 - [ ] 19.5 **SVG her2st**(写 her2st loader)→ 下游 ARI vs 病理注释
 - [ ] 19.6 全流程重跑 → 9 个指标全进报告/notebook
 - [ ] 19.7 更新 `benchmark_9_datasets.md` / `tier2_targets.csv` 状态(数据就绪→已算)

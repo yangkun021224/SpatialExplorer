@@ -1053,6 +1053,10 @@ def _sdd_targets_for_dataset(dataset_name: str | None):
         # BenchmarkST single-slice DLPFC reference (Hu2024 leaderboard range).
         return {"ARI": (0.55, "GraphST (BenchmarkST DLPFC)"),
                 "NMI": (0.6425, "BASS (BenchmarkST DLPFC)")}
+    if "starmap" in name:
+        # BenchmarkST STARmap_20180505_BY3_1k (imaging, mouse brain).
+        # tier2 target-to-beat: STAGATE ARI 0.307. Only a verified ARI target exists.
+        return {"ARI": (0.307, "STAGATE (BenchmarkST STARmap)")}
     return None
 
 

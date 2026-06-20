@@ -281,3 +281,13 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 - s10 运行:SDD=banksy ARI=0.7304/NMI=0.7781、rank_genes_groups 0警告、CCI groupby=banksy_domains、0中文、pathway 诚实low(MERFISH小panel)。
 - **发现并修复系统性问题(commit b6c56d8)**:2026-06-14 docs 清理(c5769ca "prune historical docs/audits")误删 ~46 个 .json/.csv **测试数据 fixture**(docs/leaderboard10_20260609/ + docs/tool_strategy/),留下 selection/scorer/handoff/arbitration/execution-manifest 等 Tier-2 审计测试 FileNotFoundError 红。从删除前提交逐一恢复(真实文件非捏造)。**Tier-1 产品不依赖这些文件**(运行正常)。
 - **遗留(DEFERRED 至 Tier-2 阶段,不在 Tier-1 审计钻牛角尖)**:约 19 个 Tier-2 审计测试仍红——部分是源码动态构造路径引用的未捕获缺失文件、部分是 stale fixture 的 AssertionError(fixture 内容与演进后的代码不符)。属延后的 Tier-2 指标战基础设施,非 Tier-1 产品问题。
+
+## §30 — Phase 19 评分架构图(2026-06-20,10h 自主运行)
+**目标**:9 个 benchmark 指标从数据就绪→真算(现 2/9 = SDD-DLPFC ARI 0.633、deconv-seqFISH+ JSD 0.064)。
+- **数据集注册表 = `run_agent.py:210 DATASETS`**。已注册可直接 `--dataset` 跑:`starmap_benchmarkst`(GT=`label` 7区)、`celltype_merfish_hypothalamic`(GT=`celltype` 9类,需 `--reference-h5ad .../MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad --reference-label-column celltype`)、`celltype_merfish_retina`(GT=`celltype` 7类,ref `mouse_LD_P60.h5ad`)、`stereo_seq_mosta`。**未注册需加 loader+注册**:her2st、IPMN(最难,放后)。
+- **两条评分路径**:
+  1. `build_core8_figures` → `benchmark_metrics`(报告/notebook 指标)= SDD ARI/NMI + 我新加的 SVG-下游 ARI(`compute_svg_downstream_metric`,top-N SVG 基因→KMeans→ARI vs gt_col)。
+  2. `scorer_dispatch.py`(executor 调用)= 规范 per-function 评分:SVG-Kendall(**模拟真值**)、SDD-ARI、cell_type-Accuracy(`score_cell_type_predictions`,pred 列 `predicted_celltype`→`cell_type_metrics.v1.json`)、deconv-JSD、CCI-F1(`cci_metrics.py` `cell_communication_pathway_f1.v1`)。需 prediction 产物 + truth 路径才触发。
+- **SVG 两指标互补**:scorer_dispatch=Kendall-on-sim;我的=ARI-on-real(下游)。不重复。
+- **策略**:**跑已注册数据集** → 指标经现有 scorer 自动产出;不逐个手写 scorer。
+- **ARI 原语** `ground_truth.compute_ari_nmi`;DLPFC GT 列=`original_domain`(7类 L1-6+WM),STARmap=`label`,cell_type=`celltype`,pred=`predicted_celltype`。
