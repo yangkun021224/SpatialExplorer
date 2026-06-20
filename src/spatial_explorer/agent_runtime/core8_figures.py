@@ -813,23 +813,41 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
         if k < 2:
             return figs, records
 
-        sub = adata[:, present]
-        X = sub.X
-        Xd = X.toarray() if hasattr(X, "toarray") else np.asarray(X)
-        Xd = np.asarray(Xd, dtype=float)
-        if float(np.nanmax(Xd)) > 50:                       # raw counts -> CPM + log1p
-            s = Xd.sum(1, keepdims=True); s[s == 0] = 1.0
-            Xd = np.log1p(Xd / s * 1e4)
-        mu = Xd.mean(0, keepdims=True); sd = Xd.std(0, keepdims=True); sd[sd == 0] = 1.0
-        Xz = (Xd - mu) / sd
-        emb = Xz
+        from sklearn.decomposition import PCA
+        sub = adata[:, present].copy()
+        _Xchk = sub.X.toarray() if hasattr(sub.X, "toarray") else np.asarray(sub.X)
+        if float(np.nanmax(np.asarray(_Xchk, dtype=float))) > 50:   # raw counts -> CPM + log1p
+            sc.pp.normalize_total(sub, target_sum=1e4)
+            sc.pp.log1p(sub)
+        sc.pp.scale(sub, max_value=10)
+        n_comp = int(min(30, max(2, min(len(present), sub.n_obs) - 1)))   # keep < n_genes
+        # Cluster with Leiden (the SVG benchmark's primary downstream method), tuning the
+        # resolution to ~n_GT clusters; fall back to KMeans(K=n_GT) if Leiden is unavailable.
+        pred = None
+        cluster_method = "Leiden"
         try:
-            from sklearn.decomposition import PCA
-            n_comp = int(min(30, Xz.shape[1], max(2, Xz.shape[0] - 1)))
-            emb = PCA(n_components=n_comp, random_state=0).fit_transform(Xz)
+            sc.pp.pca(sub, n_comps=n_comp)
+            sc.pp.neighbors(sub, n_neighbors=int(min(15, max(3, sub.n_obs - 1))))
+            best_diff = 10 ** 9
+            for res in (0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2):
+                sc.tl.leiden(sub, resolution=res, key_added="_svgl")
+                nc = int(sub.obs["_svgl"].nunique())
+                if nc >= 2 and abs(nc - k) < best_diff:
+                    best_diff = abs(nc - k)
+                    pred = sub.obs["_svgl"].astype(str).to_numpy().copy()
+                    if nc == k:
+                        break
         except Exception:
-            emb = Xz
-        pred = KMeans(n_clusters=int(k), random_state=0, n_init=10).fit_predict(emb)
+            pred = None
+        if pred is None:
+            cluster_method = "KMeans"
+            try:
+                emb = (sub.obsm["X_pca"] if "X_pca" in getattr(sub, "obsm", {})
+                       else PCA(n_components=n_comp, random_state=0).fit_transform(
+                           np.asarray(_Xchk, dtype=float)))
+            except Exception:
+                emb = np.asarray(_Xchk, dtype=float)
+            pred = KMeans(n_clusters=int(k), random_state=0, n_init=10).fit_predict(emb)
 
         scores = compute_ari_nmi(adata.obs[gt_col].astype(str).values, pred.astype(str))
         ari = scores.get("ari")
@@ -838,7 +856,7 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
         rec = {"function": "spatial_variable_genes",
                "metric": "downstream_clustering_ARI",
                "agent_value": round(float(ari), 4),
-               "agent_method": f"top{len(present)}_SVG+KMeans",
+               "agent_method": f"top{len(present)}_SVG+{cluster_method}",
                "nmi": scores.get("nmi"),
                "n_genes_used": len(present),
                "k_clusters": int(k),
