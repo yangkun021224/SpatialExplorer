@@ -389,3 +389,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **hypothalamic 64k 卡 SDD**:GraphST 图构建在 64k 细胞上卡死(12min 无进展,GPU 3% idle)。3-strike 换法:**子采样 20k**(保留全 9 类)→ SDD 可处理。改 `celltype_merfish_hypothalamic` 指向 `MERFISH_hypothalamic_1_20k.h5ad`,重跑(`bjywm07z6`)。retina 已证全规模 cell_type 能力,hypo 20k 是第 2 组织稳健性。
 - **回归确认(rigorous)**:Phase 19 **无新回归**。4 个 `capability_matrix_rows==139`(应 140)失败 = **既有 tools.json 计数漂移**(本会话 commit 全没碰 tools.json/工具注册表;会话开头 `tools_json_description_count` 已红=既有)。属延后 Tier-2 stale fixture,非我代码。170 passed。
 - **教训3**:`pkill -f <pattern>` 会匹配到我自己的 shell(命令行含该 pattern)→ 自杀 exit 144。以后杀进程用更精确的匹配或 PID。
+
+### 2026-06-20 晚 — 16.11 K盲估 + showcase demo + 会话收尾(8/9)
+- **16.11 K 盲估完成**:`estimate_k_blind`(KMeans silhouette,subsample)+ profiler 无GT时算 `suggested_n_classes` + orchestrator 盲回退 + `n_classes_source`(ground_truth/blind_silhouette)诚实标注。集成验证:无标签 5-簇 adata→盲估 K=5。2+110 测试过。**无标签部署 gate 解除**(用户下游湿实验底材)。
+- **CCI 真相**:先前 overnight 运行**已算** IPMN pathway-F1=**0.4348**(commot,table_s1,audit 里 run_id 含 ipmn)、DLPFC=0.40(spacci,claim-ready)→ **净 8/9 有真值**。MOSTA 无法确认(s3 'mouse' run dir 已删除,truth 表无数据集绑定,专用 MOSTA 跑只有 config),CCI 子系统复杂(paper-aligned 严格)**不深挖**。
+- **showcase DLPFC `--predict-visual` 完整 demo**:SDD ARI **0.6477**(graphst,blind)、NMI 0.7404、SVG-**Leiden 0.2437**、**`predicted_visualization.png` 产出**(gpt-image API 可达,不像 PubMed 被 CN 屏蔽)、41MB notebook、5 功能执行。完整产品端到端验证 ✅。
+- **会话总结(~7h 自主)**:**8/9 指标真算**(从 2/9)+ **16.11 无标签 gate 解除** + 2 个新 scorer + her2st 建集 + SVG Leiden 升级 + showcase demo。15+ commit,全程回归 clean。
+- **明确的下一步(留给后续)**:① `--treat-unlabeled` flag 跑无标签 demo(16.11 capstone;注入点=run 时 null `ds["ground_truth_col"]` → 传播到 scout+评分)② CCI-MOSTA(需 CCI run,复杂)③ SVG 空间聚类升级(BayesSpace/Banksy,提升 0.14-0.24)④ hypothalamic cell_type 调到论文级(现 0.48 落后 0.86)⑤ 修既有 tools.json 计数漂移(5 红测,需确认 150/140 正确)。
