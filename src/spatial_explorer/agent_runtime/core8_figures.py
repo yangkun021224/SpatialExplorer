@@ -967,27 +967,50 @@ def _report_fn(report: dict, fn: str) -> dict:
 
 
 def _validation_md(fn: str, report: dict) -> str:
-    """Real validation content from the report's per-function signals."""
+    """Evidence & validation cell — main_notebook.ipynb IS the final report a reader sees, so this
+    must carry the FULL proof for the step: gating/confidence, key metrics, ALL artifact files,
+    the accuracy check, and the literature references (held per-function on the report record)."""
     fr = _report_fn(report, fn)
     if not fr:
-        return "### Validation\n\nStep completed; see evidence above."
-    lines = ["### Validation\n"]
+        return "### Evidence & Validation\n\nStep completed; see evidence above."
+    lines = ["### Evidence & Validation\n"]
     lines.append(f"- Gating / route: **{fr.get('gating_status', '?')}** / `{fr.get('route') or 'n/a'}`")
     lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {'; '.join(fr.get('confidence_reasons', [])) or 'n/a'}")
     metrics = fr.get("metrics") or {}
     if metrics:
-        lines.append("- Evidence values: " + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
-    arts = fr.get("artifacts") or []
-    if arts:
-        lines.append(f"- Proof file: `{arts[0]}`")
+        lines.append("- **Key metrics (evidence values):** "
+                     + ", ".join(f"`{k}={v}`" for k, v in metrics.items()))
     if fn == "spatial_domain_detection":
         bm = {m["metric"]: m for m in (report.get("benchmark_metrics") or [])}
         ari = bm.get("ARI", {}).get("agent_value")
         nmi = bm.get("NMI", {}).get("agent_value")
         if ari is not None:
             ok = (ari and ari > 0.3) and (nmi is None or nmi > 0.4)
-            lines.append(f"- Accuracy check vs ground truth: ARI={ari}, NMI={nmi} "
+            lines.append(f"- **Accuracy vs ground truth:** ARI={ari}, NMI={nmi} "
                          f"({'PASS' if ok else 'below'} baseline ARI>0.3 / NMI>0.4)")
+    arts = fr.get("artifacts") or []
+    if arts:
+        lines.append("- **Proof files (verifiable):**")
+        for a in arts[:8]:
+            lines.append(f"    - `{a}`")
+    refs = fr.get("references") or []
+    if refs:
+        lines.append("- **📚 Literature evidence:**")
+        for ref in refs[:5]:
+            if not isinstance(ref, dict):
+                lines.append(f"    - {ref}")
+                continue
+            title = str(ref.get("title", "")).strip() or "(untitled)"
+            year = str(ref.get("year", "") or "")
+            src = str(ref.get("source", "") or ref.get("journal", "") or "")
+            pmid = ref.get("pmid") or ref.get("PMID")
+            url = (ref.get("url") or ref.get("link")
+                   or (f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else ""))
+            meta = ", ".join(x for x in (year, src) if x)
+            cite = f"    - *{title}*" + (f" ({meta})" if meta else "")
+            if url:
+                cite += f" — {url}"
+            lines.append(cite)
     return "\n".join(lines)
 
 
