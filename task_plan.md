@@ -413,3 +413,30 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [x] 15.4 ✅ QC/SVG/pathway/GRN:无真榜单 → 诚实"覆盖/定性"写法(wired tools 核实:scrublet/sparkx·nnsvg·spanve/gseapy·prerank·ORA/celloracle·grnboost·pyscenic);SVG 唯一榜单是模拟数据,按"只用真实数据"原则保持定性。**8 功能记分卡完成**(见 breadth_redline)。
 - **下一步**:评估 CCI recall 杠杆能否**离线重打分**验证(改阈值,不重跑全流程)= 低风险"Agent 优化"演示;否则转三证据轨整合。
 - **成功判据**:有榜单的功能落上半区/贴最佳;无榜单的诚实标注;全程公平(同协议/真 K/不偷看)。
+
+---
+
+## Phase 16 — 报告可信度加固(无标签场景立得住 + 核心创新可见 + 收回过度演绎)〔in_progress 2026-06-20〕
+
+> **约束**:① 暂不跑全流程(GPU 被占)→ 渲染层修复用 v4 缓存 + 单测离线验证;分析层(K/pathway库)实现+单测,标注"待 GPU 复验"。② **不缩篇幅**(用户:多才显工作量)→ 以"加内容/改措辞求准"为主,不删预测图/follow-up。③ 每步回头检查、阶段 commit、绝不手改 output(改代码→重渲染/重跑)。
+
+### 修复清单(按对"无标签可信度/核心创新"的重要性)
+**🔴 Tier 1 — 加内容,展示核心创新 + 无标签验证(离线可验)**
+- [ ] 16.1 **工具选择证据**进 notebook:每步 Evidence 加「候选 {…} → 盲选判据(PAS,不读真值)→ 选中 X(理由)」;SDD 加 graphst vs stagate 的 PAS 对比 + basis=blind_pas。(core8_report/figures _validation_md)
+- [ ] 16.2 **规划与门控**顶部小节:跑了哪 5 个、block 哪 3 个+原因、门控统计。(core8_figures notebook 顶部 / core8_report)
+- [ ] 16.3 **GT-free 验证叙事**:PAS+域marker生物学连贯+silhouette 立为主验证;ARI/NMI 降为"有真值时加分"。(core8_report/figures)
+- [ ] 16.4 **域生物学标注**:用 marker 把 D1–D7 标成皮层层/白质等(从缓存 adata 算)。
+**🟠 Tier 2 — 改措辞求准(收回过度演绎,离线可验)**
+- [ ] 16.5 预测图/总结**禁止编造**(方向/域归属/吹proxy);CCI proxy 不写"信号网络/有向"。(core8_visualization 提示+护栏)
+- [ ] 16.6 VLM 空校验:改诚实措辞 或 真把解读文字喂 VLM 做对照。(core8_figures/orchestrator)
+- [ ] 16.7 **置信度纳入结果质量**(非只"跑通"):QC smoke / pathway 假象不应 high。(core8_report 评分)
+- [ ] 16.8 Scrublet/Visium doublet 概念注明;pathway HALLMARK→脑数据加注/换库(分析层,标注待复验)。
+**🟡 Tier 3 — 专业度/可读性(加内容)**
+- [ ] 16.9 **执行摘要/总体结论**替换原始日志 dump(更丰富,不缩)。
+- [ ] 16.10 跨步整合叙事(只用已证实结果);描述性图标题;每步方法/参数行;盲信号判据语境。
+**🔵 Tier 4 — 分析层(实现+单测,GPU 空闲全验)**
+- [ ] 16.11 **K 盲估**:无 ground_truth_n_classes 时盲估 K(silhouette/稳定性/默认)+ 报告诚实说明 K 来源。
+- [ ] 16.12 pathway 脑数据基因集库(GO:BP/脑相关)。
+
+### 验证方式
+渲染层:单测调用渲染函数(传 v4 report.json)+ 可选 GPU-free 重渲染。分析层:单测逻辑,标注待 GPU 复验。

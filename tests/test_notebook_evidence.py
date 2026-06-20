@@ -39,3 +39,37 @@ def test_validation_cell_includes_literature_references():
     assert "https://pubmed.ncbi.nlm.nih.gov/12345/" in md
     assert "Second relevant paper" in md
     assert "Literature" in md
+
+
+# ── 16.1: the core innovation — blind tool selection — must be VISIBLE in the notebook ──
+
+def test_validation_cell_shows_blind_tool_selection_with_candidates():
+    r = _report()
+    r["functions"][0]["tool_used"] = "sparkx"
+    r["functions"][0]["tool_candidates"] = ["sparkx", "moran_i", "spanve", "nnsvg"]
+    md = _validation_md("spatial_variable_genes", r)
+    assert "Tool selection" in md
+    assert "sparkx" in md and "moran_i" in md and "nnsvg" in md   # candidates listed
+    assert "blind" in md.lower() and "ground truth" in md.lower()  # framed as blind / GT-free
+
+
+def test_validation_cell_sdd_shows_blind_pas_criterion_and_oracle_audit():
+    r = {
+        "functions": [{
+            "function": "spatial_domain_detection", "gating_status": "ready",
+            "route": "sdd_topn_agent_contract", "confidence": "high",
+            "confidence_reasons": ["step completed"], "metrics": {}, "artifacts": [],
+            "tool_used": "graphst",
+            "tool_candidates": ["graphst", "banksy", "stagate", "spagcn"],
+            "references": [],
+        }],
+        "benchmark_metrics": [
+            {"metric": "ARI", "agent_method": "graphst", "selection_basis": "blind_pas",
+             "oracle_best_method": "graphst", "agent_value": 0.63},
+        ],
+    }
+    md = _validation_md("spatial_domain_detection", r)
+    assert "blind_pas" in md
+    assert "graphst" in md and "stagate" in md          # all candidates shown
+    assert "PAS" in md or "spatial" in md.lower()        # the blind criterion explained
+    assert "matches" in md.lower() or "agree" in md.lower()  # oracle audit (blind == GT-best here)

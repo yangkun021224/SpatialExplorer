@@ -982,6 +982,34 @@ def _validation_md(fn: str, report: dict, vlm_done: bool = False) -> str:
         _cr = _cr.replace("(no visual/VLM validation performed)",
                           "(+ VLM figure↔text validation performed — see Visual Evidence above)")
     lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {_cr}")
+    # Tool selection — the core "Agent picks the right tool, BLIND (no ground truth)" evidence.
+    # This is the headline capability; render the candidates considered + how the winner was chosen.
+    cands = fr.get("tool_candidates") or []
+    tool = fr.get("tool_used")
+    if tool and cands:
+        lines.append(
+            "- **Tool selection (blind — chosen WITHOUT ground truth):** the agent considered "
+            + ", ".join(f"`{c}`" for c in cands)
+            + f" and selected **`{tool}`**.")
+        if fn == "spatial_domain_detection":
+            bm = {m.get("metric"): m for m in (report.get("benchmark_metrics") or [])}
+            arim = bm.get("ARI", {}) or {}
+            basis = arim.get("selection_basis")
+            oracle = arim.get("oracle_best_method")
+            if basis == "blind_pas":
+                note = ("    - Criterion: **blind_pas** — among the domain partitions the candidate "
+                        "tools produced, the agent picked the most spatially-coherent one (lowest "
+                        "PAS), using **no ground truth**.")
+                if oracle:
+                    note += (" The ground-truth-optimal tool here is "
+                             + (f"also `{oracle}` — the blind pick **matches** it (they agree), so "
+                                "the blind criterion recovered the best method."
+                                if oracle == tool else
+                                f"`{oracle}`; the blind choice differs (shown for audit only, "
+                                "never used to decide)."))
+                lines.append(note)
+    elif tool:
+        lines.append(f"- **Tool used:** `{tool}`.")
     metrics = fr.get("metrics") or {}
     if metrics:
         lines.append("- **Key metrics (evidence values):** "
