@@ -428,7 +428,13 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         "evidence: (1) what this view depicts; (2) which REAL results from this analysis it is based on "
         "(name the confidence / metric / proof file above); (3) what it predicts/illustrates biologically; "
         "(4) one explicit caveat that this is an AI illustration, not measured data, and the quantitative "
-        "results live in the cited per-function figures/CSVs. Do not invent numbers not in the context.")
+        "results live in the cited per-function figures/CSVs.\n"
+        "STRICT honesty rules — do NOT invent specifics that are not in the context above: (a) do NOT "
+        "assign particular marker genes to particular domains (e.g. 'D1–D3 are NRGN') unless that "
+        "mapping is explicitly given; (b) do NOT state communication DIRECTION — spatial-contact data "
+        "is UNDIRECTED, so never write arrows like 'D2→D4' or claim a 'signalling hub' / 'cascade'; "
+        "(c) if the route above is `proxy` or spatial-contact, describe spatial ADJACENCY only, NOT "
+        "ligand–receptor signalling; (d) do not invent numbers not in the context.")
     out = _vlm(text, image_path, max_tokens=650, temperature=0.2)
     if out and out.strip():
         return out
