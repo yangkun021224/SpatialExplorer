@@ -192,7 +192,30 @@ def _result_artifacts_excerpt(findings: str, max_files: int = 3, max_rows: int =
                     out.append(f"--- {fp.name} (top {len(rows) - 1} rows) ---\n" + "\n".join(rows))
             else:
                 d = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
-                out.append(f"--- {fp.name} (summary) ---\n" + str(d)[:900])
+                if isinstance(d, dict):
+                    parts: list[str] = []
+                    for k, v in d.items():
+                        if isinstance(v, (str, int, float, bool)) or v is None:
+                            parts.append(f"{k}={v}")
+                        elif isinstance(v, list) and v:
+                            names: list[str] = []
+                            for it in v[:12]:
+                                if isinstance(it, dict):
+                                    nm = (it.get("Term") or it.get("Name") or it.get("term")
+                                          or it.get("gene") or it.get("feature_name")
+                                          or it.get("pathway") or it.get("name"))
+                                    if nm is not None:
+                                        names.append(str(nm))
+                                elif isinstance(it, (str, int, float)):
+                                    names.append(str(it))
+                            parts.append(f"{k}=[{', '.join(names[:12])}]" if names
+                                         else f"{k}=<{len(v)} items>")
+                        elif isinstance(v, dict):
+                            parts.append(f"{k}=<{len(v)} keys>")
+                    summary = "; ".join(parts)
+                else:
+                    summary = str(d)
+                out.append(f"--- {fp.name} (key fields + named terms) ---\n" + summary[:1500])
         except Exception:
             continue
         if len(out) >= max_files:
