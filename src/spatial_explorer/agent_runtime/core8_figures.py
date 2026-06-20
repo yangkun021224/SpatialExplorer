@@ -861,6 +861,64 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
     return figs, records
 
 
+def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[list[str], list[dict]]:
+    """cell_type real metric = Accuracy of predicted cell types vs GT labels.
+
+    The annotation step writes predictions to obs (e.g. ``celltype_stamapper_labels``).
+    Score Accuracy + macro-F1 vs ``gt_col`` (e.g. ``celltype``) on rows with valid GT.
+    Returns ([], []) if there is no GT column or no prediction column. Never raises.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import scanpy as sc
+        from sklearn.metrics import accuracy_score, f1_score
+        from spatial_explorer.ground_truth import valid_gt_mask
+
+        adata = sc.read_h5ad(str(adata_path))
+        if not gt_col or gt_col not in adata.obs.columns:
+            return figs, records
+        pred_col = None
+        for c in adata.obs.columns:
+            if c == gt_col:
+                continue
+            cl = str(c).lower()
+            if ("celltype" in cl or "cell_type" in cl) and (
+                "label" in cl or "pred" in cl or "stamapper" in cl
+                or "annot" in cl or "transfer" in cl):
+                pred_col = c
+                break
+        if pred_col is None:
+            return figs, records
+        mask = valid_gt_mask(adata.obs[gt_col]).to_numpy()
+        pred_s = adata.obs[pred_col].astype("string")
+        mask = mask & pred_s.notna().to_numpy() & (pred_s.str.len().fillna(0).to_numpy() > 0)
+        if int(mask.sum()) < 10:
+            return figs, records
+        y_true = adata.obs[gt_col].astype(str).to_numpy()[mask]
+        y_pred = adata.obs[pred_col].astype(str).to_numpy()[mask]
+        acc = float(accuracy_score(y_true, y_pred))
+        macro = float(f1_score(y_true, y_pred, average="macro", zero_division=0))
+        rec = {"function": "cell_type_annotation",
+               "metric": "Accuracy",
+               "agent_value": round(acc, 4),
+               "agent_method": str(pred_col).replace("celltype_", "").replace("_labels", ""),
+               "macro_f1": round(macro, 4),
+               "n_evaluated": int(mask.sum()),
+               "n_classes": int(len(set(y_true.tolist()))),
+               "selection_basis": "predicted vs GT cell-type labels"}
+        if targets and "Accuracy" in targets:
+            tv, tm = targets["Accuracy"]
+            rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                        "delta": round(acc - float(tv), 4)})
+        else:
+            rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+        records.append(rec)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
 # ── notebook injection ───────────────────────────────────────────────
 
 def _md_cell(text: str) -> dict:
@@ -1493,6 +1551,13 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
                 if _svg_figs:
                     result["svg"] = (result.get("svg") or []) + _svg_figs
                 metrics = (metrics or []) + (_svg_metrics or [])
+            except Exception:
+                pass
+            # cell_type real metric: Accuracy of predicted cell types vs GT labels.
+            # Returns [] unless gt_col is the cell-type GT AND a prediction column exists.
+            try:
+                _ct_figs, _ct_metrics = compute_celltype_metric(adata_cache, out_dir, gt_col)
+                metrics = (metrics or []) + (_ct_metrics or [])
             except Exception:
                 pass
             result["benchmark_metrics"] = metrics

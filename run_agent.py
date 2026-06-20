@@ -462,6 +462,25 @@ DATASETS = {
         "ground_truth_col": "label",
         "native_obs_cols": _BASE_QC_COLS + ["label", "Total_counts", "X", "Y"],
     },
+    # ── SVG benchmark #4: her2st HER2+ breast tumor (real-data downstream ARI) ──
+    # Built by scripts/build_her2st_h5ad.py from the SVG_Benchmarking her2st zip.
+    # The SVG benchmark's real-data track clusters on top SVG genes -> ARI vs the
+    # pathologist regions (compute_svg_downstream_metric). Sample F1 = 691 spots.
+    "her2st_f1": {
+        "h5ad_path": "data/datasets/SVG/her2st_prepared/her2st_F1.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human HER2+ breast tumor (her2st, Andersson 2021), sample F1, array-based ST",
+        "tissue_type": "breast cancer",
+        "paper_summary": (
+            "her2st HER2-positive breast tumor (Andersson et al. 2021). Sample F1, 691 "
+            "spots, 14861 genes, pathologist-annotated regions (4 classes: invasive "
+            "cancer, connective tissue, immune infiltrate, undetermined). SVG benchmark "
+            "real-data downstream-clustering dataset (#4). No matched scRNA reference."
+        ),
+        "ground_truth_col": "label",
+        "native_obs_cols": ["label"],
+    },
     # ── ORA-fix confirmation (pathway-enrichment deep fix) — FRESH ──
     "dlpfc151507_visium": {
         "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
