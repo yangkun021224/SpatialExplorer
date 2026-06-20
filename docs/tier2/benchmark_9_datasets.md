@@ -25,7 +25,9 @@ not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFIS
 | 8 | **CCI** | IPMN | 10x Visium | human pancreas cancer | pathway-F1 | 0.757 | `IPMN_*_exprsn_df.csv` + `table_s*_pathway_truth.json` | 🔶 data-ready; CCI tool run ~1hr (deferred/stretch) |
 | 9 | **CCI** | MOSTA (E10.5) | Stereo-seq | mouse embryo | F1 | 0.52 | `E10.5_E2S1.MOSTA_exprsn_df.csv` (`cell_type` col) | 🔶 data-ready; needs register+CCI run (deferred/stretch) |
 
-**Progress (2026-06-20 autonomous run): 6/9 COMPUTED, hypothalamic running → 7/9.**
+**Progress (2026-06-20 autonomous run): 8/9 have real computed values** (7 this run + CCI-IPMN
+0.4348 from a prior run). hypothalamic(20k) cell_type=0.4838 (lags), CCI-MOSTA = only true gap.
+See `AUTONOMOUS_RUN_RESULTS_20260620.md` for the full table + calibrated-honesty notes. Earlier 6/9:
 - SDD-DLPFC **ARI 0.633** · SDD-STARmap **ARI 0.5734** (beats STAGATE 0.307)
 - SVG-DLPFC **ARI 0.244** · SVG-her2st **ARI 0.144** (top-500 SVG → **Leiden**, paper's method)
 - deconv-seqFISH+ **JSD 0.064** (SpatialDWLS, GT-scored offline)

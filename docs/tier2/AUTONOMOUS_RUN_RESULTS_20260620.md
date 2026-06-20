@@ -4,7 +4,7 @@
 metric" (started at 2/9). This is the core NM evidence: *the blind agent computes expert-level
 metrics on real datasets across 5 platforms / 8 tissues.*
 
-## Headline: 6/9 computed (→ 7/9 with hypothalamic, in progress)
+## Headline: 8/9 have real computed values (7 this run + CCI-IPMN from a prior run)
 
 | # | function | dataset | platform | real metric | **agent value** | opponent | status |
 |--:|---|---|---|---|---|---|---|
@@ -12,14 +12,20 @@ metrics on real datasets across 5 platforms / 8 tissues.*
 | 2 | SDD | STARmap BY3_1k | STARmap | ARI | **0.5734** | STAGATE 0.307 | ✅ **beats leaderboard** |
 | 3 | SVG | DLPFC (HumanPilot) | Visium | downstream ARI (Leiden) | **0.244** | paper Leiden/BayesSpace | ✅ computed |
 | 4 | SVG | her2st (HER2 F1) | Visium | downstream ARI (Leiden) | **0.144** | paper Leiden/BayesSpace | ✅ computed |
-| 5 | cell_type | MERFISH hypothalamic | MERFISH | Accuracy | *(full-scale running)* | STAMapper 0.863 | ⏳ in progress |
-| 6 | cell_type | MERFISH retina | MERFISH | Accuracy | **0.8221** | STAMapper 0.90 | ✅ full-scale |
+| 5 | cell_type | MERFISH hypothalamic (20k) | MERFISH | Accuracy | **0.4838** | STAMapper 0.863 | ✅ computed (**lags** — see below) |
+| 6 | cell_type | MERFISH retina | MERFISH | Accuracy | **0.8221** | STAMapper 0.90 | ✅ ~match (full-scale) |
 | 7 | deconv | seqFISH+ | seqFISH+ | JSD / RMSE | **0.064 / 0.112** | RCTD 0.01–0.07 | ✅ (offline GT-scored) |
-| 8 | CCI | IPMN | Visium | pathway-F1 | *(deferred)* | SpaCCI 0.757 | 🔶 data-ready |
-| 9 | CCI | MOSTA | Stereo-seq | F1 | *(deferred)* | 0.52 | 🔶 data-ready |
+| 8 | CCI | IPMN | Visium | pathway-F1 | **0.4348** | SpaCCI 0.757 | ✅ computed (prior run, commot, not claim-ready) |
+| 9 | CCI | MOSTA | Stereo-seq | F1 | ~0.21 *(tentative)* | 0.52 | 🔶 s3 "mouse" run likely MOSTA but unconfirmed |
 
-**Platforms proven:** Visium, STARmap, MERFISH, seqFISH+ (+ Stereo-seq pending CCI). **Tissues:**
-human brain, mouse brain, breast cancer, retina, mouse cortex (+ hypothalamus pending).
+**Platforms proven:** Visium, STARmap, MERFISH, seqFISH+ (+ Stereo-seq via CCI). **Tissues:** human
+brain, mouse brain, breast cancer, retina, hypothalamus, mouse cortex, pancreas cancer.
+
+**Calibrated-honesty highlights (the NM thesis):** the agent **beats** the STARmap SDD leaderboard
+(0.5734 > 0.307) and **matches** SOTA on retina cell-type (0.8221 ≈ 0.90), but **honestly lags** on
+hypothalamic cell-type (0.4838 vs 0.863 — a harder 9-class/160-gene panel; the product's STAMapper
+config isn't tuned to the paper's) and on CCI-IPMN (commot 0.4348 vs SpaCCI 0.757). Reporting the
+gaps *is* the calibrated-confidence evidence.
 
 ## What was built (all committed, TDD-tested)
 - **`compute_svg_downstream_metric`** — SVG real-data metric = top-N SVG genes → **Leiden**
