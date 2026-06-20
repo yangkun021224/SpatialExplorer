@@ -2487,10 +2487,32 @@ def _main_body(args, ds, output_dir):
             _rep = write_core8_report(report, output_dir)
             print(f"  [Core8] confidence report: {_rep['md_path']} "
                   f"(overall_confidence={_rep['report'].get('overall_confidence')})")
-            # Phase 9.2 / Phase 10: generate the gold-standard figure set from the
-            # cached adata (spatial maps, QC, SVG grid, SDD-vs-GT comparison +
-            # ARI/NMI metric bars), embed into every sub-notebook AND the main
-            # notebook, fold long code cells, and score SDD vs the paper target.
+            # Phase 9.4: internet literature agent FIRST — fetch related-paper references and
+            # ATTACH them to the report's function records BEFORE the notebook is built, so the
+            # per-step Evidence & Validation cells carry the literature. main_notebook.ipynb IS the
+            # final report a reader sees; the report md/json is finalized with the same refs below.
+            _refs = None
+            if getattr(args, "with_literature", False):
+                try:
+                    from spatial_explorer.agents.literature_agent import (
+                        references_for_report,
+                    )
+                    _refs = references_for_report(_rep["report"])
+                    if _refs:
+                        for _f in _rep["report"].get("functions", []):
+                            _r = _refs.get(_f.get("function"))
+                            if _r:
+                                _f["references"] = _r
+                        print(f"  [Core8] literature: PubMed refs added for "
+                              f"{len(_refs)} functions")
+                    else:
+                        print("  [Core8] literature: no references found (offline/blocked?)")
+                except Exception as _le:
+                    print(f"  [Core8] literature skipped: {type(_le).__name__}: {_le}")
+            # Phase 9.2 / Phase 10: generate the gold-standard figure set from the cached adata
+            # (spatial maps, QC, SVG grid, SDD-vs-GT comparison + ARI/NMI bars), embed into every
+            # sub-notebook AND the main notebook (now carrying literature), fold long code cells,
+            # and score SDD vs the paper target.
             _benchmark_metrics: list = []
             try:
                 from spatial_explorer.agent_runtime.core8_figures import (
@@ -2508,22 +2530,6 @@ def _main_body(args, ds, output_dir):
                     print(f"  [Core8] SDD metric vs paper target: {_benchmark_metrics}")
             except Exception as _fe:
                 print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}")
-            # Phase 9.4: internet literature agent — add related-paper references
-            # (PubMed URLs) per function to the report (context, not proof).
-            _refs = None
-            if getattr(args, "with_literature", False):
-                try:
-                    from spatial_explorer.agents.literature_agent import (
-                        references_for_report,
-                    )
-                    _refs = references_for_report(_rep["report"])
-                    if _refs:
-                        print(f"  [Core8] literature: PubMed refs added for "
-                              f"{len(_refs)} functions")
-                    else:
-                        print("  [Core8] literature: no references found (offline/blocked?)")
-                except Exception as _le:
-                    print(f"  [Core8] literature skipped: {type(_le).__name__}: {_le}")
             # Final report write with the SDD benchmark metric (+ literature refs)
             # so both land in analysis_report.{md,json} and the predicted visual.
             if _benchmark_metrics or _refs:
