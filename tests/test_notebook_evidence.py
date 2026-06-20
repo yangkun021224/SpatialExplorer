@@ -70,6 +70,30 @@ def test_validation_cell_shows_blind_tool_selection_with_candidates():
     assert "blind" in md.lower() and "ground truth" in md.lower()  # framed as blind / GT-free
 
 
+def test_vlm_md_rewords_unclear_no_text_as_independent_reading():
+    import types
+    from spatial_explorer.agent_runtime.core8_figures import _format_vlm_md
+    ev = types.SimpleNamespace(
+        summary="figures show domains", observations=["obs1"],
+        consistency_check="UNCLEAR",
+        consistency_note="No text finding was provided for comparison.",
+        confidence=0.82, is_empty=lambda: False)
+    md = _format_vlm_md(ev)
+    assert "Figure reading (independent)" in md
+    assert "Consistency check:** UNCLEAR" not in md   # not framed as a failed/uncertain check
+    assert "0.82" in md
+
+
+def test_vlm_md_keeps_real_consistency_check_when_present():
+    import types
+    from spatial_explorer.agent_runtime.core8_figures import _format_vlm_md
+    ev = types.SimpleNamespace(
+        summary="s", observations=[], consistency_check="MATCH",
+        consistency_note="text agrees with figures", confidence=0.9, is_empty=lambda: False)
+    md = _format_vlm_md(ev)
+    assert "Consistency check:** MATCH" in md
+
+
 def test_blind_validation_leads_with_pas_before_ari():
     from spatial_explorer.agent_runtime.core8_figures import _blind_validation_md
     md = _blind_validation_md(

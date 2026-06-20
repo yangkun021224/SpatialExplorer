@@ -860,9 +860,16 @@ def _format_vlm_md(ev) -> str | None:
     if cc:
         note = getattr(ev, "consistency_note", "")
         conf = getattr(ev, "confidence", None)
-        line = f"**Consistency check:** {cc}"
-        if note:
-            line += f" — {note}"
+        if str(cc).strip().upper() == "UNCLEAR" and "no text" in str(note).lower():
+            # The VLM described the figures directly from the images; it was not handed the step's
+            # text interpretation to cross-check. State that honestly rather than as a failed/uncertain
+            # consistency check (which over- or under-states what actually happened).
+            line = ("**Figure reading (independent):** the VLM read these figures directly from the "
+                    "images — a figure↔text consistency cross-check was not run for this step.")
+        else:
+            line = f"**Consistency check:** {cc}"
+            if note:
+                line += f" — {note}"
         if isinstance(conf, (int, float)):
             line += f"  (VLM confidence {conf:.2f})"
         parts.append(line)
@@ -1069,7 +1076,7 @@ def _validation_md(fn: str, report: dict, vlm_done: bool = False) -> str:
     _cr = "; ".join(fr.get("confidence_reasons", [])) or "n/a"
     if vlm_done:
         _cr = _cr.replace("(no visual/VLM validation performed)",
-                          "(+ VLM figure↔text validation performed — see Visual Evidence above)")
+                          "(+ VLM read the figures directly — see Visual Evidence above)")
     lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {_cr}")
     # Tool selection — the core "Agent picks the right tool, BLIND (no ground truth)" evidence.
     # This is the headline capability; render the candidates considered + how the winner was chosen.
