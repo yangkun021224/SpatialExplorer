@@ -13,6 +13,7 @@ from spatial_explorer.agent_runtime.biology_markers import (
     compute_marker_agreement,
     biology_gate_ok,
     marker_agreement_for_columns,
+    pas_biology_select,
 )
 from spatial_explorer.agents.orchestrator import Orchestrator
 
@@ -60,10 +61,21 @@ def test_gate_off_when_k_inconsistent_with_panel():
     assert biology_gate_ok(panel, candidate_k=7, n_markers_found=1) is False
 
 
-def test_select_prefers_higher_marker_agreement_over_pas():
+def test_select_biology_does_not_override_clear_pas_winner():
+    # live DLPFC-151673 fix: graphst is the clear PAS winner (gap 0.04 >> tie margin), so biology
+    # must NOT override it even though biology prefers stagate.
     cols = ["graphst_domains", "stagate_domains"]
-    # PAS alone would pick graphst (lower pas); marker-agreement (gated-in) overrides -> stagate
     pas = {"graphst_domains": 0.01, "stagate_domains": 0.05}
+    agree = {"graphst_domains": 0.30, "stagate_domains": 0.60}
+    pick = Orchestrator._select_best_domain_col(
+        cols, "", None, col_pas=pas, col_marker_agreement=agree)
+    assert pick == "graphst_domains"
+
+
+def test_select_biology_breaks_a_genuine_pas_tie():
+    # PAS-indistinguishable (within tie margin) -> biology breaks the tie toward stagate
+    cols = ["graphst_domains", "stagate_domains"]
+    pas = {"graphst_domains": 0.010, "stagate_domains": 0.015}
     agree = {"graphst_domains": 0.30, "stagate_domains": 0.60}
     pick = Orchestrator._select_best_domain_col(
         cols, "", None, col_pas=pas, col_marker_agreement=agree)
@@ -136,3 +148,39 @@ def test_gate_k_boundary_is_inclusive_of_tolerance():
     assert biology_gate_ok(panel, candidate_k=6, n_markers_found=5) is True   # |6-7|=1 == tol
     assert biology_gate_ok(panel, candidate_k=8, n_markers_found=5) is True   # |8-7|=1 == tol
     assert biology_gate_ok(panel, candidate_k=9, n_markers_found=5) is False  # |9-7|=2 > tol
+
+
+# ── pas_biology_select: biology only BREAKS TIES, never overrides a clear PAS winner ──
+
+def test_pas_biology_defers_to_clear_pas_winner():
+    # real tool case (151673): graphst PAS clearly < stagate (gap 0.018 > margin) -> use graphst,
+    # even though biology prefers stagate. This is the bug the live run exposed.
+    col, basis = pas_biology_select(
+        ["graphst", "stagate"],
+        col_pas={"graphst": 0.015, "stagate": 0.033},
+        col_marker_agreement={"graphst": 0.30, "stagate": 0.60},
+        tie_margin=0.012,
+    )
+    assert col == "graphst" and basis == "blind_pas"
+
+
+def test_pas_biology_breaks_a_genuine_pas_tie():
+    # seed-like case: PAS indistinguishable (within margin) -> biology breaks the tie
+    col, basis = pas_biology_select(
+        ["a", "b"],
+        col_pas={"a": 0.010, "b": 0.015},
+        col_marker_agreement={"a": 0.20, "b": 0.55},
+        tie_margin=0.012,
+    )
+    assert col == "b" and basis == "blind_biology"
+
+
+def test_pas_biology_uses_pas_when_no_biology():
+    col, basis = pas_biology_select(
+        ["a", "b"], col_pas={"a": 0.010, "b": 0.015}, col_marker_agreement=None, tie_margin=0.012)
+    assert col == "a" and basis == "blind_pas"
+
+
+def test_pas_biology_none_without_pas():
+    col, basis = pas_biology_select(["a"], col_pas=None, col_marker_agreement={"a": 0.5})
+    assert col is None and basis is None

@@ -708,58 +708,47 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, ma
         # 151676: blind graphst 0.463 vs ARI-best stagate 0.513). The oracle
         # best-by-ARI is still surfaced, but separately and explicitly labelled.
         oracle = eval_df.sort_values("ARI", ascending=False).iloc[0]
-        blind = None
+        # Blind selection: PAS picks the most spatially-coherent column; biology marker-agreement
+        # only BREAKS TIES among PAS-indistinguishable candidates (never overrides a clear PAS
+        # winner — the live DLPFC-151673 lesson). Biology is gated (markers present + K fits the
+        # panel). GT (ARI/NMI) only SCORES the blindly chosen column. See biology_validation.md.
+        best, selection_basis = oracle, "ari_best_no_pas_fallback"
         if xy is not None:
             try:
+                import numpy as _np
                 from spatial_explorer.ground_truth import compute_pas
+                from spatial_explorer.agent_runtime.biology_markers import (
+                    DLPFC_CORTEX_PANEL, marker_agreement_for_columns, pas_biology_select,
+                )
                 pas_by_col: dict[str, float] = {}
                 for col in eval_df["column"]:
                     pv = compute_pas(adata.obs[col].astype(str).values, xy)
                     pv = pv.get("pas") if isinstance(pv, dict) else None
                     if pv is not None:
                         pas_by_col[col] = float(pv)
+                _col_bio = None
+                try:
+                    _panel = marker_panel or DLPFC_CORTEX_PANEL
+                    _X = adata.X
+                    _Xd = _X.toarray() if hasattr(_X, "toarray") else _np.asarray(_X)
+                    _Xd = _np.asarray(_Xd, dtype=float)
+                    if float(_Xd.max()) > 50:  # raw counts -> CPM + log1p
+                        _s = _Xd.sum(1, keepdims=True); _s[_s == 0] = 1.0
+                        _Xd = _np.log1p(_Xd / _s * 1e4)
+                    _labs = {c: adata.obs[c].astype(str).values for c in eval_df["column"]}
+                    _ck = int(round(float(eval_df["n_clusters"].median())))
+                    _col_bio = marker_agreement_for_columns(
+                        _labs, _Xd, list(adata.var_names), _panel, candidate_k=_ck)
+                except Exception:
+                    _col_bio = None
                 if pas_by_col:
-                    blind_col = min(pas_by_col, key=pas_by_col.get)  # lowest PAS = most coherent
-                    sub = eval_df[eval_df["column"] == blind_col]
-                    if len(sub):
-                        blind = sub.iloc[0]
+                    _col, _basis = pas_biology_select(list(eval_df["column"]), pas_by_col, _col_bio)
+                    if _col is not None:
+                        sub = eval_df[eval_df["column"] == _col]
+                        if len(sub):
+                            best, selection_basis = sub.iloc[0], _basis
             except Exception:
-                blind = None
-        # Biology marker-agreement (verdict B, GATED): when a literature marker panel FITS the
-        # data (enough panel genes present AND candidate K consistent with the panel's expected
-        # domains — biology_gate_ok), report the column most consistent with known biology;
-        # otherwise fall back to PAS (no regression). Blind: panel = literature prior, K is taken
-        # from the candidate n_clusters, and GT only SCORES the blindly chosen column.
-        bio_sel = None
-        try:
-            import numpy as _np
-            from spatial_explorer.agent_runtime.biology_markers import (
-                DLPFC_CORTEX_PANEL, marker_agreement_for_columns,
-            )
-            _panel = marker_panel or DLPFC_CORTEX_PANEL
-            _X = adata.X
-            _Xd = _X.toarray() if hasattr(_X, "toarray") else _np.asarray(_X)
-            _Xd = _np.asarray(_Xd, dtype=float)
-            if float(_Xd.max()) > 50:  # looks like raw counts -> CPM + log1p
-                _s = _Xd.sum(1, keepdims=True); _s[_s == 0] = 1.0
-                _Xd = _np.log1p(_Xd / _s * 1e4)
-            _labs = {c: adata.obs[c].astype(str).values for c in eval_df["column"]}
-            _ck = int(round(float(eval_df["n_clusters"].median())))
-            _col_bio = marker_agreement_for_columns(
-                _labs, _Xd, list(adata.var_names), _panel, candidate_k=_ck)
-            if _col_bio:
-                _bio_col = max(_col_bio, key=_col_bio.get)
-                _sub = eval_df[eval_df["column"] == _bio_col]
-                if len(_sub):
-                    bio_sel = _sub.iloc[0]
-        except Exception:
-            bio_sel = None
-        if bio_sel is not None:
-            best, selection_basis = bio_sel, "blind_biology"
-        elif blind is not None:
-            best, selection_basis = blind, "blind_pas"
-        else:
-            best, selection_basis = oracle, "ari_best_no_pas_fallback"
+                pass
         for metric in ("ARI", "NMI"):
             rec = {"function": "spatial_domain_detection", "metric": metric,
                    "agent_value": round(float(best[metric]), 4),

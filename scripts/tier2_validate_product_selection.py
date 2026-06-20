@@ -16,7 +16,7 @@ import scanpy as sc
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "src"))
 from spatial_explorer.agent_runtime.biology_markers import (  # noqa: E402
-    DLPFC_CORTEX_PANEL, marker_agreement_for_columns,
+    DLPFC_CORTEX_PANEL, marker_agreement_for_columns, pas_biology_select,
 )
 
 D = json.loads((REPO / "docs/tier2/objective_study.json").read_text())
@@ -38,13 +38,11 @@ def main():
         ari = {c: float(r["ari"]) for c, r in zip(cols, blk["rows"])}
         pas = {c: float(r["pas"]) for c, r in zip(cols, blk["rows"])}
 
-        pas_pick = min(pas, key=pas.get)                       # core8_figures blind_pas
+        pas_pick = min(pas, key=pas.get)                       # strict min-PAS baseline
         col_bio = marker_agreement_for_columns(
             labs, log.X, list(log.var_names), DLPFC_CORTEX_PANEL, candidate_k=K)
-        if col_bio:
-            prod_pick, basis = max(col_bio, key=col_bio.get), "blind_biology"
-        else:
-            prod_pick, basis = pas_pick, "blind_pas"
+        # PAS-respecting tie-breaker: biology only breaks PAS ties (mirrors the shipped product)
+        prod_pick, basis = pas_biology_select(cols, pas, col_bio)
         rows.append(dict(sid=sid, K=K, basis=basis,
                          pas=ari[pas_pick], prod=ari[prod_pick], oracle=max(ari.values())))
 

@@ -1332,8 +1332,13 @@ class Orchestrator:
                                 from spatial_explorer.agent_runtime.biology_markers import (
                                     resolve_panel as _resolve_panel,
                                     marker_agreement_for_columns as _bio_for_cols,
+                                    DLPFC_CORTEX_PANEL as _DLPFC_PANEL,
                                 )
-                                _panel = _resolve_panel(tissue_type)
+                                # tissue-resolved panel if available, else the built-in cortical
+                                # panel; biology_gate_ok (markers present + K) is the real guard, so
+                                # non-cortex data gates OFF safely. Keeps this site consistent with
+                                # core8_figures (the live tissue_type='brain' mismatch is now moot).
+                                _panel = _resolve_panel(tissue_type) or _DLPFC_PANEL
                                 if _panel is not None:
                                     import anndata as _ad_bio
                                     import scanpy as _sc_bio
@@ -2330,23 +2335,16 @@ class Orchestrator:
             best = max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
             return best
 
-        # ── 1a. Biology marker-agreement (gated-in by caller; higher = better) ──
-        # When per-column agreement with a literature marker panel is supplied (the caller does
-        # this ONLY when biology_gate_ok passed: panel fits the tissue and the candidate K), prefer
-        # the clustering most consistent with known biology. Verdict B: this helps where the prior
-        # fits and is gated OFF where it does not, so PAS stays the fallback for near-ties / no-panel.
-        if col_marker_agreement:
-            ma = {
-                c: float(col_marker_agreement[c]) for c in cols
-                if c in col_marker_agreement and isinstance(col_marker_agreement[c], (int, float))
-            }
-            if ma:
-                best_ma = max(ma.values())
-                near = [c for c, v in ma.items() if v >= best_ma - 0.02]
-                if len(near) == 1:
-                    return near[0]
-                # narrow to the biologically-consistent contenders, then PAS/platform tie-break
-                cols = [c for c in cols if c in near]
+        # ── 1a. Biology breaks PAS TIES only (never overrides a clear PAS winner) ──
+        # The live DLPFC-151673 run showed biology overriding a clearly-more-coherent tool
+        # (graphst PAS 0.015) for a marker-consistent but worse one (stagate PAS 0.033). So biology
+        # now only refines among PAS-indistinguishable candidates (pas_biology_select, tie_margin
+        # from offline seed-PAS noise); otherwise the PAS branch below decides. Gated by the caller.
+        if col_pas and col_marker_agreement:
+            from spatial_explorer.agent_runtime.biology_markers import pas_biology_select
+            _bcol, _bbasis = pas_biology_select(cols, col_pas, col_marker_agreement)
+            if _bbasis == "blind_biology" and _bcol in cols:
+                return _bcol
 
         # ── 1b. GT-free spatial-coherence (PAS) selection ──
         # In a live run there is no ground truth, so the old code dropped straight

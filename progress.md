@@ -321,3 +321,16 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **诚实广度记分**(4 个可比功能):SDD ✅~match(Plan A 门控 bio)、cell_type ✅~match、deconv 🔴 blocked、CCI 🔴 below(recall gap)。
 - **决策(不通杀不钻牛角尖)**:CCI 如实记为已知 gap + recall 改进路径,不强行 parity;deconv 阻塞待取。**广度主张立在 SDD+cell_type 匹配 SOTA + 对 CCI gap 的诚实披露(= 校准证据轨,非弱点)。**
 - **下一步**:评估 CCI recall 杠杆是否可**离线无重跑**验证(对已存预测改阈值重打分);可则做"Agent 用数据优化"低风险演示,否则转证据轨整合。
+
+### 2026-06-19 续 — 真实端到端跑暴露 Plan A 集成 bug + 原则性修复(用户在场)
+**用户指出 `outputs/` 空、无真实完整流程** → 真跑一次 `--core8-pipeline`(dlpfc151673_visium)。**完整产出**(报告+notebook 41M+20 真图+5 CSV+10 PubMed+预测图);门控 5 跑 3 blocked;SDD ARI 0.594>0.55、NMI 0.719>0.643(过 target)。
+**但真跑暴露 3 个真实 bug(集成验证的价值)**:
+- (A)报告 note 硬编码"by PAS",basis=blind_biology 时**误标方法**(core8_report:365)。
+- (B)**两选择站点不一致**:dataset `tissue_type='brain'`(粗)不匹配皮层关键词 → orchestrator 不触发 biology(PAS→graphst);core8_figures 直接用 DLPFC panel → 触发(biology→stagate)。报告自相矛盾(表 graphst / 指标 stagate)。
+- (C)**设计教训**:biology 选了 stagate(ARI 0.594)盖过 graphst(0.633),而 graphst 在**两个盲信号(PAS 0.015<0.033)和精度上都占优**。离线 +0.0082 只验过 **seed 多样性**;产品用 **tool 多样性**,biology 盖过明显更连贯的工具是错的。
+**原则性修复(证据驱动 + TDD)**:
+- 新 `pas_biology_select(cols,pas,bio,tie_margin=0.012)`:**biology 只打破 PAS 平局,绝不盖过明显 PAS 赢家**。margin=0.012 由证据定(离线 seed-PAS spread ≤0.0117=噪声 vs tool gap 0.018)。
+- 两站点统一用它 + 统一用 DLPFC panel(gate 兜底,tissue_type 粗粒度问题消失)→ **一致**。
+- note 改 basis-aware(blind_pas/blind_biology 如实)。
+- **离线重验:+0.0082 完全保留**(seed 聚簇仍在 margin 内→biology 照常打破 seed 平局);**tool case 修正**(151673→graphst 0.633)。36 选择/报告测试过 + 4 个新 tie-breaker 测试。
+- **下一步**:重跑 demo 确认 in-vivo graphst 0.633、两站点一致、note 正确。

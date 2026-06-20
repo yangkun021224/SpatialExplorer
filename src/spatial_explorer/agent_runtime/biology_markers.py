@@ -156,3 +156,34 @@ def marker_agreement_for_columns(
     if not biology_gate_ok(panel, candidate_k, found):
         return None
     return out
+
+
+def pas_biology_select(
+    cols, col_pas, col_marker_agreement, tie_margin: float = 0.012,
+):
+    """Choose a domain column: PAS picks the most spatially-coherent; biology marker-agreement
+    only BREAKS TIES among PAS-indistinguishable candidates (within `tie_margin` of the best PAS),
+    and NEVER overrides a clear PAS winner.
+
+    Returns (chosen_col, basis) with basis in {'blind_pas', 'blind_biology'}, or (None, None) if no
+    PAS is available. `tie_margin`=0.012 is set from the offline seed-PAS spread (≤0.0117 = noise)
+    vs real tool gaps (≈0.018): biology refines genuine seed-level ties but defers to PAS when a
+    tool is clearly more coherent (the live DLPFC-151673 graphst>stagate case).
+    """
+    scored = {
+        c: float(col_pas[c]) for c in cols
+        if col_pas and c in col_pas and isinstance(col_pas[c], (int, float))
+    }
+    if not scored:
+        return None, None
+    best_pas = min(scored.values())
+    pas_best = min(scored, key=scored.get)
+    tie = [c for c, p in scored.items() if p <= best_pas + tie_margin]
+    if len(tie) > 1 and col_marker_agreement:
+        ma = {
+            c: float(col_marker_agreement[c]) for c in tie
+            if c in col_marker_agreement and isinstance(col_marker_agreement[c], (int, float))
+        }
+        if ma:
+            return max(ma, key=ma.get), "blind_biology"
+    return pas_best, "blind_pas"

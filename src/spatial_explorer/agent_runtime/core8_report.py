@@ -359,12 +359,20 @@ def render_core8_report_markdown(struct: dict) -> str:
                     f"{m.get('metric')}: oracle best-of-tools = {ov} ({om}), "
                     f"vs blind {m.get('agent_value')} ({am})"
                 )
+        _bases = {str(m.get("selection_basis", "")) for m in struct["benchmark_metrics"]
+                  if m.get("function") == "spatial_domain_detection"}
+        if "blind_biology" in _bases:
+            _how = ("GT-free signals — spatial coherence (PAS), with biology marker-agreement "
+                    "breaking PAS ties among equally-coherent candidates")
+        elif "blind_pas" in _bases:
+            _how = "GT-free spatial coherence (PAS)"
+        else:
+            _how = "a GT-free signal (PAS unavailable; best-ARI fallback shown)"
         lines.append("")
         lines.append(
             "> Note: the **Agent (blind)** value is the domain column selected WITHOUT "
-            "ground truth — by GT-free spatial coherence (PAS), mirroring the live "
-            "pipeline. Ground truth is read ONLY to score that blindly chosen column, "
-            "never to decide which column to report."
+            f"ground truth — by {_how}, mirroring the live pipeline. Ground truth is read "
+            "ONLY to score that blindly chosen column, never to decide which column to report."
         )
         if oracle_notes:
             lines.append(">")
