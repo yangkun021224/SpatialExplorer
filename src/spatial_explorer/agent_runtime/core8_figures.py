@@ -966,6 +966,41 @@ def _report_fn(report: dict, fn: str) -> dict:
     return {}
 
 
+def _planning_gating_md(report: dict) -> str:
+    """Top-of-notebook 'what the Agent decided to run, and why' section. Shows the autonomous
+    per-dataset gating: which of the 8 functions ran vs were skipped (with reasons). This makes the
+    'Agent judges what the data supports' capability visible in the final report."""
+    g = (report or {}).get("gating") or {}
+    sc = g.get("status_counts") or {}
+    executed = g.get("executed_functions") or []
+    blocked = (report or {}).get("blocked") or g.get("blocked_functions") or []
+    lines = ["## Function gating — what the Agent decided to run (and why)\n"]
+    lines.append(
+        "Before running anything, the Agent inspected this dataset and **decided which of the 8 core "
+        "functions the data can support**, then ran only those — skipping the rest with an explicit "
+        "reason. It does not force every function on every dataset.")
+    if executed:
+        lines.append("\n- **Ran (" + str(len(executed)) + "):** "
+                     + ", ".join(f"`{x}`" for x in executed) + ".")
+    breasons = []
+    for b in blocked:
+        if isinstance(b, dict):
+            rs = b.get("reasons") or ([b.get("reason")] if b.get("reason") else [])
+            breasons.append((b.get("function"), "; ".join(str(x) for x in rs if x)))
+        else:
+            breasons.append((str(b), ""))
+    if breasons:
+        lines.append("- **Gated off (" + str(len(breasons)) + ") — not supported by this dataset:**")
+        for fnm, reason in breasons:
+            lines.append(f"    - `{fnm}`" + (f" — {reason}" if reason else ""))
+    if sc:
+        lines.append("- Gating summary: " + ", ".join(f"**{k}**={v}" for k, v in sc.items()) + ".")
+    lines.append(
+        "\n> This per-dataset gating is the product being honest about scope: it runs what the data "
+        "actually supports and states what it skips and why — rather than fabricating unsupported results.")
+    return "\n".join(lines)
+
+
 def _validation_md(fn: str, report: dict, vlm_done: bool = False) -> str:
     """Evidence & validation cell — main_notebook.ipynb IS the final report a reader sees, so this
     must carry the FULL proof for the step: gating/confidence, key metrics, ALL artifact files,
@@ -1106,6 +1141,7 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
         cells = nb.get("cells", [])
         out: list = []
         accuracy_cell = None
+        gating_injected = False
         # pull out the old Accuracy Validation block to reposition after SDD
         for c in cells:
             if c.get("cell_type") == "markdown" and "".join(c.get("source", "")).strip().startswith("## Accuracy Validation"):
@@ -1131,6 +1167,12 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
             # a per-step section
             if c.get("cell_type") == "markdown" and st.startswith("## Step"):
                 fn = _fn_from_step_title(s)
+                # inject the planning/gating section once, right before the first step
+                if not gating_injected:
+                    gating_injected = True
+                    _gm = _planning_gating_md(report)
+                    if _gm:
+                        out.append(_md_cell(_gm))
                 out.append(c)
                 i += 1
                 body = []

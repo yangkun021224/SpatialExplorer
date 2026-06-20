@@ -1,7 +1,24 @@
 """main_notebook.ipynb is THE final report — its per-step evidence cell must carry the full
 proof: all artifact files, key metrics, AND the literature references (which the report record
 holds per-function but the notebook used to drop)."""
-from spatial_explorer.agent_runtime.core8_figures import _validation_md
+from spatial_explorer.agent_runtime.core8_figures import _validation_md, _planning_gating_md
+
+
+def test_planning_gating_section_lists_ran_and_blocked_with_reasons():
+    report = {
+        "gating": {"status_counts": {"ready": 4, "proxy": 1, "blocked": 3},
+                   "executed_functions": ["quality_control", "spatial_domain_detection"]},
+        "blocked": [
+            {"function": "cell_type_annotation", "reasons": ["trusted reference h5ad is required"]},
+            {"function": "gene_regulatory_network", "reasons": ["TF list is required"]},
+        ],
+    }
+    md = _planning_gating_md(report)
+    assert "quality_control" in md and "spatial_domain_detection" in md       # ran
+    assert "cell_type_annotation" in md and "reference h5ad" in md            # blocked + reason
+    assert "gene_regulatory_network" in md and "TF list" in md
+    assert "gat" in md.lower()                                                # framed as gating
+    assert "ready" in md and "blocked" in md                                  # summary counts
 
 
 def _report():
