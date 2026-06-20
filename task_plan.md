@@ -433,7 +433,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] 16.8 Scrublet/Visium doublet 概念注明;pathway HALLMARK→脑数据加注/换库(分析层,标注待复验)。
 **🟡 Tier 3 — 专业度/可读性(加内容)**
 - [x] 16.9 **执行摘要/总体结论**替换原始日志 dump(更丰富,不缩)。
-- [ ] 16.10 跨步整合叙事(只用已证实结果);描述性图标题;每步方法/参数行;盲信号判据语境。
+- [x] 16.10 跨步整合叙事(只用已证实结果);描述性图标题;每步方法/参数行;盲信号判据语境。
 **🔵 Tier 4 — 分析层(实现+单测,GPU 空闲全验)**
 - [ ] 16.11 **K 盲估**:无 ground_truth_n_classes 时盲估 K(silhouette/稳定性/默认)+ 报告诚实说明 K 来源。
 - [ ] 16.12 pathway 脑数据基因集库(GO:BP/脑相关)。
