@@ -372,3 +372,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **回头检查/教训**:一度误判"benchmark_metrics=0"——是**跑中途读了 report**(指标在末尾 figures 阶段才写);跑完后正确。→ **以后等 run 完成再验收**。
 - `_gt_col = ds.get("ground_truth_col")`(STARmap=`label`),工作正常。
 - **进度 4/9 真算**:DLPFC-SDD 0.633 / STARmap-SDD 0.5734 / DLPFC-SVG 0.168 / deconv 0.064。retina 跑中(bb4hjhshy)。**下一步**:验 retina cell_type Accuracy → 跑 hypothalamic → her2st/IPMN 注册。
+
+### 2026-06-20 晚 — 19.3/19.5 进展 + cell_type bounded 坑
+- **新写 2 个 scorer(已测+接线 build_core8_figures)**:`compute_svg_downstream_metric`(SVG 下游 ARI)、`compute_celltype_metric`(检测 `celltype_*_labels` pred vs `celltype` GT → Accuracy/macro-F1)。6 单测过。
+- **19.5 her2st**:`scripts/build_her2st_h5ad.py` 从 zip 建 h5ad(F1 691spot×14861,4 病理类,100% spot 匹配)+ 注册 `her2st_f1` + 跑中(GPU,`outputs/bench_her2st`)。
+- **⚠️ 19.3 cell_type bounded 坑**:retina 真跑 Accuracy=**0.149**(macro_f1 0.13,10842 细胞 7类)。**非词表问题**(pred 4/5 类名与 GT 匹配)。根因=**bounded-smoke 默认**:`cell_type_adapters.py:405` `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS` 默认=**2000**(retina 10842 只用 2000→覆盖差),epochs 默认 20。**全规模**需 `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=20000 EPOCHS=40`(breadth 记忆:全规模 0.834≈STAMapper 0.863)。**计划**:her2st 完→retina 全规模重跑→hypothalamic。
+- **教训**:reference-based 功能(cell_type/deconv/CCI)默认 bounded-smoke,真值跑必须显式开全规模 env。

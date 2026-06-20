@@ -16,17 +16,19 @@ not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFIS
 | # | function | dataset | platform | tissue | real metric | baseline | GT evidence (path) | status |
 |--:|---|---|---|---|---|---|---|---|
 | 1 | **SDD** | DLPFC 151673 | 10x Visium | human brain cortex | ARI / NMI | 0.557 | product v5 **computed ARI=0.633 / NMI=0.732** (`outputs/.../analysis_report.json`) | ✅ **computed** |
-| 2 | **SDD** | STARmap 20180505_BY3_1k | STARmap (imaging) | mouse brain | ARI | 0.307 | `SDD/BenchmarkST/.../ADEPT/dataset/STARmap/Annotation_STARmap_20180505_BY3_1k.txt` + `STARmap_BY3_1k.h5ad` | ✅ data+GT |
-| 3 | **SVG** | DLPFC (HumanPilot) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | `SVG/.../HumanPilot-master.zip → 10X/barcode_level_layer_map.tsv` + `Layer_Guesses/...151673.csv` | ✅ data+GT |
-| 4 | **SVG** | her2st (HER2) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `SVG/.../her2st-master.zip → data/ST-pat/lbl/A1_labeled_coordinates.tsv` (A1–H1 pathologist) | ✅ data+GT |
-| 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial `.../MERFISH_hypothalamic/spatial/*.h5ad` + ref `.../scRNA/hypothalamic_sc.h5ad` | ✅ data+GT+ref |
-| 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `.../MERFISH_retina/spatial/DV1.h5ad` + ref `.../scRNA/mouse_LD_P60.h5ad` | ✅ data+GT+ref |
-| 7 | **deconv** | seqFISH+ (10000 genes) | seqFISH+ (imaging) | mouse cortex | JSD / RMSE | RCTD 0.01–0.07 | **computed** SpatialDWLS JSD=0.064/RMSE=0.112 (`data/derived/.../seqfish10000_spatialdwls_gt_metrics.v1.csv`) + ref `.../data4DestVI/scRNA.h5ad` | ✅ **computed** |
-| 8 | **CCI** | IPMN | 10x Visium | human pancreas cancer | pathway-F1 | 0.757 | `Cell_Communication/data/IPMN_*_exprsn_df.csv` (cell-type cols) + `data/derived/.../table_s*_pathway_truth.v1.json` | ✅ data+GT |
-| 9 | **CCI** | MOSTA (E10.5) | Stereo-seq | mouse embryo | F1 | 0.52 | `Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv` (explicit `cell_type` col) + target row `MOSTA_Fig4C` | ✅ data+GT |
+| 2 | **SDD** | STARmap 20180505_BY3_1k | STARmap (imaging) | mouse brain | ARI | 0.307 | `STARmap_BY3_1k.h5ad` + `Annotation_STARmap…txt` | ✅ **COMPUTED ARI=0.5734** (banksy, blind — **beats STAGATE 0.307**) |
+| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.168** (top500 SPARK-X+KMeans) |
+| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.098** (top500+KMeans) |
+| 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial + ref `hypothalamic_sc.h5ad` | ⏳ full-scale run pending (after retina) |
+| 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `DV1.h5ad` + ref `mouse_LD_P60.h5ad` | ⏳ bounded=0.149; **full-scale running** (`STAMAPPER_MAX_SPATIAL_CELLS=20000`) |
+| 7 | **deconv** | seqFISH+ (10000 genes) | seqFISH+ (imaging) | mouse cortex | JSD / RMSE | RCTD 0.01–0.07 | GT proportions + ref `scRNA.h5ad` | ✅ **COMPUTED JSD=0.064/RMSE=0.112** (SpatialDWLS) |
+| 8 | **CCI** | IPMN | 10x Visium | human pancreas cancer | pathway-F1 | 0.757 | `IPMN_*_exprsn_df.csv` + `table_s*_pathway_truth.json` | 🔶 data-ready; CCI tool run ~1hr (deferred/stretch) |
+| 9 | **CCI** | MOSTA (E10.5) | Stereo-seq | mouse embryo | F1 | 0.52 | `E10.5_E2S1.MOSTA_exprsn_df.csv` (`cell_type` col) | 🔶 data-ready; needs register+CCI run (deferred/stretch) |
 
-**2 already computed** (SDD-DLPFC, deconv-seqFISH+) = pipeline + comparison proven. **7 data-ready,
-need product wiring** — see `benchmark_9_wiring_checklist.md`.
+**Progress (2026-06-20 autonomous run): 5/9 COMPUTED** — SDD-DLPFC 0.633, SDD-STARmap 0.5734
+(beats leaderboard), SVG-DLPFC 0.168, SVG-her2st 0.098, deconv 0.064. cell_type ×2 = full-scale
+runs in progress. CCI ×2 = data-ready, deferred (slow ~1hr tool runs). New code:
+`compute_svg_downstream_metric` + `compute_celltype_metric` (wired + TDD-tested).
 
 ## Two honest caveats
 - **deconv is the singleton (1, not 2)**: its second dataset MERFISH needs `simMERFISH_20.RDS` (GT

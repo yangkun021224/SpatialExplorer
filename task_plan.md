@@ -479,7 +479,8 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] 19.2 **CCI IPMN + MOSTA F1 scorer**(路径/细胞类型已在)→ pathway-F1 / F1 vs target
 - [ ] 19.3 **cell_type hypothalamic + retina**(spatial+scRNA 参考都在)→ Accuracy vs 标签
 - [x] 19.4 **SDD STARmap** ✅ ARI=**0.5734**(banksy,blind_pas;**超 STAGATE 0.31-0.51 榜单**!)+ SVG-下游 ARI=0.169。`starmap_benchmarkst`(GT=`label` 7区)已注册,直接 `--core8-pipeline` 跑出,无需写代码。`outputs/bench_starmap`。TODO:加 STARmap SDD target 显示 delta(现 n/a)
-- [ ] 19.5 **SVG her2st**(写 her2st loader)→ 下游 ARI vs 病理注释
+- [x] 19.5 **SVG her2st** ✅ 下游 ARI=0.098(top500+KMeans,4 病理类:invasive cancer/connective/immune/undetermined)。`scripts/build_her2st_h5ad.py` 建 h5ad(F1,100% spot 匹配)+ 注册 `her2st_f1` + 跑出。`outputs/bench_her2st`。
+  - **SVG-下游 TODO(Phase20)**:3 个 SVG ARI 都低(DLPFC 0.168/STARmap 0.169/her2st 0.098)——KMeans 纯基因聚类(测基因选择质量,无空间),论文用 Banksy/BayesSpace 空间聚类更高。改 Leiden/空间聚类 + 取论文基线校准。
 - [ ] 19.6 全流程重跑 → 9 个指标全进报告/notebook
 - [ ] 19.7 更新 `benchmark_9_datasets.md` / `tier2_targets.csv` 状态(数据就绪→已算)
 
