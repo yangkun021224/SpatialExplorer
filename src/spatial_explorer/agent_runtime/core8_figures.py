@@ -772,6 +772,95 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, ma
     return figs, records
 
 
+def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top_n: int = 500) -> tuple[list[str], list[dict]]:
+    """SVG real-data metric = downstream clustering ARI (Genome Biology 2025 real-data track).
+
+    Direct SVG accuracy (Kendall/auPRC) is simulation-only because real tissue has no
+    "true SVG" list (paper: "obtaining ground truth from real-world ST profiles is not
+    feasible"). On REAL data the benchmark clusters on each method's top genes and scores
+    ARI vs the annotated layers. We reproduce that: top-N SVG genes -> KMeans(K=n_GT) on
+    their PCA -> ARI vs gt_col. Used for benchmark datasets #3 (DLPFC) and #4 (her2st).
+    Never raises; returns ([], []) on any problem.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import numpy as np
+        import pandas as pd
+        import scanpy as sc
+        from sklearn.cluster import KMeans
+        from spatial_explorer.ground_truth import compute_ari_nmi, ground_truth_n_classes
+
+        svg_csv = Path(out_dir) / "csv" / "spatial_variable_genes.csv"
+        if not svg_csv.exists():
+            return figs, records
+        df = pd.read_csv(svg_csv)
+        gcol = next((c for c in ("gene", "feature_name", "names", "gene_name") if c in df.columns), None)
+        if gcol is None:
+            return figs, records
+        if "score" in df.columns:
+            df = df.sort_values("score", ascending=False)
+        top_genes = [g for g in df[gcol].astype(str).tolist() if g][:top_n]
+
+        adata = sc.read_h5ad(str(adata_path))
+        if not gt_col or gt_col not in adata.obs.columns:
+            return figs, records
+        var_set = {str(v) for v in adata.var_names}
+        present = [g for g in top_genes if g in var_set]
+        if len(present) < 5:
+            return figs, records
+        k = ground_truth_n_classes(adata.obs[gt_col])
+        if k < 2:
+            return figs, records
+
+        sub = adata[:, present]
+        X = sub.X
+        Xd = X.toarray() if hasattr(X, "toarray") else np.asarray(X)
+        Xd = np.asarray(Xd, dtype=float)
+        if float(np.nanmax(Xd)) > 50:                       # raw counts -> CPM + log1p
+            s = Xd.sum(1, keepdims=True); s[s == 0] = 1.0
+            Xd = np.log1p(Xd / s * 1e4)
+        mu = Xd.mean(0, keepdims=True); sd = Xd.std(0, keepdims=True); sd[sd == 0] = 1.0
+        Xz = (Xd - mu) / sd
+        emb = Xz
+        try:
+            from sklearn.decomposition import PCA
+            n_comp = int(min(30, Xz.shape[1], max(2, Xz.shape[0] - 1)))
+            emb = PCA(n_components=n_comp, random_state=0).fit_transform(Xz)
+        except Exception:
+            emb = Xz
+        pred = KMeans(n_clusters=int(k), random_state=0, n_init=10).fit_predict(emb)
+
+        scores = compute_ari_nmi(adata.obs[gt_col].astype(str).values, pred.astype(str))
+        ari = scores.get("ari")
+        if ari is None:
+            return figs, records
+        rec = {"function": "spatial_variable_genes",
+               "metric": "downstream_clustering_ARI",
+               "agent_value": round(float(ari), 4),
+               "agent_method": f"top{len(present)}_SVG+KMeans",
+               "nmi": scores.get("nmi"),
+               "n_genes_used": len(present),
+               "k_clusters": int(k),
+               "selection_basis": "real_data_downstream (direct Kendall is sim-only per paper)"}
+        if targets and "downstream_ARI" in targets:
+            tv, tm = targets["downstream_ARI"]
+            rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                        "delta": round(float(ari) - float(tv), 4)})
+        else:
+            rec.update({"target_value": "(paper ARI rank)", "best_method": "(SVG benchmark)", "delta": None})
+        records.append(rec)
+        try:
+            (Path(out_dir) / "csv").mkdir(parents=True, exist_ok=True)
+            pd.DataFrame({"svg_downstream_cluster": pred}).to_csv(
+                Path(out_dir) / "csv" / "svg_downstream_clusters.csv", index=False)
+        except Exception:
+            pass
+    except Exception:
+        return figs, records
+    return figs, records
+
+
 # ── notebook injection ───────────────────────────────────────────────
 
 def _md_cell(text: str) -> dict:
@@ -1396,6 +1485,16 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             result["advanced"] = generate_advanced_figures(adata_cache, out_dir)
             sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets)
             result["sdd"] = sdd_figs
+            # SVG real-data metric: downstream clustering ARI on the top SVG genes vs the
+            # same GT layers (Genome Biology 2025 real-data track; direct Kendall is sim-only).
+            # Returns [] when there is no GT (unlabeled data) -> blind paradigm preserved.
+            try:
+                _svg_figs, _svg_metrics = compute_svg_downstream_metric(adata_cache, out_dir, gt_col)
+                if _svg_figs:
+                    result["svg"] = (result.get("svg") or []) + _svg_figs
+                metrics = (metrics or []) + (_svg_metrics or [])
+            except Exception:
+                pass
             result["benchmark_metrics"] = metrics
         result["barplots"] = generate_result_barplots(out_dir)
         result["distributions"] = generate_distribution_figures(out_dir)

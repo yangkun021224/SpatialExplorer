@@ -440,3 +440,56 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### 验证方式
 渲染层:单测调用渲染函数(传 v4 report.json)+ 可选 GPU-free 重渲染。分析层:单测逻辑,标注待 GPU 复验。
+
+---
+
+## 接下来的任务规划(2026-06-20,Wow 湿实验验证由用户做 → 产品侧目标 = 在真实无标签数据上产出可信报告作为底材)
+
+### Phase 16 收尾 — 报告可信度(剩 4 项)
+- [ ] 16.4 域生物学标注(🟢离线,进行中):用缓存 adata 算每域 top marker → 标成皮层层/白质等,给 D1–D7 意义(也强化无标签验证)
+- [ ] 16.8a Scrublet/Visium doublet 概念注明(🟢离线)
+- [ ] 16.11 **K 盲估(🔴需跑 + 产品阻塞)**:无 ground_truth_n_classes 时盲估 K(silhouette/稳定性);否则无标签数据上 SDD 选不了 K。**这条 gate 住"真实无标签部署运行"。**
+- [ ] 16.12 pathway 脑数据基因集库(GO:BP)(🔴需跑)
+- [ ] v5 全跑验证:确认 16.3/16.5/16.7 在真实 notebook 里生效 + 8 项整体效果(🔴需 GPU 2–3 分钟)
+
+### Phase 17 — ⭐真实无标签数据部署运行(产品侧,为用户 Wow 提供底材)
+- [ ] 17.1 选一份**真正无 GT 的真实数据集**(最好是你能做下游验证的方向/组织)
+- [ ] 17.2 产品端到端跑 → 产出完整可信报告(用 Phase-16 加固后的无标签验证叙事)
+- [ ] 17.3 自检:无标签下报告是否立得住(盲选证据/PAS/域生物学标注/诚实置信度/无 ARI 也能讲清)
+- [ ] 17.4 交付这份报告 = 用户做 Wow 湿实验验证的底材
+
+### Phase 18 — 论文证据整合(NatComms/GB 主线)
+- [ ] 18.1 三证据轨道 figures(自主改进 / 泄露受控 / 校准诚实)
+- [ ] 18.2 广度收尾(deconv 取 GT / CCI 召回)作校准锚
+- [ ] 18.3 方法 + 可复现包 + 投稿材料
+
+### 关键依赖/决策
+- **GPU**:16.11/16.12/v5/Phase17 都需 GPU(SDD ~2–3 分钟/次);用户控 GPU。
+- **决策**:Phase 17 用哪份无标签数据集(关系你下游 Wow 方向)——需用户定。
+
+---
+
+## 🤖 10-小时自主运行规划(2026-06-20 起,用户离线,无需介入)
+**目标**:把"9 个真实可算指标的验证集"从**数据就绪 → 真算出指标**(当前只 2/9 已算 = SDD-DLPFC ARI 0.633、deconv-seqFISH+ JSD 0.064),这是面向 **NM** 的核心证据(盲跑 Agent 在 **5 平台 8 组织**上算出专家级指标)。
+**纪律**:每步 TDD→改源码→跑→**回头检查**(指标是否真算出、是否对得上基线);只改代码再跑,**绝不手改输出**;错误记 findings;同一错不重试两次(3-strike 换法)。
+
+### Phase 19 — ⭐接线 9 个 benchmark 指标(施工单见 `docs/tier2/benchmark_9_wiring_checklist.md`)
+- [x] 19.0 删除安全验证(本轮:9 数据集完好;5 测试失败均为**既有**,非删除所致——见 findings)
+- [x] 19.1 **SVG-DLPFC 下游 ARI scorer** ✅ 真算 ARI=0.168(top500 SPARK-X→KMeans K=7 vs L1-6+WM);`compute_svg_downstream_metric`+3 单测+接线 `build_core8_figures`;17 回归过。TODO(Phase20):取论文 DLPFC-ARI 基线校准 + 可选 Leiden 聚类(更贴论文)
+- [ ] 19.2 **CCI IPMN + MOSTA F1 scorer**(路径/细胞类型已在)→ pathway-F1 / F1 vs target
+- [ ] 19.3 **cell_type hypothalamic + retina**(spatial+scRNA 参考都在)→ Accuracy vs 标签
+- [ ] 19.4 **SDD STARmap**(h5ad + `Annotation_STARmap…txt` GT 都在)→ 注册数据集 + ARI
+- [ ] 19.5 **SVG her2st**(写 her2st loader)→ 下游 ARI vs 病理注释
+- [ ] 19.6 全流程重跑 → 9 个指标全进报告/notebook
+- [ ] 19.7 更新 `benchmark_9_datasets.md` / `tier2_targets.csv` 状态(数据就绪→已算)
+
+### Phase 20 — 报告 + 健康度修复(有余量再做)
+- [ ] 20.1 修 16.7 文献 bug(v5 没抓到 pubmed 引用)
+- [ ] 20.2 分诊修 5 个既有测试失败(SDMBench derived 解包缺 151673.h5ad / GRN rankings manifest×2 / tool-count / trial-path validation)
+- [ ] 20.3 16.11 K 盲估(无标签部署的 gate)
+
+### 自主运行护栏
+- 长任务(全流程跑)用 `run_in_background`,跨轮 + 跨限流存活。
+- 限流(`Server is temporarily limiting requests` / `Rate limited`)= 暂时:等一会重连/轮询,**不放弃**。
+- 每 phase 完:task_plan 标状态 + `progress.md` 记日志 + `findings.md` 记发现/错误。
+- 运行解释器:`/home/indulge/envs/spatial-explorer/bin/python3`。

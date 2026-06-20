@@ -358,3 +358,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **v4 全项验收**:SVG 基因✅ / pathway 通路✅ / 预测图接地分析✅ / VLM 5段✅ / Evidence带文献 5/5✅ / 嵌图24✅ / SDD graphst ARI 0.6333>target✅。规范产出 `outputs/demo_dlpfc151673_v4`。
 - **GPU 边界确认**:整条流程**只有 SDD(GraphST)用 GPU**(早期 Step2),其余 QC/SVG/pathway/CCI=CPU,report/VLM/文献/预测图=API。
 - **主机重启根因**:用户重装 GPU 驱动后不再重启(v3/v4 一气跑通)。**批次1 文字加厚彻底完成。** 下一步批次2:换数据集独立复现+广度。
+
+### 2026-06-20 晚 — 🤖 10h 自主运行启动(用户离线)
+- **删除安全验收 = CLEAN**:9 数据集关键文件全在;5 测试失败**均为既有**(SDMBench derived 缺 `151673.h5ad` / GRN rankings manifest×2 / tool-count / trial-path validation),与删除**无关**(0 引用已删文件;只删了 data/datasets 下 0-引用废弃集,未碰 data/derived)。`data/datasets 163G→158G`。
+- **本轮目标 = Phase 19**:把 9 个 benchmark 指标从"数据就绪"→"真算出"(现 2/9)。施工单 `docs/tier2/benchmark_9_wiring_checklist.md`。
+- **约束(用户)**:最多 **2** 个并行重任务(防重启);GPU 任务(SDD)串行;一步一步 + **每步回头检查**;限流=暂时,等一会重连不放弃。
+- **19.1 ✅ 完成**:架构=指标在图阶段算(`build_core8_figures` 用 `adata_cache.h5ad` 带 GT;SDD 模板 `compute_sdd_metric_and_figures`;ARI 原语 `ground_truth.compute_ari_nmi`)。新写 `compute_svg_downstream_metric`(top-N SVG 基因→KMeans K=n_GT→ARI vs `original_domain`)+ 3 TDD 单测 + 接线 SDD 调用后。**真算:DLPFC SVG-下游 ARI=0.168/NMI=0.30**(非空间 KMeans 弱于 GraphST 0.633,符合论文"SVG基因≠域检测")。17 回归测试过,无破坏。
+- **回头检查**:科学性 OK(论文真实数据轨方法);结果诚实可解释;**待校准**=缺论文 DLPFC-ARI 基线(Phase20 取)。**下一步 19.2 CCI**。
