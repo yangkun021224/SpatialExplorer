@@ -973,6 +973,38 @@ def _report_fn(report: dict, fn: str) -> dict:
     return {}
 
 
+_FIG_CAPTIONS = {
+    "qc_spatial_doublet_score": "Doublet score across the tissue (spatial map)",
+    "qc_counts_vs_genes": "Total counts vs genes detected per spot",
+    "qc_metric_distributions": "QC metric distributions",
+    "qc_metric_histograms": "QC metric histograms",
+    "sdd_comparison_vs_groundtruth": "Detected spatial domains vs ground truth",
+    "sdd_metric_bars": "Domain accuracy (ARI / NMI) vs paper target",
+    "domain_marker_heatmap": "Per-domain marker-gene heatmap",
+    "spatial_overview": "Spatial domain map",
+    "embedding_umap": "UMAP of the domain embedding",
+    "sdd_domain_sizes": "Domain sizes (spots per domain)",
+    "svg_spatial_expression_grid": "Top spatially-variable genes — spatial expression",
+    "svg_top_genes": "Top spatially-variable genes by score",
+    "svg_score_distribution": "SVG score distribution",
+    "pathway_top_terms": "Top enriched pathways (NES)",
+    "pathway_nes_distribution": "Pathway NES distribution",
+    "cci_domain_contact_heatmap": "Inter-domain spatial-contact heatmap",
+    "inter_domain_spatial_contacts": "Top inter-domain spatial-contact pairs",
+}
+
+
+def _fig_caption(fname: str, fn: str, k: int) -> str:
+    """Descriptive caption from the figure filename (e.g. 'qc_spatial_doublet_score.png' ->
+    'Doublet score across the tissue'). Falls back to a numbered caption if unknown."""
+    stem = str(fname).rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    for key, cap in _FIG_CAPTIONS.items():
+        if key in stem:
+            m = re.search(r"_(graphst|stagate|banksy|spagcn|novae)_domains", stem)
+            return f"{cap} ({m.group(1)})" if m else cap
+    return f"{(fn or 'result').replace('_', ' ')} — figure {k}"
+
+
 def _planning_gating_md(report: dict) -> str:
     """Top-of-notebook 'what the Agent decided to run, and why' section. Shows the autonomous
     per-dataset gating: which of the 8 functions ran vs were skipped (with reasons). This makes the
@@ -1301,7 +1333,7 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
                 if figs:
                     out.append(_md_cell(f"### Result figures — {(fn or '').replace('_', ' ')}"))
                     for k, fp in enumerate(figs, 1):
-                        cell = _img_md(Path(fp), f"{(fn or '').replace('_', ' ')} — Figure {k}", max_bytes)
+                        cell = _img_md(Path(fp), _fig_caption(Path(fp).name, fn, k), max_bytes)
                         if cell is not None:
                             out.append(cell)
                             embedded += 1

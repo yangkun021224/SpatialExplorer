@@ -177,3 +177,11 @@ def test_validation_cell_sdd_shows_blind_pas_criterion_and_oracle_audit():
     assert "graphst" in md and "stagate" in md          # all candidates shown
     assert "PAS" in md or "spatial" in md.lower()        # the blind criterion explained
     assert "matches" in md.lower() or "agree" in md.lower()  # oracle audit (blind == GT-best here)
+
+
+def test_fig_caption_is_descriptive():
+    from spatial_explorer.agent_runtime.core8_figures import _fig_caption
+    assert _fig_caption("qc_spatial_doublet_score.png", "quality_control", 1).startswith("Doublet score")
+    assert _fig_caption("spatial_overview_graphst_domains.png", "spatial_domain_detection", 2) == "Spatial domain map (graphst)"
+    assert _fig_caption("sdd_metric_bars.png", "spatial_domain_detection", 1).startswith("Domain accuracy")
+    assert "figure" in _fig_caption("unknown_thing.png", "x", 3).lower()   # fallback
