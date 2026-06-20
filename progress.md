@@ -352,3 +352,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - note 改 basis-aware(blind_pas/blind_biology 如实)。
 - **离线重验:+0.0082 完全保留**(seed 聚簇仍在 margin 内→biology 照常打破 seed 平局);**tool case 修正**(151673→graphst 0.633)。36 选择/报告测试过 + 4 个新 tie-breaker 测试。
 - **下一步**:重跑 demo 确认 in-vivo graphst 0.633、两站点一致、note 正确。
+
+### 2026-06-20 续 — 批次1 验收完成(v4,驱动修复后一气跑通)
+- **AREA 1 扩展(commit pathway-json)**:`_result_artifacts_excerpt` 对 JSON 改为**提取 Term/Name/gene 等命名字段**(原 str[:900] 截断)→ pathway 解读 v4 **点名 HALLMARK_COMPLEMENT/GLYCOLYSIS/HYPOXIA…** 并关联 DLPFC 突触修剪/代谢。SVG 早已点名基因。
+- **v4 全项验收**:SVG 基因✅ / pathway 通路✅ / 预测图接地分析✅ / VLM 5段✅ / Evidence带文献 5/5✅ / 嵌图24✅ / SDD graphst ARI 0.6333>target✅。规范产出 `outputs/demo_dlpfc151673_v4`。
+- **GPU 边界确认**:整条流程**只有 SDD(GraphST)用 GPU**(早期 Step2),其余 QC/SVG/pathway/CCI=CPU,report/VLM/文献/预测图=API。
+- **主机重启根因**:用户重装 GPU 驱动后不再重启(v3/v4 一气跑通)。**批次1 文字加厚彻底完成。** 下一步批次2:换数据集独立复现+广度。
