@@ -35,6 +35,12 @@ gaps *is* the calibrated-confidence evidence.
 - **`scripts/build_her2st_h5ad.py`** — builds an her2st h5ad from the SVG_Benchmarking zip
   (counts ↔ pathologist labels); registered `her2st_f1`.
 - **STARmap SDD target** added so the "beats STAGATE" delta shows.
+- **16.11 blind K estimation** (`estimate_k_blind` + DataProfiler `suggested_n_classes` +
+  orchestrator `n_classes_source`): the domain count K was taken from `ground_truth_n_classes`
+  — a GT leak that **gated deployment on genuinely unlabeled data**. Now, when there's no usable
+  GT, K is estimated **blindly** (silhouette over KMeans on the expression PCA) and the source is
+  reported honestly (`ground_truth` vs `blind_silhouette`). Integration test: unlabeled 5-cluster
+  data → K=5. **This unblocks the unlabeled-deployment path** (the substrate for downstream wet-lab).
 
 ## Honest caveats / what's left
 - **cell_type bounded-smoke trap (important):** the default caps STAMapper at

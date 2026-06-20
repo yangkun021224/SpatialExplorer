@@ -488,7 +488,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 ### Phase 20 — 报告 + 健康度修复(有余量再做)
 - [x] 20.1 16.7 文献 bug **诊断=CN 网络问题,非代码**:实测 PubMed `eutils.ncbi.nlm.nih.gov` SSL EOF 不可达(CN 屏蔽)。产品代码正常+优雅降级("no references found")。换 US/不屏蔽网络即可,无需改代码。
 - [ ] 20.2 分诊修 5 个既有测试失败(SDMBench derived 解包缺 151673.h5ad / GRN rankings manifest×2 / tool-count / trial-path validation)
-- [ ] 20.3 16.11 K 盲估(无标签部署的 gate)
+- [x] 20.3 16.11 K 盲估 ✅:`estimate_k_blind`(KMeans+silhouette,subsample)+ profiler 无GT时算 `suggested_n_classes` + orchestrator 盲回退 + `n_classes_source`(ground_truth/blind_silhouette)诚实标注。集成验证:无标签 5-簇 adata→盲估 K=5。2+110 测试过。**无标签部署 gate 解除。**
 
 ### 自主运行护栏
 - 长任务(全流程跑)用 `run_in_background`,跨轮 + 跨限流存活。
