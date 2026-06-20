@@ -1949,6 +1949,11 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                     help="Query PubMed (internet) for related literature per function "
                          "and add references (URLs) to the report — context for human "
                          "verification, not result proof (best-effort, opt-in)")
+    p.add_argument("--treat-unlabeled", action="store_true",
+                    help="DEPLOYMENT MODE: ignore any ground-truth labels for this dataset "
+                         "(force ground_truth_col=None). The domain count K is then estimated "
+                         "BLINDLY (silhouette) and no ARI/accuracy is scored — exactly the "
+                         "real-world case of analysing a brand-new unlabeled sample.")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -2290,6 +2295,14 @@ def _build_top_parser() -> "argparse.ArgumentParser":
 def main():
     parser = _build_top_parser()
     args = parser.parse_args()
+
+    # Deployment mode: treat the dataset as genuinely unlabeled (16.11). Null its
+    # ground_truth_col so the scout blind-estimates K (suggested_n_classes) and the
+    # figures/scoring skip GT-based ARI/accuracy — the real unlabeled-sample path.
+    if getattr(args, "treat_unlabeled", False) and getattr(args, "dataset", None) in DATASETS:
+        DATASETS[args.dataset] = {**DATASETS[args.dataset], "ground_truth_col": None}
+        print(f"[treat-unlabeled] '{args.dataset}': ground_truth_col forced to None "
+              f"-> blind K estimation, no GT scoring (deployment mode).")
 
     command = getattr(args, "command", None) or "run"
     if command == "run":
