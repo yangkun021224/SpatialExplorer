@@ -322,6 +322,15 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **决策(不通杀不钻牛角尖)**:CCI 如实记为已知 gap + recall 改进路径,不强行 parity;deconv 阻塞待取。**广度主张立在 SDD+cell_type 匹配 SOTA + 对 CCI gap 的诚实披露(= 校准证据轨,非弱点)。**
 - **下一步**:评估 CCI recall 杠杆是否可**离线无重跑**验证(对已存预测改阈值重打分);可则做"Agent 用数据优化"低风险演示,否则转证据轨整合。
 
+### 2026-06-20 — main_notebook = 最终报告,补全证据/文献(用户驱动,真实跑发现)
+**用户:"main.ipynb 就是最终报告,别人只读它;预测图没插入 + 证据资料不完整。"** → 真跑核查 + 修两处代码 bug:
+- **预测图**:其实是好的(带 `--predict-visual` 时每步插 7 张 AI 预测图,11 个预测单元);用户看的那次是我快速确认没带 flag。我先前计数逻辑还误判过(预测图的 label 与 base64 是不同单元)。
+- **bug①:证据单元太薄** → 改 `core8_figures._validation_md`:从单薄"Validation"升级"Evidence & Validation",写全**关键指标 + 全部证明文件(原只 arts[0]) + SDD 精度核对 + 📚文献引用**。TDD `tests/test_notebook_evidence.py`(3 测试)。commit 3143596。
+- **bug②:文献进不了 notebook** → 根因:`references_for_report` 返回 refs 但**不挂到 report**,且在 notebook 构建**之后**才跑 → notebook 永远 0 文献(report md/json 通过后续 write 拿到,notebook 没)。改 run_agent:**先抓文献→挂到 report 各功能记录→再建 notebook**。commit(literature ordering)。
+- **v2 重跑确认**:每步 = 折叠代码→真图→VLM图分析→生物学解读→🎨预测图→📋Evidence(指标+全部证明文件+真实 EuropePMC/PubMed 链接);**5/5 步有文献(原 0)**;SDD 仍 graphst ARI 0.6477 过 target。规范产出 `outputs/demo_dlpfc151673_v2`。
+- **遗留小瑕疵**:confidence 文字仍写"no visual/VLM"但其实有 VLM 段(置信度文案没随 VLM 更新,纯文案陈旧)。
+- **独立性确认**:全部 = 改 src 代码 + `run_agent.py` 重跑;**从未手碰 outputs/**(gitignore,commit 全在 src/tests/docs)。
+
 ### 2026-06-19 续 — 真实端到端跑暴露 Plan A 集成 bug + 原则性修复(用户在场)
 **用户指出 `outputs/` 空、无真实完整流程** → 真跑一次 `--core8-pipeline`(dlpfc151673_visium)。**完整产出**(报告+notebook 41M+20 真图+5 CSV+10 PubMed+预测图);门控 5 跑 3 blocked;SDD ARI 0.594>0.55、NMI 0.719>0.643(过 target)。
 **但真跑暴露 3 个真实 bug(集成验证的价值)**:
