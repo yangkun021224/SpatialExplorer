@@ -168,6 +168,38 @@ def _contract_tool_ids(tool_selection_contract, function_name: str, limit: int =
     return list(dict.fromkeys(out))
 
 
+def _result_artifacts_excerpt(findings: str, max_files: int = 3, max_rows: int = 12) -> str:
+    """Pull the ACTUAL result-file contents (top rows of CSVs / key fields of JSON) that the step
+    named in its findings, so the interpreter can cite real gene / pathway names instead of saying
+    'inspect the CSV'. This is what gives SVG/pathway interpretations real biological substance."""
+    import re
+    if not findings:
+        return ""
+    paths = re.findall(r"[\w./\-]+\.(?:csv|json)", findings)
+    out: list[str] = []
+    seen: set[str] = set()
+    for p in paths:
+        if p in seen:
+            continue
+        seen.add(p)
+        fp = Path(p)
+        if not fp.exists() or not fp.is_file():
+            continue
+        try:
+            if fp.suffix == ".csv":
+                rows = fp.read_text(encoding="utf-8", errors="replace").splitlines()[: max_rows + 1]
+                if len(rows) > 1:
+                    out.append(f"--- {fp.name} (top {len(rows) - 1} rows) ---\n" + "\n".join(rows))
+            else:
+                d = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
+                out.append(f"--- {fp.name} (summary) ---\n" + str(d)[:900])
+        except Exception:
+            continue
+        if len(out) >= max_files:
+            break
+    return "\n\n".join(out)
+
+
 def _default_direct_sdd_tools_for_platform(platform_context=None) -> list[str]:
     platform = str(getattr(platform_context, "platform", "") or "").lower()
     n_vars = int(getattr(platform_context, "n_vars", 0) or 0)
@@ -1157,8 +1189,14 @@ class Orchestrator:
                         sr.interpretation = summary
                     else:
                         try:
+                            _arts = _result_artifacts_excerpt(sr.findings or "")
+                            _inp = sr.findings[-2000:]
+                            if _arts:
+                                _inp += ("\n\n=== ACTUAL RESULT-FILE CONTENTS (name the specific top "
+                                         "genes / pathways / pairs below in your interpretation) ===\n"
+                                         + _arts)
                             rich = self.interpreter.interpret_results(
-                                sr.findings[-2000:],
+                                _inp,
                                 analysis_context=f"{step.skill_name}: {step.scale_goal}",
                             )
                             sr.interpretation = (
@@ -1168,8 +1206,13 @@ class Orchestrator:
                             sr.interpretation = summary
                 else:
                     try:
+                        _arts = _result_artifacts_excerpt(sr.findings or "")
+                        _inp = sr.findings[-2000:] if sr.findings else past_analyses[-500:]
+                        if _arts:
+                            _inp += ("\n\n=== ACTUAL RESULT-FILE CONTENTS (name the specific top "
+                                     "genes / pathways / pairs below) ===\n" + _arts)
                         sr.interpretation = self.interpreter.interpret_results(
-                            sr.findings[-2000:] if sr.findings else past_analyses[-500:],
+                            _inp,
                             analysis_context=f"{step.skill_name}: {step.scale_goal}",
                         )
                     except Exception as e:

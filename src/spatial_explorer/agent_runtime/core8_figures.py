@@ -966,16 +966,22 @@ def _report_fn(report: dict, fn: str) -> dict:
     return {}
 
 
-def _validation_md(fn: str, report: dict) -> str:
+def _validation_md(fn: str, report: dict, vlm_done: bool = False) -> str:
     """Evidence & validation cell — main_notebook.ipynb IS the final report a reader sees, so this
     must carry the FULL proof for the step: gating/confidence, key metrics, ALL artifact files,
-    the accuracy check, and the literature references (held per-function on the report record)."""
+    the accuracy check, and the literature references (held per-function on the report record).
+    vlm_done corrects the confidence wording when the VLM figure check actually ran (it runs during
+    figure enrichment, after the report confidence text was first written)."""
     fr = _report_fn(report, fn)
     if not fr:
         return "### Evidence & Validation\n\nStep completed; see evidence above."
     lines = ["### Evidence & Validation\n"]
     lines.append(f"- Gating / route: **{fr.get('gating_status', '?')}** / `{fr.get('route') or 'n/a'}`")
-    lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {'; '.join(fr.get('confidence_reasons', [])) or 'n/a'}")
+    _cr = "; ".join(fr.get("confidence_reasons", [])) or "n/a"
+    if vlm_done:
+        _cr = _cr.replace("(no visual/VLM validation performed)",
+                          "(+ VLM figure↔text validation performed — see Visual Evidence above)")
+    lines.append(f"- Confidence: **{fr.get('confidence', '?')}** — {_cr}")
     metrics = fr.get("metrics") or {}
     if metrics:
         lines.append("- **Key metrics (evidence values):** "
@@ -1137,7 +1143,9 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
                 if vlm_md:
                     out.append(_md_cell(vlm_md))
                 # real validation
-                out.append(_md_cell(_validation_md(fn, report) if fn else "### Validation\n\nStep completed."))
+                out.append(_md_cell(
+                    _validation_md(fn, report, vlm_done=bool(vlm_by_function.get(fn)))
+                    if fn else "### Validation\n\nStep completed."))
                 # place the accuracy table right after the SDD step
                 if fn == "spatial_domain_detection" and accuracy_cell is not None:
                     out.append(accuracy_cell)

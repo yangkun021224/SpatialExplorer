@@ -429,7 +429,28 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         "(name the confidence / metric / proof file above); (3) what it predicts/illustrates biologically; "
         "(4) one explicit caveat that this is an AI illustration, not measured data, and the quantitative "
         "results live in the cited per-function figures/CSVs. Do not invent numbers not in the context.")
-    return _vlm(text, image_path, max_tokens=650, temperature=0.2)
+    out = _vlm(text, image_path, max_tokens=650, temperature=0.2)
+    if out and out.strip():
+        return out
+    # Deterministic grounded fallback — never leave a predicted image without analysis text.
+    bits: list[str] = []
+    if fr:
+        if fr.get("confidence"):
+            bits.append(f"confidence={fr['confidence']}")
+        if fr.get("metrics"):
+            bits.append("metrics " + ", ".join(f"{k}={v}" for k, v in list(fr["metrics"].items())[:3]))
+        if fr.get("artifacts"):
+            bits.append(f"proof `{fr['artifacts'][0]}`")
+    grounded = "; ".join(bits) or "the per-function figures/CSVs cited above"
+    return (
+        f"**Analysis — {title or (fn or 'spatial organisation')}.** This AI panel illustrates the "
+        f"**{(fn or 'analysis').replace('_', ' ')}** result for {report.get('dataset_name')} "
+        f"({report.get('platform_guess')}), grounded in this step's real output ({grounded}). "
+        + (f"It draws on the markers detected here ({', '.join(findings.get('genes', [])[:4])}) to "
+           "depict how transcriptionally distinct regions are organised across the tissue. "
+           if findings.get("genes") else "")
+        + "It is a **CONCEPTUAL AI illustration, not measured data** — the quantitative results live "
+        "in the real figures and CSVs cited in this step, not in this image.")
 
 
 def _maybe_upscale(path: Path, target_px: int) -> None:
