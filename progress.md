@@ -378,3 +378,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **19.5 her2st**:`scripts/build_her2st_h5ad.py` 从 zip 建 h5ad(F1 691spot×14861,4 病理类,100% spot 匹配)+ 注册 `her2st_f1` + 跑中(GPU,`outputs/bench_her2st`)。
 - **⚠️ 19.3 cell_type bounded 坑**:retina 真跑 Accuracy=**0.149**(macro_f1 0.13,10842 细胞 7类)。**非词表问题**(pred 4/5 类名与 GT 匹配)。根因=**bounded-smoke 默认**:`cell_type_adapters.py:405` `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS` 默认=**2000**(retina 10842 只用 2000→覆盖差),epochs 默认 20。**全规模**需 `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=20000 EPOCHS=40`(breadth 记忆:全规模 0.834≈STAMapper 0.863)。**计划**:her2st 完→retina 全规模重跑→hypothalamic。
 - **教训**:reference-based 功能(cell_type/deconv/CCI)默认 bounded-smoke,真值跑必须显式开全规模 env。
+
+### 2026-06-20 晚 — 6/9 真算 + SVG Leiden 升级
+- **SVG-下游升级 KMeans→Leiden**(论文主方法,res 调到≈n_GT):DLPFC 0.168→**0.244**、her2st 0.098→**0.144**、STARmap→0.176。lazy import(run_agent:2518 图阶段才 import)使在跑的 retina-full 也吃到新代码(retina SVG=0.788)。3 单测过。
+- **#6 cell_type retina 全规模 = 0.8221**(端到端进 retina-full report;vs bounded 0.149;≈STAMapper 对手 0.90;0% unassigned)。`compute_celltype_metric` 接线验证成功(retina-full report 4 条:SDD ARI 0.34 / SVG-Leiden 0.788 / cell_type 0.8221)。
+- **进度 6/9 真算**:SDD-DLPFC 0.633 / SDD-STARmap 0.5734(超 STAGATE 0.307)/ SVG-DLPFC 0.244 / SVG-her2st 0.144 / deconv 0.064 / **cell_type-retina 0.8221**。hypothalamic 全规模跑中(b898aj4oq)→ 7/9。CCI×2 deferred(慢~1hr)。
+- **教训2**:lazy import 让在跑的 run 会吃到中途改的代码——有利(retina 吃到 Leiden)也有风险(改代码时有 run 在跑要注意)。

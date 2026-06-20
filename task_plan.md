@@ -477,7 +477,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [x] 19.0 删除安全验证(本轮:9 数据集完好;5 测试失败均为**既有**,非删除所致——见 findings)
 - [x] 19.1 **SVG-DLPFC 下游 ARI scorer** ✅ 真算 ARI=0.168(top500 SPARK-X→KMeans K=7 vs L1-6+WM);`compute_svg_downstream_metric`+3 单测+接线 `build_core8_figures`;17 回归过。TODO(Phase20):取论文 DLPFC-ARI 基线校准 + 可选 Leiden 聚类(更贴论文)
 - [ ] 19.2 **CCI IPMN + MOSTA F1 scorer**(路径/细胞类型已在)→ pathway-F1 / F1 vs target
-- [ ] 19.3 **cell_type hypothalamic + retina**(spatial+scRNA 参考都在)→ Accuracy vs 标签
+- [~] 19.3 **cell_type**:retina 全规模 Accuracy=**0.8221**(vs bounded 0.149,≈STAMapper 对手 0.90,0% unassigned)✅;hypothalamic 全规模跑中(`b898aj4oq`)。**关键**:需 env `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=20000 EPOCHS=40`(默认 2000 cap→0.149 假低)。`outputs/bench_celltype_retina_full`。
 - [x] 19.4 **SDD STARmap** ✅ ARI=**0.5734**(banksy,blind_pas;**超 STAGATE 0.31-0.51 榜单**!)+ SVG-下游 ARI=0.169。`starmap_benchmarkst`(GT=`label` 7区)已注册,直接 `--core8-pipeline` 跑出,无需写代码。`outputs/bench_starmap`。TODO:加 STARmap SDD target 显示 delta(现 n/a)
 - [x] 19.5 **SVG her2st** ✅ 下游 ARI=0.098(top500+KMeans,4 病理类:invasive cancer/connective/immune/undetermined)。`scripts/build_her2st_h5ad.py` 建 h5ad(F1,100% spot 匹配)+ 注册 `her2st_f1` + 跑出。`outputs/bench_her2st`。
   - **SVG-下游 TODO(Phase20)**:3 个 SVG ARI 都低(DLPFC 0.168/STARmap 0.169/her2st 0.098)——KMeans 纯基因聚类(测基因选择质量,无空间),论文用 Banksy/BayesSpace 空间聚类更高。改 Leiden/空间聚类 + 取论文基线校准。
