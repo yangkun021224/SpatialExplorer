@@ -138,6 +138,16 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     if not evidence_grounded:
         level = "medium"
         reasons.append("validator could not ground the result in captured evidence")
+    # 16.7: a BOUNDED / smoke-scale / subsample run is not a full-confidence result — it covered
+    # only part of the data (e.g. QC scored 2500/3611 spots; evidence_level=bounded_bridge_smoke).
+    # 'Completed' is not the same as 'full-scale'; cap such a step at medium, honestly.
+    if level == "high":
+        _fl = (step.get("findings") or "").lower()
+        if any(k in _fl for k in ("bounded_bridge_smoke", "evidence_level=bounded",
+                                  "subsample_not_analysis", "bounded_spacci")):
+            level = "medium"
+            reasons.append("bounded / smoke-scale run (partial coverage or subsample), not full-scale")
+
     # C2 (last, so nothing raises it back up): a pathway-enrichment step that
     # produced ZERO statistically significant terms is a null result and must not
     # be reported as high confidence. Only fires when significance was measured.

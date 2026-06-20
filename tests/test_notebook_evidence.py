@@ -70,6 +70,27 @@ def test_validation_cell_shows_blind_tool_selection_with_candidates():
     assert "blind" in md.lower() and "ground truth" in md.lower()  # framed as blind / GT-free
 
 
+def test_confidence_downgrades_bounded_smoke_to_medium():
+    from spatial_explorer.agent_runtime.core8_report import score_function_confidence
+    step = {"status": "completed",
+            "validation": {"validated": True, "evidence_grounded": True},
+            "findings": ("QC_ADAPTER_EVIDENCE: tool=scrublet scored=2500 coverage=0.69 "
+                         "evidence_level=bounded_bridge_smoke")}
+    out = score_function_confidence(step, gating_status="ready")
+    assert out["level"] == "medium"   # a 69%-coverage smoke run is NOT high confidence
+    assert any(("bounded" in r.lower() or "smoke" in r.lower() or "partial" in r.lower())
+               for r in out["reasons"])
+
+
+def test_confidence_stays_high_for_full_clean_step():
+    from spatial_explorer.agent_runtime.core8_report import score_function_confidence
+    step = {"status": "completed",
+            "validation": {"validated": True, "evidence_grounded": True},
+            "findings": "SVG_ADAPTER_EVIDENCE: n_genes=500 done"}
+    out = score_function_confidence(step, gating_status="ready")
+    assert out["level"] == "high"
+
+
 def test_vlm_md_rewords_unclear_no_text_as_independent_reading():
     import types
     from spatial_explorer.agent_runtime.core8_figures import _format_vlm_md
