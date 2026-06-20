@@ -2592,29 +2592,19 @@ def _main_body(args, ds, output_dir):
                 nb_obj = nbformat.read(_f, as_version=4)
 
             if agent_produced_domains:
-                rows = ["| Column | Domains | ARI | NMI | PAS | Status |",
-                        "|--------|---------|-----|-----|-----|--------|"]
-                for ar in accuracy_results:
-                    status = "LOW" if ar["ari"] < 0.2 else ("OK" if ar["ari"] >= 0.3 else "FAIR")
-                    rows.append(f"| {ar['column']} | {ar['n_domains']} | "
-                                f"{ar['ari']} | {ar['nmi']} | {ar.get('pas')} | {status} |")
-                md_text = ("## Accuracy Validation\n\n"
-                           "Baseline expectation: ARI > 0.3, NMI > 0.4\n\n"
-                           + "\n".join(rows))
+                # Validation cell that LEADS with the blind (GT-free) signals and demotes ARI/NMI to
+                # an explicit benchmark audit — the framing that holds up on unknown-label data.
+                from spatial_explorer.agent_runtime.core8_figures import _blind_validation_md
+                md_text = _blind_validation_md(accuracy_results)
             else:
                 # Check if agent made columns but no ground truth
                 agent_cols = _scan_agent_columns(
                     h5ad_path, output_dir, original_cols)
                 if agent_cols and not gt_col:
-                    md_text = (
-                        "## Accuracy Validation\n\n"
-                        f"Agent created domain column(s): "
-                        f"**{', '.join(agent_cols)}**\n\n"
-                        "No ground truth annotation is configured for this "
-                        "dataset, so ARI/NMI scores cannot be computed.\n\n"
-                        "The spatial domain assignments can be inspected in "
-                        "the sub-notebooks and the cached `adata_cache.h5ad`."
-                    )
+                    # No ground truth (the normal case for real data) — frame the blind validation
+                    # as primary instead of just "ARI/NMI cannot be computed".
+                    from spatial_explorer.agent_runtime.core8_figures import _blind_validation_no_gt_md
+                    md_text = _blind_validation_no_gt_md(agent_cols)
                 else:
                     md_text = (
                         "## Accuracy Validation\n\n"

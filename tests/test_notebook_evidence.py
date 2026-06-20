@@ -70,6 +70,25 @@ def test_validation_cell_shows_blind_tool_selection_with_candidates():
     assert "blind" in md.lower() and "ground truth" in md.lower()  # framed as blind / GT-free
 
 
+def test_blind_validation_leads_with_pas_before_ari():
+    from spatial_explorer.agent_runtime.core8_figures import _blind_validation_md
+    md = _blind_validation_md(
+        [{"column": "graphst_domains", "n_domains": 7, "ari": 0.633, "nmi": 0.732, "pas": 0.0186}])
+    assert md.index("PAS") < md.index("ARI")            # blind signal leads, ARI demoted
+    assert "0.0186" in md and "0.633" in md             # both present
+    assert "no ground truth" in md.lower()
+    assert "not used in production" in md.lower()
+    assert "spatially coherent" in md                   # PAS 0.0186 < 0.05 -> coherent
+
+
+def test_blind_validation_no_gt_frames_blind_as_primary():
+    from spatial_explorer.agent_runtime.core8_figures import _blind_validation_no_gt_md
+    md = _blind_validation_no_gt_md(["graphst_domains"])
+    assert "no ground truth" in md.lower()
+    assert "PAS" in md and "Biological coherence" in md
+    assert "not computable" in md.lower()               # honest about ARI/NMI absence
+
+
 def test_validation_cell_sdd_shows_blind_pas_criterion_and_oracle_audit():
     r = {
         "functions": [{
