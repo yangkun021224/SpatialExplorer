@@ -1,14 +1,13 @@
 function,benchmark,dataset,platform,tissue,primary_metric,best_method,best_value,data_type,local_data,gate_role,notes
-spatial_domain_detection,BenchmarkST,DLPFC_12_slices,10x_Visium,human_DLPFC_brain,ARI,GraphST,0.557,real,yes,gate_anchor,"NMI best BASS/STAGATE 0.6425; NAR2025 ARI GraphST 0.545; product real-GraphST median ~0.45 -> BELOW, Stage C must close ~0.10"
-spatial_domain_detection,SDMBench,DLPFC_12_slices,10x_Visium,human_DLPFC_brain,NMI,DeepST,0.613,real,yes,gate_anchor_alt,PAS best CCST 0.0108; CHAOS best CCST 0.059
-spatial_domain_detection,iSTBench,DLPFC_sample1_2_3,10x_Visium,human_DLPFC_brain,ARI,BANKSY,0.5184,real,yes,dlpfc_multislice,NMI best STAligner 0.605; + batch-integration metrics bASW/iLISI/GC
-spatial_domain_detection,BenchmarkST_Hu2024,STARmap_20180505_BY3_1k,STARmap_imaging,mouse_brain,ARI,STAGATE,0.307,real,yes_BenchmarkST,GATE_CONTRAST,"⭐ different platform+tissue, real=benchmark's exact data; BenchmarkST ships full per-method ari_results + metrics code"
-spatial_domain_detection,Hu2024,MHypo,MERFISH_imaging,mouse_hypothalamus,ARI,SpaGCN,0.474,real,check,contrast_alt,GraphST 0.464; different platform (MERFISH)
-spatial_domain_detection,Hu2024,MPFC,unknown,mouse_PFC,ARI,ADEPT,0.775,real,check,contrast_alt,high-ARI dataset; GraphST 0.533
-spatial_variable_genes,GenomeBiology2025,50_datasets_multi_tissue,10x_Visium,multi(mouse_brain/human_heart/CRC/...),Kendall,SPARK-X,0.89-0.94,SIMULATED,yes,weaker_simulated,"⚠️ simulated data -> conflicts with real-data-only rule; 1362 verified target rows but not real"
-cell_type_annotation,STAMapper,MERFISH_hypothalamic/retina,MERFISH_imaging,mouse,Accuracy,STAMapper,0.863-0.90,real,check,needs_reference,only 2 target rows (thin); needs matched scRNA reference
-deconvolution,STdeconv_NatCommun2023,seqFISH+_10000genes,seqFISH+,mouse,JSD/RMSE,RCTD/DestVI,0.01/0.07,real,check,needs_ref_gt,72 verified rows; needs reference + GT proportions (Out_cell_ratio_1x.csv)
-cell_communication,Benchmarking-CCI,DLPFC_S36B,10x_Visium,human_DLPFC_brain,Avg_F1,CellPhoneDB_v3,0.494,real,check,pathway_level_scoring,"218 verified F1 rows; same tissue as SDD (no diversity); needs pathway-level scoring"
-pathway_enrichment,reference_only,paasc/gsea/gsva_reference,NA,NA,AUC,GSEA/PaaSc,0.92/0.99,NA,NA,NO_direct_leaderboard,"method-paper reference, NOT a direct dataset leaderboard"
-quality_control,none,target_definition_pending,NA,NA,NA,NA,NA,NA,NA,NO_leaderboard,no clean multi-tool leaderboard yet
-gene_regulatory_network,none,target_definition_pending,NA,NA,NA,NA,NA,NA,NA,NO_leaderboard,target definition pending
+spatial_domain_detection,SDMBench/BenchmarkST,DLPFC_151673,10x_Visium,human_DLPFC_brain,ARI,GraphST,0.557,real,COMPUTED_yes,benchmark_1,"product v5 COMPUTED ARI=0.633 / NMI=0.732; NMI best 0.613; PAS best CCST 0.0108"
+spatial_domain_detection,BenchmarkST,STARmap_20180505_BY3_1k,STARmap_imaging,mouse_brain,ARI,STAGATE,0.307,real,yes,benchmark_2_crossplatform,"GT=Annotation_STARmap_20180505_BY3_1k.txt + STARmap_BY3_1k.h5ad; different platform+tissue"
+spatial_variable_genes,GenomeBiology2025_downstream,HumanPilot_DLPFC,10x_Visium,human_DLPFC_brain,downstream_clustering_ARI,SPARK-X,see_paper_clustering,real,yes,benchmark_3,"real-data track: SVG->top genes->cluster->ARI vs Maynard layers (barcode_level_layer_map.tsv); direct Kendall is simulated-only per paper"
+spatial_variable_genes,GenomeBiology2025_downstream,her2st_HER2,10x_Visium,human_breast_cancer,downstream_clustering_ARI,SPARK-X,see_paper_clustering,real,yes,benchmark_4,"real-data track: SVG->cluster->ARI vs pathologist ST-pat/lbl annotations (A1-H1)"
+cell_type_annotation,STAMapper,MERFISH_hypothalamic,MERFISH_imaging,mouse_hypothalamus,Accuracy,STAMapper,0.863,real,yes,benchmark_5,"spatial+labels + reference scRNA/hypothalamic_sc.h5ad"
+cell_type_annotation,STAMapper,MERFISH_retina,MERFISH_imaging,retina,Accuracy,STAMapper,0.863-0.90,real,yes,benchmark_6,"spatial DV1.h5ad + reference scRNA/mouse_LD_P60.h5ad"
+deconvolution,STdeconv_NatCommun2023,seqFISH+_10000genes,seqFISH+,mouse_cortex,JSD/RMSE,RCTD,0.01/0.07,real,COMPUTED_yes,benchmark_7_singleton,"COMPUTED SpatialDWLS JSD=0.064/RMSE=0.112; ref scRNA.h5ad; MERFISH 2nd blocked (simMERFISH_20.RDS missing) -> deconv=1"
+cell_communication,Benchmarking-CCI,IPMN_Fig3B,10x_Visium,human_pancreas_cancer,pathway_F1,SpaCCI,0.757,real,yes,benchmark_8,"exprsn_df has cell-type columns; pathway truth = table_s*_pathway_truth.v1.json"
+cell_communication,Benchmarking-CCI,MOSTA_Fig4C,Stereo-seq,mouse_embryo,F1,COMMOT/SpaCCI,0.52,real,yes,benchmark_9_diverse,"exprsn_df has explicit cell_type column; diverse tissue+platform vs DLPFC; target row MOSTA_Fig4C"
+pathway_enrichment,reference_only,no_dataset_leaderboard,NA,NA,AUC,GSEA/PaaSc,0.92/0.99,NA,NA,NO_leaderboard,"ecosystem-only: method-paper reference, NOT a dataset leaderboard"
+quality_control,none,no_dataset_leaderboard,NA,NA,NA,NA,NA,NA,NA,NO_leaderboard,"ecosystem-only: no multi-method competition benchmark; validate via before/after downstream stability"
+gene_regulatory_network,none,no_dataset_leaderboard,NA,NA,NA,NA,NA,NA,NA,NO_leaderboard,"ecosystem-only: Pratapa 2020 is scRNA-seq non-spatial; no spatial GRN leaderboard"

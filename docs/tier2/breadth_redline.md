@@ -8,7 +8,7 @@
 > universal-beat claim.
 
 > ## ⚠️ CORRECTION (2026-06-20, verified against `data/datasets/` source docs) — authoritative
-> Cross-checked against `data/datasets/SPATIALEXPLORER_FULL_SUMMARY.md` (its "有竞赛benchmark?"
+> Cross-checked against `data/datasets/_archive/SPATIALEXPLORER_FULL_SUMMARY.md` (its "有竞赛benchmark?"
 > column) + each function's `*_FINAL_CLEAN.md`. Two fixes to the rows below:
 > 1. **SVG IS a real published competition benchmark** — Genome Biology 2025, 14 methods × 96
 >    datasets, Kendall-τ leaderboard (SPARK-X #1 = 0.8848). The earlier "simulated → not a clean
