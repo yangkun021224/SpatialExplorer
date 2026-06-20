@@ -331,6 +331,15 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **遗留小瑕疵**:confidence 文字仍写"no visual/VLM"但其实有 VLM 段(置信度文案没随 VLM 更新,纯文案陈旧)。
 - **独立性确认**:全部 = 改 src 代码 + `run_agent.py` 重跑;**从未手碰 outputs/**(gitignore,commit 全在 src/tests/docs)。
 
+### 2026-06-20 续 — 批次1:把 main_notebook 文字做厚(用户:文字/证据/预测图解读不够)
+用户审 v2 后:图对了但**文字分量不够**(推断/生物解释少)、**预测图只有标签无分析解读**。Explore agent 定位 3 处 → 改代码:
+- **AREA 1(最值,orchestrator)**:`_result_artifacts_excerpt` 读 findings 里命名的结果文件(CSV/JSON)真实 top 行,喂给 InterpreterAgent → SVG/pathway 解读能**点名真实基因(NRGN/MBP/MT3…)/通路**,不再"去看 CSV"。验证:helper 实读出 SVG top 基因。
+- **AREA 2(core8_visualization)**:`_interpret_prediction` 加**确定性接地兜底** → 每张预测图都有分析文字(置信度/指标/proof+marker+诚实声明),VLM 失败也不空。
+- **AREA 3(core8_figures)**:`_validation_md(vlm_done)` 修陈旧"no visual/VLM"文案(VLM 跑了就如实写)。
+- TDD/回归 27 测试过;commit `40d6d64`。
+- **v3 重跑验证中**:首次在 scout 阶段被**主机重启**杀掉(GPU 重活,01:04 reboot,非代码崩)→ 已重启 v3(proc 3397)。**全流程不可断点续算,reboot=从头**;已强烈建议用户查散热/电源。
+- 待 v3 完成验证:SVG 点名基因 / 预测图接地分析 / VLM 文案。后续批次2(换数据集复现)、批次3(CCI 召回)。
+
 ### 2026-06-19 续 — 真实端到端跑暴露 Plan A 集成 bug + 原则性修复(用户在场)
 **用户指出 `outputs/` 空、无真实完整流程** → 真跑一次 `--core8-pipeline`(dlpfc151673_visium)。**完整产出**(报告+notebook 41M+20 真图+5 CSV+10 PubMed+预测图);门控 5 跑 3 blocked;SDD ARI 0.594>0.55、NMI 0.719>0.643(过 target)。
 **但真跑暴露 3 个真实 bug(集成验证的价值)**:
