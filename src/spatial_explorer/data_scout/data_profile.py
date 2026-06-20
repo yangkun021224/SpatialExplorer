@@ -46,6 +46,9 @@ class DataProfile:
     has_ground_truth: bool = False
     ground_truth_col: str | None = None
     ground_truth_n_classes: int | None = None
+    # Blind K estimate (silhouette over KMeans) for genuinely unlabeled data — 16.11.
+    # Used as the domain count ONLY when there is no usable ground truth; never from GT.
+    suggested_n_classes: int | None = None
 
     species_guess: str = "unknown"
     species_confidence: str = "low"

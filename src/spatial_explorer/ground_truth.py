@@ -104,3 +104,58 @@ def compute_pas(labels: Any, spatial: Any, k: int = 10) -> dict[str, Any]:
         "pas_n_abnormal": abnormal,
         "pas_n_evaluated": evaluated,
     }
+
+
+def estimate_k_blind(adata: Any, k_min: int = 2, k_max: int = 12,
+                     max_cells: int = 4000) -> dict[str, Any]:
+    """Blindly estimate the number of spatial domains WITHOUT ground truth.
+
+    For genuinely unlabeled data (no GT layer count), pick K by the best mean
+    silhouette over KMeans on the expression PCA, scanning K in [k_min, k_max].
+    Subsamples to ``max_cells`` for tractability. This replaces the
+    ``ground_truth_n_classes`` leak on the unlabeled deployment path. Never raises;
+    returns ``{"k": None, ...}`` when the data is degenerate.
+    """
+    try:
+        import numpy as np
+        import scanpy as sc
+        from sklearn.cluster import KMeans
+        from sklearn.metrics import silhouette_score
+
+        ad = adata
+        if int(ad.n_obs) < (k_min + 1) * 3:
+            return {"k": None, "reason": "too_few_cells"}
+        if int(ad.n_obs) > max_cells:
+            rng = np.random.default_rng(0)
+            idx = np.sort(rng.choice(int(ad.n_obs), size=max_cells, replace=False))
+            ad = ad[idx].copy()
+        if "X_pca" in getattr(ad, "obsm", {}):
+            emb = np.asarray(ad.obsm["X_pca"])[:, :30]
+        else:
+            sub = ad.copy()
+            X = sub.X.toarray() if hasattr(sub.X, "toarray") else np.asarray(sub.X)
+            if float(np.nanmax(np.asarray(X, dtype=float))) > 50:
+                sc.pp.normalize_total(sub, target_sum=1e4)
+                sc.pp.log1p(sub)
+            sc.pp.scale(sub, max_value=10)
+            n_comp = int(min(30, max(2, min(int(sub.n_vars), int(sub.n_obs)) - 1)))
+            sc.pp.pca(sub, n_comps=n_comp)
+            emb = np.asarray(sub.obsm["X_pca"])
+        curve: dict[int, float] = {}
+        best_k, best_s = None, -1.0
+        kmax = int(min(k_max, int(ad.n_obs) - 1))
+        for kk in range(int(k_min), kmax + 1):
+            lab = KMeans(n_clusters=kk, random_state=0, n_init=10).fit_predict(emb)
+            if len(set(lab.tolist())) < 2:
+                continue
+            s = float(silhouette_score(emb, lab))
+            curve[kk] = round(s, 4)
+            if s > best_s:
+                best_s, best_k = s, kk
+        if best_k is None:
+            return {"k": None, "reason": "no_valid_clustering"}
+        return {"k": int(best_k), "silhouette": round(float(best_s), 4),
+                "curve": curve, "method": "kmeans_silhouette",
+                "n_evaluated": int(ad.n_obs), "k_source": "blind_silhouette"}
+    except Exception:
+        return {"k": None, "reason": "error"}

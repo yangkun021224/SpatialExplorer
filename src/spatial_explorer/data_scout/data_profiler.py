@@ -254,11 +254,21 @@ class DataProfiler:
         has_gt = False
         gt_col = None
         gt_n_classes = None
+        suggested_n_classes = None
         if ground_truth_col and ground_truth_col in adata.obs.columns:
             has_gt = True
             gt_col = ground_truth_col
             gt_series = adata.obs[ground_truth_col]
             gt_n_classes = ground_truth_n_classes(gt_series)
+        if not gt_n_classes:
+            # 16.11: genuinely unlabeled (no usable GT) -> estimate the domain count K
+            # BLINDLY (silhouette over KMeans on the expression PCA), so downstream
+            # clustering still targets a principled K without leaking ground truth.
+            try:
+                from spatial_explorer.ground_truth import estimate_k_blind
+                suggested_n_classes = estimate_k_blind(adata).get("k")
+            except Exception:
+                suggested_n_classes = None
 
         moran_mean, moran_max, moran_min, top5, moran_status = (
             _compute_spatial_signal_top20(adata)
@@ -287,6 +297,7 @@ class DataProfiler:
             has_ground_truth=has_gt,
             ground_truth_col=gt_col,
             ground_truth_n_classes=gt_n_classes,
+            suggested_n_classes=suggested_n_classes,
             species_guess=species_guess,
             species_confidence=species_conf,
             scale_bin=scale,

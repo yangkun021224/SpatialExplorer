@@ -845,6 +845,19 @@ class Orchestrator:
             n_cls = getattr(platform_context, "ground_truth_n_classes", None)
             if n_cls and int(n_cls) > 1:
                 domain_context["n_classes"] = int(n_cls)
+        # 16.11: track WHERE K came from, and for genuinely unlabeled data fall back to the
+        # scout's BLIND silhouette estimate (never the GT). This unblocks deployment on data
+        # with no labels without leaking ground truth into tool/cluster selection.
+        if "n_classes" in domain_context:
+            domain_context["n_classes_source"] = "ground_truth"
+        elif scout_report is not None:
+            try:
+                sk = getattr(scout_report.profile, "suggested_n_classes", None)
+                if sk and int(sk) > 1:
+                    domain_context["n_classes"] = int(sk)
+                    domain_context["n_classes_source"] = "blind_silhouette"
+            except AttributeError:
+                pass
         fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
         vlm_triggered_replans = 0  # P0-1: sub-budget for VLM CONFLICT triggers
 
