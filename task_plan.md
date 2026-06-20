@@ -422,17 +422,17 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### 修复清单(按对"无标签可信度/核心创新"的重要性)
 **🔴 Tier 1 — 加内容,展示核心创新 + 无标签验证(离线可验)**
-- [ ] 16.1 **工具选择证据**进 notebook:每步 Evidence 加「候选 {…} → 盲选判据(PAS,不读真值)→ 选中 X(理由)」;SDD 加 graphst vs stagate 的 PAS 对比 + basis=blind_pas。(core8_report/figures _validation_md)
-- [ ] 16.2 **规划与门控**顶部小节:跑了哪 5 个、block 哪 3 个+原因、门控统计。(core8_figures notebook 顶部 / core8_report)
-- [ ] 16.3 **GT-free 验证叙事**:PAS+域marker生物学连贯+silhouette 立为主验证;ARI/NMI 降为"有真值时加分"。(core8_report/figures)
+- [x] 16.1 **工具选择证据**进 notebook:每步 Evidence 加「候选 {…} → 盲选判据(PAS,不读真值)→ 选中 X(理由)」;SDD 加 graphst vs stagate 的 PAS 对比 + basis=blind_pas。(core8_report/figures _validation_md)
+- [x] 16.2 **规划与门控**顶部小节:跑了哪 5 个、block 哪 3 个+原因、门控统计。(core8_figures notebook 顶部 / core8_report)
+- [x] 16.3 **GT-free 验证叙事**:PAS+域marker生物学连贯+silhouette 立为主验证;ARI/NMI 降为"有真值时加分"。(core8_report/figures)
 - [ ] 16.4 **域生物学标注**:用 marker 把 D1–D7 标成皮层层/白质等(从缓存 adata 算)。
 **🟠 Tier 2 — 改措辞求准(收回过度演绎,离线可验)**
-- [ ] 16.5 预测图/总结**禁止编造**(方向/域归属/吹proxy);CCI proxy 不写"信号网络/有向"。(core8_visualization 提示+护栏)
-- [ ] 16.6 VLM 空校验:改诚实措辞 或 真把解读文字喂 VLM 做对照。(core8_figures/orchestrator)
-- [ ] 16.7 **置信度纳入结果质量**(非只"跑通"):QC smoke / pathway 假象不应 high。(core8_report 评分)
+- [x] 16.5 预测图/总结**禁止编造**(方向/域归属/吹proxy);CCI proxy 不写"信号网络/有向"。(core8_visualization 提示+护栏)
+- [x] 16.6 VLM 空校验:改诚实措辞 或 真把解读文字喂 VLM 做对照。(core8_figures/orchestrator)
+- [x] 16.7 **置信度纳入结果质量**(非只"跑通"):QC smoke / pathway 假象不应 high。(core8_report 评分)
 - [ ] 16.8 Scrublet/Visium doublet 概念注明;pathway HALLMARK→脑数据加注/换库(分析层,标注待复验)。
 **🟡 Tier 3 — 专业度/可读性(加内容)**
-- [ ] 16.9 **执行摘要/总体结论**替换原始日志 dump(更丰富,不缩)。
+- [x] 16.9 **执行摘要/总体结论**替换原始日志 dump(更丰富,不缩)。
 - [ ] 16.10 跨步整合叙事(只用已证实结果);描述性图标题;每步方法/参数行;盲信号判据语境。
 **🔵 Tier 4 — 分析层(实现+单测,GPU 空闲全验)**
 - [ ] 16.11 **K 盲估**:无 ground_truth_n_classes 时盲估 K(silhouette/稳定性/默认)+ 报告诚实说明 K 来源。
