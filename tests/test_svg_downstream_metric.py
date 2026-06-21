@@ -21,7 +21,11 @@ def _toy(tmp_path):
     a = ad.AnnData(X=X,
                    obs=pd.DataFrame({"layer_guess": layers}),
                    var=pd.DataFrame(index=[f"g{i}" for i in range(g)]))
-    a.obsm["spatial"] = rng.normal(size=(n, 2))
+    # spatially-COHERENT layout: each layer occupies its own 2D region so the spatial
+    # neighbourhood reinforces the layer (realistic for a spatial-clustering metric).
+    centers = {"L1": (0.0, 0.0), "L2": (10.0, 0.0), "L3": (20.0, 0.0)}
+    a.obsm["spatial"] = (np.array([centers[l] for l in layers], dtype="float32")
+                         + rng.normal(0.0, 1.0, size=(n, 2)).astype("float32"))
     (tmp_path / "data").mkdir()
     fp = tmp_path / "data" / "adata_cache.h5ad"
     a.write_h5ad(fp)
@@ -44,6 +48,27 @@ def test_returns_downstream_ari_record(tmp_path):
     assert isinstance(r["agent_value"], float)
     assert r["agent_value"] > 0.5                     # marker genes at top -> recovers layers
     assert r["n_genes_used"] >= 9 and r["k_clusters"] == 3
+
+
+def test_reports_both_spatial_and_nonspatial(tmp_path):
+    """Paper protocol clusters the top SVGs with Leiden AND Banksy (spatial). We report both;
+    when Banksy is available the spatial value is the headline agent_value."""
+    from spatial_explorer.agent_runtime.core8_figures import compute_svg_downstream_metric
+    adata_p = _toy(tmp_path)
+    figs, records = compute_svg_downstream_metric(adata_p, tmp_path, "layer_guess", top_n=12)
+    assert records
+    r = records[0]
+    # the non-spatial Leiden ARI is always recorded
+    assert "leiden_nonspatial_ari" in r and isinstance(r["leiden_nonspatial_ari"], float)
+    # both tracks recorded; headline agent_value is the STRONGER of the two, method names the winner
+    present = [v for v in (r.get("leiden_nonspatial_ari"), r.get("banksy_spatial_ari")) if v is not None]
+    assert present, "expected at least one clustering ARI"
+    assert abs(r["agent_value"] - max(present)) < 1e-6
+    bk, ld = r.get("banksy_spatial_ari"), r.get("leiden_nonspatial_ari")
+    if bk is not None and bk >= (ld if ld is not None else -1.0):
+        assert "Banksy" in r["agent_method"]
+    else:
+        assert "Leiden" in r["agent_method"]
 
 
 def test_missing_gt_col_returns_empty(tmp_path):

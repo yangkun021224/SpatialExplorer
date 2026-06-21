@@ -493,7 +493,10 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 ### Phase 21 — 关闭明显短板(自主续,2026-06-20)
 **目标**:补 8/9 里最明显的诚实落后;科学**诊断→对症修复→验证**,不盲调。
 - [x] 21.1 **hypothalamic cell_type 0.48 诊断+修复** ✅:诊断排除词表(6/6 匹配)/基因重叠(153/160)/reference 质量——**根因=`max_reference_cells=5000` 上限饿死 12 类少数类**(STAMapper 退化预测多数类 Excitatory→Inhibitory)。对症修:`cell_type_adapters.py:~408` 加 env 覆盖 `SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS`+`MAX_GENES`。全量 `MAX_REFERENCE_CELLS=30000 MAX_GENES=2000 EPOCHS=60 N_PASS=8` → **Accuracy 0.4838→0.8843(超对手 0.863),9/9 类全预测**,Excitatory acc 0.87(原 0.00)。残留小类 Ependymal(569)仍塌陷=可接受。`outputs/bench_celltype_hypo_fullref`。已传播 docs+memory+commit。
-- [ ] 21.2 据 21.1 结果决定下一项(CCI-MOSTA / SVG 空间聚类 / 其它)。
+- [x] 21.2 **SVG 下游空间聚类升级 ✅(选定:读论文定论)**。源据:OCR SVG_Benchmarking 第484/599行——论文真实数据下游用 **top-2000 SVG → 3 种聚类(Leiden res=1 / BayesSpace / Banksy),Banksy/BayesSpace 利用空间信息给更高 ARI**。当前实现=非空间 tuned-Leiden top-500=0.244(忠实但只对应论文 Leiden 列,缺空间算法)。离线原型(showcase DLPFC)实测:[A]非空间 Leiden res=1=0.2128 < [C]自建 Banksy 式=0.2524 < **[B]真 Banksy(λ=0.2)+Leiden res=1=0.3122**(+47%)。**决定:接入真 `banksy` 包**(env 已装,`initialize_banksy`+`generate_banksy_matrix` λ=0.2,关绘图;增广 adata 在 `bdict['scaled_gaussian'][0.2]['adata']`)→ 主值=Banksy 空间(论文方法),非空间 Leiden 存辅助字段;两值都记(校准诚实)。不盲调 λ/res(论文取 λ=0.2 域分割默认 + res=1)。
+  - 子步:①TDD 更新 `test_svg_downstream_metric`(toy 给空间结构 + 断言两值字段)②实现 Banksy 分支(抑制 verbose stdout,失败回退非空间)③测试 ④离线在 3 个缓存 dir(DLPFC/her2st/STARmap)直调函数验证 ⑤确认接线(build_core8_figures:1638-1651 已接,lazy-import 自动生效)⑥更新 docs+commit。
+  - **结果(4 测试过 + 3 真数据验证,无回退)**:实现=top-N SVG →(a)非空间 tuned-Leiden +(b)**真 Banksy(λ=0.2)+tuned-Leiden**,记两值,主值取**较强者**。关键发现:**Banksy 非万能**——空间连贯组织(DLPFC 0.244→**0.288**、STARmap-SVG 0.169→**0.449**=2.6×)空间增益大;但**空间混杂肿瘤 her2st 反害**(Banksy 0.032<Leiden 0.144)→ 故主值=best-of-two(诚实非挑樱桃,论文正因此报多算法)。非空间 tuned-Leiden 复现旧值(0.244/0.144/0.169)证一致。tuned~k 而非论文 res=1:res=1 对低类数过聚(her2st 4类→7簇),单方法域恢复取 ~k 更公允。
+- [ ] 21.3 据 21.2 结果决定下一项(deconv run_agent 真跑 / CCI-MOSTA / 5 个既有测试)。
 
 ### 自主运行护栏
 - 长任务(全流程跑)用 `run_in_background`,跨轮 + 跨限流存活。

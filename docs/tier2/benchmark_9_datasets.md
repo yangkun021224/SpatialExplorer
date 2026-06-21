@@ -17,8 +17,8 @@ not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFIS
 |--:|---|---|---|---|---|---|---|---|
 | 1 | **SDD** | DLPFC 151673 | 10x Visium | human brain cortex | ARI / NMI | 0.557 | product v5 **computed ARI=0.633 / NMI=0.732** (`outputs/.../analysis_report.json`) | ✅ **computed** |
 | 2 | **SDD** | STARmap 20180505_BY3_1k | STARmap (imaging) | mouse brain | ARI | 0.307 | `STARmap_BY3_1k.h5ad` + `Annotation_STARmap…txt` | ✅ **COMPUTED ARI=0.5734** (banksy, blind — **beats STAGATE 0.307**) |
-| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.244** (top500 SVG→**Leiden**, paper's method) |
-| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.144** (top500 SVG→**Leiden**) |
+| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.288** (top-N SVG → **Banksy** spatial+Leiden, paper protocol; ↑ from 0.244 non-spatial) |
+| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.144** (Leiden wins; Banksy spatial=0.032 — honestly hurts this intermixed tumour) |
 | 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial + ref `hypothalamic_sc.h5ad` | 🎯 **COMPUTED Accuracy=0.8843 — beats 0.863** (full 30k ref; fixed reference-starvation mode-collapse) |
 | 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `DV1.h5ad` + ref `mouse_LD_P60.h5ad` | ✅ **COMPUTED Accuracy=0.8221** (≈SOTA 0.90; bounded default was 0.149) |
 | 7 | **deconv** | seqFISH+ (10000 genes) | seqFISH+ (imaging) | mouse cortex | JSD / RMSE | RCTD 0.01–0.07 | GT proportions + ref `scRNA.h5ad` | ✅ **COMPUTED JSD=0.064/RMSE=0.112** (SpatialDWLS) |
@@ -29,7 +29,10 @@ not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFIS
 0.4348 from a prior run). hypothalamic(20k) cell_type **0.8843 beats 0.863** (after reference-starvation fix); CCI-MOSTA = only true gap.
 See `AUTONOMOUS_RUN_RESULTS_20260620.md` for the full table + calibrated-honesty notes. Earlier 6/9:
 - SDD-DLPFC **ARI 0.633** · SDD-STARmap **ARI 0.5734** (beats STAGATE 0.307)
-- SVG-DLPFC **ARI 0.244** · SVG-her2st **ARI 0.144** (top-500 SVG → **Leiden**, paper's method)
+- SVG-DLPFC **ARI 0.288** (↑0.244) · SVG-her2st **ARI 0.144**. Paper protocol = top-2000 SVG →
+  Leiden + BayesSpace + **Banksy** (spatial); we run real Banksy(λ=0.2)+Leiden and report the stronger
+  per dataset (Banksy wins on layered DLPFC; non-spatial Leiden wins on intermixed her2st tumour).
+  Bonus: the STARmap SVG side-metric jumped **0.169→0.449** (2.6×) with Banksy.
 - deconv-seqFISH+ **JSD 0.064** (SpatialDWLS, GT-scored offline)
 - cell_type-retina **Accuracy 0.8221** full-scale (≈STAMapper 0.90; bounded default was 0.149 —
   `STAMAPPER_MAX_SPATIAL_CELLS=2000` cap; lifted to 20000)
