@@ -22,7 +22,8 @@ def test_synthetic_visium_report_keeps_sdd_and_blocks_image_tools():
 
     assert report["schema_version"] == "tool_selection_report.dry_run.v1"
     assert report["dataset_id"] == "synthetic_visium"
-    assert report["capability_matrix_rows"] == 139
+    # capability-matrix row count = registry-growth sanity check; bump on intentional tool additions
+    assert report["capability_matrix_rows"] == 140
 
     sdd = _function_report(report, "spatial_domain_detection")
     assert sdd["status"] == "ready"

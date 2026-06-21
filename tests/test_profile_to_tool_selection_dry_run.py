@@ -41,7 +41,8 @@ def test_build_profile_and_selection_from_h5ad(tmp_path):
     assert report["data_profile"]["platform_guess"] == "starmap"
     assert profile_out.exists()
     assert report_out.exists()
-    assert json.loads(report_out.read_text())["capability_matrix_rows"] == 139
+    # capability-matrix row count = registry-growth sanity check; bump on intentional tool additions
+    assert json.loads(report_out.read_text())["capability_matrix_rows"] == 140
 
 
 def test_build_profile_and_selection_from_project_loader(tmp_path, monkeypatch):
