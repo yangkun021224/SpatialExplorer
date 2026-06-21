@@ -986,3 +986,34 @@ def test_real_cci_pathway_truth_tables_are_extracted_from_resource_workbook():
         assert payload["sheet_name"] == sheet_name
         assert payload["pathway_count"] == pathway_count
         assert payload["positive_count"] == positive_count
+
+
+def test_native_path_credits_pathway_via_lr_family_crosswalk(tmp_path):
+    """Regression for the native-path crosswalk bug (CCI recall floor).
+
+    COMMOT/SpaCCI report CellChatDB pathway names ('CXCL', 'EGF') that differ from the KEGG
+    truth names ('Cytokine-receptor', 'MAPK signaling'). The Benchmarking-CCI truth also lists
+    downstream/intracellular KEGG pathways (MAPK, PI3K-Akt) that LR methods credit via upstream
+    receptors. Before the fix the native path only matched literal names -> missed ~half the truth
+    (recall ~0.28). After applying the curated _LR_PATHWAY_RULES crosswalk it credits them.
+    """
+    lr = tmp_path / "lr.csv"
+    pd.DataFrame([
+        {"ligand": "CXCL12", "receptor": "CXCR4", "pathway": "CXCL", "score": 5.0},
+        {"ligand": "EGF", "receptor": "EGFR", "pathway": "EGF", "score": 4.0},
+    ]).to_csv(lr, index=False)
+    truth = tmp_path / "truth.json"
+    truth.write_text(json.dumps({"pathways": [
+        {"pathway_id": "hsa04060", "description": "Cytokine-receptor", "is_positive": True},
+        {"pathway_id": "hsa04010", "description": "MAPK signaling", "is_positive": True},
+        {"pathway_id": "hsa04151", "description": "PI3K-Akt signaling", "is_positive": True},
+        {"pathway_id": "hsa99999", "description": "Photosynthesis", "is_positive": True},
+    ]}), encoding="utf-8")
+    out = tmp_path / "pred.csv"
+    build_native_pathway_predictions_from_lr(lr_csv=lr, pathway_truth_json=truth, out_csv=out)
+    pred = pd.read_csv(out).drop_duplicates("pathway_id").set_index("pathway_id")
+    assert bool(pred.loc["hsa04060", "predicted_positive"]), "CXCL must credit Cytokine-receptor"
+    assert bool(pred.loc["hsa04010", "predicted_positive"]), "EGF must credit MAPK (downstream)"
+    assert bool(pred.loc["hsa04151", "predicted_positive"]), "EGF must credit PI3K-Akt (downstream)"
+    # honest: an unrelated pathway with no LR support stays negative (no blanket crediting)
+    assert not bool(pred.loc["hsa99999", "predicted_positive"]), "no LR family -> must stay negative"

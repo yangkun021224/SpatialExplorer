@@ -1053,11 +1053,24 @@ def _native_evidence_for_truth_row(
         native_text = _normalize_pathway_text(row.get(pathway_col)) if pathway_col else ""
         exact_match = bool(row_keys & truth_keys)
         alias_match = False
+        keyword_match = False
         match_rule = "exact_pathway_key" if exact_match else ""
         if not exact_match and pathway_col is not None and native_text:
             match_rule = _native_pathway_text_match_rule(native_text, truth_text) or ""
             alias_match = bool(match_rule)
-        if not exact_match and not alias_match:
+        if not exact_match and not alias_match and truth_text:
+            # Paper-aligned LR-family -> pathway crosswalk. Benchmarking-CCI's pathway truth
+            # includes downstream/intracellular KEGG pathways (Cytokine-receptor, MAPK, PI3K-Akt,
+            # HIF-1) that an LR method can only credit via its upstream receptor families. We reuse
+            # the curated _LR_PATHWAY_RULES (CXCL/CCL -> cytokine, EGF/EGFR -> mapk/pi3k, VEGF -> hif,
+            # ...) so the native COMMOT/SpaCCI path scores pathways the way the benchmark does --
+            # the same crosswalk the proxy path already used. Without this the native path only
+            # matched literal CellChatDB pathway names and missed ~half the truth (recall floor).
+            rule_kw = sorted(k for k in _keywords_for_interaction(row) if k and k in truth_text)
+            if rule_kw:
+                keyword_match = True
+                match_rule = "lr_family_rule:" + ",".join(rule_kw)
+        if not exact_match and not alias_match and not keyword_match:
             continue
         score_value = None
         if score_col is not None and not pd.isna(row.get(score_col)):
