@@ -571,3 +571,26 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### 收尾完成(2026-06-21)
 - [x] 删 14GB 废 output(中止部分跑,可重生);删 10 个 SUPERSEDED/过期文档;tier2 精简到 3 份;改写 HANDOFF+CURRENT_PROJECT_STATUS;清理 /home/indulge 跑废 orch 脚本。git 工作区干净。
+
+---
+
+## 🌙 10 小时自主运行(2026-06-21 夜,用户离家,完全自主)— planning-with-files + superpowers
+**授权**:用户明确"不需介入、直接进下一步、绝不断线"→ **覆盖 brainstorming 的"必须用户批准"硬门**:设计我**自审自批**(写 spec + 对抗式自审,用户回来复核)。
+**纪律(铁律)**:① 不断线——每 turn 要么有后台任务在跑、要么 ScheduleWakeup 心跳已排;**限流=暂时**,轮询/隔段重连不放弃。② 每步后**回头检查**(合理?科学?结果?)→ 通过即自动下一步,不等确认。③ 阶段 commit;状态全落盘。④ GPU ≤2 并行 + 逐切片 checkpoint(防 WSL 重启);**重活走离线 SDD 谐波(无 LLM→避限流)**。⑤ 不钻牛角尖(3-strike 换路)。⑥ 诚实边界:GT 只离线评分/校准,绝不进盲决策;不偷答案/不毁盲选/不手改输出。
+
+**已完成(本会话前段)**:P1 保真度审计 ✅(9b7b671)、P2 中心化保真度解析器 ✅(5c87a1d,TDD 零回归)。
+
+**主线 = P2.5 优化 Agent(SDD/DLPFC-12)→ 验证 → P3**。关键认知(code-map agent + 既有资产,详见 findings):
+- 现有 SDD 盲选 = 跑候选→**PAS 最低列**(biology 仅破平局 `pas_biology_select`);config **只扫 seed**(K 固定,来自 scout/estimate_k_blind);**无 {tool×config} 扫**;**无 accept/revert margin**(净新)。CHAOS + blind-Moran **已能算但选择中未用**(低垂果)。
+- **盲信号校准基本已做**(Phase 14 `objective_study` 12片×8seed 信号面板+真ARI + Plan A 裁决=B 门控)→ **不重跑**,复用其结果定校准复合目标。
+- 扩展点(2 处):restart 循环 `analyst_agent.py:2843`(runner)/`3675`(graphst);选择 chokepoint `orchestrator._select_best_domain_col:2375`。
+
+**步骤(每步回头检查,鉴于限流→验证走离线无-LLM 谐波):**
+- [ ] S1 复用/核验 `objective_study` 数据 → 定校准复合盲目标(PAS/CHAOS/Moran/silhouette/biology 各自 vs ARI 的 Spearman→权重)。回查:秩相关与 Phase14 记录一致?
+- [ ] S2 写 P2.5 设计 spec(`docs/superpowers/specs/2026-06-21-optimization-agent-design.md`)+ 对抗式自审 + commit。
+- [ ] S3 TDD 实现优化 Agent 纯函数核(否决闸门→校准复合排序→**超 margin 才接受、否则退默认**→留痕)。单测不依赖 GPU/LLM。
+- [ ] S4 最小接线(restart 循环加 {tool×config} 维;`_select_best_domain_col` 加 accept/revert margin),full suite 回归零。
+- [ ] S5 **DLPFC-12 离线验证**(GPU,无 LLM,逐切片 checkpoint,≤2 并行):优化 Agent vs 当前 PAS-best baseline,算 ARI(仅评分)+ 校准度(Spearman)+ **零下行**验证。回查:真零下行?任一提升?信号校准成立?
+- [ ] S6 P2 live e2e(机会性,1 次真跑确认 resolver fire + `fidelity_resolution.json`;限流则重试)。
+- [ ] S7 反向分析 → 必要改码重跑;更新 docs/memory/HANDOFF。
+- [ ] S8(余量)P3 部分干净全量 / 扩第二功能 / Tier-2 保真度实测指标增量。

@@ -396,3 +396,14 @@ availability_status:verified_linux 124 + agent_adapter_available_bounded 8 = ~13
 **唯一 targets 自身错**:deconv 指向 Fig3A(单类型 0.02),应 Fig2(0.064)。
 **诚实叙事**:blind LLM agent 无GT下可靠选中SOTA工具、复现SOTA性能(matches SOTA via blind selection,not beats)。
 **已更新**:benchmark_9_datasets.md(权威spec)。
+
+## §SDD 盲选机制地图(2026-06-21,P2.5 设计输入,code-map agent;file:line 全核实)
+1. **盲 {tool} 选择 = 两层**:(a) 预跑数据特征排序 `tool_selector._score_tool:397`(topology/scale/sparsity fit,不看输出);`selection_shadow_ranking.py` 仅 compare-only 影子(从不执行/评分/改选,`:87`)。(b) **跑后 PAS 最低列选择(真盲选)**:`orchestrator._select_best_domain_col:2375` —— 优先级:有GT用ARI(`:2400`,仅GT在时)→ **PAS `min`,near-tie band `best_pas+0.02`**(`:2437`)→ 平台优先→spatial_leiden→robust 顺序;biology 仅破平局。live 接线 `orchestrator.py:1375-1456`;报告镜像 `core8_figures.py:710-751`。
+2. **现有 config 扫 = 仅 seed**:restart 循环 `analyst_agent.py:2843-2879`(runner STAGATE/BANKSY)/`3675-3717`(GraphST):seeds `SPATIAL_EXPLORER_GRAPHST_SEEDS` 默认 `0,1,2,3,4`,每 seed 跑→PAS→留最低;**K 固定**(scout `n_classes`/`estimate_k_blind`,`:279-296` regex 安全网);**无 resolution/rad_cutoff/n_top_genes 扫,无 {tool×config} 扫**。
+3. **现算盲信号**:**PAS** `ground_truth.compute_pas:69`(MENDER,k=10,越低越连贯,选择主力);**blind Moran top20** `data_profiler.py:108`(仅进 profile,选择未用);**CHAOS** `istbench_metrics._chaos_score:121`(GT-free,**仅事后评分,选择未用**);silhouette 仅在 `estimate_k_blind:158`;无 ASW/DB/CH。⇒ **CHAOS+Moran 是低垂的额外盲目标**。
+4. **biology 弱监督** `biology_markers.py`:marker panel→逐spot argmax 伪标签→ARI 一致;**门** `biology_gate_ok:118`(panel 在 + ≥3 marker + |K−expected_K|≤tol);`pas_biology_select:161`(tie_margin=0.012,**PAS 定胜、biology 仅破平**,从不压过明确 PAS 赢家);双站接线(orchestrator `:1408-1445` + core8_figures `:729-749`);裁决=B 门控。
+5. `estimate_k_blind:109`(KMeans+silhouette 扫 k,偏粗→DLPFC 偏保守 2-4);仅 `data_profiler.py:268` 在无 GT 时用→`suggested_n_classes`→K(不扫)。
+6. **accept/revert/margin = 无**(grep 零命中);只有两个 tie band(`pas_biology_select` 0.012、`_select_best_domain_col` 0.02)。**← P2.5 净新**。
+7. **最佳扩展点**:(A) live——把 restart 循环从 `for seed` 泛化到 `for (tool,cfg)`(cfg={seed,K,resolution,rad_cutoff,n_top_genes}),复用 PAS-min 保留;**accept/revert margin 加在 `_select_best_domain_col:2375`**(已是 col_pas/biology 汇聚 chokepoint,加 default 列输入 + margin 测试)。(B) `all_feasible_sweep` 是 {leaderboard×tool} 命令发射器(非选择器、不扫 config、SDD argv `:325-348` 无 K/res 旋钮)→ 仅适合离线 manifest 扫,不能托管 accept/revert。
+**两大缺口**:① 无 accept/revert-vs-default margin ② 仅扫 seed + CHAOS/Moran 算了没用于选择。
+**校准资产已存在**:`docs/tier2/objective_study.json`(Phase14,12片×8seed 信号面板+真ARI)+ `scripts/tier2_objective_{study,analyze,biology}.py`。S1 复用之定校准复合目标,不重跑。
