@@ -2478,6 +2478,39 @@ def _main_body(args, ds, output_dir):
     print(f"  Summary:\n{adata_summary[:300]}")
     original_cols: set[str] = set(adata.obs.columns)  # snapshot before the run
 
+    # ── 1b. Tool-fidelity resolver (Phase-24 P2) ────────────────
+    # Make paper-faithful tool config the deployment DEFAULT, size-gated: deconv/
+    # cell_type/CCI/SVG/pathway/QC reference tools get paper config when the dataset
+    # is small enough (n_spots <= 50k). --benchmark forces FULL incl. GPU-heavy Tier-2.
+    # setdefault => any user-exported env still wins. SDD is intentionally untouched
+    # (graphst/stagate/banksy already run paper config). Runs once, before any tool
+    # executes (core8 or regular). See docs/tier2/phase24_p1_fidelity_audit.md.
+    try:
+        from spatial_explorer.agent_runtime.fidelity_resolver import apply_fidelity_env
+        _fid_decisions = apply_fidelity_env(
+            n_spots=int(adata.n_obs),
+            n_genes=int(adata.n_vars),
+            force_full=bool(getattr(args, "benchmark", False)),
+            tissue=(DATASETS.get(args.dataset, {}).get("tissue_context") or None),
+        )
+        _fid_applied = [d for d in _fid_decisions if d.get("applied")]
+        if _fid_applied:
+            _fid_mode = "FULL (--benchmark)" if getattr(args, "benchmark", False) else "size-gated paper config"
+            print(f"  [fidelity] {len(_fid_applied)} tool param(s) -> {_fid_mode} "
+                  f"(n_spots={adata.n_obs}); SDD untouched.")
+            # persist the calibration trail (which tool, which config, why)
+            try:
+                import json as _json
+                _fid_path = os.path.join(output_dir, "fidelity_resolution.json")
+                with open(_fid_path, "w") as _fh:
+                    _json.dump({"n_spots": int(adata.n_obs), "n_genes": int(adata.n_vars),
+                                "force_full": bool(getattr(args, "benchmark", False)),
+                                "decisions": _fid_decisions}, _fh, indent=2)
+            except Exception:
+                pass
+    except Exception as _fid_err:
+        print(f"  [fidelity] resolver skipped: {_fid_err}")
+
     # Cache adata as .h5ad so the Jupyter setup cell always uses sc.read_h5ad().
     # This avoids sc.read_visium() failures when .h5 files are actually h5ad format
     # (e.g. DLPFC 151673 whose .h5 contains AnnData groups, not 10x matrix).

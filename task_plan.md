@@ -563,7 +563,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ### 步骤
 - [x] **P1 保真度审计 ✅(2026-06-21,纯读码零改码)→ `docs/tier2/phase24_p1_fidelity_audit.md`**:8 并行只读 agent 逐功能 + 手验头条锚点。定论=保真度**三类缺口**(子采样上限/训练欠调/欠范围截断)。**SDD 🟢满配勿动**(交接 seeds 0,1,2 过期→0,1,2,3,4);SVG 🟢仅 Spanve;deconv🔴最差(DSTG/SD2=2✅+stereoscope/c2l/DestVI/Tangram epochs+RCTD/CARD 阈值置0);cell_type🔴满配非默认(STAMapper 20/benchmark60/论文350,0.8843=手动env);CCI🔴(CellNEST 1 vs 60000✅+CellPhoneDB 50/1000+COMMOT 50/10000硬编码);QC/pathway/GRN🟠无榜(pathway perms 20/1000+HALLMARK硬编码)。**关键**:`--benchmark` 只放上限不放 epochs(STAMapper 除外)→ 即便开 benchmark deconv 仍 epochs=2/CellNEST 仍 1。P2 优先级表 + 中心化"保真度解析器"架构见审计文档 §10/§11。**待用户过目定 P2 范围。**
-- [ ] **P2 改码**:补保真(通用规则 n_spots<50k→满配)+ 装校准探针(记盲自信+候选排名)。full suite 无回归→commit。
+- [~] **P2 改码(Tier-1 保真 ✅ 2026-06-21;用户选 Tier-1+中心解析器+顺手修无榜便宜项)**:新建 `agent_runtime/fidelity_resolver.py`(纯函数 `resolve_fidelity_env` + `apply_fidelity_env`,10 TDD 测试)——部署路径下 `无用户覆盖 ∧ n_spots≤50k → 论文配`(轴②epochs/perms,补 `--benchmark` 漏的),Tier-2 GPU 重活(CellNEST 60000/c2l 30000/stereoscope 等)闸在 `force_full`/`--benchmark` 后,**SDD 不碰**;user env 永远优先(setdefault)。接线 `run_agent._main_body`(load 后、跑前,core8+常规共用)+ 写 `fidelity_resolution.json` 决策留痕。COMMOT `cot_nitermax` 加 env 钩子(`cci_adapters.py`)。**无榜便宜项**:pathway perms 20→1000、QC scrublet 过滤 3/3/85 + 上限解锁(均经 resolver)。**回归=0**(34/34 失败在 baseline 同样失败 = 既有清理工件残留,grep 证无测试触及我改的面)。**遗留**:① tissue-aware GMT(只 bundled HALLMARK,缺 GO:BP/KEGG 文件 → 守下载协议,待用户)② 校准探针(盲自信+候选排名)归 P2.5/P4。
 - [ ] **P2.5 新建优化 Agent**,SDD/DLPFC-12 试水(盲信号文献已验证+欠调明显+12 片立看泛化)。
 - [ ] **P3 一次干净全量**:9 基准+3 无榜功能(QC/pathway/GRN)+真实数据图,独立不干预,≤2 并行 nohup。
 - [ ] **P4 反向分析**→改码→必要重跑;算三能力指标:选择准确率/校准度(Spearman)/保真度(vs 论文值)。

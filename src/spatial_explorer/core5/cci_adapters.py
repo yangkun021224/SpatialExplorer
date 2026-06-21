@@ -1724,7 +1724,10 @@ def run_commot_native_cci_adapter(
         dis_thr=dis_thr,
         heteromeric=True,
         pathway_sum=True,
-        cot_nitermax=50,
+        # Phase-24 P2 fidelity: paper default is 10000 OT iterations; was hardcoded 50.
+        # Env-driven so the central fidelity resolver can lift it (size-gated) on the
+        # deployment path. See docs/tier2/phase24_p1_fidelity_audit.md.
+        cot_nitermax=int(os.environ.get("SPATIAL_EXPLORER_CCI_COMMOT_NITERMAX", "50")),
     )
     database_name = "cellchat" if database == "CellChat" else database.lower()
     sender = adata.obsm.get(f"commot-{database_name}-sum-sender")
