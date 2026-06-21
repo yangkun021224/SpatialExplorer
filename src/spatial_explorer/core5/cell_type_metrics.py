@@ -2,11 +2,37 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score
+
+
+def _normalize_celltype_label(label: Any) -> str:
+    s = str(label).strip().lower()
+    s = re.sub(r"[\s_\-/.]+", " ", s)                          # unify separators
+    s = re.sub(r"\b(cells?|neurons?|positive|cell type)\b", " ", s)  # drop generic tokens
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) > 3 and s.endswith("s"):                         # light plural-insensitivity
+        s = s[:-1]
+    return s
+
+
+def harmonize_predicted_labels(y_pred: Any, truth_labels: Any) -> list[str]:
+    """Map each predicted cell-type label to the GT label whose NORMALIZED form is equal.
+
+    A tool whose predicted vocabulary differs only in spelling/formatting/plural ('Excitatory
+    neurons' vs 'Excitatory', 'T-cell' vs 'T cell', 'Astrocytes' vs 'Astrocyte') must not be
+    scored 0 purely on spelling -- mirrors the CCI pathway-name crosswalk fix. This is SAFE: a
+    predicted label only maps to a GT label when their normalized forms are EQUAL, so it can
+    never invent a correct call between two genuinely distinct cell types.
+    """
+    truth_norm: dict[str, str] = {}
+    for t in {str(x) for x in truth_labels}:
+        truth_norm.setdefault(_normalize_celltype_label(t), t)
+    return [truth_norm.get(_normalize_celltype_label(p), str(p)) for p in y_pred]
 
 
 def score_cell_type_predictions(
@@ -37,6 +63,8 @@ def score_cell_type_predictions(
         raise ValueError("prediction and truth CSVs had no overlapping cell IDs")
     y_true = merged[truth_column].astype(str)
     y_pred = merged[prediction_column].astype(str)
+    # harmonize predicted vocabulary to the GT vocabulary (spelling/format/plural only; safe)
+    y_pred = pd.Series(harmonize_predicted_labels(y_pred.tolist(), y_true.tolist()), index=y_pred.index)
     per_class_accuracy_series = (
         pd.DataFrame({"truth": y_true, "correct": y_true == y_pred})
         .groupby("truth")["correct"]

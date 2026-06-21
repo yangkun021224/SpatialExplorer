@@ -1009,6 +1009,13 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
             return figs, records
         y_true = adata.obs[gt_col].astype(str).to_numpy()[mask]
         y_pred = adata.obs[pred_col].astype(str).to_numpy()[mask]
+        # harmonize the predicted vocabulary to the GT vocabulary (spelling/format/plural only):
+        # a tool whose labels differ only in spelling must not be scored 0 (mirrors CCI crosswalk).
+        try:
+            from spatial_explorer.core5.cell_type_metrics import harmonize_predicted_labels
+            y_pred = harmonize_predicted_labels(list(y_pred), list(y_true))
+        except Exception:
+            pass
         acc = float(accuracy_score(y_true, y_pred))
         macro = float(f1_score(y_true, y_pred, average="macro", zero_division=0))
         rec = {"function": "cell_type_annotation",

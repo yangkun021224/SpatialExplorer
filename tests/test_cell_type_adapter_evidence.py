@@ -47,3 +47,19 @@ def test_build_cell_type_adapter_evidence(tmp_path):
     assert payload["tool_summary"]["scanvi"]["mean_accuracy"] == 0.8
     rows = list(csv.DictReader(out_csv.open(encoding="utf-8")))
     assert rows[0]["tool"] == "scanvi"
+
+
+def test_harmonize_predicted_labels_fixes_spelling_not_distinct():
+    """Label harmonization maps spelling/format/plural variants to the GT vocab but NEVER merges
+    two genuinely distinct cell types (mirrors the CCI crosswalk fix; audit-confirmed bug)."""
+    from spatial_explorer.core5.cell_type_metrics import harmonize_predicted_labels
+    truth = ["Excitatory", "Inhibitory", "Astrocyte", "T cell"]
+    out = harmonize_predicted_labels(
+        ["Excitatory neurons", "Inhibitory", "Astrocytes", "T-cell", "Excitatory"], truth)
+    assert out[0] == "Excitatory"   # 'Excitatory neurons' -> 'Excitatory'
+    assert out[1] == "Inhibitory"
+    assert out[2] == "Astrocyte"    # plural -> singular GT label
+    assert out[3] == "T cell"       # hyphen -> space GT label
+    assert out[4] == "Excitatory"   # exact match preserved
+    # a predicted label with NO normalized GT match is kept as-is (never forced onto a wrong type)
+    assert harmonize_predicted_labels(["Microglia"], truth)[0] == "Microglia"
