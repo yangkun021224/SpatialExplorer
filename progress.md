@@ -431,3 +431,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **deconv 终判**:其 GT=外部 truth-csv(非 adata_cache 列),架构上正确归 `scorer_dispatch`(已真算 0.064);接进 `build_core8_figures` 是反架构,**不做**。
 - **全套回归快照(本会话新提交后)**:`38 failed, 1616 passed, 18 skipped`(14:34)。对比旧快照(1613 passed/40 failed):**passed +3(修 2 + 新增 1 SVG 测试)、failed −2(修 capability_matrix_rows)、新增失败 0**。grep 确认 38 个失败**无一触及本会话改动面**(svg_downstream/celltype_metric/banksy/core8_figures/estimate_k)→ **本会话回归干净**。
 - **会话净成果**:cell_type hypothalamic 反超 SOTA(0.88>0.863)+ SVG 论文级空间聚类(Banksy,2/3 数据集大增益)+ e2e 端到端验证 + 测试修复,全部 look-back + commit。8/9 benchmark 强真值(2 超 SOTA / 多个 match)。两大高杠杆 lever(cell_type、SVG)完成。
+
+### 2026-06-20 续 — Phase 22 冲 6-7/9 超过(GPCR 让出后,3 并行)
+- **22.2 ✅ SVG HVG 基线**(commit 0a83833):DLPFC SVG 0.288>HVG 0.258 **✅第4个超过**;STARmap 0.449>0.372✅(非9表格);her2st 500基因 0.144<HVG 0.157 ❌。
+- **资源**:用户 GPCR 跑完让出全机器,授权 2-3 并行。**3 并行启动**:retina 全量ref(53133,验第5)、her2st SVG_MAX_GENES=2000(53711,验第6=2000基因能否翻盘超HVG)、hypothalamic 最终交付带--predict-visual(55147,富产物)。GPU 2.7GB/42% 头寸足。
+- **⚠️ deconv/CCI 结构性诚实判定(重要)**:它们对手是**领域最强方法**(deconv=RCTD 0.01 JSD、CCI=SpaCCI 0.757),非 SDD/cell_type 的基准方法对手(GraphST/STAMapper)。盲选 agent 打败 best-in-class 极难 → **deconv/CCI 几乎注定诚实落后**。且 deconv 0.064 是离线 SpatialDWLS 评分(`scripts/score_deconvolution_seqfish_spatialdwls_gt.py`)非盲跑;CCI ~1hr 复杂。**结论:6/9 是诚实上限,第7个是真 stretch,不为凑数破坏盲选**。
+- **SVG 500→2000 无需改码**:`analyst_agent.py:1513` 读 env `SPATIAL_EXPLORER_SVG_MAX_GENES`,统一跑设=2000。
