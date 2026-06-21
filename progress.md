@@ -437,3 +437,12 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **资源**:用户 GPCR 跑完让出全机器,授权 2-3 并行。**3 并行启动**:retina 全量ref(53133,验第5)、her2st SVG_MAX_GENES=2000(53711,验第6=2000基因能否翻盘超HVG)、hypothalamic 最终交付带--predict-visual(55147,富产物)。GPU 2.7GB/42% 头寸足。
 - **⚠️ deconv/CCI 结构性诚实判定(重要)**:它们对手是**领域最强方法**(deconv=RCTD 0.01 JSD、CCI=SpaCCI 0.757),非 SDD/cell_type 的基准方法对手(GraphST/STAMapper)。盲选 agent 打败 best-in-class 极难 → **deconv/CCI 几乎注定诚实落后**。且 deconv 0.064 是离线 SpatialDWLS 评分(`scripts/score_deconvolution_seqfish_spatialdwls_gt.py`)非盲跑;CCI ~1hr 复杂。**结论:6/9 是诚实上限,第7个是真 stretch,不为凑数破坏盲选**。
 - **SVG 500→2000 无需改码**:`analyst_agent.py:1513` 读 env `SPATIAL_EXPLORER_SVG_MAX_GENES`,统一跑设=2000。
+
+### 2026-06-20 续 — Phase 22 冲6/缩小差距:CCI 全规模(用户调整目标:6-7 或差距很小)
+- **retina = 第5个超过**:0.8221→**0.8717**(>0.863 基准下限,<0.90 中位)。
+- **her2st-2000 ❌**:SVG 0.082<HVG 0.092(2000基因更差),诚实非 super。
+- **CCI 关键洞察(读论文 OCR Fig3B)**:IPMN native-DB 各方法 F1:CellNEST/SpaCCI **75.7%**、**COMMOT 72.0%**、CellPhoneDB 71.4%、SpatialDM 31.7%。**我们 agent 用 commot——论文 commot 自己就 0.72!** 我们旧值 0.4348 是**bounded 严重配置不足**(500细胞)。→ **正确全规模 commot 应逼近 0.72,对 SpaCCI 0.757 仅差 0.04=差距很小!**
+- **truth 映射**:IPMN=table_s1(人类 hsa)、MOSTA=table_s3(小鼠 mmu)、确认。
+- **诊断 recall 瓶颈**:CCI-MOSTA bounded(4000细胞/**24 LR对**)=F1 0.162(precision 0.75 高/recall 0.09 极低)。**24 LR 对是人为限制** → 提到 500 重跑测 recall(进行中)。IPMN 全规模 commot(6000细胞/200 LR)进行中,目标逼近 0.72。
+- **deconv 重判**:JSD 0.064 vs 0.01 是**小绝对差**(都近0,中游不丢人),非"big gap"。CCI 才是真 big-gap 重点。
+- **正在跑**:MOSTA-fullLR(60280)、IPMN-HG1-full(60856)、hypo 交付(55147)。3 并行(2 CPU + 1 GPU)。
