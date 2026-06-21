@@ -3,6 +3,14 @@
 > 新会话**只读这一份**即可接上当前阶段。权威指标定论见 `docs/tier2/benchmark_9_datasets.md`;
 > 逐条证据见 `findings.md`;计划见 `task_plan.md` Phase 24;真值源见 `data/datasets/targets/`。
 
+## 当前状态快照(2026-06-21 最新,本轮新增)
+**本轮已完成**:
+1. **阶段收尾**:删 14GB 废 output(中止的部分跑)+ 10 个 SUPERSEDED/过期文档;tier2 文档精简 11→3 份;改写本 HANDOFF + CURRENT_PROJECT_STATUS + README。
+2. **data↔tool 彻底解耦**(用户重点要求):① 工具运行时资源内置进包 `src/spatial_explorer/resources/`(GRN TF 表 + pathway GMT,70KB),解析器 `bundled_resource()`;② 4.3G vendored 工具源码从 `data/derived/core5_tools` **移出**到 `vendor/core5_tools`(`tools_root()` seam,env `SPATIAL_EXPLORER_TOOLS_ROOT`,data/ 兜底);③ **实跑验证**——把 data/ 重命名藏起、从外部路径真跑 core8:**6/8 功能跑通、0 个 data/ 报错、data/ 自还原**。⇒ **`data/` 现在可删/可换**,只在复现基准时需要。注意:cell_type/deconv 需用户 `--reference-h5ad`(非 data/ 依赖)。详见 `docs/ARCHITECTURE_DATA_SEPARATION.md`。
+**commit 链**:`6d6e6fd`(收尾)→ `7b4f1c2`(内置资源)→ `a83390c`(移出 4.3G)→ `a528846`(实跑验证)。**git 工作区干净。**
+**未动主线**:Phase 24(下文)尚未开工;下一步 = **P1 保真度审计**(纯读码,逐工具列实际配置 vs 论文满配)。**新全量跑须等优化 Agent 设计批准 + 盲信号校准完成。**
+**环境注意**:`vendor/`(4.3G)gitignored,不在 git 里——换机器/新 checkout 需用 `scripts/extract_core5_tool_archives.py` 从 16M 归档重新解压到 vendor/(或设 `SPATIAL_EXPLORER_TOOLS_ROOT` 指向已有副本)。`E:\data`(=`/mnt/e/data`)有 data/ 备份。
+
 ## 0. 项目定位(主线,2026-06-21 重定)
 产品 = 自主 LLM Agent,在**陌生数据、无 GT、无排行榜**下端到端做空间转录组 8 功能。
 **真实世界没有参照物;指标只是 Agent 能力的"合格证",不是目标本身。**
