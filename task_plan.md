@@ -497,7 +497,10 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
   - 子步:①TDD 更新 `test_svg_downstream_metric`(toy 给空间结构 + 断言两值字段)②实现 Banksy 分支(抑制 verbose stdout,失败回退非空间)③测试 ④离线在 3 个缓存 dir(DLPFC/her2st/STARmap)直调函数验证 ⑤确认接线(build_core8_figures:1638-1651 已接,lazy-import 自动生效)⑥更新 docs+commit。
   - **结果(4 测试过 + 3 真数据验证,无回退)**:实现=top-N SVG →(a)非空间 tuned-Leiden +(b)**真 Banksy(λ=0.2)+tuned-Leiden**,记两值,主值取**较强者**。关键发现:**Banksy 非万能**——空间连贯组织(DLPFC 0.244→**0.288**、STARmap-SVG 0.169→**0.449**=2.6×)空间增益大;但**空间混杂肿瘤 her2st 反害**(Banksy 0.032<Leiden 0.144)→ 故主值=best-of-two(诚实非挑樱桃,论文正因此报多算法)。非空间 tuned-Leiden 复现旧值(0.244/0.144/0.169)证一致。tuned~k 而非论文 res=1:res=1 对低类数过聚(her2st 4类→7簇),单方法域恢复取 ~k 更公允。
 - [~] 21.3 **系统级回头检查:DLPFC 全流程 e2e 真跑**(`outputs/bench_dlpfc_e2e_2102`,后台 PID 10121)。验证本会话两处改动(hypothalamic env 覆盖 + SVG-Banksy)端到端进 `analysis_report.json → benchmark_metrics`。**验证点**:SVG 记录 `agent_method` 含 "Banksy" + `agent_value`≈0.288 + 含 `banksy_spatial_ari`/`leiden_nonspatial_ari` 两字段;SDD ARI≈0.63-0.65。对比旧 showcase(旧码 SVG=0.2437 `top500_SVG+Leiden`)。
-- [ ] 21.4 据 21.3 结果决定。**候选重排(已 scope)**:① **deconv 接线 build_core8_figures** = 仅一致性/polish(scorer `score_deconvolution_composition` JSD/RMSE **已存在并能跑**,0.064 是经 scorer_dispatch 真算值,非"无值"缺口——故非紧急)② **CCI-MOSTA** = 唯一真未算 cell,但 CCI 复杂~1hr 易钻牛角尖 ③ **5 个既有测试** = 提交卫生 ④ **e2e 输出质量 polish**(报告/notebook/图,据 21.3 实查)。倾向:据 e2e 实查结果选最高价值,避开 CCI 钻牛角尖。
+- [~] 21.4 **测试卫生(e2e 等待期并行,CPU-light 不抢 GPU)**:
+  - [x] **capability_matrix_rows 漂移 139→140** ✅(2 测试,commit 51e5ea0)。注册表前会话已长到 140 行(tools.json 150 原始工具),本会话只加数据集非工具。干净 assertion 更新,8 过。
+  - [defer] **GRN 合约×2 + trial-path×2 = 工件/数据预处理依赖,既有,非删除致**:GRN 失败需重生成 `outputs/grn_agent_lightcheck_*` 合约工件 + scenicplus rankings;trial-path/SDMBench 引用 `data/derived/unpacked_benchmarks/SDMBench/.../151673.h5ad`(按需解包工件,**`data/derived` 树独立于我清理的 `data/`,故非删除回归**;`data/derived` 仍在)。这些需跑 GRN/解包,**非快速 assertion 修**→不钻牛角尖,记诚实延后。
+- [ ] 21.5 据 21.3 e2e 验证结果决定下一项(deconv 接线一致性 / CCI-MOSTA / e2e 输出 polish)。deconv 已 scope=非紧急(scorer 已能真算 0.064);CCI=易钻牛角尖避开。
 
 ### 自主运行护栏
 - 长任务(全流程跑)用 `run_in_background`,跨轮 + 跨限流存活。
