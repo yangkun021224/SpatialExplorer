@@ -527,7 +527,8 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] 22.1 **retina 全量 reference 重跑**(高把握先做):env `MAX_SPATIAL_CELLS=20000 MAX_REFERENCE_CELLS=20000 MAX_GENES=2000 EPOCHS=60 N_PASS=8`,ref=`mouse_LD_P60.h5ad`,`--output-dir outputs/bench_celltype_retina_fullref`。**验证点**:Accuracy 是否 0.82→0.86+(对照对手 0.863/0.90;>0.863 即视为超基线)。后台跑 + monitor。
 - [x] 22.2 **SVG 优化 ✅(纯CPU,不抢GPU,commit 0a83833)**:① **500→2000 无需改码**——`analyst_agent.py:1513` 已读 env `SPATIAL_EXPLORER_SVG_MAX_GENES`(默认500),统一跑设=2000 即可。② **HVG 基线已实现**:重构抽 `_best_of_two_ari` helper,SVG 基因 + 同N top-HVG 都跑,记 `hvg_baseline_ari`+`beats_hvg`(论文核心:SVG 当特征能否打败 HVG)。5 测试过,SVG 值无副作用保留。**结果**:DLPFC SVG 0.288>HVG 0.258 **✅超过**(=第4个超过)、STARmap 0.449>0.372✅(非9表格)、**her2st 0.144<HVG 0.157 ❌诚实不敌**(空间混杂肿瘤)。
   - **⚠️ 资源冲突**:用户 GPCR 任务(PID 48754,`gpcr_cold.yaml`)占 16核+GPU 11GB。**已停我的 retina 防叠 GPU 重启**。**22.1 retina + 22.3 deconv/CCI 等 GPCR 跑完再做**(守重启底线)。
-- [ ] 22.3 **deconv/CCI-IPMN 全规模"公平一跑"**(合法,看落后缩多少):各自全规模 env 重跑(非 bounded);最多 2 并行。验证落后缩多少;**残留=盲选诚实结果,不硬换方法**。
+- [ ] 22.3 **deconv/CCI-IPMN 全规模"公平一跑"**(合法,看落后缩多少):**⚠️侦察发现更复杂**——deconv/CCI **未注册为 run_agent 数据集**,指标走 `scorer_dispatch`(非 build_core8_figures),旧值 0.064/0.4348 是**离线方法跑+评分**。故需离线重跑方法(全规模)+ score_deconvolution_composition / CCI scorer 评分,**比 retina 麻烦、方法中游、ROI 低**。时间盒,不钻牛角尖。**残留=盲选诚实,不硬换方法**。
+  - **22.2b 新发现的更干净第6个路径**:统一跑设 `SVG_MAX_GENES=2000` 时 **her2st 用2000基因可能翻盘超 HVG**(现500基因 0.144<0.157,差一点)。比啃 deconv/CCI 干净——在 22.6 统一跑里自然验证。
 - [ ] 22.4 **盘点落点**:统计实际几个超过(目标≥6,争7)。findings 记每个的最终判定 + 诚实落后理由。
 - [ ] 22.5 **全套回归 + 冻结**:full suite 确认无回归 → commit → `git tag v-final-9bench`。
 - [ ] 22.6 **统一全量跑 9 个**(冻结版本,**每个加 --predict-visual + 全量env + reference**):8 个跑覆盖 9 指标,产一致+富(预测图+notebook)+可复现的 NM 交付物。MOSTA 注册+跑补 9/9。最多 2 并行,后台。
