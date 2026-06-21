@@ -406,6 +406,12 @@ def run_stamapper_adapter(
     epochs = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_EPOCHS", "20"))
     n_pass = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_N_PASS", str(max(1, min(5, epochs - 1)))))
     batch_size = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_BATCH_SIZE", "8192"))
+    # Phase 21: the reference subsample (5000) + gene cap (500) defaults UNDER-represent minority
+    # classes on many-class panels, making STAMapper mode-collapse to the majority (hypothalamic
+    # 12-class: Excitatory -> all predicted Inhibitory, acc 0.48). Make both env-overridable so a
+    # full-reference run can learn the minority classes.
+    max_reference_cells = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS", str(max_reference_cells)))
+    max_genes = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_GENES", str(max_genes)))
     warnings = [
         f"bounded STAMapper adapter: epochs={epochs}, max_reference_cells={max_reference_cells}, "
         f"max_spatial_cells={max_spatial_cells}, max_genes={max_genes}"
