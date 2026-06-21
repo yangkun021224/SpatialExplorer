@@ -522,3 +522,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **做法**:① `resources/` 加 `tools_root()`/`tool_source()` seam(env `SPATIAL_EXPLORER_TOOLS_ROOT` → 默认 `vendor/core5_tools` → data/ 兜底)② **物理移动**(同盘 rename 0.017s)`data/derived/core5_tools` → `vendor/core5_tools` ③ rewire 6 adapter 的 ~18 处源码常量(grn/deconv/cell_type/cci/qc)走 `tool_source()`,保留各 env-var 覆盖 ④ 解压脚本 DEFAULT_OUT → vendor ⑤ sed 统一 12 文件的 legacy 兜底 + dev 脚本路径 → vendor ⑥ `.gitignore += vendor/`。
 **验证**:移动后 `tools_root()`=vendor/,各源码目录 exists+vendor=True,STAMapper env-seam 也对;py_compile 全过;**51 adapter/契约测试全绿**(2 个 manifest 失败仍是预存)。
 **结果**:**`data/` 不再含任何工具代码**——只剩数据集 + 复现产物。data/derived 12G→7G。删 data/ 后全管线仍可跑(包内资源 + vendor 源码 + pip 工具)。16M 归档留在 data/(manifest 引用,仅 setup 用)。
+
+## 2026-06-21 独立性"实跑"验证(用户要求:真把 data/ 藏起来跑)
+**方法**:`mv data data_HIDDEN_TEST` 藏起 data/ → 拷小真实 MERFISH 切片到外部 `/tmp/se_indep_test/`(临时注册条目,绝对路径,无 GT)→ 跑 `--core8-pipeline` → trap+显式自还原 data/。
+**结果(exit 0,data/ 已自还原)**:① 工具资源层全 PASS(tools_root→vendor,6 类源码+TF/GMT 全 exists,orchestrator/core8 导入 OK)② **端到端 6/8 功能真跑通**(QC=scrublet、SDD=banksy、SVG=sparkx、pathway=gseapy、CCI=spacci、GRN=arboreto),产 12 图+notebook+报告,**0 个 data/ 报错**。
+**2 个未跑=cell_type+deconv**:core8 门控 `blocked_functions` 因**缺 --reference-h5ad**(非 data/;有无 data/ 都一样 block;其工具源码在 vendor/,给了 reference 即可跑)。
+**GRN/pathway proxy 回退**:GRN 报错明写用的是**包内** `src/spatial_explorer/resources/grn/hs_hgnc_tfs.txt`,回退因人类 TF 表与小鼠 374 基因面板不重叠(生物学,非 data/)——反证包内资源被正确使用。
+**结论**:**data↔tool 独立性成立,data/ 可删**。注意事项已写入 `docs/ARCHITECTURE_DATA_SEPARATION.md`。测试痕迹已清(撤临时条目 git checkout + 删 /tmp)。

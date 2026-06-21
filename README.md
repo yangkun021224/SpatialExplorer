@@ -24,6 +24,10 @@ beats it."**
 
 - `data/`, `outputs/`, `.venv/`, `.venvs/`, and vendored caches are **not** part of the
   portable source tree (`outputs/` is gitignored and regenerable).
+- **`data/` is replaceable / deletable for tool use** — verified by an actual run with `data/`
+  hidden (6/8 functions ran on external input; cell_type & deconvolution need a user
+  `--reference-h5ad`). Tools resolve resources from the package + `vendor/`. See
+  `docs/ARCHITECTURE_DATA_SEPARATION.md`.
 - Runtime interpreter: `/home/indulge/envs/spatial-explorer/bin/python3` (`PYTHONPATH=src`).
 - Environment reproduction package: `SpatialExplorer_Core8_Reproducible_Package_20260621/`
   (16 GB, kept outside this tree); freeze notes under `docs/environment_freeze/`.
