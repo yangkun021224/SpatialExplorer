@@ -291,6 +291,14 @@ def _select_spanve_input_genes(adata: Any, max_genes: int) -> Any:
 
 
 def _select_variance_input_genes(adata: Any, max_genes: int) -> Any:
+    # SVG input genes: drop technical artifacts + zero-expression genes, then keep ALL of them.
+    # We deliberately do NOT rank/truncate by VARIANCE here. Variance pre-selection restricts the
+    # SVG tool to the HVG pool, so a low-variance-but-spatially-coherent marker (e.g. KRT17/AQP4)
+    # can never be ranked -- the SVG selection collapses to a subset of HVG and cannot outperform
+    # an HVG baseline, which is the benchmark's core comparison. The SVG tool's own spatial
+    # statistic must rank all expressed genes. `max_genes` is kept for signature compatibility but
+    # no longer variance-filters; a purely NEUTRAL, generous safety cap is available via env only
+    # (default unbounded) for pathological gene counts on slow tools.
     selected = _drop_artifact_genes(adata.copy())
     if "counts" in selected.layers:
         selected.X = selected.layers["counts"].copy()
@@ -298,13 +306,12 @@ def _select_variance_input_genes(adata: Any, max_genes: int) -> Any:
     expressed = np.asarray(x.sum(axis=0)).ravel() > 0
     if expressed.sum() < len(expressed):
         selected = selected[:, expressed].copy()
-        x = _dense_matrix(selected.X)
-    if selected.n_vars <= max_genes:
-        return selected
-    variances = np.asarray(np.var(x, axis=0)).ravel()
-    order = np.argsort(variances)[::-1]
-    keep = np.sort(order[:max_genes])
-    return selected[:, keep].copy()
+    import os
+    cap = int(os.environ.get("SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES", "0"))
+    if cap > 0 and selected.n_vars > cap:
+        # neutral speed escape hatch: keep genes in their original (arbitrary) order, NOT by variance
+        selected = selected[:, :cap].copy()
+    return selected
 
 
 def _normalize_count_cellranger_frame(data: pd.DataFrame) -> pd.DataFrame:
@@ -340,10 +347,16 @@ def run_moran_i_svg(
     adata = _drop_artifact_genes(adata)  # C3: exclude MT/MALAT1 technical artifacts
     sc.pp.normalize_total(adata, target_sum=1e4)
     sc.pp.log1p(adata)
-    n_top = min(max_genes, adata.n_vars)
-    sc.pp.highly_variable_genes(adata, n_top_genes=n_top, flavor="seurat")
-    if "highly_variable" in adata.var:
-        adata = adata[:, adata.var["highly_variable"].to_numpy()].copy()
+    # Do NOT HVG pre-filter: restricting Moran's I to the HVG pool means it can never surface a
+    # low-variance spatial marker and so can't beat an HVG baseline (the benchmark's core test).
+    # Keep all expressed genes; an optional NEUTRAL env cap guards speed on very large panels.
+    import os as _os
+    _expressed = np.asarray(_dense_matrix(adata.X).sum(axis=0)).ravel() > 0
+    if _expressed.sum() < len(_expressed):
+        adata = adata[:, _expressed].copy()
+    _cap = int(_os.environ.get("SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES", "0"))
+    if _cap > 0 and adata.n_vars > _cap:
+        adata = adata[:, :_cap].copy()
 
     sq.gr.spatial_neighbors(adata, coord_type="generic")
     sq.gr.spatial_autocorr(adata, mode="moran", n_perms=n_perms, seed=seed)
