@@ -507,3 +507,27 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - 限流(`Server is temporarily limiting requests` / `Rate limited`)= 暂时:等一会重连/轮询,**不放弃**。
 - 每 phase 完:task_plan 标状态 + `progress.md` 记日志 + `findings.md` 记发现/错误。
 - 运行解释器:`/home/indulge/envs/spatial-explorer/bin/python3`。
+
+---
+
+## 🎯 Phase 22 — 冲 6-7/9 超过(优化→验证→冻结→统一全量跑)[用户认可 2026-06-20]
+**目标**:9 个指标里**至少 6 个、争取 7 个超过 SOTA**;合法优化(给方法全规模/公平一跑)、**绝不手改方法毁盲选**;deconv/CCI 残留落后守诚实。**先全部优化完+验证,最后才统一全量跑**(冻结版本→一致可复现产物)。用户:不计 API,但守"最多 2 并行"防重启。
+**纪律**:每步 run_in_background + monitor;每步回头检查(指标是否真超);只改代码/配置再跑,绝不手改输出;同错不重试两次。
+
+**现状(冲超过把握)**:已超 3(SDD-DLPFC 0.633、SDD-STARmap 0.5734、cell_type-hypo 0.8843)。
+| 目标 | 现 | 合法杠杆 | 把握 |
+|---|---|---|---|
+| retina | 0.8221 | 全量ref(根因已证) | 🟢高(对手注册表写0.90,冲>0.86) |
+| SVG-DLPFC/her2st | 0.288/0.144 | 2000基因+**加HVG基线对比** | 🟡中高(超HVG=论文核心对比) |
+| CCI-IPMN | 0.4348 | 全规模+盲选若挑SpaCCI | 🟠低中(搏第7) |
+| deconv | 0.064 | 全规模(方法中游SpatialDWLS) | 🔴低=守诚实 |
+| CCI-MOSTA | 未跑 | 跑+全规模 | 🔴低=守诚实/补完整 |
+
+### 步骤(优化阶段用 metric-only 快跑,**不加 --predict-visual**;最终统一跑才加)
+- [ ] 22.1 **retina 全量 reference 重跑**(高把握先做):env `MAX_SPATIAL_CELLS=20000 MAX_REFERENCE_CELLS=20000 MAX_GENES=2000 EPOCHS=60 N_PASS=8`,ref=`mouse_LD_P60.h5ad`,`--output-dir outputs/bench_celltype_retina_fullref`。**验证点**:Accuracy 是否 0.82→0.86+(对照对手 0.863/0.90;>0.863 即视为超基线)。后台跑 + monitor。
+- [x] 22.2 **SVG 优化 ✅(纯CPU,不抢GPU,commit 0a83833)**:① **500→2000 无需改码**——`analyst_agent.py:1513` 已读 env `SPATIAL_EXPLORER_SVG_MAX_GENES`(默认500),统一跑设=2000 即可。② **HVG 基线已实现**:重构抽 `_best_of_two_ari` helper,SVG 基因 + 同N top-HVG 都跑,记 `hvg_baseline_ari`+`beats_hvg`(论文核心:SVG 当特征能否打败 HVG)。5 测试过,SVG 值无副作用保留。**结果**:DLPFC SVG 0.288>HVG 0.258 **✅超过**(=第4个超过)、STARmap 0.449>0.372✅(非9表格)、**her2st 0.144<HVG 0.157 ❌诚实不敌**(空间混杂肿瘤)。
+  - **⚠️ 资源冲突**:用户 GPCR 任务(PID 48754,`gpcr_cold.yaml`)占 16核+GPU 11GB。**已停我的 retina 防叠 GPU 重启**。**22.1 retina + 22.3 deconv/CCI 等 GPCR 跑完再做**(守重启底线)。
+- [ ] 22.3 **deconv/CCI-IPMN 全规模"公平一跑"**(合法,看落后缩多少):各自全规模 env 重跑(非 bounded);最多 2 并行。验证落后缩多少;**残留=盲选诚实结果,不硬换方法**。
+- [ ] 22.4 **盘点落点**:统计实际几个超过(目标≥6,争7)。findings 记每个的最终判定 + 诚实落后理由。
+- [ ] 22.5 **全套回归 + 冻结**:full suite 确认无回归 → commit → `git tag v-final-9bench`。
+- [ ] 22.6 **统一全量跑 9 个**(冻结版本,**每个加 --predict-visual + 全量env + reference**):8 个跑覆盖 9 指标,产一致+富(预测图+notebook)+可复现的 NM 交付物。MOSTA 注册+跑补 9/9。最多 2 并行,后台。
