@@ -37,8 +37,8 @@ PYTHON_IMPORT_ALIASES = {
 }
 
 SOURCE_TOOLS = {
-    "CellNEST": ("Cell_Communication", Path("data/derived/core5_tools/cell_communication/CellNEST-main/CellNEST-main/cellnest")),
-    "CellNEST_repository": ("Cell_Communication", Path("data/derived/core5_tools/cell_communication/CellNEST-main/CellNEST-main/README.md")),
+    "CellNEST": ("Cell_Communication", Path("vendor/core5_tools/cell_communication/CellNEST-main/CellNEST-main/cellnest")),
+    "CellNEST_repository": ("Cell_Communication", Path("vendor/core5_tools/cell_communication/CellNEST-main/CellNEST-main/README.md")),
 }
 
 R_PACKAGES = {

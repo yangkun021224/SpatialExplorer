@@ -34,6 +34,7 @@ data/anndata/
 
 # Large local assets / caches (backed up outside git)
 tools/
+vendor/
 docker/core5/vendor/
 baselines/envs/gh_tarball_cache/
 baselines/envs/bioc_data_cache/

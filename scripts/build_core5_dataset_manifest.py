@@ -201,7 +201,7 @@ def write_markdown(rows: list[ManifestRow]) -> None:
             "## Cleanup Policy",
             "",
             "- Keep benchmark zips, metric workbooks, PDFs, screenshots, and OCR evidence until the Phase 2 benchmark reproductions are complete.",
-            "- Extract archives only into `data/derived/core5_tools/` or `data/derived/core5_smoke_data/`.",
+            "- Extract archives only into `vendor/core5_tools/` or `data/derived/core5_smoke_data/`.",
             "- Treat `data/datasets/SDD/` as a raw/archive bucket until SDD registry paths are synchronized and re-tested.",
             "- Candidate deletions should be limited to failed partial extractions or exact duplicate derived files after a manifest diff.",
             "",

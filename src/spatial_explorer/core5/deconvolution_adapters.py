@@ -13,6 +13,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.resources import tool_source
+
 
 DECONVOLUTION_RESULT_SCHEMA_VERSION = "deconvolution_result.v1"
 DEFAULT_BC_SPATIAL_H5AD = Path(
@@ -23,23 +25,17 @@ DEFAULT_BC_SCRNA_H5AD = Path(
     "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
     "data/visium_human_breast_cancer/human_bc_scrna.h5ad"
 )
-DEFAULT_STRIDE_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/STRIDE-main/STRIDE-main/src"
+DEFAULT_STRIDE_SOURCE_ROOT = tool_source("deconvolution/STRIDE-main/STRIDE-main/src")
+DEFAULT_STEREOSCOPE_SOURCE_ROOT = tool_source(
+    "deconvolution/stereoscope-master/stereoscope-master"
 )
-DEFAULT_STEREOSCOPE_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/stereoscope-master/stereoscope-master"
+DEFAULT_SPICEMIX_SOURCE_ROOT = tool_source(
+    "deconvolution/SpiceMix-master/SpiceMix-master/SpiceMix"
 )
-DEFAULT_SPICEMIX_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/SpiceMix-master/SpiceMix-master/SpiceMix"
-)
-DEFAULT_DSTG_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/DSTG-main/DSTG-main/DSTG"
-)
-DEFAULT_SD2_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/SD2-main/SD2-main"
-)
-DEFAULT_BERGLUND_SOURCE_ROOT = Path(
-    "data/derived/core5_tools/deconvolution/std-poisson-master/std-poisson-master"
+DEFAULT_DSTG_SOURCE_ROOT = tool_source("deconvolution/DSTG-main/DSTG-main/DSTG")
+DEFAULT_SD2_SOURCE_ROOT = tool_source("deconvolution/SD2-main/SD2-main")
+DEFAULT_BERGLUND_SOURCE_ROOT = tool_source(
+    "deconvolution/std-poisson-master/std-poisson-master"
 )
 DEFAULT_BERGLUND_BINARY = Path(
     "outputs/core7_realdata_rerun_20260608_build/std_poisson_release/src/std"
@@ -2224,7 +2220,7 @@ def run_spatialdecon_deconvolution_adapter(
     source_root = Path(
         os.environ.get(
             "SPATIAL_EXPLORER_SPATIALDECON_SOURCE_ROOT",
-            "data/derived/core5_tools/deconvolution/SpatialDecon-master/SpatialDecon-master",
+            str(tool_source("deconvolution/SpatialDecon-master/SpatialDecon-master")),
         )
     )
     warnings = [

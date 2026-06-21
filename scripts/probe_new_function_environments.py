@@ -25,11 +25,11 @@ R_PACKAGES = {
     "GRN": ["GENIE3"],
 }
 STAMAPPER_PYTHON = ROOT / ".venvs/stamapper/bin/python"
-STAMAPPER_SOURCE = ROOT / "data/derived/core5_tools/Cell_Type_Annotation/STAMapper-main/STAMapper-main"
+STAMAPPER_SOURCE = ROOT / "vendor/core5_tools/Cell_Type_Annotation/STAMapper-main/STAMapper-main"
 SCENICPLUS_PYTHON = Path(
     os.environ.get("SPATIAL_EXPLORER_SCENICPLUS_PYTHON", ROOT / ".venvs/scenicplus/bin/python")
 )
-SCTYPE_SOURCE = ROOT / "data/derived/core5_tools/Cell_Type_Annotation/sc-type-master/sc-type-master"
+SCTYPE_SOURCE = ROOT / "vendor/core5_tools/Cell_Type_Annotation/sc-type-master/sc-type-master"
 
 
 def _probe_stamapper() -> bool:

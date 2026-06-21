@@ -42,14 +42,21 @@ Bring your own `.h5ad` (+ an optional reference `.h5ad` for cell_type / deconvol
 |---|--:|---|---|
 | `data/datasets/` | 158 G | baseline benchmark datasets + `targets/` leaderboards | ❌ reproduction / scoring only |
 | `data/derived/*_trials*`, `*_evidence*`, `*_audit*` | ~7 G | benchmark trial artifacts | ❌ reproduction only |
-| `data/derived/core5_tools/` | 4.3 G | vendored **source** for a few non-pip tools (SCING, CellOracle, scenicplus…) | ❌ optional — default tools are pip-installed; missing source → those alt-tools gracefully not selected (`.exists()`-gated) |
 | `data/raw_external/` | 271 M | raw downloads | ❌ reproduction only |
 
 `data/` is 100% gitignored — the code repository already ships none of it.
 
-## Open follow-up (not done here)
+## Vendored tool source — moved out of `data/` (2026-06-21)
 
-`data/derived/core5_tools/` (4.3 G of vendored tool *source*) conceptually belongs on the
-*tool* side, not under `data/`. Options: relocate to a top-level `vendor/` dir (gitignored,
-with an env-var seam), or keep as an optional "extra tools" bundle. The default pipeline does
-not depend on it, so this is a cleanliness decision, deferred for an explicit go.
+The 4.3 G of vendored tool *source* (`core5_tools/`) was relocated from
+`data/derived/core5_tools/` to a top-level **`vendor/core5_tools/`** (gitignored). All
+adapters (GRN / deconvolution / cell_type / CCI / QC) resolve it via
+`spatial_explorer.resources.tools_root()` — configurable with `SPATIAL_EXPLORER_TOOLS_ROOT`,
+defaulting to `<repo>/vendor/core5_tools`, with the old `data/derived/core5_tools` kept as a
+back-compat fallback. The extractor (`scripts/extract_core5_tool_archives.py`) now targets
+`vendor/core5_tools`. The 16 MB source *archives* stay referenced via the dataset manifest
+(setup-time only, never read at runtime).
+
+**Result: `data/` holds no tool *code* — only datasets and reproduction artifacts.** Deleting
+`data/` leaves the full pipeline runnable: package resources (bundled) + vendored source
+(`vendor/`) + the pip-installed tools.

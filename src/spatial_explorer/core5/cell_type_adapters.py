@@ -12,6 +12,8 @@ from typing import Any, Callable
 
 import pandas as pd
 
+from spatial_explorer.resources import tool_source
+
 
 CELL_TYPE_RESULT_SCHEMA_VERSION = "cell_type_annotation_result.v1"
 CellTypeAdapter = Callable[[Path, Path, Path, str, int, int], dict[str, Any]]
@@ -140,7 +142,7 @@ def _stamapper_source_root() -> Path:
     return Path(
         os.environ.get(
             "SPATIAL_EXPLORER_STAMAPPER_SOURCE",
-            REPO_ROOT / "data/derived/core5_tools/Cell_Type_Annotation/STAMapper-main/STAMapper-main",
+            tool_source("Cell_Type_Annotation/STAMapper-main/STAMapper-main"),
         )
     )
 
@@ -149,7 +151,7 @@ def _sctype_source_root() -> Path:
     return Path(
         os.environ.get(
             "SPATIAL_EXPLORER_SCTYPE_SOURCE",
-            REPO_ROOT / "data/derived/core5_tools/Cell_Type_Annotation/sc-type-master/sc-type-master",
+            tool_source("Cell_Type_Annotation/sc-type-master/sc-type-master"),
         )
     )
 
@@ -162,7 +164,7 @@ def _spatialanno_source_root() -> Path:
     return Path(
         os.environ.get(
             "SPATIAL_EXPLORER_SPATIALANNO_SOURCE",
-            REPO_ROOT / "data/derived/core5_tools/Cell_Type_Annotation/SpatialAnno-main/SpatialAnno-main",
+            tool_source("Cell_Type_Annotation/SpatialAnno-main/SpatialAnno-main"),
         )
     )
 

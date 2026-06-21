@@ -517,3 +517,8 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **结论**:`pip 装包 + 配 env` 即可在自有数据跑全 8 功能,**不需 data/**。data/datasets(158G 基准)、derived/*trials*(复现)、core5_tools(4.3G 可选非-pip 工具源码,`.exists()` 优雅门控)= 纯复现,不影响运行。
 **测试**:相关 26 测试全绿;`test_grn_resource_layout_manifest` 2 个失败=**预存**(stash 我的改动后仍红,查的是 GRN trial 产物/scenicplus 手动下载,与本次无关)。
 **遗留(待批)**:core5_tools 4.3G vendored 工具源码概念上属"工具"不该在 data/ 下;可迁 `vendor/` 或留作可选 extras——默认管线不依赖它,留待明确指令。
+
+## 2026-06-21 彻底解耦:4.3G vendored 工具源码移出 data/(用户选 A)
+**做法**:① `resources/` 加 `tools_root()`/`tool_source()` seam(env `SPATIAL_EXPLORER_TOOLS_ROOT` → 默认 `vendor/core5_tools` → data/ 兜底)② **物理移动**(同盘 rename 0.017s)`data/derived/core5_tools` → `vendor/core5_tools` ③ rewire 6 adapter 的 ~18 处源码常量(grn/deconv/cell_type/cci/qc)走 `tool_source()`,保留各 env-var 覆盖 ④ 解压脚本 DEFAULT_OUT → vendor ⑤ sed 统一 12 文件的 legacy 兜底 + dev 脚本路径 → vendor ⑥ `.gitignore += vendor/`。
+**验证**:移动后 `tools_root()`=vendor/,各源码目录 exists+vendor=True,STAMapper env-seam 也对;py_compile 全过;**51 adapter/契约测试全绿**(2 个 manifest 失败仍是预存)。
+**结果**:**`data/` 不再含任何工具代码**——只剩数据集 + 复现产物。data/derived 12G→7G。删 data/ 后全管线仍可跑(包内资源 + vendor 源码 + pip 工具)。16M 归档留在 data/(manifest 引用,仅 setup 用)。

@@ -12,15 +12,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.resources import tool_source
+
 
 CCI_RESULT_SCHEMA_VERSION = "cell_communication_result.v1"
 DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv")
-DEFAULT_CELLPHONEDB_ZIP = Path(
-    "data/derived/core5_tools/cell_communication/CellphoneDB-master/CellphoneDB-master/"
+DEFAULT_CELLPHONEDB_ZIP = tool_source(
+    "cell_communication/CellphoneDB-master/CellphoneDB-master/"
     "NatureProtocols2024_case_studies/v5.0.0/cellphonedb.zip"
 )
-DEFAULT_CELLNEST_ROOT = Path(
-    "data/derived/core5_tools/cell_communication/CellNEST-main/CellNEST-main"
+DEFAULT_CELLNEST_ROOT = tool_source(
+    "cell_communication/CellNEST-main/CellNEST-main"
 )
 DEFAULT_CELLNEST_DATABASE = DEFAULT_CELLNEST_ROOT / "database/CellNEST_database.csv"
 DLPFC_COMPOSITION_METADATA_COLUMNS = {

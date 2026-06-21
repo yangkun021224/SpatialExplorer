@@ -13,12 +13,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.resources import tool_source
+
 
 DEFAULT_DLPFC_H5AD = Path(
     "data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"
 )
 
-DEFAULT_CELLBENDER_SOURCE = Path("data/derived/core5_tools/qc/CellBender-main/CellBender-main")
+DEFAULT_CELLBENDER_SOURCE = tool_source("qc/CellBender-main/CellBender-main")
 DEFAULT_R46_TOOLFIX_LIB = Path("/home/indulge/envs/spatialexplorer_r46_toolfix_minlib")
 DEFAULT_R46_RSCRIPT = Path("/usr/bin/Rscript")
 DEFAULT_R_QC_BIOCONDA2_LIB = Path("/home/indulge/envs/spatialexplorer_r_qc_bioconda2/lib/R/library")

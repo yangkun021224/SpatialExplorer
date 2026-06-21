@@ -2638,7 +2638,7 @@ def _main_body(args, ds, output_dir):
         _default_tf_list = bundled_resource(
             "grn",
             "hs_hgnc_tfs.txt",
-            legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
+            legacy="vendor/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
         )
         _tf_list = _res_path(getattr(args, "tf_list", None)) or (
             _default_tf_list if _default_tf_list.exists() else None

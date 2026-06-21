@@ -29,7 +29,7 @@ except Exception:  # noqa: BLE001
     LocalCluster = None
 
 
-from spatial_explorer.resources import bundled_resource
+from spatial_explorer.resources import bundled_resource, tool_source
 
 GRN_RESULT_SCHEMA_VERSION = "grn_result.v1"
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -38,22 +38,21 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_HUMAN_TF_LIST = bundled_resource(
     "grn",
     "hs_hgnc_tfs.txt",
-    legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
+    legacy="vendor/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
 )
 DEFAULT_MOUSE_TF_LIST = bundled_resource(
     "grn",
     "mm_mgi_tfs.txt",
-    legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/mm_mgi_tfs.txt",
+    legacy="vendor/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/mm_mgi_tfs.txt",
 )
-DEFAULT_CELLORACLE_BASE_GRN_DIR = (
-    REPO_ROOT
-    / "data/derived/core5_tools/GRN/CellOracle-master/CellOracle-master/celloracle/data/promoter_base_GRN"
+DEFAULT_CELLORACLE_BASE_GRN_DIR = tool_source(
+    "GRN/CellOracle-master/CellOracle-master/celloracle/data/promoter_base_GRN"
 )
 DEFAULT_CELLORACLE_BASE_GRN = (
     DEFAULT_CELLORACLE_BASE_GRN_DIR / "mm9_TFinfo_dataframe_gimmemotifsv5_fpr1_threshold_10_20210630.parquet"
 )
-DEFAULT_SCING_SOURCE_DIR = REPO_ROOT / "data/derived/core5_tools/GRN/SCING-main/SCING-main/src"
-DEFAULT_SCRIPRO_SOURCE_DIR = REPO_ROOT / "data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
+DEFAULT_SCING_SOURCE_DIR = tool_source("GRN/SCING-main/SCING-main/src")
+DEFAULT_SCRIPRO_SOURCE_DIR = tool_source("GRN/SCRIPro-main/SCRIPro-main")
 GRN_DATASET_DIR = REPO_ROOT / "data/datasets/GRN"
 GRN_RUNTIME_RESOURCE_DIR = GRN_DATASET_DIR / "runtime_resources"
 GRN_TEST_INPUT_DIR = GRN_DATASET_DIR / "test_inputs"
@@ -66,8 +65,8 @@ DEFAULT_SCENICPLUS_PYTHON = Path(
     os.environ.get("SPATIAL_EXPLORER_SCENICPLUS_PYTHON", "/home/indulge/envs/scenicplus_env/bin/python")
 )
 FALLBACK_SCENICPLUS_PYTHON = REPO_ROOT / ".venvs/scenicplus/bin/python"
-DEFAULT_DICTYS_SOURCE_DIR = REPO_ROOT / "data/derived/core5_tools/GRN/dictys-master/dictys-master"
-DEFAULT_SCENICPLUS_SOURCE_DIR = REPO_ROOT / "data/derived/core5_tools/GRN/scenicplus-main/scenicplus-main"
+DEFAULT_DICTYS_SOURCE_DIR = tool_source("GRN/dictys-master/dictys-master")
+DEFAULT_SCENICPLUS_SOURCE_DIR = tool_source("GRN/scenicplus-main/scenicplus-main")
 DEFAULT_SCENICPLUS_HG38_RANKINGS = (
     DEFAULT_SCENICPLUS_RESOURCE_DIR / "hg38_screen_v10_clust.regions_vs_motifs.rankings.feather"
 )

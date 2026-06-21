@@ -19,10 +19,10 @@ from typing import Any
 DEFAULT_PYTHON = Path("/home/indulge/envs/spatial-explorer/bin/python")
 DEFAULT_OUT_ROOT = Path("outputs/grn_fresh_full8_20260609")
 DEFAULT_PAUL_H5AD = Path(
-    "data/derived/core5_tools/GRN/CellOracle-master/CellOracle-master/"
+    "vendor/core5_tools/GRN/CellOracle-master/CellOracle-master/"
     "celloracle/data/anndata/Paul_etal_v202204.h5ad"
 )
-DEFAULT_SCING_H5AD = Path("data/derived/core5_tools/GRN/SCING-main/SCING-main/data/microglia.h5ad")
+DEFAULT_SCING_H5AD = Path("vendor/core5_tools/GRN/SCING-main/SCING-main/data/microglia.h5ad")
 DEFAULT_DICTYS_H5AD = Path("data/datasets/SDD/SDMBench/new SDMBench dataset/osmfish_remove_excluded.h5ad")
 
 

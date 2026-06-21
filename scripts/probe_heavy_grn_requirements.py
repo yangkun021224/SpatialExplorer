@@ -25,7 +25,7 @@ PROJECT_PYTHON = Path(
     os.environ.get("SPATIAL_EXPLORER_PYTHON", "/home/indulge/envs/spatial-explorer/bin/python")
 )
 
-SCRIPRO_SOURCE = ROOT / "data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
+SCRIPRO_SOURCE = ROOT / "vendor/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
 GRN_DATASET_ROOT = ROOT / "data/datasets/GRN"
 GRN_RUNTIME_RESOURCES = GRN_DATASET_ROOT / "runtime_resources"
 GRN_TEST_INPUTS = GRN_DATASET_ROOT / "test_inputs"

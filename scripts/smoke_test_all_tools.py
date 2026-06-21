@@ -522,7 +522,7 @@ def _test_isolated_uv_venv(tool_id: str) -> dict:
             code = f"{direct_import}; print('IMPORT_OK')"
         extra_pp = pythonpath
         if tool_id == "scripro":
-            src = _REPO / "data/derived/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
+            src = _REPO / "vendor/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
             extra_pp = f"{src}{os.pathsep}{pythonpath}"
 
         try:

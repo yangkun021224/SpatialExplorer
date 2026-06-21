@@ -29,7 +29,7 @@ DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df
 DEFAULT_GMT = bundled_resource(
     "pathway",
     "h.all.v7.0.symbols.gmt",
-    legacy="data/derived/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt",
+    legacy="vendor/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt",
 )
 
 
