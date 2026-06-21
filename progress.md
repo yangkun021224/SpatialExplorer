@@ -424,3 +424,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
   - SVG **downstream_ARI=0.2878** `agent_method=top500_SVG+Banksy(λ0.2)+Leiden(tuned~k)`,`banksy_spatial_ari=0.2878 / leiden_nonspatial_ari=0.2437`——**SVG-Banksy 升级端到端落地报告!与离线验证值完全一致**(0.2878/0.2437)。
   - cell_type 正确 blocked(未传 --reference-h5ad)。`main_notebook.ipynb` 7.2MB 产出=全流程跑完(figures+notebook 阶段都到)。
 - **验证点全过**:SVG method 含 Banksy ✓、两值字段都在 ✓、主值取较强者=0.2878 ✓、值与离线一致 ✓。**lazy-import + 接线在真实盲跑中确认生效**。本会话两处改动(SVG-Banksy 此跑确认;hypothalamic env 覆盖前已在 cell_type 跑确认)端到端可用。
+
+### 2026-06-20 续 — Phase 21.4/21.5 收尾 + 全套回归快照
+- **测试卫生**:`capability_matrix_rows` 漂移 139→140 修复(2 测试,commit 51e5ea0)。其余既有失败均工件/数据预处理依赖(GRN 合约 / trial-path / leaderboard9 审计 / core8 evidence 脚本 / tools.json 描述计数),非快速 assertion 修,不钻牛角尖。
+- **CCI-MOSTA 终判**:注册表 `stereo_seq_mosta`=E16.5(SDD 用,非 CCI),CCI benchmark `E10.5_E2S1.MOSTA_exprsn_df.csv` 在但 `outputs/` 无已评分跑("0.2105"是无关 stamapper 路径误匹配)。→ 需重跑 ~1hr CCI 才能算,且只多一个落后 cell,**确认延后(低价值高钻牛角尖风险)**。
+- **deconv 终判**:其 GT=外部 truth-csv(非 adata_cache 列),架构上正确归 `scorer_dispatch`(已真算 0.064);接进 `build_core8_figures` 是反架构,**不做**。
+- **全套回归快照(本会话新提交后)**:`38 failed, 1616 passed, 18 skipped`(14:34)。对比旧快照(1613 passed/40 failed):**passed +3(修 2 + 新增 1 SVG 测试)、failed −2(修 capability_matrix_rows)、新增失败 0**。grep 确认 38 个失败**无一触及本会话改动面**(svg_downstream/celltype_metric/banksy/core8_figures/estimate_k)→ **本会话回归干净**。
+- **会话净成果**:cell_type hypothalamic 反超 SOTA(0.88>0.863)+ SVG 论文级空间聚类(Banksy,2/3 数据集大增益)+ e2e 端到端验证 + 测试修复,全部 look-back + commit。8/9 benchmark 强真值(2 超 SOTA / 多个 match)。两大高杠杆 lever(cell_type、SVG)完成。
