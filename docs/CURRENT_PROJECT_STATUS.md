@@ -1,58 +1,48 @@
-# SpatialExplorer Current Project Status
+# SpatialExplorer — Current Project Status
 
-Updated: 2026-06-14 clean handoff.
+Updated: **2026-06-21** (honest-calibration close-out + cleanup).
 
-## Status
+## Where the project is
 
-The previous paper-best reproduction thread is stopped and closed. The next
-task should start from a fresh user-defined scope.
+The product is a blind LLM agent that runs the 8 core spatial-transcriptomics
+functions end-to-end on **novel data with no ground truth**. The benchmarks are a
+**capability certificate**, not the goal.
 
-Only one result document is retained for the stopped stage:
+**Honest metric verdict (frozen 2026-06-21):** 1 nominal beat (cell_type-hypothalamic
+0.8843 > 0.863) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag. The
+earlier "7 supers" was retracted after a rigorous cross-check vs the original papers +
+`data/datasets/targets/`. The real, defensible claim is **"blind selection matches
+SOTA, not universally beats it."**
 
-```text
-docs/leaderboard10_20260609/PAPER_BEST_STAGE_CLOSEOUT_20260614.md
-```
+> Single source of truth for the verdict: `docs/tier2/benchmark_9_datasets.md`.
+> Per-metric evidence: `findings.md`. **Resume from `docs/tier2/HANDOFF.md`.**
 
-## Retained Paper-Best Wins
+## Current main line (Phase 24)
 
-Matching paper-best target wins retained at closeout:
+Three blind capabilities are the product; metrics certify them:
+1. **Selection** — pick the right tool blind (validated).
+2. ⭐ **Adaptive optimization** — a new "optimizer Agent" that tunes algorithm config
+   to dataset features, self-assesses blind, keeps only validated gains, else reverts
+   to default (zero downside). **This is the headline innovation being built now.**
+3. **Calibration** — know how good a result is without GT.
 
-| leaderboard | tool | metric | Agent result | paper target |
-|---|---|---:|---:|---:|
-| `svg_02_10x_visium_human_heart_mi` | SPARK-X | auPRC | `0.9981982010919942` | `0.996346197132054` |
-| `sdd_istbench_dlpfc_block_f` | STAligner | NMI | `0.6305333333333333` | `0.605433` |
-| `sdd_istbench_dlpfc_block_f` | STAligner | GC | `0.9899409334919961` | `0.984333` |
+Honesty boundary (non-negotiable): GT is used **once, offline, across the whole
+benchmark set** to validate the blind acceptance signals, then frozen; novel-data runs
+are 100% blind. This is standard ML validation, not per-dataset answer-peeking.
 
-All other completed, failed, below-target, or interrupted lanes are summarized
-only in the closeout document and are not active work.
+## Cleanup performed (2026-06-21)
 
-## Closeout Counts
+- `outputs/` cleared (14 GB of aborted partial first-pass runs; regenerable, gitignored).
+- Removed 10 superseded/stale docs (the retracted "7 supers / Plan-A / Phase-15"
+  narrative); their content is preserved in git history and the load-bearing facts were
+  folded into `HANDOFF.md`.
+- `docs/tier2/` reduced to 3 authoritative docs (HANDOFF, benchmark_9_datasets,
+  benchmark_9_wiring_checklist). Root docs: README, findings, progress, task_plan.
+- Working tree clean; env reproducibility package (16 GB) retained untouched.
 
-```text
-registry_tools=150
-core8_agent_matrix_rows=94
-active9_unique_paper_best_tools=19
-active9_registry_coverage=19/19
-active9_runner_or_adapter_available=19/19
-```
+## Next task rule
 
-The 94-row Core8 Agent/tool matrix is not the same object as the 150-tool
-registry. These counts were retained as stage facts; future work should verify
-current code before making a new claim.
-
-## Cleanup Performed
-
-- `outputs/` was cleared. Old experiment artifacts are not retained.
-- Historical docs, generated audit JSON/CSV files, old strategy folders, and
-  old handoff files were removed from `docs/`.
-- `scripts/` and `tests/` were inspected for old paper-best/all-feasible
-  temporary files; none remained after the previous cleanup, so they were left
-  untouched.
-- Core code was not modified as part of this cleanup.
-- `.gitignore` now ignores `data/raw_external/`.
-
-## Next Task Rule
-
-Start from the new user task, not from old unfinished experiments. Do not run
-real benchmarks, modify core code, or restore deleted historical outputs unless
-the new task explicitly requires it.
+Start from `docs/tier2/HANDOFF.md` → Phase 24 (P1 tool-fidelity audit first, read-only).
+No new full benchmark run until the optimizer-Agent design is approved and the
+blind acceptance signals are calibrated. Never break blind selection, peek at GT, or
+swap datasets to inflate metrics.

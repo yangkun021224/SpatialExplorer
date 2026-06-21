@@ -1,24 +1,31 @@
 # SpatialExplorer
 
-SpatialExplorer is an Agent framework for spatial-transcriptomics workflows.
-The current stage focuses on Core8 route coverage, five-function
-paper-aligned representative validation, and Agent tool-selection optimization.
+A blind, autonomous LLM-agent framework that runs the **8 core spatial-transcriptomics
+functions** end-to-end (`run_agent.py --core8-pipeline`) on novel data **with no ground
+truth**. The agent selects tools, runs them, and self-assesses — without peeking at
+answers or leaderboards.
 
-For the current project state, read:
+**Positioning (honest, frozen 2026-06-21):** the innovation is *blind capability*
+— selecting the right tool, adapting its configuration to the data, and calibrating
+confidence — all without ground truth. Benchmarks are a **capability certificate**, not
+the goal. Verdict on the 9 benchmark metrics: 1 nominal beat + 3 matches + competitive/lag
+on the rest. The defensible claim is **"blind selection matches SOTA, not universally
+beats it."**
 
-1. `docs/NEXT_CONVERSATION_ENTRY_20260612.md`
-2. `docs/README.md`
-3. `docs/CURRENT_PROJECT_STATUS.md`
-4. `docs/STAGE_REPORT_20260612_REPRESENTATIVE5_CLOSEOUT.md`
-5. `docs/NEXT_STAGE_AGENT_SELECTION_OPTIMIZATION_PLAN_20260612.md`
+## Where to start (read in order)
 
-Important boundaries:
+1. **`docs/tier2/HANDOFF.md`** — the single resume doc (current phase, design, runtime).
+2. `docs/tier2/benchmark_9_datasets.md` — authoritative 9-metric verdict.
+3. `findings.md` — per-metric, source-cited evidence.
+4. `task_plan.md` (Phase 24) + `progress.md` — plan and timeline.
+5. `data/datasets/targets/` — the same-protocol leaderboard truth source.
 
-- `data/`, `outputs/`, `.venv/`, `.venvs/`, and local vendor/cache payloads are
-  not part of the portable source tree.
-- Environment reproduction is documented under `docs/environment_freeze/`.
-- Current paper-aligned validation scope is 9 active leaderboards; historical
-  MERFISH Figure 3B is excluded until paper-exact spot-level truth is verified.
-- Representative5 is `5/5` claim-ready but only `5/16` collected paper target
-  rows are beaten, so the next technical priority is Agent selection/config
-  optimization before full active9 execution.
+## Boundaries
+
+- `data/`, `outputs/`, `.venv/`, `.venvs/`, and vendored caches are **not** part of the
+  portable source tree (`outputs/` is gitignored and regenerable).
+- Runtime interpreter: `/home/indulge/envs/spatial-explorer/bin/python3` (`PYTHONPATH=src`).
+- Environment reproduction package: `SpatialExplorer_Core8_Reproducible_Package_20260621/`
+  (16 GB, kept outside this tree); freeze notes under `docs/environment_freeze/`.
+- Discipline: ≤2 parallel GPU tasks, `nohup` long runs, commit per stage; never break
+  blind selection, peek at ground truth, or swap datasets to inflate metrics.

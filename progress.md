@@ -502,3 +502,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - ✅1反超:cell_type-hypo 0.8843>0.863 | 🟡3打平:SDD-DLPFC(0.557)、SDD-STARmap(mVC0.594非0.307)、deconv(0.064平#1) | 🔴5不超/落后:SVG×2(HVG强)、retina(<0.90)、CCI-IPMN(0.80<HG1 0.82非avg0.757)、CCI-MOSTA(<0.52)
 - 根因:docs/SELECTED_9/tool_registry 从完整 targets 里选了宽松行(avg/mean/wrong-figure)+ SVG协议偏离 + 同工具范畴混淆。**targets 目录本身是对的**。
 - 诚实叙事=blind selection matches SOTA(非 beats)。已更新 benchmark_9_datasets.md + SELECTED_9.md + findings.md;删 AUTONOMOUS_RUN_RESULTS_20260620.md。
+
+## 2026-06-21 阶段收尾 + 主线重定(Phase 24 启)
+**用户认知重构**:陌生数据无参照,**指标=Agent 能力的合格证,非目标本身**。据此把项目从"冲 7 超过"重定为**盲态三能力**主线:①选对工具 ②⭐因材施教调参+自我验收(**新建"优化 Agent",最强卖点**)③校准。诚实主张=匹配 SOTA(非通杀)。
+**优化 Agent 设计敲定**:落点 `agents/tool_fidelity.py`;盲态验收信号**不猜、用 9 基准实测校准**(SDD 用 SDMBench 已验证的 PAS/CHAOS/Moran/ASW;分功能);两段式=否决闸门杀退化解+校准权重排序+超 margin 才接受否则退默认;诚实底线=GT 只离线一次性验证信号→冻结→盲部署。
+**Agent 清点**:当前 ~11 个 LLM 角色 Agent(Orchestrator/Planner/Analyst/DataScout/Moderator/Interpreter/knowledge_validator/literature/vlm_interpreter/Cartographer),**无**专职"按数据特征调参→自评→留/退"者 → 这就是要补的。
+**收尾清理**:① 删 14GB 废 output(run1_* 中止部分跑,gitignored 可重生)② git rm 10 个 SUPERSEDED/过期文档(retracted "7超过"/Plan-A/Phase-15 旧叙事;载入 facts 进 HANDOFF,git 史可恢复)③ tier2 精简 11→3 份权威文档 ④ 改写 HANDOFF.md(新接续入口)+ CURRENT_PROJECT_STATUS.md ⑤ 清 /home/indulge 跑废 orch 脚本。**git 工作区干净,磁盘释放 14GB。**
+**下一步**:P1 保真度审计(纯读码,逐工具列实际配置 vs 论文满配)。新全量跑须等优化 Agent 设计批准 + 盲信号校准完成。

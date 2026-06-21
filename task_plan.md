@@ -548,3 +548,26 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 
 ## ⚠️ Phase 23 — 诚实校准:Phase 22 的"冲7超过"目标已被严格核对取代(2026-06-21)
 9 指标严格核对(targets 同口径 + 原始论文 + 子代理)定论:**1反超(cell_type-hypo)+3打平+5不超/落后**,非"7超过"。Phase 22 的优化提分多是错baseline/协议偏离虚高。**新目标 = 诚实定位"matches SOTA via blind selection",修3个真bug(deconv Fig3A→Fig2、CCI metric口径、baseline校正)。** 见 benchmark_9_datasets.md + findings.md 最终定论。
+
+---
+
+## 🎯 Phase 24 — 盲态能力主线 + 新建"优化 Agent"(2026-06-21 用户重定,收尾后开)
+**定调**:陌生数据无参照,**指标=Agent 能力合格证,非目标**。卖点 = 盲态三能力:①选对工具 ②⭐因材施教调参+自我验收(新优化 Agent,最强)③校准。诚实主张 = **匹配 SOTA(非通杀)**,信息允许处可超。
+**诚实底线**:GT 只离线一次性验证盲信号→冻结→陌生数据 100% 盲跑;绝不逐数据集偷答案/手改输出/换数据集刷分/毁盲选。
+
+### ⭐ 优化 Agent 设计(命门 = 盲态验收信号)
+- **落点** `agents/tool_fidelity.py`(已存在);复用 `selection_shadow_ranking`+`all_feasible_sweep`,搜索空间 {工具}→{工具×配置}。
+- **盲信号不猜、用 9 基准实测校准**:每候选信号算「盲信号 vs 真指标」秩相关,留能预测真值的。分功能:SDD=PAS↓/CHAOS↓/Moran/ASW↑(SDMBench 已验证);deconv=重构残差↓;SVG=选中基因 Moran+子采样稳定;cell_type=marker 自洽+置信熵。
+- **两段式**:否决闸门(域数合理、不糊成一团)杀退化解 → 幸存者按校准权重排序 → 盲态超 margin 才接受,否则退默认(零下行)。
+- **4 铁律**:①只用盲信号不碰 GT ②配置搜索小+有机理依据+数据特征驱动(非暴力网格)③超 margin 才接受 ④全程留痕=校准证据。
+
+### 步骤
+- [ ] **P1 保真度审计**(纯读码):逐工具列「实际配置 vs 论文满配」。已知欠调:deconv DSTG/SD2 epochs=2、CCI num_epoch=1;cell_type 已有满配支(epochs=50,海马 0.8843 走它)。产审计表,用户过目。
+- [ ] **P2 改码**:补保真(通用规则 n_spots<50k→满配)+ 装校准探针(记盲自信+候选排名)。full suite 无回归→commit。
+- [ ] **P2.5 新建优化 Agent**,SDD/DLPFC-12 试水(盲信号文献已验证+欠调明显+12 片立看泛化)。
+- [ ] **P3 一次干净全量**:9 基准+3 无榜功能(QC/pathway/GRN)+真实数据图,独立不干预,≤2 并行 nohup。
+- [ ] **P4 反向分析**→改码→必要重跑;算三能力指标:选择准确率/校准度(Spearman)/保真度(vs 论文值)。
+- [ ] **P5 陌生数据"Wow"演示** + main.ipynb 专业报告 + env 复现包收尾 + sha256 校验。
+
+### 收尾完成(2026-06-21)
+- [x] 删 14GB 废 output(中止部分跑,可重生);删 10 个 SUPERSEDED/过期文档;tier2 精简到 3 份;改写 HANDOFF+CURRENT_PROJECT_STATUS;清理 /home/indulge 跑废 orch 脚本。git 工作区干净。

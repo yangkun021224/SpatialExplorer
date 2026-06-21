@@ -1,57 +1,76 @@
-> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+# SpatialExplorer — 交接文档(新对话从这里接,2026-06-21 收尾后)
 
-# SpatialExplorer Tier-2 — 交接文档(新对话框从这里接,2026-06-19)
+> 新会话**只读这一份**即可接上当前阶段。权威指标定论见 `docs/tier2/benchmark_9_datasets.md`;
+> 逐条证据见 `findings.md`;计划见 `task_plan.md` Phase 24;真值源见 `data/datasets/targets/`。
 
-> 新会话只读这一份即可接上。配套深读:`docs/tier2/gate_decision.md`(SDD 闸门全过程)、
-> `docs/tier2/objective_study_findings.md`(目标函数研究)、`docs/tier2/breadth_celltype.md`(广度)。
+## 0. 项目定位(主线,2026-06-21 重定)
+产品 = 自主 LLM Agent,在**陌生数据、无 GT、无排行榜**下端到端做空间转录组 8 功能。
+**真实世界没有参照物;指标只是 Agent 能力的"合格证",不是目标本身。**
 
-## 0. 项目创新定位(主张的锚)
-产品 = 自主 LLM Agent 端到端做空间转录组 8 功能。**核心创新 = 盲(不偷看答案/排行榜)前提下:
-①选对工具 ②用数据特征+生物学知识优化方法 ③无答案也能判断好坏+校准置信度。**
-立得住的新颖性 = 泄露受控范式 + **知识引导盲选** + **⭐量化盲选天花板** + 校准诚实。
-诚实主张 = 盲跑跨功能**匹配 SOTA**、信息允许处超越、**不通杀(有物理天花板)**。目标 NatComms/GB 级。
-**不要再追"通杀超越 SOTA"——已被自己证据否定。**
+**核心创新 = 盲态三能力:**
+1. **选对工具**(blind selection)——已验证:几乎每个功能 Agent 自己盲选到 SOTA 工具。
+2. ⭐**因材施教调参 + 自我验收**(adaptive optimization)——**本阶段要新建的"优化 Agent",最强卖点**:
+   按数据特征调算法配置、盲态自评、只保留被验证的改进,差就退回默认(零下行风险)。
+3. **知道自己做得好不好**(calibration)——盲态自信与真实质量校准。
 
-## 0.5 冲 NM 的路线 + 验收红线(2026-06-19 确认)
-**NM 不要"刷分超越 SOTA"(已证伪),要"新能力/新范式 + 社区价值 + 真实部署验证 + 严谨"。**
-NM 路线(按序):**Plan A(知识引导选择) → 广度打满 8 功能 → ⭐真实数据部署的"Wow"发现演示(NM 胜负手) → 三证据轨道 figures(自主改进+诚实天花板 / 泄露受控 / 校准诚实) → 论文**。
-**广度阶段验收红线(每个 benchmark 都要守)**:落点必须落在**已发表方法分布的上半区/贴近最佳**;
-- 贴近最佳(差 ≲0.02–0.05)或高于中位 = ✅ 达标(证明 Agent 能力);
-- 低于中位 = ⚠️ 诊断(选错工具? 执行没对齐?);明显垫底 = 🔴 必修。
-**9 个 benchmark = 校准锚点(对手),证明"自主盲选+执行达专家级",不需超越,但一个都不能踩红线。** 公平性守死(同协议/同指标/真 K/不偷看)。
+诚实主张 = 盲跑跨功能**匹配 SOTA(非通杀超越)**,信息允许处可超(海马 0.8843>0.863)。
+**不再追"7 超过"——已被自己证据否定。**
 
-## 1. 运行环境(必读)
-- 解释器:`/home/indulge/envs/spatial-explorer/bin/python3`(有 squidpy/instructor/GraphST/torch+cuda)。
-- baseline 工具 conda 环境**早就装好**(`micromamba env list` 见):`legacy_pyg`(adept,torch1.11+PyG,R 4.2)、`r_spatial`(mclust,R 4.6)、modern_pyg 等。**之前误判"adept 没装"是因为 `conda` 不在 PATH**。
-- 产品跑法:`run_agent.py --dataset <X> --core8-pipeline [--reference-h5ad <ref> --reference-label-column celltype] --output-dir <dir>`;SDD restart 数用 env `SPATIAL_EXPLORER_GRAPHST_SEEDS=0,1,2,3,4`。
-- 后台跑 + waiter(轮询 pid,退出回唤)保持长任务不断线。**用户对 CPU 敏感**(暂停时先停 CPU 重活;adept 在 4090 上只能 CPU,慢)。
+## 1. 指标诚实定论(2026-06-21,严格核对原始论文 + targets/)
+**1 名义反超 + 3 打平 + 5 不超/落后**:
 
-## 2. 已完成(本阶段,master 已 commit)
-**SDD Stage-C 闸门 = CONDITIONAL GO**(详见 gate_decision.md):
-- F1 坐标 bug 修复(f209d3a):array 索引→像素坐标,151669 0.48→0.68;F2 上报泄露自查自纠(07b5017)。
-- 工具通用多 restart+PAS(91d3550):graphst+stagate+banksy。
-- 6 片 DLPFC:median gap −0.015,beat 2/6(BST-best=GraphST 的片都赢);adept 修复(rpy2 抓错系统R<4.0→绑 legacy_pyg R 4.2;mclust 子进程剥离泄露 R 变量)→ adept 能跑但高 PAS 盲选不中。
-- **广度 cell-type 跨 2 组织匹配 SOTA**(hypothalamic 0.834/0.863,retina 0.829/0.90);reference-based 功能默认 bounded-smoke(query~2000),全规模=env config(无需改码)。
+| 功能/数据 | 指标 | agent | 同协议真值 | 判定 |
+|---|---|---|---|---|
+| SDD DLPFC-12 | ARI | ~0.50–0.55 | GraphST 12 片 0.557 | 🟡 打平/略低 |
+| SDD STARmap(mVC) | ARI | banksy 0.573 | ADEPT 0.594 | 🟡 打平 |
+| cell_type 海马 | Acc | **0.8843** | STAMapper 0.863 | ✅ **反超** |
+| deconv seqFISH+ | JSD↓ | 0.064 | Fig2 SpatialDWLS 0.064 | 🟢 打平 #1 |
+| SVG DLPFC/her2st | 下游ARI | 弱 | HVG 已强(0.416/0.122) | 🔴 不超 |
+| cell_type 视网膜 | Acc | 0.82–0.87 | DV1 中位 0.90 | 🔴 落后 |
+| CCI IPMN/MOSTA | F1 | 0.80/~0.40 | 0.82 / 0.52 | 🟠🔴 落后 |
 
-**⭐ 目标函数研究(本会话核心,b0e638b,见 objective_study_findings.md)**:
-- 通用 GT-free 信号(pas/emb_sil/expr_sil/marker/balance/agree)**都不追踪 ARI(跨片翻转)**;没有盲准则稳过当前 pas_min(均值 0.541,beat 2/4);连 oracle 也只 beat 3/4(151507 池内无赢家)→ **盲选天花板已量化**。
-- **生物学弱监督是唯一方向一致信号**(已知 DLPFC 层 marker→伪标签→一致性):修好 151507 陷阱(0.40→0.49)、151676 反超 SOTA(0.598)。但粗、均值略低、混 PAS 会重引陷阱。
-- 脚本:`scripts/tier2_objective_{study,analyze,biology}.py`;数据:`docs/tier2/objective_study.json`(4片×8seed 信号面板)。
+旧"7 超过"由**错 baseline 行**(avg/mean/wrong-figure)+ **协议偏离**(SVG tuned-Leiden/best-of-two)+
+**同工具范畴混淆**("超过 STAMapper"时其实在跑 STAMapper)造成,已全部 retract。
+`data/datasets/targets/` 本身是对的——旧 docs 选了宽松行。
 
-## 3. ✅ Plan A 已完成(2026-06-19)→ 下一步 = Phase 15 广度
-**Plan A 闭环**(详见 `biology_validation.md` + `biology_validation_PREREG.md` + `biology_selection_codemap.md`):
-- 12 片 × 8 seed 全跑;**裁决 = B(门控)**,严格对照预注册门(P1 held-out 非劣过;失败限于 K=5 panel 过覆盖,K 不匹配可盲检)。
-- **已落地产品(两站点,TDD)**:`agent_runtime/biology_markers.py`(panel/agreement/gate/glue)+ `orchestrator._select_best_domain_col`(+col_marker_agreement)+ `core8_figures`(上报站,新 basis `blind_biology`,+marker_panel 参数)。门控:markers present + K 一致才开,否则回退 PAS(无回退风险)。
-- **in-product 净效应(12 片)**:K=5 门控关 Δ=0(零伤),K=7 Δ=+0.0123,全 12 Δ=+0.0082;**诚实权衡**:换 2 个 SOTA-best beat 换均值↑/稳健↑/救陷阱,所有 pick 仍在 median 红线上(= 匹配 SOTA 主张,非通杀)。
-- commit:ef7940b(裁决)/6449456(14.3)/9753329(14.4)。测试:biology 8 + SDD 11 全过,零新回归。
+## 2. 本阶段核心 = 新建"优化 Agent"(Phase 24)
+当前 ~11 个 LLM 角色 Agent(Orchestrator/Planner/Analyst/DataScout/Moderator/Interpreter/
+knowledge_validator/literature/vlm_interpreter/Cartographer 等),**但没有一个负责"按数据特征调算法配置→试→自评→留或退"。这就是要补的。**
+- **落点**:`agents/tool_fidelity.py`(552 行,已存在脚手架);复用 `agent_runtime/selection_shadow_ranking.py`
+  + `all_feasible_sweep_execution_package.py` 的盲选打分,把搜索空间从 {工具} 扩成 {工具 × 配置}。
+- **盲态验收信号(命门)**:**不猜,用 9 基准实测校准**——对每个候选盲信号算「盲信号 vs 真指标」秩相关,
+  留能预测真值的、扔不能的。SDD 信号文献(SDMBench)已验证可用:PAS↓ / CHAOS↓ / Moran's I / ASW↑。
+  信号**分功能**(deconv 用重构残差↓、SVG 用选中基因 Moran's I + 子采样稳定性、cell_type 用 marker 自洽 + 置信熵)。
+- **机制 = 两段式**:否决闸门(域数合理、不许糊成一团)杀退化解 → 幸存者按**校准权重**排序 →
+  盲态好过一个 margin 才接受,否则**退回默认**。
+- **4 条铁律**:①只用盲信号、不碰 GT ②配置搜索小、有机理依据、数据特征驱动(**非暴力网格**,暴力 best-of-N = SVG 注水本质)③盲态超 margin 才接受 ④全程留痕(配置/盲分/决策)= 校准证据。
+- **诚实边界(底线)**:GT 只在**离线、一次性、跨整个基准集**用来验证盲信号是否可信 → 冻结 → 陌生数据 100% 盲跑。**≠ 逐数据集偷答案。**
 
-**下一步 = Phase 15 广度**(见 `breadth_redline.md` + task_plan Phase 15):
-1. 只 ~4 功能有真榜单(SDD✅/cell_type✅ 已达标;**deconv / CCI 待补**)。SVG=模拟/QC/pathway/GRN=无榜单 → 诚实"覆盖/定性"。
-2. deconv(seqFISH+ GT proportions,JSD/RMSE)、CCI(全规模 env + 异组织)逐个红线校验。守红线:落已发表上半区/不垫底;公平(同协议/真 K/不偷看)。
-3. **每步回头检查**,阶段 commit,不钻牛角尖,不通杀执念;GPU 任务分片 checkpoint 防重启丢失。
+## 3. 阶段进程(Phase 24)
+- **P1 保真度审计**(纯读码,零风险):逐工具列「实际配置 vs 论文满配」。已知欠调:deconv DSTG/SD2 `epochs=2`、
+  CCI CellNEST `num_epoch=1`;cell_type 已有 benchmark 满配支(`epochs=50`,海马走它得 0.8843)。
+- **P2 改码**:补保真(通用规则,如 `n_spots<50k→满配`)+ 装校准探针(每跑记录盲自信 + 候选排名)。
+- **P2.5 新建优化 Agent**,SDD/DLPFC-12 试水(盲信号文献已验证 + 欠调痕迹明显 + 12 片立看泛化)。
+- **P3 一次干净全量**:9 基准 + 3 无榜功能(QC/pathway/GRN)+ 真实数据图,独立不干预。
+- **P4 反向分析** → 改码 → 必要重跑;算三能力指标:选择准确率 / 校准度(Spearman)/ 保真度(vs 论文值)。
+- **P5 陌生数据"Wow"演示** + main.ipynb 专业报告 + env 复现包收尾。
 
-## 4. 关键文件
-- 产品:`run_agent.py`、`src/spatial_explorer/agents/{orchestrator,analyst_agent}.py`、`src/spatial_explorer/agent_runtime/core8_figures.py`、`src/spatial_explorer/ground_truth.py`(compute_pas)。
-- adept:`baselines/runners/adept_runner.py`(R_HOME 修复)、`baselines/runners/_common.py`(mclust 子进程 R 剥离)。
-- 研究:`scripts/tier2_objective_*.py`、`docs/tier2/objective_study*.{json,md}`、`docs/tier2/gate_decision.md`、`docs/tier2/breadth_celltype.md`。
-- 计划:`task_plan.md` Phase 13 + 研究专题;`progress.md` 时间线。
+## 4. 承接的关键事实(从已删旧文档载入,git 历史可查)
+- **盲选天花板已量化**(原 objective_study_findings):通用 GT-free 信号跨片会翻转方向,连 oracle 也只
+  beat 3/4 → "不通杀"有**物理依据**;优化 Agent 必须尊重这个天花板(这正是它需要"退回默认"的根本理由)。
+- **生物学弱监督**是少数方向一致的盲信号(已知层 marker → 伪标签 → 一致性),可作优化 Agent 候选盲信号之一;
+  已落地 `agent_runtime/biology_markers.py` + `orchestrator._select_best_domain_col`(门控:marker present + K 一致才开,否则回退 PAS)。
+- **工具保真度 = 最大合法杠杆**:海马满 reference → 0.8843 > 论文 0.863 已证——**跑满配 ≠ 作弊**。
+
+## 5. 运行环境(必读)
+- 解释器:`/home/indulge/envs/spatial-explorer/bin/python3`,`PYTHONPATH=src`(有 squidpy/instructor/GraphST/torch+cuda)。
+- 跑法:`python3 run_agent.py --dataset <X> --core8-pipeline --benchmark [--reference-h5ad <ref> --reference-label-column celltype] --output-dir <dir>`。
+- DLPFC 标准 = **12 切片均值**;12 片已全注册(151507–151676,GT=original_domain)。
+- baseline conda 环境已装(micromamba:`legacy_pyg`/`r_spatial`/`modern_pyg`)。
+- **纪律(守死)**:≤2 并行 GPU(防重启)、nohup(防断线)、每阶段 commit;**绝不**手改输出 / 偷看 GT / 换数据集刷分 / 毁盲选。
+- env 复现包:`/mnt/f/Resource/SpatialExplorer_Core8_Reproducible_Package_20260621/`(16GB,**勿删**)。
+
+## 6. 关键文件
+- 产品:`run_agent.py`、`agents/{orchestrator,planner_agent,analyst_agent}.py`、`agents/tool_fidelity.py`(**优化 Agent 落点**)、
+  `agent_runtime/{selection_shadow_ranking,all_feasible_sweep_execution_package,core8_pipeline_blueprint,biology_markers}.py`、`ground_truth.py`(compute_pas)。
+- 权威文档:`docs/tier2/benchmark_9_datasets.md`(指标定论)、`data/datasets/targets/`(真值源)、`findings.md`、`task_plan.md` Phase 24、`progress.md`。
