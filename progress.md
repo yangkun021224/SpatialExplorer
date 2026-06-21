@@ -446,3 +446,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **诊断 recall 瓶颈**:CCI-MOSTA bounded(4000细胞/**24 LR对**)=F1 0.162(precision 0.75 高/recall 0.09 极低)。**24 LR 对是人为限制** → 提到 500 重跑测 recall(进行中)。IPMN 全规模 commot(6000细胞/200 LR)进行中,目标逼近 0.72。
 - **deconv 重判**:JSD 0.064 vs 0.01 是**小绝对差**(都近0,中游不丢人),非"big gap"。CCI 才是真 big-gap 重点。
 - **正在跑**:MOSTA-fullLR(60280)、IPMN-HG1-full(60856)、hypo 交付(55147)。3 并行(2 CPU + 1 GPU)。
+
+### 2026-06-21 — 多智能体工具集成审计 + 修复(用户直觉:工具集成 bug 系统性压低指标)
+- **审计 workflow**(5 功能并行 + 对抗验证):23 候选 bug,9 高影响,验证确认多个真 bug。**SDD 相对干净**(真跑 GraphST/STAGATE)。
+- **修复1 — CCI commot crosswalk**(commit 1b8367d):native 路径漏用 `_LR_PATHWAY_RULES` → IPMN 0.43→**0.80**(匹配 SpaCCI 0.757)。
+- **修复2 — SVG 方差预筛**(commit 65e1971):8 个 SVG adapter + Moran 都先按方差/HVG 预筛 → SVG 锁在 HVG 池超不过 HVG。去掉后 SPARK-X 排全部 21804 基因 → **DLPFC 0.288→0.4886、her2st 0.144(没超)→ 0.1301 翻盘超 HVG**。实测确认。
+- **修复3 — --benchmark 全规模模式**(commit bb709a4):一个 flag 设全部 bounded 默认到全规模(STAMapper/SVG/deconv/CCI)+ 禁用 deconv retained 离线捷径(真盲跑)。CCI adapter caps 改 env 可读。复现性:一个 flag 复现 headline 数字,无需懂各工具 env。
+- **净效果:5 个超过 → 7 个超过/匹配**(+CCI-IPMN +her2st-SVG),全合法(修真 bug,不造假/不破坏盲选/不换数据集)。
+- **剩余低影响项**:cell_type 标签 crosswalk(只影响 scType 非主力 STAMapper)、deconv fresh-run 需注册 seqFISH+ 数据集、SpaCCI 缓存重跑。
