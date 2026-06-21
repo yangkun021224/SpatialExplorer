@@ -490,6 +490,11 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] 20.2 分诊修 5 个既有测试失败(SDMBench derived 解包缺 151673.h5ad / GRN rankings manifest×2 / tool-count / trial-path validation)
 - [x] 20.3 16.11 K 盲估 ✅:`estimate_k_blind`(KMeans+silhouette,subsample)+ profiler 无GT时算 `suggested_n_classes` + orchestrator 盲回退 + `n_classes_source`(ground_truth/blind_silhouette)诚实标注。集成验证:无标签 5-簇 adata→盲估 K=5。2+110 测试过。**无标签部署 gate 解除。**
 
+### Phase 21 — 关闭明显短板(自主续,2026-06-20)
+**目标**:补 8/9 里最明显的诚实落后;科学**诊断→对症修复→验证**,不盲调。
+- [x] 21.1 **hypothalamic cell_type 0.48 诊断+修复** ✅:诊断排除词表(6/6 匹配)/基因重叠(153/160)/reference 质量——**根因=`max_reference_cells=5000` 上限饿死 12 类少数类**(STAMapper 退化预测多数类 Excitatory→Inhibitory)。对症修:`cell_type_adapters.py:~408` 加 env 覆盖 `SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS`+`MAX_GENES`。全量 `MAX_REFERENCE_CELLS=30000 MAX_GENES=2000 EPOCHS=60 N_PASS=8` → **Accuracy 0.4838→0.8843(超对手 0.863),9/9 类全预测**,Excitatory acc 0.87(原 0.00)。残留小类 Ependymal(569)仍塌陷=可接受。`outputs/bench_celltype_hypo_fullref`。已传播 docs+memory+commit。
+- [ ] 21.2 据 21.1 结果决定下一项(CCI-MOSTA / SVG 空间聚类 / 其它)。
+
 ### 自主运行护栏
 - 长任务(全流程跑)用 `run_in_background`,跨轮 + 跨限流存活。
 - 限流(`Server is temporarily limiting requests` / `Rate limited`)= 暂时:等一会重连/轮询,**不放弃**。

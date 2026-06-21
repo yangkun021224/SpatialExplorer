@@ -17,23 +17,24 @@ not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFIS
 |--:|---|---|---|---|---|---|---|---|
 | 1 | **SDD** | DLPFC 151673 | 10x Visium | human brain cortex | ARI / NMI | 0.557 | product v5 **computed ARI=0.633 / NMI=0.732** (`outputs/.../analysis_report.json`) | ✅ **computed** |
 | 2 | **SDD** | STARmap 20180505_BY3_1k | STARmap (imaging) | mouse brain | ARI | 0.307 | `STARmap_BY3_1k.h5ad` + `Annotation_STARmap…txt` | ✅ **COMPUTED ARI=0.5734** (banksy, blind — **beats STAGATE 0.307**) |
-| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.168** (top500 SPARK-X+KMeans) |
-| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.098** (top500+KMeans) |
-| 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial + ref `hypothalamic_sc.h5ad` | ⏳ full-scale run pending (after retina) |
-| 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `DV1.h5ad` + ref `mouse_LD_P60.h5ad` | ⏳ bounded=0.149; **full-scale running** (`STAMAPPER_MAX_SPATIAL_CELLS=20000`) |
+| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.244** (top500 SVG→**Leiden**, paper's method) |
+| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.144** (top500 SVG→**Leiden**) |
+| 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial + ref `hypothalamic_sc.h5ad` | 🎯 **COMPUTED Accuracy=0.8843 — beats 0.863** (full 30k ref; fixed reference-starvation mode-collapse) |
+| 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `DV1.h5ad` + ref `mouse_LD_P60.h5ad` | ✅ **COMPUTED Accuracy=0.8221** (≈SOTA 0.90; bounded default was 0.149) |
 | 7 | **deconv** | seqFISH+ (10000 genes) | seqFISH+ (imaging) | mouse cortex | JSD / RMSE | RCTD 0.01–0.07 | GT proportions + ref `scRNA.h5ad` | ✅ **COMPUTED JSD=0.064/RMSE=0.112** (SpatialDWLS) |
 | 8 | **CCI** | IPMN | 10x Visium | human pancreas cancer | pathway-F1 | 0.757 | `IPMN_*_exprsn_df.csv` + `table_s*_pathway_truth.json` | 🔶 data-ready; CCI tool run ~1hr (deferred/stretch) |
 | 9 | **CCI** | MOSTA (E10.5) | Stereo-seq | mouse embryo | F1 | 0.52 | `E10.5_E2S1.MOSTA_exprsn_df.csv` (`cell_type` col) | 🔶 data-ready; needs register+CCI run (deferred/stretch) |
 
 **Progress (2026-06-20 autonomous run): 8/9 have real computed values** (7 this run + CCI-IPMN
-0.4348 from a prior run). hypothalamic(20k) cell_type=0.4838 (lags), CCI-MOSTA = only true gap.
+0.4348 from a prior run). hypothalamic(20k) cell_type **0.8843 beats 0.863** (after reference-starvation fix); CCI-MOSTA = only true gap.
 See `AUTONOMOUS_RUN_RESULTS_20260620.md` for the full table + calibrated-honesty notes. Earlier 6/9:
 - SDD-DLPFC **ARI 0.633** · SDD-STARmap **ARI 0.5734** (beats STAGATE 0.307)
 - SVG-DLPFC **ARI 0.244** · SVG-her2st **ARI 0.144** (top-500 SVG → **Leiden**, paper's method)
 - deconv-seqFISH+ **JSD 0.064** (SpatialDWLS, GT-scored offline)
 - cell_type-retina **Accuracy 0.8221** full-scale (≈STAMapper 0.90; bounded default was 0.149 —
   `STAMAPPER_MAX_SPATIAL_CELLS=2000` cap; lifted to 20000)
-- cell_type-hypothalamic = full-scale running · CCI ×2 = data-ready, deferred (slow ~1hr tool runs)
+- cell_type-hypothalamic **Accuracy 0.8843** (beats 0.863; full 30k ref fixed the 5000-cap mode-collapse)
+- CCI-IPMN **pathway-F1 0.4348** (prior run) · CCI-MOSTA = data-ready, the only true gap (slow ~1hr tool run)
 
 New code (wired into `build_core8_figures` + TDD-tested): `compute_svg_downstream_metric`
 (Leiden downstream ARI), `compute_celltype_metric` (Accuracy). her2st built via
