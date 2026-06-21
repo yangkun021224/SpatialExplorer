@@ -1653,7 +1653,16 @@ def run_commot_native_cci_adapter(
     """
     import anndata as ad
     import commot as ct
+    import os
     import scanpy as sc
+
+    # Env-overridable so benchmark/full-scale mode lifts the bounded-smoke defaults. The default
+    # 24 LR pairs only covers a handful of CellChatDB pathways -> low pathway recall; the full
+    # CellChatDB (max_lr_pairs>=~700 or 0=unbounded) is required to reproduce the paper-level F1.
+    max_cells = int(os.environ.get("SPATIAL_EXPLORER_CCI_MAX_CELLS", str(max_cells)))
+    _lr_env = os.environ.get("SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS")
+    if _lr_env is not None:
+        max_lr_pairs = int(_lr_env)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     expr = pd.read_csv(expression_csv, nrows=max_cells if max_cells > 0 else None)

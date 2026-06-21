@@ -1954,6 +1954,12 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                          "(force ground_truth_col=None). The domain count K is then estimated "
                          "BLINDLY (silhouette) and no ARI/accuracy is scored — exactly the "
                          "real-world case of analysing a brand-new unlabeled sample.")
+    p.add_argument("--benchmark", action="store_true",
+                    help="BENCHMARK/REPRODUCIBILITY MODE: run every reference-based tool at FULL "
+                         "scale instead of the bounded-smoke defaults (which silently produce "
+                         "fake-low metrics), and disable the retained-prediction offline shortcut "
+                         "so deconvolution runs FRESH (blind). One flag => the headline benchmark "
+                         "numbers reproduce without needing to know each tool's env overrides.")
     p.add_argument(
         "--tool-selection-mode",
         choices=["rule", "llm", "hybrid"],
@@ -2295,6 +2301,33 @@ def _build_top_parser() -> "argparse.ArgumentParser":
 def main():
     parser = _build_top_parser()
     args = parser.parse_args()
+
+    # Benchmark/reproducibility mode: run reference-based tools at FULL scale (the bounded-smoke
+    # defaults silently produce fake-low metrics, e.g. STAMapper mode-collapse, deconv tiny
+    # subsamples) and disable the retained-prediction offline shortcut so deconvolution runs FRESH
+    # (blind). setdefault => an explicit user env still wins. One flag => the headline benchmark
+    # numbers reproduce without anyone needing to know each tool's individual env overrides.
+    if getattr(args, "benchmark", False):
+        _bench_env = {
+            "SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS": "100000",
+            "SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS": "100000",
+            "SPATIAL_EXPLORER_STAMAPPER_MAX_GENES": "5000",
+            "SPATIAL_EXPLORER_STAMAPPER_EPOCHS": "60",
+            "SPATIAL_EXPLORER_STAMAPPER_N_PASS": "8",
+            "SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES": "0",   # unbounded SVG input gene set
+            "SPATIAL_EXPLORER_SVG_MAX_GENES": "2000",
+            "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",
+            "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS": "100000",
+            "SPATIAL_EXPLORER_DECONV_MAX_GENES": "5000",
+            "SPATIAL_EXPLORER_CCI_MAX_CELLS": "10000",
+            "SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS": "0",   # 0 = full CellChatDB (no LR truncation)
+        }
+        for _k, _v in _bench_env.items():
+            os.environ.setdefault(_k, _v)
+        # deconvolution: run FRESH (blind) instead of scoring a retained pre-computed prediction
+        os.environ.pop("SPATIAL_EXPLORER_DECONV_RETAINED_PREDICTION_CSV", None)
+        print("[benchmark] full-scale mode: STAMapper/SVG/deconv caps lifted; deconvolution "
+              "retained-prediction offline shortcut disabled (fresh blind run).")
 
     # Deployment mode: treat the dataset as genuinely unlabeled (16.11). Null its
     # ground_truth_col so the scout blind-estimates K (suggested_n_classes) and the
