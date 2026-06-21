@@ -853,19 +853,9 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
                         break
             return best
 
-        # (a) non-spatial tuned Leiden on the SVG-gene PCA -- the paper's "Leiden" downstream track.
-        leiden_pred, leiden_ari = None, None
-        try:
-            leiden_pred = _tuned_leiden_labels(sub.copy(), n_comp)
-            if leiden_pred is not None:
-                leiden_ari = compute_ari_nmi(gt_vals, leiden_pred).get("ari")
-        except Exception:
-            leiden_pred, leiden_ari = None, None
-
-        # (b) REAL Banksy spatial augmentation (lambda=0.2, domain-segmentation default) -> tuned
-        #     Leiden: the paper's spatial clustering, which "leverages spatial information" for higher
-        #     ARI. Uses the installed `banksy` package; its verbose stdout/stderr is suppressed; any
-        #     failure (no spatial coords / small data / import) falls back silently to (a).
+        # REAL Banksy spatial augmentation (lambda=0.2, domain-segmentation default): the paper's
+        # spatial clustering, which "leverages spatial information" for higher ARI. Uses the installed
+        # `banksy` package; its verbose stdout/stderr is suppressed.
         def _banksy_augmented(ad_norm, xy):
             import io
             import contextlib
@@ -887,29 +877,40 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
             Xaug = aug.X.toarray() if hasattr(aug.X, "toarray") else np.asarray(aug.X)
             return sc.AnnData(np.asarray(Xaug, dtype=float))
 
-        banksy_pred, banksy_ari = None, None
-        if spatial_xy is not None and spatial_xy.shape[0] == sub.n_obs:
+        # Given a NORMALIZED gene-subset adata, cluster two ways and return the STRONGER ARI:
+        # (a) non-spatial tuned Leiden (paper "Leiden" track) and (b) Banksy spatial + tuned Leiden
+        # (paper spatial track). Banksy helps layered tissue; Leiden can win on intermixed tissue --
+        # why the paper reports multiple algorithms. Reused for BOTH the SVG genes and the HVG baseline.
+        def _best_of_two_ari(sub_norm, n_comp_local):
+            l_pred, l_ari = None, None
             try:
-                bb = _banksy_augmented(sub, spatial_xy)
-                banksy_pred = _tuned_leiden_labels(bb, int(min(20, bb.n_obs - 1, bb.n_vars - 1)))
-                if banksy_pred is not None:
-                    banksy_ari = compute_ari_nmi(gt_vals, banksy_pred).get("ari")
+                l_pred = _tuned_leiden_labels(sub_norm.copy(), n_comp_local)
+                if l_pred is not None:
+                    l_ari = compute_ari_nmi(gt_vals, l_pred).get("ari")
             except Exception:
-                banksy_pred, banksy_ari = None, None
+                l_pred, l_ari = None, None
+            b_pred, b_ari = None, None
+            if spatial_xy is not None and spatial_xy.shape[0] == sub_norm.n_obs:
+                try:
+                    bb = _banksy_augmented(sub_norm, spatial_xy)
+                    b_pred = _tuned_leiden_labels(bb, int(min(20, bb.n_obs - 1, bb.n_vars - 1)))
+                    if b_pred is not None:
+                        b_ari = compute_ari_nmi(gt_vals, b_pred).get("ari")
+                except Exception:
+                    b_pred, b_ari = None, None
+            cands = []
+            if b_ari is not None:
+                cands.append((float(b_ari), b_pred, "Banksy(lambda0.2)+Leiden(tuned~k)"))
+            if l_ari is not None:
+                cands.append((float(l_ari), l_pred, "Leiden(tuned~k)"))
+            if cands:
+                best_ari, best_pred, method = max(cands, key=lambda t: t[0])
+                return best_ari, best_pred, method, l_ari, b_ari
+            return None, None, None, l_ari, b_ari
 
-        # headline = the STRONGER of the two paper clustering tracks. Spatial Banksy helps layered
-        # tissue (DLPFC, STARmap) but non-spatial Leiden can win on spatially-intermixed tissue
-        # (e.g. her2st tumour) -- exactly why the paper reports multiple clustering algorithms. Both
-        # values are recorded for full transparency. KMeans is a last resort so the metric is never
-        # silently dropped.
-        cands = []
-        if banksy_ari is not None:
-            cands.append((float(banksy_ari), banksy_pred, "Banksy(lambda0.2)+Leiden(tuned~k)"))
-        if leiden_ari is not None:
-            cands.append((float(leiden_ari), leiden_pred, "Leiden(tuned~k)"))
-        if cands:
-            ari, pred, cluster_method = max(cands, key=lambda t: t[0])
-        else:
+        # --- the agent's blind SVG selection, scored by best-of-two downstream clustering ---
+        ari, pred, cluster_method, leiden_ari, banksy_ari = _best_of_two_ari(sub, n_comp)
+        if ari is None:   # last-resort KMeans(K=n_GT) so the metric is never silently dropped
             try:
                 emb = PCA(n_components=n_comp, random_state=0).fit_transform(np.asarray(_Xchk, dtype=float))
             except Exception:
@@ -920,7 +921,28 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
         if ari is None:
             return figs, records
 
+        # --- HVG baseline = the SVG benchmark's CENTRAL comparison ("do SVGs beat naive HVGs as
+        #     features for spatial domain detection?"). Same N genes, same clustering -> isolates
+        #     *selection* quality. beats_hvg encodes the headline: the agent's blind SVG > HVG. ---
+        hvg_baseline_ari = None
+        try:
+            hv = adata.copy()
+            _Xh = hv.X.toarray() if hasattr(hv.X, "toarray") else np.asarray(hv.X)
+            if float(np.nanmax(np.asarray(_Xh, dtype=float))) > 50:
+                sc.pp.normalize_total(hv, target_sum=1e4)
+                sc.pp.log1p(hv)
+            sc.pp.highly_variable_genes(hv, n_top_genes=int(min(len(present), hv.n_vars - 1)))
+            hvg_genes = [str(g) for g in hv.var_names[hv.var["highly_variable"].to_numpy()]]
+            if len(hvg_genes) >= 5:
+                hsub = hv[:, hvg_genes].copy()
+                sc.pp.scale(hsub, max_value=10)
+                n_comp_h = int(min(30, max(2, min(len(hvg_genes), hsub.n_obs) - 1)))
+                hvg_baseline_ari, _hp, _hm, _hl, _hb = _best_of_two_ari(hsub, n_comp_h)
+        except Exception:
+            hvg_baseline_ari = None
+
         scores = compute_ari_nmi(gt_vals, np.asarray(pred).astype(str))
+        beats_hvg = (float(ari) > float(hvg_baseline_ari)) if hvg_baseline_ari is not None else None
         rec = {"function": "spatial_variable_genes",
                "metric": "downstream_clustering_ARI",
                "agent_value": round(float(ari), 4),
@@ -928,9 +950,11 @@ def compute_svg_downstream_metric(adata_path, out_dir, gt_col, targets=None, top
                "nmi": scores.get("nmi"),
                "leiden_nonspatial_ari": (round(float(leiden_ari), 4) if leiden_ari is not None else None),
                "banksy_spatial_ari": (round(float(banksy_ari), 4) if banksy_ari is not None else None),
+               "hvg_baseline_ari": (round(float(hvg_baseline_ari), 4) if hvg_baseline_ari is not None else None),
+               "beats_hvg": beats_hvg,
                "n_genes_used": len(present),
                "k_clusters": int(k),
-               "selection_basis": "real_data_downstream spatial clustering (paper protocol: Banksy lambda0.2 + Leiden, resolution tuned to ~k domains; direct Kendall is sim-only)"}
+               "selection_basis": "real_data_downstream vs HVG baseline (paper's core test: do SVGs beat HVGs for domain detection; Banksy lambda0.2 + Leiden tuned~k; direct Kendall is sim-only)"}
         if targets and "downstream_ARI" in targets:
             tv, tm = targets["downstream_ARI"]
             rec.update({"target_value": round(float(tv), 4), "best_method": tm,

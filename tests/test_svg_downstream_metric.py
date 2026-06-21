@@ -71,6 +71,22 @@ def test_reports_both_spatial_and_nonspatial(tmp_path):
         assert "Leiden" in r["agent_method"]
 
 
+def test_reports_hvg_baseline_and_beats_verdict(tmp_path):
+    """The SVG benchmark's CENTRAL test is 'do SVGs beat HVGs for domain detection?'. The metric
+    records an HVG baseline (same N genes, same clustering) and a beats_hvg verdict."""
+    from spatial_explorer.agent_runtime.core8_figures import compute_svg_downstream_metric
+    adata_p = _toy(tmp_path)
+    figs, records = compute_svg_downstream_metric(adata_p, tmp_path, "layer_guess", top_n=12)
+    assert records
+    r = records[0]
+    assert "hvg_baseline_ari" in r, "expected an HVG baseline field"
+    assert "beats_hvg" in r, "expected a beats_hvg verdict field"
+    # when both the SVG ARI and the HVG baseline are computed, beats_hvg must be consistent
+    if r.get("hvg_baseline_ari") is not None:
+        assert isinstance(r["hvg_baseline_ari"], float)
+        assert r["beats_hvg"] == (r["agent_value"] > r["hvg_baseline_ari"])
+
+
 def test_missing_gt_col_returns_empty(tmp_path):
     from spatial_explorer.agent_runtime.core8_figures import compute_svg_downstream_metric
     adata_p = _toy(tmp_path)
