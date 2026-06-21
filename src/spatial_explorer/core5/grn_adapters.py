@@ -29,15 +29,21 @@ except Exception:  # noqa: BLE001
     LocalCluster = None
 
 
+from spatial_explorer.resources import bundled_resource
+
 GRN_RESULT_SCHEMA_VERSION = "grn_result.v1"
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_HUMAN_TF_LIST = (
-    REPO_ROOT
-    / "data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt"
+# Runtime TF lists are bundled INSIDE the package (tool, not data) so GRN runs
+# without the replaceable/deletable data/ tree; legacy data/ path is a fallback.
+DEFAULT_HUMAN_TF_LIST = bundled_resource(
+    "grn",
+    "hs_hgnc_tfs.txt",
+    legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
 )
-DEFAULT_MOUSE_TF_LIST = (
-    REPO_ROOT
-    / "data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/mm_mgi_tfs.txt"
+DEFAULT_MOUSE_TF_LIST = bundled_resource(
+    "grn",
+    "mm_mgi_tfs.txt",
+    legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/mm_mgi_tfs.txt",
 )
 DEFAULT_CELLORACLE_BASE_GRN_DIR = (
     REPO_ROOT

@@ -509,3 +509,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **Agent 清点**:当前 ~11 个 LLM 角色 Agent(Orchestrator/Planner/Analyst/DataScout/Moderator/Interpreter/knowledge_validator/literature/vlm_interpreter/Cartographer),**无**专职"按数据特征调参→自评→留/退"者 → 这就是要补的。
 **收尾清理**:① 删 14GB 废 output(run1_* 中止部分跑,gitignored 可重生)② git rm 10 个 SUPERSEDED/过期文档(retracted "7超过"/Plan-A/Phase-15 旧叙事;载入 facts 进 HANDOFF,git 史可恢复)③ tier2 精简 11→3 份权威文档 ④ 改写 HANDOFF.md(新接续入口)+ CURRENT_PROJECT_STATUS.md ⑤ 清 /home/indulge 跑废 orch 脚本。**git 工作区干净,磁盘释放 14GB。**
 **下一步**:P1 保真度审计(纯读码,逐工具列实际配置 vs 论文满配)。新全量跑须等优化 Agent 设计批准 + 盲信号校准完成。
+
+## 2026-06-21 data↔tool 解耦(用户要求:data 归 data 可替换,tools 归项目)
+**根因**:`data/`(170G)100% gitignored,但工具运行时有 ~70KB 资源硬依赖埋在 `data/derived/`(GRN TF 表×2 + pathway GMT;代码真 load),删 data/ 会让 GRN/pathway 失去开箱即用。
+**做法**:① 新建 `src/spatial_explorer/resources/`(包内,git 跟踪)+ 解析器 `bundled_resource(*parts, legacy=...)`=包内优先、data/ 兜底 ② 拷 3 文件进包(TF表 22KB + GMT 48KB)③ 改 4 处 loader(grn_adapters/pathway_adapters/run_agent/smoke)走解析器 ④ pyproject `package-data += resources/**/*`(随 pip 打包)⑤ 写 `docs/ARCHITECTURE_DATA_SEPARATION.md`。
+**证明**:假 legacy 路径下常量仍 exists=True 解析到包内 → **整盘删 data/,GRN+pathway 照常跑**。SVG policy json 从不 load(纯溯源)无需内置。
+**结论**:`pip 装包 + 配 env` 即可在自有数据跑全 8 功能,**不需 data/**。data/datasets(158G 基准)、derived/*trials*(复现)、core5_tools(4.3G 可选非-pip 工具源码,`.exists()` 优雅门控)= 纯复现,不影响运行。
+**测试**:相关 26 测试全绿;`test_grn_resource_layout_manifest` 2 个失败=**预存**(stash 我的改动后仍红,查的是 GRN trial 产物/scenicplus 手动下载,与本次无关)。
+**遗留(待批)**:core5_tools 4.3G vendored 工具源码概念上属"工具"不该在 data/ 下;可迁 `vendor/` 或留作可选 extras——默认管线不依赖它,留待明确指令。

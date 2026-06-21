@@ -2632,8 +2632,13 @@ def _main_body(args, ds, output_dir):
         # (only --tf-list, which defaults None). cis_target/atac/peak are OPTIONAL, so the
         # SOLE blocker was the missing TF list. Default it to the on-disk human TF list; the
         # GRN adapter auto-adds the mouse list as a candidate and picks by gene-name match.
-        _default_tf_list = Path(__file__).resolve().parent / (
-            "data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt"
+        # TF list is a bundled package resource (tool, not data): GRN runs without
+        # the replaceable/deletable data/ tree. Legacy data/ path stays as fallback.
+        from spatial_explorer.resources import bundled_resource
+        _default_tf_list = bundled_resource(
+            "grn",
+            "hs_hgnc_tfs.txt",
+            legacy="data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt",
         )
         _tf_list = _res_path(getattr(args, "tf_list", None)) or (
             _default_tf_list if _default_tf_list.exists() else None

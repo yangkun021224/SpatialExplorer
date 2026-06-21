@@ -11,6 +11,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.resources import bundled_resource
+
 
 DEFAULT_DLPFC_H5AD = Path(
     "data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"
@@ -24,7 +26,11 @@ DEFAULT_BC_SCRNA_H5AD = Path(
     "data/visium_human_breast_cancer/human_bc_scrna.h5ad"
 )
 DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv")
-DEFAULT_GMT = Path("data/derived/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt")
+DEFAULT_GMT = bundled_resource(
+    "pathway",
+    "h.all.v7.0.symbols.gmt",
+    legacy="data/derived/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt",
+)
 
 
 @dataclass

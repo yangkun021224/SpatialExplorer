@@ -9,8 +9,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.resources import bundled_resource
 
-DEFAULT_GMT = Path("data/derived/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt")
+
+# Bundled gene-set DB (tool, not data); legacy data/ path kept as optional fallback.
+DEFAULT_GMT = bundled_resource(
+    "pathway",
+    "h.all.v7.0.symbols.gmt",
+    legacy="data/derived/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt",
+)
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> Path:

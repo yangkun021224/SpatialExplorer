@@ -41,7 +41,7 @@ enrichment = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"spatial_explorer" = ["prompts/*.txt", "prompts/ablations/*.txt"]
+"spatial_explorer" = ["prompts/*.txt", "prompts/ablations/*.txt", "resources/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
