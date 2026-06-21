@@ -454,3 +454,9 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **修复3 — --benchmark 全规模模式**(commit bb709a4):一个 flag 设全部 bounded 默认到全规模(STAMapper/SVG/deconv/CCI)+ 禁用 deconv retained 离线捷径(真盲跑)。CCI adapter caps 改 env 可读。复现性:一个 flag 复现 headline 数字,无需懂各工具 env。
 - **净效果:5 个超过 → 7 个超过/匹配**(+CCI-IPMN +her2st-SVG),全合法(修真 bug,不造假/不破坏盲选/不换数据集)。
 - **剩余低影响项**:cell_type 标签 crosswalk(只影响 scType 非主力 STAMapper)、deconv fresh-run 需注册 seqFISH+ 数据集、SpaCCI 缓存重跑。
+
+### 2026-06-21 续 — 剩余 3 个低影响审计项(用户要完整性)
+- **cell_type 标签 crosswalk ✅**(commit fb79ebc):两个评分函数精确字面匹配 → 词表不一致工具 0 分。加原理性归一化(拼写/格式/单复数,不发明匹配)。**benchmark 值不变**(hypo 0.8843/retina 0.8717 一字不差,词表匹配 no-op)。
+- **SpaCCI 缓存重跑 ✅**:crosswalk 修复后 0.105 → **0.3636**(仍 < commot 0.80,所以 agent 选 commot 正确)。
+- **deconv fresh-run ✅(揭穿虚高,重要诚实)**:建 seqFISH+ 数据集(commit c3e7b4d)+ --benchmark 禁用 retained 捷径。**fresh tangram 真盲跑 = JSD 0.40,远差于离线 retained 的 0.064**!说明 **0.064 是论文预计算预测(虚高),agent 真盲跑 deconv 是落后的**(且参考缺 OPC 类型)。诚实修复揭穿了 deconv 的虚高。
+- **净:全部审计项处理完。诚实最终盘点:7 超过/匹配 + deconv 修正为诚实落后(fresh ~0.40,非虚高 0.064)+ CCI-MOSTA 0.40。**
