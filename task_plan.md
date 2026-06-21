@@ -562,7 +562,7 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - **4 铁律**:①只用盲信号不碰 GT ②配置搜索小+有机理依据+数据特征驱动(非暴力网格)③超 margin 才接受 ④全程留痕=校准证据。
 
 ### 步骤
-- [ ] **P1 保真度审计**(纯读码):逐工具列「实际配置 vs 论文满配」。已知欠调:deconv DSTG/SD2 epochs=2、CCI num_epoch=1;cell_type 已有满配支(epochs=50,海马 0.8843 走它)。产审计表,用户过目。
+- [x] **P1 保真度审计 ✅(2026-06-21,纯读码零改码)→ `docs/tier2/phase24_p1_fidelity_audit.md`**:8 并行只读 agent 逐功能 + 手验头条锚点。定论=保真度**三类缺口**(子采样上限/训练欠调/欠范围截断)。**SDD 🟢满配勿动**(交接 seeds 0,1,2 过期→0,1,2,3,4);SVG 🟢仅 Spanve;deconv🔴最差(DSTG/SD2=2✅+stereoscope/c2l/DestVI/Tangram epochs+RCTD/CARD 阈值置0);cell_type🔴满配非默认(STAMapper 20/benchmark60/论文350,0.8843=手动env);CCI🔴(CellNEST 1 vs 60000✅+CellPhoneDB 50/1000+COMMOT 50/10000硬编码);QC/pathway/GRN🟠无榜(pathway perms 20/1000+HALLMARK硬编码)。**关键**:`--benchmark` 只放上限不放 epochs(STAMapper 除外)→ 即便开 benchmark deconv 仍 epochs=2/CellNEST 仍 1。P2 优先级表 + 中心化"保真度解析器"架构见审计文档 §10/§11。**待用户过目定 P2 范围。**
 - [ ] **P2 改码**:补保真(通用规则 n_spots<50k→满配)+ 装校准探针(记盲自信+候选排名)。full suite 无回归→commit。
 - [ ] **P2.5 新建优化 Agent**,SDD/DLPFC-12 试水(盲信号文献已验证+欠调明显+12 片立看泛化)。
 - [ ] **P3 一次干净全量**:9 基准+3 无榜功能(QC/pathway/GRN)+真实数据图,独立不干预,≤2 并行 nohup。

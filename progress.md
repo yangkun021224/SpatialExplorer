@@ -529,3 +529,18 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **2 个未跑=cell_type+deconv**:core8 门控 `blocked_functions` 因**缺 --reference-h5ad**(非 data/;有无 data/ 都一样 block;其工具源码在 vendor/,给了 reference 即可跑)。
 **GRN/pathway proxy 回退**:GRN 报错明写用的是**包内** `src/spatial_explorer/resources/grn/hs_hgnc_tfs.txt`,回退因人类 TF 表与小鼠 374 基因面板不重叠(生物学,非 data/)——反证包内资源被正确使用。
 **结论**:**data↔tool 独立性成立,data/ 可删**。注意事项已写入 `docs/ARCHITECTURE_DATA_SEPARATION.md`。测试痕迹已清(撤临时条目 git checkout + 删 /tmp)。
+
+## 2026-06-21 Phase 24 · P1 保真度审计完成(纯读码,零改码)→ `docs/tier2/phase24_p1_fidelity_audit.md`
+**方法**:8 个并行只读 agent(逐功能)读 adapter + analyst_agent DIRECT 模板 + `vendor/core5_tools/` 论文源码;头条锚点我逐一手验源码。
+**核心结论 = 保真度分三类缺口**(决定值不值得修的关键):① 子采样上限(bounded-smoke)② 训练欠调(epochs/iters/perms 远低于论文)③ 欠范围/算法截断(整段流程被跳过)。
+**逐功能定论(部署路径)**:
+- **SDD 🟢 满配**(修正交接):graphst 600/stagate 1000/banksy λ0.8 全论文配 + 5-seed PAS **超**论文,无采样上限。**别动**。交接的 `GRAPHST_SEEDS=0,1,2` 过期 → 实为 `0,1,2,3,4`。
+- **SVG 🟢 基本满**:sparkx/nnsvg/spark 全转录组筛;**仅 Spanve** 被 500 截断(1 行修)。
+- **deconv 🔴 最差**:DSTG=2/SD2=2(锚点✅)、stereoscope 10/20000、c2l 40/30000、DestVI 20/2000、Tangram 20/1000;RCTD/CARD 的 QC 阈值全置 0;SpiceMix 关空间。SpatialDWLS 干净。
+- **cell_type 🔴 满配非默认**:STAMapper 部署 epochs=20、`--benchmark`=60、论文=350;0.8843 来自**手动** env=50(非默认);唯一 in-product 预设把 epochs 往**下**调。SingleR 最干净。
+- **CCI 🔴 严重**:CellNEST `num_epoch=1` vs 论文 **60000**(锚点✅,+单跑 vs 5-ensemble);CellPhoneDB 50/1000;COMMOT 50/10000(**硬编码无 env**);SpaCCI nboot 实际=1。
+- **QC/pathway/GRN 🟠**(无榜单):pathway perms=20/1000(FDR 现已无意义,1 行修)+ GMT 硬编码 HALLMARK 不分组织;QC 2500 上限 + CellBender epochs=2/150;GRN 上限 + GENIE3 100/1000 + pySCENIC/SCING/SCENIC+ 流程截断。
+**关键结构性发现**:`--benchmark`(`run_agent.py:2403`)只 `setdefault` 12 个**上限** env(轴①)+ STAMapper epochs=60,**从不**设 deconv/CCI/pathway 的训练迭代(轴②)。⇒ 即使开 `--benchmark`,deconv 仍 epochs=2、CellNEST 仍 num_epoch=1。产品 help 自述部署默认 "silently produce fake-low metrics"(`:2052`)。
+**P2 优先级**:Tier-1 便宜高值(pathway perms、SVG Spanve、CCI 排列数、deconv 小模型 epochs、cell_type STAMapper 满配设默认)→ Tier-2 需 GPU(stereoscope/c2l/CellNEST 大 epochs)→ Tier-3 改码/部分不可行(GRN 流程、SCENIC+ 缺 scATAC/DB)。
+**P2 架构建议**:中心化"保真度解析器"——部署路径下 `无用户覆盖 ∧ 数据规模≤可行阈值 → 论文配`,且**每个 (tool,配置,理由) 留痕**= 既是保真修复、又是 P2.5 优化 Agent 从 {工具}→{工具×配置} 的地基。
+**待用户拍板(见 HANDOFF/chat)**:P2 修复激进程度 + 范围(是否含无榜功能、是否扩 `--benchmark` 覆盖轴②)。**未改任何代码**——等过目。
