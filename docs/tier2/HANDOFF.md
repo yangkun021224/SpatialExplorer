@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+
 # SpatialExplorer Tier-2 — 交接文档(新对话框从这里接,2026-06-19)
 
 > 新会话只读这一份即可接上。配套深读:`docs/tier2/gate_decision.md`(SDD 闸门全过程)、

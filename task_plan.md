@@ -532,3 +532,19 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] 22.4 **盘点落点**:统计实际几个超过(目标≥6,争7)。findings 记每个的最终判定 + 诚实落后理由。
 - [ ] 22.5 **全套回归 + 冻结**:full suite 确认无回归 → commit → `git tag v-final-9bench`。
 - [ ] 22.6 **统一全量跑 9 个**(冻结版本,**每个加 --predict-visual + 全量env + reference**):8 个跑覆盖 9 指标,产一致+富(预测图+notebook)+可复现的 NM 交付物。MOSTA 注册+跑补 9/9。最多 2 并行,后台。
+
+### Phase 22.6 执行中(2026-06-21,Opus4.8/max;用户确认=跑全量9+7超过+预测图+main.ipynb)
+> **诚实校正**:① `--predict-visual` 经查源码=gpt-image-2 **AI 概念插画**(帮助文字原文:"illustrative, NOT measured data / NOT a validated prediction")→ **不用**(避免审稿人误以为是真预测)。**真预测图=默认就产的 22 张/run**(`spatial_overview_*_domains` 域预测、`sdd_comparison_vs_groundtruth` 预测vs真值、`svg_spatial_expression_grid` 等真实数据图),已验证 bench_dlpfc 有 22 张含空间预测图。② 冻结代码=HEAD **538837d**。③ env B+A 层 tar 已打好(archives/envs/ 6个 tar),full 层延后。
+- **8 run 覆盖 9 指标**(冻结 538837d + --benchmark 全量 env):
+  - **复用 4 个已验证持久化 run**(当前代码值+带图):SDD-DLPFC 0.5935 / SDD-STARmap 0.5734 / cell_type-hypo 0.8843 / cell_type-retina 0.8717
+  - **新跑 5 个缺口**:SVG-DLPFC + SVG-her2st(**nohup 跑中**)、CCI-IPMN(run_cci_native_trial 全规模)、CCI-MOSTA(注册+跑)、deconv-seqfish(跑+score)
+- **7 超过目标**:SDD×2 + SVG×2 + cell_type×2 + CCI-IPMN;**2 诚实落后**:deconv(vs RCTD 冠军)、CCI-MOSTA(发育特异)
+- [ ] 22.6a SVG×2 nohup 跑完 → 验证 SVG-DLPFC≈0.49 / her2st≈0.13 落盘(+22图)
+- [ ] 22.6b CCI-IPMN 全规模(commot,table_s1 truth,max-cells 10000,max-lr 0)→ F1≈0.80 落盘
+- [ ] 22.6c deconv-seqfish 跑+score;CCI-MOSTA 注册+跑(诚实补完整 9/9)
+- [ ] 22.6d 盘点 7 超过落点 + 汇总 9×预测图
+- [ ] 22.6e **建 main.ipynb 专业报告**(盲选范式叙事 + 9指标表 + 预测图 + 诚实边界 + 复现指南)
+- [ ] 22.6f env full 层补打 + 全包 sha256 校验
+
+## ⚠️ Phase 23 — 诚实校准:Phase 22 的"冲7超过"目标已被严格核对取代(2026-06-21)
+9 指标严格核对(targets 同口径 + 原始论文 + 子代理)定论:**1反超(cell_type-hypo)+3打平+5不超/落后**,非"7超过"。Phase 22 的优化提分多是错baseline/协议偏离虚高。**新目标 = 诚实定位"matches SOTA via blind selection",修3个真bug(deconv Fig3A→Fig2、CCI metric口径、baseline校正)。** 见 benchmark_9_datasets.md + findings.md 最终定论。

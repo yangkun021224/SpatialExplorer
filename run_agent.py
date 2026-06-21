@@ -499,6 +499,97 @@ DATASETS = {
             "imagerow", "imagecol", "slices",
         ],
     },
+    # ── 2026-06-21 DLPFC-12 completion: the 6 remaining slices (full 12-slice benchmark mean) ──
+    "dlpfc151509_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151509 (Br5292)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151509 (Br5292 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151670_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151670 (Br5595)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151670 (Br5595 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151671_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151671 (Br5595)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151671 (Br5595 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151672_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151672 (Br5595)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151672 (Br5595 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151674_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151674 (Br8100)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151674 (Br8100 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
+    "dlpfc151675_visium": {
+        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151675 (Br8100)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "Maynard et al. 2021. 10x Visium DLPFC slice 151675 (Br8100 cohort). "
+            "7 annotated regions: cortical layers L1-L6 + white matter (WM)."
+        ),
+        "ground_truth_col": "original_domain",
+        "native_obs_cols": _BASE_QC_COLS + [
+            "original_domain", "barcode", "row", "col", "imagerow", "imagecol", "slices",
+        ],
+    },
     # ── 2026-06-18 verification batch (13 acceptance fixes) — 3 FRESH, never-run ──
     "dlpfc151669_visium": {
         "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
@@ -1941,10 +2032,12 @@ def _add_run_args(p: "argparse.ArgumentParser") -> None:
                     help="TF list file (core8-pipeline: unlock gene_regulatory_network)")
     p.add_argument("--ligand-receptor-resource", default=None,
                     help="Ligand-receptor resource (core8-pipeline: CCI ready route)")
-    p.add_argument("--predict-visual", action="store_true",
-                    help="After the confidence report, generate an AI CONCEPTUAL "
-                         "visualization via gpt-image-2 (illustrative, NOT measured "
-                         "data / NOT a validated prediction; ~40s, opt-in)")
+    p.add_argument("--predict-visual", dest="predict_visual", action="store_true", default=True,
+                    help="Generate gpt-image-2 predicted visualization per function "
+                         "(DEFAULT ON; AI illustrative panel built from the run's REAL findings, "
+                         "labeled NOT-measured / NOT-a-validated-prediction).")
+    p.add_argument("--no-predict-visual", dest="predict_visual", action="store_false",
+                    help="Disable the default gpt-image-2 predicted visualization.")
     p.add_argument("--with-literature", action="store_true",
                     help="Query PubMed (internet) for related literature per function "
                          "and add references (URLs) to the report — context for human "
@@ -2534,10 +2627,21 @@ def _main_body(args, ds, output_dir):
         )
         def _res_path(p):
             return Path(p) if p else None
+        # GRN unblock fix (root cause): gene_regulatory_network was always "blocked"
+        # because caps["tf_list"] was False — run_agent never supplied a default TF list
+        # (only --tf-list, which defaults None). cis_target/atac/peak are OPTIONAL, so the
+        # SOLE blocker was the missing TF list. Default it to the on-disk human TF list; the
+        # GRN adapter auto-adds the mouse list as a candidate and picks by gene-name match.
+        _default_tf_list = Path(__file__).resolve().parent / (
+            "data/derived/core5_tools/GRN/pySCENIC-master/pySCENIC-master/resources/hs_hgnc_tfs.txt"
+        )
+        _tf_list = _res_path(getattr(args, "tf_list", None)) or (
+            _default_tf_list if _default_tf_list.exists() else None
+        )
         _core8_resources = Core8PipelineResources(
             reference_h5ad=_res_path(getattr(args, "reference_h5ad", None)),
             pathway_gmt=_res_path(getattr(args, "pathway_gmt", None)),
-            tf_list=_res_path(getattr(args, "tf_list", None)),
+            tf_list=_tf_list,
             ligand_receptor_resource=_res_path(getattr(args, "ligand_receptor_resource", None)),
         )
         report, _core8_blueprint = orchestrator.run_core8_pipeline(

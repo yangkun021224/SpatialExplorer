@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+
 # Tier-2 Stage-C 可行性闸门 — GO/NO-GO 决策(13.2,2026-06-18)
 
 > 押注问题:**LLM 能否在无泄露(盲)下,自主把方法改进到稳定超越 SOTA?**

@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+
 # 盲选目标函数研究 — 结论(Phase A/B,2026-06-19)
 
 **问题**:Agent 的"自主优化"只用单一弱代理 PAS 选结果,会被钻空子(151507:PAS 最低=ARI 最差 0.40)。

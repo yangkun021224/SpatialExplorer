@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+
 # Breadth Red-Line Table — 8 core functions (verification anchors)
 
 > Compiled 2026-06-19 from `tier2_targets.csv`, `gate_decision.md`, `breadth_celltype.md`,

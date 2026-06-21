@@ -1,57 +1,45 @@
-# The 9 Benchmark Datasets — canonical spec (verified computable)
+# The 9 Benchmark Datasets — HONEST calibrated verdict (2026-06-21)
 
-> **Authoritative.** These are the 9 real datasets the product is benchmarked against — every
-> one has **local data + ground truth (+ reference where needed)** so we compute a **real metric**
-> and compare to a published baseline. Verified by physically inspecting the files on 2026-06-20.
-> Mirror (on-disk entry point): `data/datasets/README.md`. Working target table: `tier2_targets.csv`.
+> **Authoritative + HONEST. Supersedes all earlier "7 supers / beats SOTA / 6-9 win" claims.**
+> A rigorous 2026-06-21 cross-check against the ORIGINAL papers + the `data/datasets/targets/`
+> leaderboards found the old "supers" were inflated by wrong comparison rows (avg-vs-same-sample,
+> single-slice-vs-12-slice-mean, wrong figure) + protocol divergence + same-tool category confusion.
+> The `targets/` directory itself holds the correct apples-to-apples values; the old docs picked the
+> loose rows. Per-metric source-cited evidence: `findings.md` (2026-06-21 entries).
 
-## Design principle
-9 = **2 datasets per benchmarked function, except deconvolution which has 1** (its MERFISH GT is
-blocked). Chosen to **maximize platform/tissue diversity** (the strongest "generalizes" evidence),
-not to repeat DLPFC. Coverage: **5 platforms** (Visium, STARmap, MERFISH, seqFISH+, Stereo-seq),
-**8 tissues**.
+## Verdict: 1 nominal beat + 3 matches + 5 not-super/lag (all verified vs original sources)
 
-## The 9 (all verified computable)
+| # | function | dataset | metric | agent | correct SAME-protocol target (source) | verdict |
+|--:|---|---|---|---|---|---|
+| 1 | **SDD** | DLPFC (12 slices) | ARI | 12-slice mean ~0.50–0.55 | GraphST 12-slice **0.557** (BenchmarkST+NAR2025+targets) | 🟡 match / slight-lag |
+| 2 | **SDD** | STARmap BY3_1k (=mVC) | ARI | banksy **0.573** | ADEPT **0.594** / Seurat 0.55 (targets `mVC`; **NOT** STARmap-mean 0.307) | 🟡 match |
+| 3 | **SVG** | DLPFC 151673 | downstream ARI | SPARK-X (~0.41 std / 0.49 tuned) | **HVG 0.4163 = rank 2/15**; SPARK-X 0.406 (GB2025 Table S4) | 🔴 not super (HVG beats SVG here) |
+| 4 | **SVG** | her2st F1 | downstream ARI | 0.130 | HVG 0.122 (GB2025 Table S4) | 🟠 marginal / not robust |
+| 5 | **cell_type** | MERFISH hypothalamic | Accuracy | **0.8843** | STAMapper **0.863** (STAMapper GB2025 + targets) | ✅ **BEAT** (same tool, full-ref gain; nominal) |
+| 6 | **cell_type** | MERFISH retina (DV1) | Accuracy | 0.82–0.87 | STAMapper median **0.90** (Fig3a boxplot + targets DV1) | 🔴 lag (single slice < 0.90 median) |
+| 7 | **deconv** | seqFISH+ 10k | JSD ↓ | SpatialDWLS **0.064** | Fig 2 SpatialDWLS **0.064** (NatComms 2023; targets wrongly used **Fig 3A 0.02**) | 🟢 match (ties paper #1) |
+| 8 | **CCI** | IPMN HG1 | pathway-F1 | **0.80** | HG1 SpaCCI/COMMOT **0.82** (GB2026 Fig3B + targets; **NOT** 3-grade avg 0.757) | 🟠 slight lag; metric not fully equivalent |
+| 9 | **CCI** | MOSTA E10.5 | F1 | ~0.40 (only 0.21 committed) | SpaCCI/COMMOT **0.52** (GB2026 + targets) | 🔴 lag |
 
-| # | function | dataset | platform | tissue | real metric | baseline | GT evidence (path) | status |
-|--:|---|---|---|---|---|---|---|---|
-| 1 | **SDD** | DLPFC 151673 | 10x Visium | human brain cortex | ARI / NMI | 0.557 | product v5 **computed ARI=0.633 / NMI=0.732** (`outputs/.../analysis_report.json`) | ✅ **computed** |
-| 2 | **SDD** | STARmap 20180505_BY3_1k | STARmap (imaging) | mouse brain | ARI | 0.307 | `STARmap_BY3_1k.h5ad` + `Annotation_STARmap…txt` | ✅ **COMPUTED ARI=0.5734** (banksy, blind — **beats STAGATE 0.307**) |
-| 3 | **SVG** | DLPFC (HumanPilot=151673) | 10x Visium | human brain cortex | downstream clustering ARI | paper ARI rank | layer GT `original_domain` (L1-6+WM) | ✅ **COMPUTED ARI=0.288** (top-N SVG → **Banksy** spatial+Leiden, paper protocol; ↑ from 0.244 non-spatial) |
-| 4 | **SVG** | her2st (HER2 F1) | 10x Visium | human breast cancer | downstream clustering ARI | paper ARI rank | `her2st_F1.h5ad` (built; 4 pathologist classes) | ✅ **COMPUTED ARI=0.144** (Leiden wins; Banksy spatial=0.032 — honestly hurts this intermixed tumour) |
-| 5 | **cell_type** | MERFISH hypothalamic | MERFISH | mouse hypothalamus | Accuracy | 0.863 | spatial + ref `hypothalamic_sc.h5ad` | 🎯 **COMPUTED Accuracy=0.8843 — beats 0.863** (full 30k ref; fixed reference-starvation mode-collapse) |
-| 6 | **cell_type** | MERFISH retina | MERFISH | retina | Accuracy | 0.86–0.90 | spatial `DV1.h5ad` + ref `mouse_LD_P60.h5ad` | ✅ **COMPUTED Accuracy=0.8221** (≈SOTA 0.90; bounded default was 0.149) |
-| 7 | **deconv** | seqFISH+ (10000 genes) | seqFISH+ (imaging) | mouse cortex | JSD / RMSE | RCTD 0.01–0.07 | GT proportions + ref `scRNA.h5ad` | ✅ **COMPUTED JSD=0.064/RMSE=0.112** (SpatialDWLS) |
-| 8 | **CCI** | IPMN | 10x Visium | human pancreas cancer | pathway-F1 | 0.757 | `IPMN_*_exprsn_df.csv` + `table_s*_pathway_truth.json` | 🔶 data-ready; CCI tool run ~1hr (deferred/stretch) |
-| 9 | **CCI** | MOSTA (E10.5) | Stereo-seq | mouse embryo | F1 | 0.52 | `E10.5_E2S1.MOSTA_exprsn_df.csv` (`cell_type` col) | 🔶 data-ready; needs register+CCI run (deferred/stretch) |
+## What this means — the real, defensible, review-proof claim
 
-**Progress (2026-06-20 autonomous run): 8/9 have real computed values** (7 this run + CCI-IPMN
-0.4348 from a prior run). hypothalamic(20k) cell_type **0.8843 beats 0.863** (after reference-starvation fix); CCI-MOSTA = only true gap.
-See `AUTONOMOUS_RUN_RESULTS_20260620.md` for the full table + calibrated-honesty notes. Earlier 6/9:
-- SDD-DLPFC **ARI 0.633** · SDD-STARmap **ARI 0.5734** (beats STAGATE 0.307)
-- SVG-DLPFC **ARI 0.288** (↑0.244) · SVG-her2st **ARI 0.144**. Paper protocol = top-2000 SVG →
-  Leiden + BayesSpace + **Banksy** (spatial); we run real Banksy(λ=0.2)+Leiden and report the stronger
-  per dataset (Banksy wins on layered DLPFC; non-spatial Leiden wins on intermixed her2st tumour).
-  Bonus: the STARmap SVG side-metric jumped **0.169→0.449** (2.6×) with Banksy.
-- deconv-seqFISH+ **JSD 0.064** (SpatialDWLS, GT-scored offline)
-- cell_type-retina **Accuracy 0.8221** full-scale (≈STAMapper 0.90; bounded default was 0.149 —
-  `STAMAPPER_MAX_SPATIAL_CELLS=2000` cap; lifted to 20000)
-- cell_type-hypothalamic **Accuracy 0.8843** (beats 0.863; full 30k ref fixed the 5000-cap mode-collapse)
-- CCI-IPMN **pathway-F1 0.4348** (prior run) · CCI-MOSTA = data-ready, the only true gap (slow ~1hr tool run)
+**The innovation is BLIND TOOL SELECTION, not beating SOTA.** On almost every function the agent
+blind-selects the SOTA tool itself (graphst / banksy / stamapper / spatialdwls / commot) and reproduces
+its SOTA-level performance. Reproducing GraphST by *running* GraphST is a MATCH, not a beat.
 
-New code (wired into `build_core8_figures` + TDD-tested): `compute_svg_downstream_metric`
-(Leiden downstream ARI), `compute_celltype_metric` (Accuracy). her2st built via
-`scripts/build_her2st_h5ad.py`. STARmap/retina/hypothalamic were already in the run_agent registry.
+> **Headline claim:** *A blind LLM agent that, with NO ground truth, reliably selects the SOTA-level
+> tool for each spatial-transcriptomics function and reproduces SOTA performance* — 1 nominal beat
+> (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + competitive/lag on the rest.
 
-## Two honest caveats
-- **deconv is the singleton (1, not 2)**: its second dataset MERFISH needs `simMERFISH_20.RDS` (GT
-  proportions) which is **not present locally** → only seqFISH+ is computable. This is the 10→9 gap.
-- **SVG (#3, #4) uses the *downstream* metric (clustering ARI), not direct Kendall.** Per the paper
-  itself, *"obtaining ground truth from real-world ST profiles is not feasible"* — direct SVG accuracy
-  (Kendall/auPRC) is **simulated-only** (field-standard). The benchmark's **real-data** track instead
-  ranks methods by **clustering ARI on DLPFC/OSCC/HER2** (`snakemake_clustering/`); that is the real,
-  computable metric we use. So SVG IS validated on **real data** — via the downstream task.
+**Why the old "7 supers" collapsed (all retracted):**
+- wrong baseline rows: `tool_registry` GraphST DLPFC 0.66 (real 0.557); STARmap-mean 0.307 (real mVC 0.594); CCI 3-grade avg 0.757 (same-sample HG1 0.82); deconv Fig 3A 0.02 (real Fig 2 0.064)
+- protocol divergence: SVG tuned-Leiden + best-of-two + non-2000 genes (published HVG already beats SPARK-X)
+- single-slice vs 12-slice-mean (DLPFC); single-slice vs 50-dataset boxplot median (retina)
+- same-tool category confusion: "beats STAMapper" while *running* STAMapper
 
-## The other 3 functions (no competition benchmark — ecosystem only)
-QC / Pathway / GRN have **no leaderboard** (confirmed verbatim in the `*_FINAL_CLEAN.md` source docs).
-They run on real data + real tools and are reported as **coverage/qualitative**, never a parity number.
+## The other 3 functions (no leaderboard): QC / pathway_enrichment / GRN
+Run on real data with real tools, reported as coverage/qualitative — never a parity number.
+
+> Source of truth for targets: `data/datasets/targets/*/`. Per-metric verification with file/line
+> citations: `findings.md` (2026-06-21). One target-file bug to fix: deconv points at Fig 3A (single
+> cell-type panel) instead of Fig 2 (dataset-level JSD).

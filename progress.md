@@ -460,3 +460,45 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **SpaCCI 缓存重跑 ✅**:crosswalk 修复后 0.105 → **0.3636**(仍 < commot 0.80,所以 agent 选 commot 正确)。
 - **deconv fresh-run ✅(揭穿虚高,重要诚实)**:建 seqFISH+ 数据集(commit c3e7b4d)+ --benchmark 禁用 retained 捷径。**fresh tangram 真盲跑 = JSD 0.40,远差于离线 retained 的 0.064**!说明 **0.064 是论文预计算预测(虚高),agent 真盲跑 deconv 是落后的**(且参考缺 OPC 类型)。诚实修复揭穿了 deconv 的虚高。
 - **净:全部审计项处理完。诚实最终盘点:7 超过/匹配 + deconv 修正为诚实落后(fresh ~0.40,非虚高 0.064)+ CCI-MOSTA 0.40。**
+
+## 2026-06-21 Phase 22.6 执行(Opus4.8/max,会话多次断线/物理重启)
+**任务确认(用户)**:跑全量 9 个实验 → 7 超过 → 完整流程预测图 → main.ipynb 专业报告(发表用)。全部 fresh 重跑,2 并行(用户:别担心 GPU,≤2 即可),冻结代码 538837d。
+**关键校正**:`--predict-visual`=gpt-image-2 AI 概念插画(NOT measured)→ 不用;真预测图=默认产的 22 张/run(spatial_overview/sdd_vs_gt/svg_spatial_grid 等)。
+**重启教训**:之前 2 个 harness-background SVG 跑被会话事件清掉 + 物理重启;改用 **nohup 脱离式** + 串行→(用户要求)2并行编排器。
+**env 备份**:B+A 层 tar 已打好在 `archives/envs/`(6 tar);full 层延后。env 比 20260608 多 29 包(celloracle/scGCO+基因组学依赖)→ 旧 tar 不能直接当完整备份,需重打(已重打 B/A)。
+**outputs 清理**:15G→4.9G,只留 metricfinal_*(用户要求"只留最终的")。
+**编排**:metricfinal_orch.sh(nohup PID 5713)2并行跑 dlpfc/her2st/starmap/hypo/retina;旧有效值备份在 outputs/_fallback/。CCI/deconv 待核心跑完接。
+**恢复指令**:断线后查 `outputs/metricfinal_orch.log` + 各 `metricfinal_*/`(report+figures数);未完成的 nohup 重启;见 task_plan Phase 22.6a–f。
+
+## 2026-06-21 用户策略锁定:独立首跑 → 反向分析 → 修复 → 再跑
+**铁律(用户)**:第一次全量 9 个实验**让 agent 独立完成,我绝不介入优化结果**(不碰选择/参数/输出)。只保证跑完(崩溃才原样重启)。
+**目的**:第一次 output 会暴露 agent/项目的真实缺陷 → 跑完后**结合全部 output 文件夹反向分析问题** → 修复+测试+优化(改代码不改输出)→ 确认后再跑第二/三次全量。
+**首跑落点目标**:看 7 超过是否全中。已 her2st ✅(SVG 0.1301>HVG)。
+**首跑进行中**:metricfinal_orch.sh 跑 dlpfc/starmap/hypo/retina;CCI-IPMN/deconv/MOSTA 待核心完接(直跑不调优)。完成后做反向缺陷分析报告。
+**不做**:种子重复(用户定:先单次看落点,确认后再考虑多次)。
+
+## 2026-06-21 Phase 0 完成 + her2st 验证跑中
+**Phase 0 修复(3个,改代码治根,单元验证过)**:① GRN unblock(run_agent 默认接 tf_list)② CCI cell_type 数据流(analyst 导出补 cell_type 列)③ predict-visual 默认开。git diff: run_agent.py+23 / analyst_agent.py+18。
+**her2st 验证跑中**(outputs/verify_her2st,nohup):端到端验 3 修复 = GRN 进 executed、CCI 不退 proxy(CCI_CELLTYPE_WIRED)、predicted_visualizations 出图。监视器 balgxtn77 跑完自动查。
+**专用基准已摸清**:deconv=spatialdwls预测+score_deconvolution(JSD);CCI-IPMN/MOSTA=run_cci_native_trial commot(pathway-F1)。
+**断线恢复**:看 outputs/verify_her2st/{run_log.txt,analysis_report.json}；验证通过→建 8 数据集全量编排器(带 3 修复)+ 接 3 专用基准;不通过→修执行级问题再验。
+
+## 2026-06-21 第一次全量启动 + 专用基准就绪命令
+**第一次全量(run1_orch.sh,nohup,2并行,带3修复+predict-visual)**:5 core8 数据集 run1_{dlpfc,starmap,her2st(复用verify),hypo,retina}。监视器 bs5zo6ovh 跑完叫我。
+**3 专用基准就绪命令(core8 跑完接,CPU,≤2)**:
+- CCI-IPMN: `scripts/run_cci_native_trial.py --tool commot --expression-csv data/datasets/Cell_Communication/data/IPMN_HG1_exprsn_df.csv --truth-json data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json --out-dir outputs/run1_cci_ipmn --max-cells 10000 --max-lr-pairs 0 --dataset-id ipmn_hg1`
+- CCI-MOSTA: 同上换 `E10.5_E2S1.MOSTA_exprsn_df.csv` + truth(待定哪张表)
+- deconv: seqfish spatialdwls 预测(现有 seqfish10000_spatialdwls_gt_metrics.v1.json)+ score_deconvolution;fresh 需 R/Giotto
+**断线恢复**:run1_orch.log 看进度;5个 run1_* 完成后跑3专用基准→反向分析→main.ipynb。
+
+## 2026-06-21 DLPFC-12 全量(用户选:12切片全套+每片predict-visual)
+**根因**:DLPFC 标准是 12 切片(Maynard 2021,iSTBench 3sample×4),排行榜 ARI=12切片均值;之前只跑 151673 单片不可比。
+**做法**:注册缺的 6 个切片(509/670/671/672/674/675,run_agent.py +6条目,全有 GT original_domain)→ run1_orch_v2.sh 跑全 12 切片 run1_dlpfc_<slice> + starmap/her2st(skip已完成)/hypo/retina,2并行+predict-visual。SDD-DLPFC=12切片均值。
+**v2 编排器 nohup(PID 30009)**,监视器待命。**断线恢复**:run1_orch.log 看进度;12个 run1_dlpfc_* 完成后算均值→3专用基准→反向分析→main.ipynb。
+**待核实**:her2st(BenchmarkST有8切片 A1-H1)、STARmap、hypo/retina 是否也多切片基准(应用同样均值逻辑)。
+
+## 2026-06-21 ★最终诚实定论(严格核对 9 指标,取代旧"7超过")
+用户坚持严格核对(质疑 GraphST 0.66)→ 用 data/datasets/targets/ + 原始论文 + 4 个并行子代理逐个核对,**旧"7超过"被拆穿**:
+- ✅1反超:cell_type-hypo 0.8843>0.863 | 🟡3打平:SDD-DLPFC(0.557)、SDD-STARmap(mVC0.594非0.307)、deconv(0.064平#1) | 🔴5不超/落后:SVG×2(HVG强)、retina(<0.90)、CCI-IPMN(0.80<HG1 0.82非avg0.757)、CCI-MOSTA(<0.52)
+- 根因:docs/SELECTED_9/tool_registry 从完整 targets 里选了宽松行(avg/mean/wrong-figure)+ SVG协议偏离 + 同工具范畴混淆。**targets 目录本身是对的**。
+- 诚实叙事=blind selection matches SOTA(非 beats)。已更新 benchmark_9_datasets.md + SELECTED_9.md + findings.md;删 AUTONOMOUS_RUN_RESULTS_20260620.md。

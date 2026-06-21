@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED (2026-06-21):** the "7 supers / beats SOTA / 6-9 win" framing anywhere in this doc was RETRACTED after a rigorous cross-check vs the original papers + `data/datasets/targets/`. Honest verdict = **1 nominal beat (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + 5 not-super/lag**. The real claim = *blind selection matches SOTA, not beats*. Source of truth: `docs/tier2/benchmark_9_datasets.md` + `findings.md`.
+
 # Tier-2 广度第二功能:细胞类型注释(cell-type annotation)— 2026-06-18
 
 > SDD 垂直打通后的**第一个第二功能盲 benchmark**。证明"盲选匹配 SOTA"不止 SDD。
