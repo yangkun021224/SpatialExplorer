@@ -70,3 +70,9 @@ number — is the calibrated-confidence evidence.**
 `SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS=20000 SPATIAL_EXPLORER_STAMAPPER_EPOCHS=40` for
 cell_type). Metrics land in `outputs/<dir>/analysis_report.json → benchmark_metrics`.
 Canonical spec: `benchmark_9_datasets.md`. Per-dataset wiring: `benchmark_9_wiring_checklist.md`.
+
+**Verified end-to-end (2026-06-20):** a full blind `run_agent --dataset dlpfc151673_visium
+--core8-pipeline` (`outputs/bench_dlpfc_e2e_2102`) produced, in one real `analysis_report.json →
+benchmark_metrics`: SDD **ARI 0.5935 / NMI 0.7245** (graphst) and SVG **downstream ARI 0.2878**
+(`top500_SVG+Banksy(λ0.2)+Leiden(tuned~k)`, `banksy=0.2878 / leiden=0.2437`) + a 7.2 MB notebook —
+value-identical to the offline checks, confirming the metrics land in a production blind run.

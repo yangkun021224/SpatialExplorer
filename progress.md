@@ -417,3 +417,10 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 - **关键发现(Banksy 非万能,故 best-of-two)**:空间连贯组织 Banksy 大增益(DLPFC 0.244→**0.288**、STARmap-SVG 0.169→**0.449**=2.6×);但**空间混杂肿瘤 her2st 反害**(Banksy 0.032<Leiden 0.144)→主值取较强者=诚实非挑樱桃(论文正因此报多算法)。非空间 tuned-Leiden **复现旧值**(0.244/0.144/0.169)证一致无回退。
 - **决策细节**:聚类分辨率取 **tuned~k**(非论文固定 res=1)——res=1 对低类数过聚(her2st 4类→7簇 ARI 塌);单方法域恢复质量取 ~k 更公允,且复现已接受的旧值。接线未变(`build_core8_figures:1638-1651`,lazy-import 自动生效)。
 - **净效果**:SVG 从"诚实 floor"升为"paper-faithful 空间聚类",2/3 数据集大增益,补"matches SOTA"最大短板。docs+memory+task_plan 已同步。
+
+### 2026-06-20 续 — Phase 21.3 系统级 e2e 验证 ✅✅(全流程真跑确认本会话改动)
+- **DLPFC 全流程盲跑** `outputs/bench_dlpfc_e2e_2102`(~14min,主机稳定无重启)。`analysis_report.json → benchmark_metrics`:
+  - SDD **ARI=0.5935 / NMI=0.7245**(graphst)——盲跑端到端算出(与 showcase 0.6477 略异=agent 重选真实波动,仍强)。
+  - SVG **downstream_ARI=0.2878** `agent_method=top500_SVG+Banksy(λ0.2)+Leiden(tuned~k)`,`banksy_spatial_ari=0.2878 / leiden_nonspatial_ari=0.2437`——**SVG-Banksy 升级端到端落地报告!与离线验证值完全一致**(0.2878/0.2437)。
+  - cell_type 正确 blocked(未传 --reference-h5ad)。`main_notebook.ipynb` 7.2MB 产出=全流程跑完(figures+notebook 阶段都到)。
+- **验证点全过**:SVG method 含 Banksy ✓、两值字段都在 ✓、主值取较强者=0.2878 ✓、值与离线一致 ✓。**lazy-import + 接线在真实盲跑中确认生效**。本会话两处改动(SVG-Banksy 此跑确认;hypothalamic env 覆盖前已在 cell_type 跑确认)端到端可用。
