@@ -244,6 +244,27 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **✅ 亮点**:669 **盲 PAS 纠正了 scout-LLM 的错误推荐**(LLM 排 STAGATE#1,PAS 选 GraphST → ARI 0.683 远超)= 盲选真本事。
 **🗑️ 一次性不修**:VLM 读图随机错(508 域7 颜色)、`dlpfc15510` typo、Ventricular zone 标签、各片独有小错。
 
+#### 🛠️ 修复方案(Run-1 全跑完后批量执行;**改代码+重跑,不打补丁**)
+**A. 最高杠杆 = 解读器一律读"结构化结果文件",不读截断 stdout(一改治 OPT-8/9)**
+- pathway 解读:输入换成 **按 adjP 排序的 ORA CSV(取真 FDR<0.05)+ 带符号的 prerank NES**;解读逻辑**必须分 NES 正负**(富集 vs 耗竭),不得把负 NES 说成"活跃"。
+- QC 解读:输入换成 **`qc_scrublet_doublets` 全量 JSON/CSV**(`n_predicted_doublets`/`max_score`/分布),不只读 top-12 行。
+- 定位:各功能 interpreter/summarizer 喂 LLM 的输入构造处。
+
+**B. 代码/资源一次性确定性修**
+- **OPT-10(最易)**:清洗 `resources/grn/hs_hgnc_tfs.txt` —— 删 ~17 个非-TF(核糖体 RPL/RPS、糖酵解 PKM/TPI1/ENO1、UBB、SOD1/PRDX5、YWHAE/Z、UQCRB/PRNP),换权威人类 TF 表(Lambert2018/AnimalTFDB)。
+- **OPT-8②**:`pathway_adapters.py:202-237` 的 `top20_overlap` **先按 adjP 排序再截**(或直接取 FDR<0.05);`pathway_top_terms.png` 标题/绘图代码改成**按 NES 符号**(不再一律 "enriched")。
+- **OPT-5(⚠️Phase2 前必修)**:CCI 列选择器加**禁用过滤**(排除 `original_domain` 等 GT 列)+ 把 `original_domain` 加进 `_FORBIDDEN_GROUPBY`,优先用盲 `graphst_domains`;并修正 cell 74 的溯源描述(别再谎报用了盲列)。
+
+**C. VLM 预测图(治 OPT-2/6/12 + 错形态/乱标签)**
+- **接地**:把**真实计算结果**喂给 Cartographer(域→marker 取自真实热图、SVG 空间模式取自真实图、组织几何/平台取自真实数据)→ 预测图与真图一致而非矛盾。
+- **抑制**:计算为空/未算就不画(CCI `interactions=0`→不画箭头;per-domain 未算→不画 per-domain 面板)。
+- **提示词**:用真实组织类型/几何、禁杜撰解剖标签、**大字清晰不重叠**、不编造数值。
+
+**D. 泄露策略(需用户拍板的 1 个点)**
+- **OPT-0 K 取自 GT**:benchmark 改用**盲 K**(走部署同款盲路径,数字可能降但更诚实、冲 NM 干净)?还是**保留 GT-K + 报告显式披露**(基准惯例,所有方法同 K)?**这点我需要你定。**(OPT-5 的 GT 列禁用属必修,已在 B。)
+
+**执行时机**:Run-1 全 16 片跑完 → 暂停复盘 → 按 A/B/C + D(你定)改代码 → **Run-2 验证修复**(并看 starmap/her2st/celltype 是否暴露新共性)。
+
 **进展(5/16,含 151669)**:151669(Br5595,GT K=**5**)→ **SDD graphst ARI 0.683,反超目标 0.55(+0.13,目前最佳片)**;Agent 正确用 K=5(VLM 也画 5 域),证明 K-from-GT 用的是**每片正确的 GT K**。共性复现:OPT-0(5/5)、OPT-2(CCI=0 仍画箭头,3/3)、OPT-5、OPT-9(真实 11 doublet/max0.84)、OPT-10(GRN regs 全非-TF,4/4)。**无新重大错误**;OPT-12 串字此片未现(视觉较干净,串字属间歇,小字体共性)。
 **6/16(含 151670)**:151670(Br5595,K=5)→ SDD graphst **0.586 反超 0.55**;SVG 0.392>HVG;OPT-2/5/9/10 全复现(CCI=0 仍画箭头,**4/4**);0 CUDA;无新重大错误。**Br5595 两片(669/670)都反超目标(0.683/0.586),K=5 正确**。SDD 6 片:507=0.476/508=0.497/509=0.471/510=0.482/669=**0.683**/670=**0.586**(均近/超 0.55)。**进度:6/16 done,celltype_hypo 在跑,余 9 排队(非跳过,串行慢)。**
 
