@@ -572,3 +572,11 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **cell_type 信号跨数据集校准 ✅(能力#3,离线复用预测,commit d487b07)** → `optimization_agent_celltype_signal_calibration.md`:**coverage + pred_entropy CALIBRATED**(hypo+retina 都选 paper);**js_align NOT**(hypo✓ retina✗=Goodhart)。js_align 失败被校准如实抓住、拒用;cell_type 自我验收用 coverage/entropy 成立。
 **诚实总结完成** → `phase24_p2.5_optimization_agent_results.md` 已更新全图景(commit 待):#1 选工具(既有);#2 自我验收=有头改进(cell_type coverage/entropy +0.42/+0.25、deconv recon-residual)、无头安全退默认(SDD);#3 校准=盲信号须跨数据集对 GT 离线校准后冻结才可信(js_align 反例)。**框架对坏信号也安全(最差退默认,不低于默认)**。
 **下一步**:HANDOFF + memory 更新;余量=P2 live e2e / 更多校准数据集 / (用户回来定)是否把 calibrated 信号接线进产品。
+
+## 2026-06-21 续(用户授权自主推进)— D0 三能力记分卡 + 图 + cell_type 扫描
+**回头检查驱动的方向修正**:盲选下游 ARI 被**工具天花板**锁死(SDD pas_min 0.5685≈oracle 0.5930;SVG=HVG协议;CCI=方法难)→ 刷它无意义。**该优化/证明的是"能力原生指标"**(不被天花板锁、最防泄露:GT 只评分不进决策)。
+**D0 记分卡 ✅(离线,commit 1c20aed)** → `docs/tier2/phase24_three_capability_scorecard.md`:#1 盲选 **oracle 恢复率 95.9%** + beat SOTA 3/6;#2 自我验收 **3/3 正确接受**(hypo+0.42/retina+0.25 Acc、deconv−0.18 JSD)+ SDD 12/12 零下行;#3 校准 SDD Spearman(emb_sil +0.77、PAS −0.05 Goodhart、balance +0.52)+ cell_type 跨数据集信号有效性(coverage/entropy 过、js_align 挂)。**全部数字对齐既有锚点(S1/S3/recalib),已核验。**
+**记分卡 paper 级图 ✅(commit 2002faf)** → `docs/tier2/figures/phase24_three_capability_scorecard.png`(3 面板;PNG 被 gitignore,脚本可重生)。consolidation doc 加了 capstone。
+**cell_type config 扫描进行中(后台 nohup,无 LLM=避限流)**:STAMapper hypo × ref{2k/5k/15k/30k}@ep40 → 给 cell_type 也算 oracle 恢复率+Spearman(把记分卡从"仅 SDD 富"升到"2 功能富")。`scripts/phase24_celltype_config_sweep.py`,log `outputs/celltype_sweep_run.log`。
+**P2 e2e**:resolver fire 已确认(`[fidelity] 41 params` size-gated/SDD untouched);全跑卡在 DataScout=**LLM 限流**(外部,非代码),不阻塞主线。
+**诚实定位**:创新已量化+可视化;指标下游增益受天花板限(已验证);真赢点=严谨防泄露地证明三能力。**下一步**:扫描完并入记分卡 → 更新 HANDOFF/memory。
