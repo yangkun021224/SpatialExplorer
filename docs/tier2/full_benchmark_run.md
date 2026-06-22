@@ -142,6 +142,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **K 盲估**(`run_agent.py:677` "n_clusters NOT read here — scout derives it" + `estimate_k_blind`),不取真值域数。
 - **biology marker 只破 PAS 平局**(用先验 marker,非 GT)。
 - 诚实说明:GT 列物理存在于 h5ad(数据本身带),但决策不读;cell_type/deconv 的 reference scRNA 是工具合法输入(≠ spatial GT),不算泄露。
+- **实跑铁证(dlpfc151507,2026-06-22)**:两工具 graphst(PAS 0.009,ARI 0.476)vs stagate(PAS 0.036,ARI **0.523**)。Agent 按盲 PAS 选了 **graphst(0.476)**,**没选 ARI 更高的 stagate(0.523)**(报告标其为 `oracle_best`)。→ 主动少拿 0.05 ARI = **若偷看 GT 绝不会如此** = 选择真盲、零泄露。`selection_basis=blind_pas`,GT 仅事后对比。
 
 ## 12. 迭代记录
 ### Run 1 — 执行中(2026-06-22 启动)
