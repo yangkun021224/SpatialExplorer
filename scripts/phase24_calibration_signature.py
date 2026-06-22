@@ -51,7 +51,7 @@ def main() -> None:
     pooled_sig: dict[str, list[float]] = {s: [] for s in SIGNALS}
     within: dict[str, list[float]] = {s: [] for s in SIGNALS}
 
-    for _sid, blk in d.items():
+    for blk in d.values():
         rows = blk["rows"]
         ari = [r["ari"] for r in rows]
         pooled_ari += ari
