@@ -309,6 +309,16 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **151672(9/16,Br5595 K=5)完整核查**:SDD graphst **0.647 反超**;SVG banksy 0.578≫HVG 0.339;全共性复现无新 bug(OPT-8② 又触发 OXPHOS 被截、QC 10 doublet/max0.72、GRN 全非-TF、CCI original_domain+0、VLM CCI 箭头+per-domain 通路含耗竭 P53、字体清晰无串字)。**Br5595 四片 669/670/671/672 全反超(0.683/0.586/0.643/0.647)**。进度 9/16,151673 在飞,余 7(674/675/676 + celltype_retina + starmap + her2st);3 个非-DLPFC 留全量深读。host 稳定(up1:23)、0 CUDA。
 **151672 全量深读(确认全共性、无新 bug 类别)精炼点**:① **OPT-8② 坐实落在 #1 命门**:OXPHOS(adjP **1.12e-18**,比第 2 名强 13 个数量级)被 `top_ora_pathways` 的**字母前 10 截断**丢掉、cell 65 从未提它。② **OPT-8 新角度**:headline 图 `pathway_top_terms.png` 画的是 **prerank(0 显著)**而非 ORA → 结构性展示了"非显著"那套、还把 OXPHOS 降到第 11;标题"enriched"盖在 6 条负 NES 上 + 顶栏标签被截。③ **新:VLM 一致性闸门误报** —— manifest 把捏造的 `01_overview` 标 `consistent:true`(本该抓捏造的检查反而漏过)→ 修 VLM 时一并修该检查。④ **OPT-12 串字 672 也犯**("TMS810"→TMSB10、"SPECES"→SPECIES)→ 比想的更常见。⑤ 亮点:**VLM 读图器(cell 19)读 doublet 范围比文本解读器(cell 18)更准** → 坐实 OPT-9 根因在"文本解读读 stdout"、读图器没问题。真图(SDD0.647/SVG0.578/K=5)全准。
 
+#### 🆕 新角度立项 + 修复评估(151672 深读催生;修不修/怎么修/值不值)
+| ID | 新发现 | 需要修吗 | 怎么修 | 值得吗 |
+|---|---|---|---|---|
+| **OPT-8③** | headline 图 `pathway_top_terms.png` 画的是 **prerank(0 显著)**而非 ORA → 头条展示"非显著"那套,#1 命门 OXPHOS 被降到第 11 | **是**——报告头条等于展示了错误分析 | pathway 出图代码:**headline 改画 ORA 显著集(按 adjP 排序),OXPHOS 等必须出现**;或并列且标清 prerank vs ORA | **值得,且便宜**——并入 OPT-8 pathway 一次性修 |
+| **OPT-15** | VLM **一致性闸门误报**:`_vlm_consistency_check` 把捏造的 `01_overview`(假 CCI 网络)标 `consistent:true`(本该抓捏造的检查反而放行) | **半** —— 主修在源头(OPT-2/6 不捏造),闸门只是兜底 | **主**:OPT-2/6 抑制捏造(CCI=0 不画、per-domain 未算不画)→ 闸门无物可放行;**次**:给闸门加**确定性守卫**(interactions=0/未算 → 直接判该面板 inconsistent)。**别去硬修 LLM 图-数对比**(那个难、易钻牛角尖) | **兜底加确定性守卫值得;硬修 LLM 检查不值得**(源头修更优) |
+| OPT-8②(强化) | 字母截断**精准砸中 #1**:OXPHOS adjP **1.12e-18**(强第 2 名 13 个量级)被丢、解读全程没提 | 是(已立项) | 见 OPT-8:head 前 sort + 取 FDR<0.05 | **高值**——不修=报告埋掉最重要的生物学发现 |
+| OPT-12(更新) | 串字 **2/8 片**(510+672:TMS810/SPECES)→ 比想的更常见,非纯一次性 | 是(便宜) | 提示词加"大字清晰、不重叠、完整渲染" | 值得(提示词一行,顺手) |
+
+**评估小结**:OPT-8③ 并入 pathway 修(便宜高值);OPT-8② 是 pathway 修的**最高动机**(埋掉 #1 发现);OPT-12 升为常见、顺手修;**OPT-15 不单独硬修**——源头(OPT-2/6)修好后闸门基本无用武之地,只加个"空数据=判不一致"的确定性守卫即可,**硬修 LLM 图-数一致性检查属牛角尖、不值得**。
+
 **7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
 - **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
 - **celltype_hypo(7/16,首个全 8 功能片)**:cell_type/deconv 不再 BLOCKED。**cell_type STAMapper Acc 0.881,反超目标 0.863** ✅;deconv 首次真跑(cell2location/tangram);SVG 下游 0.625>HVG;SDD 选 novae、ARI 0.09(MERFISH 非 SDD 基准,偶发低);**confidence=low**(QC scrublet 失败回退 + pathway 0 显著拖低,诚实 min-across);0 CUDA。
