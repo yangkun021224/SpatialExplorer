@@ -139,7 +139,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **选工具/选结果列 = 盲选 PAS**(`core8_figures.py:700` "LEAKAGE CONTROL");GT(ARI/NMI)只 SCORE 盲选列,不决定选哪列。曾有"按 ARI 排序选工具"的 oracle 泄露 bug,**已修为盲选**。
 - **GT 标签只给离线 scorer**(`compute_ari_nmi`),不喂工具/不进决策。
 - **GT-keyed 选择先验默认禁用**(`selection_policy.py:531`,需 `SE_ALLOW_SELECTION_LEAKAGE=1` 才开,不开)。
-- **K 盲估**(`run_agent.py:677` "n_clusters NOT read here — scout derives it" + `estimate_k_blind`),不取真值域数。
+- ~~**K 盲估**,不取真值域数。~~ **⚠️ 更正(见 OPT-0)**:**簇数 K 在 benchmark 模式下取自 GT**(`orchestrator.py:839-852`,`n_classes_source="ground_truth"`);盲 silhouette 仅部署/无 GT 时 fallback。**方法选择是真盲,但 K 不是**——此前本节"K 盲估"的表述已更正。
 - **biology marker 只破 PAS 平局**(用先验 marker,非 GT)。
 - 诚实说明:GT 列物理存在于 h5ad(数据本身带),但决策不读;cell_type/deconv 的 reference scRNA 是工具合法输入(≠ spatial GT),不算泄露。
 - **实跑铁证(dlpfc151507,2026-06-22)**:两工具 graphst(PAS 0.009,ARI 0.476)vs stagate(PAS 0.036,ARI **0.523**)。Agent 按盲 PAS 选了 **graphst(0.476)**,**没选 ARI 更高的 stagate(0.523)**(报告标其为 `oracle_best`)。→ 主动少拿 0.05 ARI = **若偷看 GT 绝不会如此** = 选择真盲、零泄露。`selection_basis=blind_pas`,GT 仅事后对比。
@@ -169,7 +169,32 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **#R1-3 验证闭环**:151508 并行(graphst CUDA 崩→stagate 0.197)vs 串行重跑(graphst 真跑 0.497,confidence low→medium)→ **0.30 的差全是 GPU 抢卡污染**。串行根除。两片有效 SDD 现均 ~0.5(151507 0.476 / 151508 0.497,盲 graphst,近目标 0.55)。
 
-**深度核查(用户要求,逐个 output 全方位审)**:已派 2 个 QA reviewer 审 151507 + 151508 的 `main_notebook.ipynb` 全流程——角度:流程科学性 / 报告↔数据↔csv 一致性 / 图是否对得上 / **VLM 预测图是否与真实报告对应** / 证据是否写进正确位置 / 工具选择逻辑 / 泄露。findings 回来后写入下方"待优化清单"。
+**深度核查(用户要求,逐个 output 全方位审)**:派 QA reviewer 审 `main_notebook.ipynb` 全流程——角度:流程科学性 / 报告↔数据↔csv 一致性 / 图对应 / **VLM 预测图↔真实报告** / 证据落位 / 工具选择 / 泄露。
+
+#### 待优化清单(output 深度核查暴露;151508 已审,151507 审核中)
+> **总评(151508):干净、科学自洽、诚实;无现行 GT 泄露;CUDA 恢复彻底(真 GraphST,无替身)。问题集中在 VLM 预测图与真实结果矛盾。**
+
+| ID | 级别 | 角度 | 问题 | 优化方向 |
+|---|---|---|---|---|
+| **OPT-1** | 🔴MAJOR | VLM预测图 | Cartographer 把域图画成 blob/放射状,**与真实 layered 皮层带矛盾**(scout 自判 layered high-conf;真实图是 L1–6+WM 斜带) | 把真实域图几何/topology 标签喂给 Cartographer,预测图须随真实结构 |
+| **OPT-2** | 🔴MAJOR | VLM预测图↔数据 | overview 画了域间 CCI 箭头+分数(0.41–0.74)称"来自 CCI 分析",但**真实 CCI=0 interactions**(SPACCI 0 LR)→ 凭空捏造 | `interactions=0` 时**抑制 CCI 箭头**或标"无实测互作" |
+| **OPT-3** | 🟡minor | VLM预测图 | 预测的 MBP/PLP1(WM marker)画在下方 L5/L6,真实在右上 WM 角 | illustrative,低优先;同 OPT-1 修 |
+| **OPT-4** | 🟡minor | 泄露隐患(非现行) | `result.json→result_arbitration` 有第二套 GT 排名(`strategy:ground_truth_metrics`,用 ARI 选 stagate),与盲选 graphst 不一致。**当前没暴露给用户(报告正确显示 graphst)→ 无现行泄露**,但是隐患:若有消费方读它当"agent 的选择"就变泄露 | 改名 `oracle_offline_scoring` + 断言永不回读进 agent 选择 |
+| **OPT-5** | 🟡minor→**Phase2重要** | 跨功能/泄露隐患 | cell 74 称 CCI 按 `graphst_domains` 分组,但 run_log 实际用 `col=original_domain→cell_type`(**用了 GT 域列当 cell-type 源**)。这里 benign(CCI=0 不评分),但**对 IPMN/MOSTA CCI 基准会变泄露** | CCI 接**盲 `graphst_domains`**(非 GT original_domain)+ 改 cell 74 叙述 |
+
+**✅ 已验证良好(151508)**:CUDA 恢复彻底(真 GraphST 训练,无 PCA+KMeans 替身);盲选正确且每步有 Evidence&Validation 说明;诚实(`sdd_metric_bars` 公开显示 graphst 0.497 低于 oracle stagate 0.537 与目标 0.55,无 GT 调);数字全链一致(notebook↔report↔csv↔run_log);gating 诚实(cell_type/deconv 因无参考 BLOCKED);真实图生物学自洽(MBP/PLP1 在 WM);解读谨慎(标注 bounded-smoke);预测图都带"AI 生成示意非实测"免责。
+
+#### 151507 复审追加(含一个🔴CRITICAL,我此前漏判)
+| ID | 级别 | 角度 | 问题 | 优化方向 |
+|---|---|---|---|---|
+| **OPT-0** | 🔴**CRITICAL** | **泄露(K)** | **域数 K=7 取自 GT**(`orchestrator.py:839-852`:`ground_truth_n_classes` 为**主**源,`n_classes_source="ground_truth"`;盲 silhouette 仅 fallback,151507 `suggested_n_classes=None`→用了 GT K)。**方法选择是真盲(PAS),但簇数 K 是 GT 来的**——笔记本"never the ground truth/全盲"的措辞**被夸大**。K 实质影响聚类与 ARI。(注:给 K 是 SDD 基准常规惯例,且代码设计本意是部署无 GT 时回退盲 K;但 benchmark 跑用了 GT-K,须诚实披露) | (a)benchmark 也用**盲 K**(让 benchmark 走与部署同一条盲路径,得"真实部署数")**或**(b)显式披露"K 来自 GT 类数,仅方法选择是盲" |
+| **OPT-6** | 🔴MAJOR | VLM预测图↔数据 | `03_domain_identity.png` 画了**每域→marker 映射表**(域1=MBP/PLP1/MT3…),但**从未做过 per-domain DE**(只有全局 SPARK-X 排名);且图**与自己的 caption 矛盾**(cell 39/42 明说"No domain-to-marker mapping is asserted here") | 用真实 per-domain DE/heatmap 给预测图,或去掉具体 marker 标签使图文一致 |
+| **OPT-7** | 🔴MAJOR | 证据没写进对应地方 | pathway 解读(cell 65)说"没列出 5 条显著通路",给的 8 条"候选显著"集**大多不是真显著**;真实 5 条 FDR<0.05(Androgen Response/EMT/Estrogen Early/Late/MYC Targets V1)**就在 `pathway_ora_result.v1.csv` 里没被读**——解读 LLM 只看了截断 stdout,没读 CSV | pathway 解读须**读 `pathway_ora_result.v1.csv`**,报准确 5 条显著项+adj-p+overlap 基因 |
+| (确认) | — | — | 151507 也确认 **OPT-2(VLM 捏造 CCI 箭头,真 CCI=0)** + **OPT-5(CCI 用 GT `original_domain` 当 cell-type 源)** + 预测图 manifest **5/6 panel `consistent:null` 未做一致性检查**(overview 还误标 true) | 同上;并对**所有**预测 panel 跑图↔数据一致性检查 |
+
+**✅ 151507 也验证良好**:真实数字全链一致(graphst 0.476/0.669、stagate 0.523/0.675、QC 4221×33538、SVG/pathway/GRN 均对得上 CSV);**方法盲选真实**(PAS 选 graphst,公开 oracle 天花板 stagate 0.523);真实结果图正确(GT-vs-pred 显示 DLPFC 斜带层);`02_domains.png` 预测图**确实对应**真实 7 域层状结构;gating 诚实。
+
+> **致用户的更正**:我此前说"K 是盲估、不取 GT"是**错的**(OPT-0)。准确表述:**方法/工具选择是真盲(已证,graphst 由 PAS 选、主动放弃高分 stagate),但 benchmark 模式下簇数 K=7 取自 GT。** 这是深度复审的价值——抓到我漏的一处真实泄露路径。
 
 **深度分析(151507 vs 151508,用户要求)**:
 - **结论:151508 的"差"只差在 SDD 一个功能,根因是 GraphST CUDA 崩溃污染,非数据/算法本身。** 6 个执行功能全部 `[OK]`,与 151507 同;只有 SDD 被污染。
