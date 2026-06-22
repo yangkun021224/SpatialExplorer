@@ -228,11 +228,28 @@ def test_classifier_bad_confidence_defaults_to_medium():
     assert result.confidence == "medium"
 
 
-def test_classifier_non_dict_response_raises():
+def test_classifier_non_dict_response_falls_back():
+    """LLM returns non-dict (e.g. empty content from a thinking model) -> degrade to
+    mixed/low so the deterministic scout/core8 pipeline proceeds, not raise."""
     profile = make_profile()
     classifier = TopologyClassifier(llm_fn=_mock_llm_non_dict)
-    with pytest.raises(ValueError, match="expected dict"):
-        classifier.classify(profile)
+    result = classifier.classify(profile)
+    assert result.topology_label == "mixed"
+    assert result.confidence == "low"
+    assert "fallback" in result.reasoning.lower()
+
+
+def test_classifier_llm_failure_falls_back():
+    """LLM call raises (e.g. gateway 'No available accounts: scheduler db fallback limited')
+    -> degrade to mixed/low so core8 is not aborted by a transient gateway hiccup."""
+    def _raises(messages, **kw):
+        raise RuntimeError("ServiceUnavailableError: No available accounts")
+    profile = make_profile()
+    classifier = TopologyClassifier(llm_fn=_raises)
+    result = classifier.classify(profile)
+    assert result.topology_label == "mixed"
+    assert result.confidence == "low"
+    assert "fallback" in result.reasoning.lower()
 
 
 def test_classifier_backward_compat_llm_without_temperature_kwarg():

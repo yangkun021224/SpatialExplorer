@@ -246,10 +246,9 @@ class TopologyClassifier:
                 entirely, preserving prior behavior.
 
         Returns:
-            TopologyResult with topology_label, confidence, reasoning.
-
-        Raises:
-            ValueError: If LLM returns a non-dict response.
+            TopologyResult with topology_label, confidence, reasoning. On LLM/gateway
+            failure or malformed output, degrades to a 'mixed'/low fallback (never raises)
+            so the deterministic scout/core8 pipeline proceeds.
         """
         user_prompt = self._build_user_prompt(
             profile, morphology_summary=morphology_summary
@@ -261,15 +260,31 @@ class TopologyClassifier:
 
         llm_fn = self._get_llm_fn()
 
+        def _fallback(reason: str) -> TopologyResult:
+            # Graceful degradation: a transient LLM/gateway failure (e.g. "No available
+            # accounts: scheduler db fallback limited") or malformed output must NOT abort
+            # the whole deterministic scout/core8 pipeline. Degrade to the same 'mixed'/low
+            # result already used for invalid labels — the data-feature profile + DIRECT
+            # tool templates do not depend on this LLM topology label.
+            return TopologyResult(
+                topology_label="mixed",
+                confidence="low",
+                reasoning=(f"(fallback) {reason}; defaulting to 'mixed'/low so the "
+                           "deterministic scout/core8 pipeline proceeds."),
+                alternative_labels=[],
+                raw_llm_output={},
+            )
+
         try:
-            raw = llm_fn(messages, max_tokens=2000, temperature=0.0)
-        except TypeError:
-            raw = llm_fn(messages, max_tokens=2000)
+            try:
+                raw = llm_fn(messages, max_tokens=2000, temperature=0.0)
+            except TypeError:
+                raw = llm_fn(messages, max_tokens=2000)
+        except Exception as _llm_err:  # gateway/LLM unavailable
+            return _fallback(f"topology LLM unavailable ({type(_llm_err).__name__}: {str(_llm_err)[:160]})")
 
         if not isinstance(raw, dict):
-            raise ValueError(
-                f"TopologyClassifier expected dict LLM response, got {type(raw).__name__}"
-            )
+            return _fallback(f"topology LLM returned non-dict {type(raw).__name__} (e.g. empty content)")
 
         label = raw.get("topology_label", "").strip()
         confidence = raw.get("confidence", "medium").strip().lower()
