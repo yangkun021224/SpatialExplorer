@@ -4,6 +4,14 @@
 > (fidelity resolver) → P2.5 (optimization Agent) into the product's headline thesis. User to review.
 > Authoritative design: `docs/superpowers/specs/2026-06-21-optimization-agent-design.md`.
 
+## 📊 Quantified scorecard + figure (the innovation at one glance)
+`docs/tier2/phase24_three_capability_scorecard.md` + `figures/phase24_three_capability_scorecard.png`
+(scripts `phase24_three_capability_scorecard.py` / `phase24_scorecard_figure.py`). Capability-native
+metrics, GT scores only (never selects):
+- **#1 blind selection** recovers **95.9%** of oracle-over-candidates + **beats SOTA 3/6** (SDD); agent blind-picks the SOTA-level tool on every function.
+- **#2 self-acceptance** **3/3 correct** accepts (cell_type hypo +0.42 / retina +0.25 Acc, deconv −0.18 JSD) + **SDD 12/12 zero-downside revert**.
+- **#3 calibration** SDD Spearman (emb_sil +0.77 best; PAS −0.05 Goodharts) + cross-dataset signal validity (coverage/entropy ✓, js_align ✗).
+
 ## The thesis — three BLIND capabilities (no GT, no leaderboard at run time)
 The product is an autonomous agent that, on unfamiliar data, **(1) selects the right tool**,
 **(2) adapts its config and self-accepts the result**, and **(3) knows how well it did** — all blind.
