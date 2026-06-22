@@ -334,7 +334,16 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 ### 🎯 提示词工程修法 —— "内容管死、风格放开"(回应用户:精确绘图但不指导风格)
 **根因**:Cartographer 只拿到**名字清单**(基因名/通路名/工具名/K),缺**定量/空间真值**,于是编出看似合理的定量关系。修法 = **prompt 只喂真的、显式禁造、内容与风格分区**。落点 `agent_runtime/core8_visualization.py`(prompt 构造)。
-1. **DATA CONTRACT 从结果文件构造(非叙事文本)**:逐功能只写**已算出的事实** —— SDD: K+(可选)真域图作几何参照;SVG: 精确基因名;pathway: **全局**显著项(按 adjP 排序,标注"whole-tissue global");CCI: `interactions==0`→写"**NO cell-cell communication detected**";per-domain markers: **有真热图就喂其 per-domain top markers**,没有就不画。
+
+**★ 核心机制(用户定调 2026-06-22):提示词由"提示词作者 Agent"动态编写,而非静态模板。**
+当前是固定模板硬塞名字清单 —— 这正是捏造之源(给名字不给真值 → image2 脑补)。改为:**一个 Agent 读"推理的文字信息"(各功能真实 findings + `analysis_report` 里的解读/推理文本),据此编写更准确、更精确的 image2 提示词**。它把推理结论**翻译成精确、显式、接地的绘图指令**——例如把"CCI 实测 0 个互作""通路仅全局未做 per-domain""真 per-domain markers=domain1:TMSB10/NEFL…"这些**推理出的事实**写成明确的"画什么/不画什么",而不是丢一串裸名字让 image2 猜定量关系。
+- **输入**:① **推理文字信息**(per-function findings + 解读报告);② **确定性 DATA CONTRACT**(从结果文件抽取的硬事实,作**护栏**,防止 prompt 作者 Agent 自己再幻觉)。
+- **产出**:一份**内容锁定、风格自由**的 image2 prompt —— 只陈述真事实、显式标零/未算、逐字标签、明文授予风格自由。
+- **护栏**:prompt 作者 Agent **不得违背 DATA CONTRACT**(确定性部分);其产出的 prompt 再经下面 #6 确定性守卫复核(CCI=0 却写了通信?→ 打回重写)。
+- **为什么用 Agent 而非纯模板**:精确性来自**推理**——Agent 能判断"这个功能这次到底算出了什么、哪些是空的、真 per-domain 数据在不在",并据此措辞;模板做不到这种按数据情形自适应的精确表达。
+
+**下面 1-6 = 这个 prompt 作者 Agent 编写时必须落实的内容规范(及其护栏):**
+1. **DATA CONTRACT 从结果文件构造(非叙事文本)**:逐功能只写**已算出的事实** —— SDD: K+(可选)真域图作几何参照;SVG: 精确基因名;pathway: **全局**显著项(按 adjP 排序,标注"whole-tissue global");CCI: `interactions==0`→写"**NO cell-cell communication detected**";per-domain markers: **有真热图就喂其 per-domain top markers**,没有就不画。(此为 Agent 写 prompt 的**事实底座 + 护栏**)
 2. **准确性硬约束(prompt 明文)**:
    - "只渲染 DATA 段里的事实;**不得编造**任何 DATA 段未给出的数值/强度/百分比/per-domain/per-region 值。"
    - "**没有数值就不画**该量的色标/箭头/强度尺。"
@@ -344,7 +353,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 4. **形态=内容(非风格)**:用**文字描述真实组织几何**("不规则细长皮层组织、平行分层带,**非**圆形全脑冠状")+(可选,更强)把真域图 `spatial_overview_*.png` 作 image2 参考底图;**只约束形状,不碰画风**。
 5. **风格自由(明文授予)**:"配色/纹理/艺术渲染/构图/美观**完全自由**;约束**仅**在内容事实(标签/数值/计数/哪些面板存在),不在风格。"→ 正是用户要的"风格让 image2 自己来"。
 6. **修一致性闸门(OPT-15,确定性守卫)**:生成后对 DATA CONTRACT 的**确定性部分**核验(CCI=0 却出现通信?通路全局却出现 per-domain?)→ 命中即判 inconsistent/重生成;**不做 LLM 图-数软对比**(牛角尖)。
-**优先级**:#1/#3(源头喂真+抑制空面板)= P0(根治"文字推断"），#2(硬约束)+#4 几何 + #5 风格分区 = 同批一次性改 prompt;#6 守卫顺手加。**预期**:骨架保持准、捏造的 CCI/per-domain/region/形态全部消失,风格不变。
+**优先级**:**★核心机制(prompt 作者 Agent)= P0 主梁**——它读推理文字信息编写精确 prompt,#1-#6 是它必须落实的规范;其中 #1/#3(源头喂真+抑制空面板)是根治"文字推断"的内核,#2(硬约束)+#4 几何 + #5 风格分区 = prompt 模板要求,#6 守卫做产出复核。同批一次性改。**预期**:骨架保持准、捏造的 CCI/per-domain/region/形态全部消失,**画风不变**,且因 Agent 按数据情形自适应措辞 → 比模板更精确。
 
 **7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
 - **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
