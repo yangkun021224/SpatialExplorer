@@ -218,6 +218,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 3. **OPT-0 K 取自 GT**(4/4)+ **OPT-5 CCI 用 GT `original_domain`**(4/4)→ 泄露类,benchmark/Phase2 前必修。
 4. **OPT-2 VLM 在真实 CCI=0 时仍画 CCI 箭头**(2/2 CCI=0 片)→ 修=无数据时抑制。
 5. **OPT-8② 通路 `head(20)` 字母截断**(`pathway_adapters.py:202-237`,数据相关:508 漏 OXPHOS、510 没中)→ 修=按显著性排序再截。
+6. **OPT-12 VLM 预测图视觉质量(字体小/拥挤/重叠串字)**(4/4 共性,用户点出)→ 右侧面板尤其 pathway-per-domain 热图行标签 `HALLMARK_...` 字体过小;151510 的 "Cell-Cell Communication" 标题串字重叠。**修=强化 Cartographer/VLM 提示词:字体大号清晰、标签不重叠不拥挤、板块标题完整渲染、整体可读**。
 
 **🗑️ 一次性 = 不修(按用户原则)**:**OPT-11**(SVG headline 漏写,仅 509;510 写了)、OPT-7(仅 507)、各片独有小错(SVG 列名/QC 术语/GRN off-by-one 等)。
 
