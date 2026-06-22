@@ -151,7 +151,10 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
   - **处理**:重新配对为 **Pair-A `dlpfc151673 ‖ starmap`**(都 torch SDD);**her2st(TF)延后**到非冲突槽(后续与 CPU 的 CCI 配对)。用户确认"仍 2 并行,但不并行刚刚那两个"。
 
 **进度**:
-- Pair-A 启动:dlpfc151673(PID 1976)‖ starmap(PID 1977),健康(0 报错,建图中)。
+- **改用滚动调度器** `scripts/run1_rolling_driver.py`(用户要求:一个完成立刻补下一个,**始终 2 并行**,不要等一对都完):始终保持 2 个 core8 在飞;checkpoint(`.DONE`)跳过已完成(主机重启后干净续跑);防冲突(**不 torch+TF 同跑、重活 celltype 不双开**)。
+- 调度器启动(PID 6136),**Phase-1 = 16 数据集**(12 DLPFC + starmap + 2 celltype + her2st),首发 `dlpfc151507 ‖ dlpfc151508`,确认恰好 2 个 run_agent 在跑。
+- **#R1-2【操作教训,非项目 bug】** 一次 `pkill -f run_agent.py` 命令行含该串、**误杀了自己的 shell**(exit 144);已改用 PID / bracket-trick(`run_agent[.]py --[d]ataset`)操作,不再自杀。
+- **Phase-2 = deconv/CCI(seqFISH+/IPMN/MOSTA)待注册后单独跑**(CCI 是 CPU,可与 GPU 并行);Phase-1 完成后处理 → 9 基准齐 → 暂停交用户检查。
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
 ### Run 2 — 待定(Run 1 triage 后规划)
