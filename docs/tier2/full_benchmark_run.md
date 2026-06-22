@@ -134,8 +134,19 @@ outputs/full_run_1/
 
 ---
 
+## 13. 干净性 / 防泄露验证(Run 1 开跑前已核,2026-06-22)
+Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(只读核实):
+- **选工具/选结果列 = 盲选 PAS**(`core8_figures.py:700` "LEAKAGE CONTROL");GT(ARI/NMI)只 SCORE 盲选列,不决定选哪列。曾有"按 ARI 排序选工具"的 oracle 泄露 bug,**已修为盲选**。
+- **GT 标签只给离线 scorer**(`compute_ari_nmi`),不喂工具/不进决策。
+- **GT-keyed 选择先验默认禁用**(`selection_policy.py:531`,需 `SE_ALLOW_SELECTION_LEAKAGE=1` 才开,不开)。
+- **K 盲估**(`run_agent.py:677` "n_clusters NOT read here — scout derives it" + `estimate_k_blind`),不取真值域数。
+- **biology marker 只破 PAS 平局**(用先验 marker,非 GT)。
+- 诚实说明:GT 列物理存在于 h5ad(数据本身带),但决策不读;cell_type/deconv 的 reference scRNA 是工具合法输入(≠ spatial GT),不算泄露。
+
 ## 12. 迭代记录
-### Run 1 — 待执行(最终策略待用户确认)
+### Run 1 — 执行中(2026-06-22 启动)
+- **批1 已启动**:dlpfc151673 ‖ her2st(2 并行,全 core8),健康启动(过参数/导入,进 DataScout)。
+- 暴露的问题清单:_(执行后填)_
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
 ### Run 2 — 待定(Run 1 triage 后规划)
