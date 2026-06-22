@@ -265,7 +265,18 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **D. 泄露策略 → 用户已定:选项2 = 保留 GT-K + 报告显式披露**(给 K 是 SDD 基准通用惯例,所有方法同 K;诚实点 = 报告/HANDOFF 明说"K 由基准提供、工具/配置选择是盲的")。落地:保留 `n_classes_source="ground_truth"` 标记 + 报告显式标注 K 来源。(OPT-5 的 GT 列禁用属必修,已在 B。)
 
-**执行时机**:Run-1 全 16 片跑完 → 暂停复盘 → 按 A/B/C + D(你定)改代码 → **Run-2 验证修复**(并看 starmap/her2st/celltype 是否暴露新共性)。
+**执行时机**:Run-1 全 16 片跑完 → 暂停复盘 → 按 A/B/C + D(选项2 已定)改代码 → **Run-2 验证修复**(并看 starmap/her2st/celltype 是否暴露新共性)。
+
+#### 🔩 代码级核实 + 确切修法(亲自读码逐条钉死,2026-06-22)
+| bug | 确切位置(已读码) | 确切修法 |
+|---|---|---|
+| **OPT-5** CCI GT 泄露 | `analyst_agent.py:1106-1118` name-scan obs 第一个含 "celltype" 列(再 fallback `*_domain`),**完全无视** orchestrator.py:1354-1366 已捕获的预测列 `latest_celltype_col`("never GT")→ cell_type 数据抓 raw `celltype`(GT)、DLPFC 抓 `original_domain`(GT) | CCI 模板**改用传入的 `latest_celltype_col`**;name-scan 加禁用过滤(排除 `original_domain`/raw `celltype`,优先 `*_stamapper_labels`/`graphst_domains`)。**Phase2 前必修** |
+| **OPT-14** CCI 物种 | `analyst_agent.py:1203` SpaCCI `species` 默认 `'Human'`(1136/1317 也 'human')→ 小鼠 LR 对=0;而 `species_guess` **已在** domain_context(L2691) | 把 DataScout `species_guess` 串进 CCI species 参数(或默认 `'auto'`,cci_adapters L1112 支持自动判) |
+| **OPT-8②** pathway 截断 | `pathway_adapters.py:202-203` `prerank/ora.head(20)` + `237-239` `head(10)` **未先按显著性排序**(ORA 表字母序)→ 漏字母靠后的最显著(如 OXPHOS)。注:L215-216 的 `n_ora_sig` 计数是对的,只是**命名集**错 | head 前 `sort_values('Adjusted P-value')`;`top20_overlap`/`top_ora_pathways` 改用 **FDR<0.05 子集** |
+| **OPT-8①/9/13** 解读读 stdout | LLM 解读器读截断 stdout/flag(pathway 的 `top20_overlap`、QC top-12 行、deconv "0 new columns")**不读结果文件**;deconv 适配器其实没报错(CSV 真有 20000 行,L222 的 empty 检查未触发) | 解读器一律喂**结果 CSV/JSON**:pathway 带 **NES 符号**的真显著集;QC 真 doublet 数/max(scrublet JSON);deconv 真比例(CSV 非空、argmax-vs-GT 80%) |
+| **OPT-10** GRN TF 表 | `resources/grn/hs_hgnc_tfs.txt`(1839 行)**确含 14 个非-TF**(ENO1/PKM/PRDX5/PRNP/RPL6/RPL35/RPS4X/RPS10/SOD1/TPI1/UBB/UQCRB/YWHAE/YWHAZ) | 删核糖体(RPL/RPS/MRP*)+ 糖酵解/管家那批;换 Lambert2018 权威人类 TF 表。**注:小鼠片(celltype_hypo)未犯 → human 表特有** |
+| **OPT-2/6/12** VLM | `core8_visualization.py`(comm 面板 L158-166 空时 fallback 'neighbouring domains'、域marker L138 传全局 top-5、tissue L215 泛化 "brain") | 见 §C:接地真实结果 + 空(interactions=0/per-domain 未算)就不画 + 真实组织几何 + 提示词大字不重叠;**风格留 image2** |
+
 
 **进展(5/16,含 151669)**:151669(Br5595,GT K=**5**)→ **SDD graphst ARI 0.683,反超目标 0.55(+0.13,目前最佳片)**;Agent 正确用 K=5(VLM 也画 5 域),证明 K-from-GT 用的是**每片正确的 GT K**。共性复现:OPT-0(5/5)、OPT-2(CCI=0 仍画箭头,3/3)、OPT-5、OPT-9(真实 11 doublet/max0.84)、OPT-10(GRN regs 全非-TF,4/4)。**无新重大错误**;OPT-12 串字此片未现(视觉较干净,串字属间歇,小字体共性)。
 **6/16(含 151670)**:151670(Br5595,K=5)→ SDD graphst **0.586 反超 0.55**;SVG 0.392>HVG;OPT-2/5/9/10 全复现(CCI=0 仍画箭头,**4/4**);0 CUDA;无新重大错误。**Br5595 两片(669/670)都反超目标(0.683/0.586),K=5 正确**。SDD 6 片:507=0.476/508=0.497/509=0.471/510=0.482/669=**0.683**/670=**0.586**(均近/超 0.55)。**进度:6/16 done,celltype_hypo 在跑,余 9 排队(非跳过,串行慢)。**
