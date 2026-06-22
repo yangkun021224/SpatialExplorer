@@ -1,7 +1,53 @@
 # 全量基准运行 — 最终策略 / 过程 / 结果(迭代式)
 
 > **本文件 = 全量运行的唯一活文档**(策略 + 每轮过程 + output 结果)。
-> 状态:**Run 1 最终策略已定,待用户最后确认即开跑**(2026-06-22)。
+> 状态:**Run-1 完成 16/16 + 全量深读完毕(2026-06-22)。共性 bug 编录定稿见下 §★。待用户介入讨论后开始第一轮修复。**
+
+---
+
+## ★★ Phase 3/4 定稿 —— 共性 bug 编录 + 逐 bug 修法 + 整体复核(2026-06-22,代码已验证 file:line)
+
+> Run-1 全 16/16 跑通 + 逐片全量深读(12 DLPFC + hypo + retina + starmap + her2st)。**全程无新功能/科学 bug 类别。** 下表每项**已读真源码确认 file:line + 评估修法合理性/回归风险**。**红线:未修任何代码,等用户确认。**
+
+### ① 头号修复(最高杠杆)= 系统根因:解读器拿不到结果文件(双截断顺序 bug)
+**机制(已验证)**:`orchestrator.py:1228-1235` 把解读输入建为 `_inp = sr.findings[-2000:]`(stdout **尾** 2000)再 **append** 结果文件摘录;`interpreter_agent.py:108` 只留 `code_output[:2000]`(**头** 2000)。→ stdout≥2000 时 **append 的结果文件摘录被头切删掉**,解读器只剩被截断的 evidence-token。
+**一处根因、四处受益**:pathway(OPT-8② 丢 #1 命中)、QC(OPT-9 漏真 doublet 数)、deconv(OPT-13)、cell_type(谎称无法命名标签)。
+**修法**:① 各 adapter 打印自己的 JSON 结果路径 + QC token 立即加 `n_predicted_doublets`;② 结果文件摘录改 **prepend / 独立不截断字段**(别被 `[:2000]` 头切删);③ 保留 stdout-token 作 fallback(无 contract 文件的步骤)。**回归**:集中在 QC + `*_FALLBACK`/非 adapter 步 → 需 fallback 兜底。**P0、SOUND-needs-care。**
+
+### ② 共性 bug 编录(代码已验证)
+| ID | 现象 | 验证来源(file:line) | 普适性 | 修法 | 合理性/回归 | 优先级 |
+|---|---|---|---|---|---|---|
+| **OPT-2/6** | VLM 捏造 CCI 箭头 + per-domain 通路/marker 面板(真 CCI=0、通路仅全局) | `core8_visualization.py:157-166`(comm 无 condition、:165 占位 'neighbouring domains')、`:137-142`(全局 top5 要 per-domain 标注) | **100%** | 确定性 **suppress-empty**(comm 面板 gate on `len(comm)>0`、去占位)+ **DATA CONTRACT** 只喂真值;per-domain 要么喂真 `domain_marker_heatmap` 要么改措辞"集体标注" | SOUND 低风险(面板独立 PNG、布局不固定);**suppress 必须 key on 数据空、非 confidence**(否则撞 `test_cartographer_evidence_gate.py`) | **P0** |
+| **OPT-15** | 一致性闸门给捏造面板标 `consistent:true`/`null` | `core8_visualization.py:373-391`(默认 True、空也 True)、仅 `refine=True` 跑(只 overview) | **100%** | 确定性守卫:**面板被画但其 findings 切片为空 → 判 inconsistent**;对所有面板生效 | SOUND;源头(OPT-2/6)修好后此为兜底 | **P1** |
+| ⚠ **prompt-author Agent**(用户提案) | 用 Agent 读推理文字写更精确 prompt | —(设计提案) | — | **代码验证判:高回归风险、低 ROI**(加非确定性 + 又走 flaky 网关 + 废 prompt 单测);**DATA CONTRACT 可确定性达成同目标** | **建议缓做/跳过**,改用确定性方案;**需用户拍板** | 待议 |
+| **OPT-5** | CCI 用 GT 标签列(非预测列) | `analyst_agent.py:1106-1114`(name-scan);**preferred_groupby 传入@1016 却被 native 路径无视**,只用于 proxy@1403 | **条件性**(GT 列名撞 "celltype"/"*_domain":DLPFC/retina 中、starmap/her2st `label` 不中) | 把 `latest_celltype_col` 接进 1106-1114;**fallback 不能是 GT name-scan**(加 `_FORBIDDEN_GROUPBY` 守卫,@946 已有) | SOUND-needs-care(LOW-MED 回归;须处理无 cell_type 步时的非-GT fallback) | **P0** |
+| **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对 | `analyst_agent.py:1203`(唯一大写 Human) | **物种**(mouse retina/starmap 致命、human 碰巧对) | 穿 `domain_context["species_guess"]`(orchestrator:836-838 设、:2691 已消费)或 'auto' | SOUND 低风险(per-tool env 默认);确认 SpaCCI 接受值格式 | **P0** |
+| **OPT-8①②③** | ①NES 符号(负当 enriched)②字母截断丢 #1 ORA 命中(OXPHOS)③headline 图画 prerank(0 显著)非 ORA | ②`pathway_adapters.py:203,239`(head 无 sort)③`core8_figures.py:323`(`if prerank:` 仅看文件存在) | ②③**100%**;影响取决有无显著项被藏(DLPFC 重/starmap 无害) | ②按 "Adjusted P-value" 排序(列@216 已存)③gate on `n_ora_sig>0` 画 ORA 显著集;**②③合并一次改** | SOUND;**needs-care:静态 caption@1256 会 stale → 同步改**(否则新 figure↔text 不符) | **P1** |
+| **OPT-13** | deconv 成功却被当失败/"insufficient output" | 同系统根因(解读器读不到 proportions/RMSE/JSD) | 条件性(retina 本片正确报成功) | 同系统根因①(让 deconv 解读读结果文件) | 随系统根因一起修 | **P1**(并入①) |
+| **OPT-9** | QC doublet 文本读 top-12 漏真 True 数/max | token@766 不打印 `n_predicted_doublets`;真值在 `qc_scrublet_doublets.v1.json` | 条件性/高频 | 同系统根因①(QC token 加 n_predicted_doublets + 读 JSON) | 随系统根因一起修 | **P1**(并入①) |
+| **OPT-10** | GRN "TF" 是 非-TF(ENO1/PKM/RPL6/SOD1/UBB/YWHAZ…) | `hs_hgnc_tfs.txt` 含 junk;**更正:mouse 列也污染**;**无 species 开关**,5 adapter 全默认 human(grn_adapters:1104…),mouse 仅静默 fallback(:156-158) | **物种**(human 污染显;mouse 碰巧 fallback 用对但列本身也脏) | **外科式删 junk 行(human+mouse 一起)**;**别整体换 Lambert2018**(动全 GRN 输出+破 fallback);加 provenance 头 | 删行 SOUND 低风险;**"别动 mouse"会留张力**(mouse fallback 仍引 4/6 junk)→ 须一起清 | **P2** |
+| **OPT-16** | 化妆:manifest 标题贴错面板 / metric-bars target-line 串字 / paper-target 跨文件不一致(0.530vs0.55)/ her2st→"visium" 别名(`platform_aliases.py:8`,有意) | 多处 | 多片化妆 | 修 title→file 映射 / 标注挪位 / target 单一来源 | 便宜低风险 | **P3** |
+| **OPT-0** | K 来自 GT(SDD K=输入;SVG metric K 仅评分) | orchestrator:839-852(tagged+盲 fallback);core8_figures:817(不写回 obs) | 100% | **不修**——披露的 benchmark 惯例、非泄露;保留 provenance tag | 删了反而破协议 | **不修** |
+
+### ③ 整体复核(Phase 4):反驳 / fix-fix 冲突 / 顺序
+- **⚠ 反驳 1**:**OPT-2b(L215 tissue clause)不成立** —— `_tissue_clause:215-221` 未知返 ""、已知钉死真组织+防改名,是**安全网非捏造源**。→ **VLM 形态错(圆团)来自 image2 自身生成,非 prompt**;形态修须"喂真域图作参考底图"(动 image2 输入,**用户画风可能受影响,需权衡**),改 prompt 文字无效。
+- **⚠ 反驳 2**:OPT-10 "human/mouse 干净分离"不成立 —— 无 species 开关、mouse 列也脏、mouse 靠 fallback 碰巧用对。
+- **fix-fix(基本协同)**:OPT-8②+③ **必须一起**(同一 adjP 排序 + caption);OPT-5 与系统根因不冲突(数据接线 vs 结果读取);**OPT-2/6 suppress-empty 必须 key on 数据空、非 confidence/route**(唯一真雷,否则撞 `test_cartographer_evidence_gate.py`);OPT-10 human-only 因 mouse fallback 不彻底(须一起清)。
+- **无纯钻牛角尖项**;**唯一别碰 = OPT-0**(有意)。
+
+### ④ 建议第一轮修复顺序(待用户确认后才动手)
+1. **系统根因①(P0,最高杠杆)** —— 一改修好 pathway/QC/deconv/cell_type 解读层(OPT-8②数据侧、OPT-9、OPT-13)。先做、单测护栏。
+2. **OPT-14(P0,低风险一行)** + **OPT-5(P0,needs-care)** —— CCI 物种 + 去 GT 泄露(注意非-GT fallback 守卫)。
+3. **OPT-8②+③(P1,合并)** —— ORA 排序 + headline 画 ORA + 同步 caption。
+4. **OPT-2/6 + OPT-15(P0/P1 确定性部分)** —— suppress-empty(key on 数据空)+ DATA CONTRACT + 一致性守卫;**prompt-author Agent 缓议**。
+5. **OPT-10(P2)** —— human+mouse 一起外科删 junk + provenance。
+6. **OPT-16(P3)** —— 化妆顺手。
+→ 修完跑 **Run-2 验证**(问题消失?无回归?指标不降?)。
+
+### ⑤ 需用户拍板的 3 个决策(Phase 5 提请)
+1. **prompt-author Agent vs 确定性 DATA CONTRACT**:验证判 authoring agent 高回归/低 ROI;建议先上确定性方案、agent 作可选增强。
+2. **OPT-10**:human+mouse 一起外科删 junk(推荐)vs 换 Lambert2018(风险大)。
+3. **VLM 形态**:是否接受"喂真域图作参考底图"修圆团形态(可能影响你喜欢的画风)。
 
 ---
 
