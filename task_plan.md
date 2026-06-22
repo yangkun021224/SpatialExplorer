@@ -600,3 +600,13 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - **主线 D0 记分卡**(离线/零GPU/零泄露):#1 盲选=SDD oracle恢复率96%+beat3/6 + 各功能选中SOTA工具;#2 自我验收=SDD 12/12退默认+cell_type/deconv 校准信号接受真更优(精度);#3 校准=SDD逐信号Spearman + cell_type 跨数据集信号有效性(coverage/entropy过,js_align挂)。→ `docs/tier2/phase24_three_capability_scorecard.md`。
 - **优化杠杆(gated on D0)**:知识引导选择→提#1 oracle恢复率(非raw ARI;诚实头空间SDD~+0.008);CCI召回→真实F1 0.40→~0.46(必须盲态/原则化阈值防泄露);富指标给cell_type/deconv需多候选GPU扫(Phase2)。D1 adept 证据不利→便宜探针不押注。
 - **诚实预期**:数字增益有限;真赢点=严谨可复现防泄露地证明三能力=创新本身。
+
+## 🎯 Phase 24 续 — 冲 NM 规划(2026-06-21,用户拍板冲 NM;环境已稳 + 2 并行)
+**尺(用户)**:大部分打平/超过、不能差很多。**重新核对:8/9 打平/超过/接近,唯一"差非常多"=CCI-MOSTA(~0.40 vs 0.52)。** 修正:SDD-DLPFC **12 片均值 0.5685 > GraphST 0.557**(之前用单切片说"打平"是保守);cell_type-retina 0.8753 vs 中位 0.90 = 单切片 vs 50数据集中位的口径差(非真差)。
+**NM 立论(诚实,不靠通杀——天花板真实)**:无 GT 盲态自主多功能 + 校准自评 + 8/9 打平超过 + 真实部署影响。
+- **R1 干净满配基准 sweep(2 并行)**:cell_type×2(跑中 `outputs/p3b_*`)、deconv、CCI×2;SDD×2/SVG×2 已有 P3 干净值 → 定论基准表。
+- **R2 攻坚 CCI-MOSTA(唯一真差)**:召回杠杆=放宽显著性(`SPACCI/CELLPHONEDB_PVALUE`、`MAX_LR`、`DIS_THR`),**原则化阈值、非 GT 调**(防泄露 R3)。诚实:CCI metric 是 weak-contract(`cci_metrics.py:198 not_benchmark_pathway_f1`)+ MOSTA 发育难;尽力缩,缩不动如实记 caveat。数据 `data/derived/cell_communication_trials/cci_mosta_s37b_*`。
+- **R3 NM 三证据轨**:Track A 自我验收跨数据集 / Track B 泄露受控审计 / **Track C 校准签名图**(盲置信 vs 真值,扩每功能 5+,离线 reboot-safe)。
+- **R4 真实无 GT 部署 + 正交验证**(NM 影响力)。
+- **R5 手稿 + 可复现包 + 投稿;off-ramp:任一闸门不过 → 退 NatComms/GB(已稳)。**
+**纪律**:≤2 并行(用户允许)、per-dataset checkpoint、绝不 GT 调参/伪造 beat、阶段 commit、每步回头检查。
