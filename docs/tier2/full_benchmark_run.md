@@ -319,6 +319,33 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **评估小结**:OPT-8③ 并入 pathway 修(便宜高值);OPT-8② 是 pathway 修的**最高动机**(埋掉 #1 发现);OPT-12 升为常见、顺手修;**OPT-15 不单独硬修**——源头(OPT-2/6)修好后闸门基本无用武之地,只加个"空数据=判不一致"的确定性守卫即可,**硬修 LLM 图-数一致性检查属牛角尖、不值得**。
 
+### 🔬 全 9 片 VLM 预测图系统审计(2026-06-22,3 子 Agent 读全部 ~63 张图,逐元素接地 vs 捏造)
+**总判定:VLM 图"大部分元素是捏造的"——跨过了"不能大部分都不对"的红线,必须修。** 跨 9 片 ~104 个评分元素:**≈36 准 / ≈68 假(≈65% 捏造)**。
+- **准的只有"骨架":** 域数=GT K(8/7/7/7/7/5/5/5/5 全对)+ top-SVG 基因**名字**(各片 rank1-11 全对)。这两类是真数据,VLM 读对了。
+- **假的是骨架之上的一切定量/空间/关系结构(文字推断坐实):**
+  1. **CCI 假精确数值** —— 每片 01_overview 都画箭头 + 强度值(范围 **0.39–0.85**)+ 0-1 强度图例,而真 CCI `interactions=0`。**最露骨的"凭空造测量值"**,直接违背本片自己的 `cci_result.v1.json` 和报告(报告诚实写了 proxy/0)。
+  2. **per-domain 通路活性热图(01)+ region-specific 通路空间图(06)** —— 每片都有,而通路只跑了**全局**单条 ORA/prerank(无 per-domain、无空间)。通路名是真的,per-domain/空间结构是编的;**06"区域特异通路"是最以假乱真的一类**。
+  3. **per-domain marker→域 映射(03)** —— 把全局 top-5 SVG 按 rank 1:1 套到各域。**关键反证**:DLPFC 其实**算了真的 per-domain marker 热图**(`figures/domain_marker_heatmap_graphst_domains.png`),但预测图**无视它、复用全局 SVG**,且与真热图矛盾(如 151509 真 domain1=TMSB10/NEFL,预测 D1=SCGB2A2)。→ **修法可直接喂真热图的 per-domain top markers**。
+  4. **形态错** —— 圆形/啮齿全脑冠状团块,而非人类 DLPFC 皮层条带(509/510/669/670/671/672 尤明显)。
+  5. **编造生物学标签**:celltype_hypo 编出 Tanycytes/OPCs/Pericytes(STAMapper 输出里没有)+"Cell type 1…16"(真 11/12)+ 解剖区名 PVN/DMH/…;**151510 给每个域编皮层层名**(Superficial/Mid/Deep/White matter,无任何标注支撑)。
+- **OPT-15 全 9 片复发**:`manifest.json` 把最捏造的 `01_overview` 标 `consistent:true`,02-06 panel `null`(没查)。
+- **OPT-12 串字 ~4/9 片**:672(TMS810/SPECES)、671(Venter VI←Layer VI)、celltype_hypo(Sin←Sln / VHM←VMH)、510(标题"dlpfc15510"掉位 + CCI 标题"DDJJ-CELL-CELL"乱码)。→ 确为常见。
+- **最坏 3 片 = 509/510/669(mostly-fabricated);507/508/670/672 = mixed;** 无一片"大部分准"。
+
+### 🎯 提示词工程修法 —— "内容管死、风格放开"(回应用户:精确绘图但不指导风格)
+**根因**:Cartographer 只拿到**名字清单**(基因名/通路名/工具名/K),缺**定量/空间真值**,于是编出看似合理的定量关系。修法 = **prompt 只喂真的、显式禁造、内容与风格分区**。落点 `agent_runtime/core8_visualization.py`(prompt 构造)。
+1. **DATA CONTRACT 从结果文件构造(非叙事文本)**:逐功能只写**已算出的事实** —— SDD: K+(可选)真域图作几何参照;SVG: 精确基因名;pathway: **全局**显著项(按 adjP 排序,标注"whole-tissue global");CCI: `interactions==0`→写"**NO cell-cell communication detected**";per-domain markers: **有真热图就喂其 per-domain top markers**,没有就不画。
+2. **准确性硬约束(prompt 明文)**:
+   - "只渲染 DATA 段里的事实;**不得编造**任何 DATA 段未给出的数值/强度/百分比/per-domain/per-region 值。"
+   - "**没有数值就不画**该量的色标/箭头/强度尺。"
+   - "标 `[NOT COMPUTED]`/`[ZERO]` 的:画成 'not detected'/留空,**绝不**填合理值。"
+   - "基因/标签字符串**逐字照写**(拼写正确),不缩写、不臆造。"(治 OPT-12 串字)
+3. **源头抑制易造假面板**:CCI=0→无通信面板/箭头(或仅一句"none detected");pathway 全局→**无 per-domain 热图、无 region-specific 空间图**,只画 1 张全局条形;per-domain marker 仅当真 DE 存在才画。
+4. **形态=内容(非风格)**:用**文字描述真实组织几何**("不规则细长皮层组织、平行分层带,**非**圆形全脑冠状")+(可选,更强)把真域图 `spatial_overview_*.png` 作 image2 参考底图;**只约束形状,不碰画风**。
+5. **风格自由(明文授予)**:"配色/纹理/艺术渲染/构图/美观**完全自由**;约束**仅**在内容事实(标签/数值/计数/哪些面板存在),不在风格。"→ 正是用户要的"风格让 image2 自己来"。
+6. **修一致性闸门(OPT-15,确定性守卫)**:生成后对 DATA CONTRACT 的**确定性部分**核验(CCI=0 却出现通信?通路全局却出现 per-domain?)→ 命中即判 inconsistent/重生成;**不做 LLM 图-数软对比**(牛角尖)。
+**优先级**:#1/#3(源头喂真+抑制空面板)= P0(根治"文字推断"），#2(硬约束)+#4 几何 + #5 风格分区 = 同批一次性改 prompt;#6 守卫顺手加。**预期**:骨架保持准、捏造的 CCI/per-domain/region/形态全部消失,风格不变。
+
 **7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
 - **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
 - **celltype_hypo(7/16,首个全 8 功能片)**:cell_type/deconv 不再 BLOCKED。**cell_type STAMapper Acc 0.881,反超目标 0.863** ✅;deconv 首次真跑(cell2location/tangram);SVG 下游 0.625>HVG;SDD 选 novae、ARI 0.09(MERFISH 非 SDD 基准,偶发低);**confidence=low**(QC scrublet 失败回退 + pathway 0 显著拖低,诚实 min-across);0 CUDA。
