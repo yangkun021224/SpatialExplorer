@@ -272,7 +272,19 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
 - **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
-- **celltype_hypo(7/16,首个全 8 功能片)**:cell_type/deconv 不再 BLOCKED。**cell_type STAMapper Acc 0.881,反超目标 0.863** ✅;deconv 首次真跑(cell2location/tangram);SVG 下游 0.625>HVG;SDD 选 novae、ARI 0.09(MERFISH 非 SDD 基准,偶发低);CCI 用 `col=celltype`(是否=GT 待深读判);**confidence=low**(Agent 自评低,疑因 SDD 0.09);0 CUDA。深读子 Agent 进行中。
+- **celltype_hypo(7/16,首个全 8 功能片)**:cell_type/deconv 不再 BLOCKED。**cell_type STAMapper Acc 0.881,反超目标 0.863** ✅;deconv 首次真跑(cell2location/tangram);SVG 下游 0.625>HVG;SDD 选 novae、ARI 0.09(MERFISH 非 SDD 基准,偶发低);**confidence=low**(QC scrublet 失败回退 + pathway 0 显著拖低,诚实 min-across);0 CUDA。
+
+**celltype_hypo 深读结论(首个 cell_type 片,暴露 cell_type/deconv 路径新 bug):**
+| ID | 级别 | 问题(代码定位) |
+|---|---|---|
+| **OPT-13** | 🔴**MAJOR新** | **deconv 解读器把成功误报成失败**:报告称 deconv CSV"空/pipeline 失败"还建议装 quadprog,但真实 `deconvolution_result.v1.csv` 有 **20000×12、行和=1、argmax==GT 占 80.25%**(DWLS 真好结果)!解读器读截断 stdout 幻觉出"失败"且自评 confidence=high(自相矛盾)。**同 OPT-8/9 根因(读 stdout 不读 CSV)→ 一并修**。把好结果当垃圾扔了。 |
+| **OPT-5↑** | 🔴**代码定位** | **CCI GT-celltype 泄露坐实**:CCI 的 cell_type = GT celltype(500/500;45 处 GT≠预测时 CCI 100% 跟 GT)。根因 `analyst_agent.py:1106-1118` **无视 orchestrator 传的"预测列"参数**(orchestrator.py:1353-1366 还特意注释"never GT"),改去 obs 里 name-scan 第一个含 "celltype" 的列 → 抓到原始 GT。**模板悄悄破了 orchestrator 的防泄露闸**。Phase2 前必修。 |
+| **OPT-14** | 🔴**新** | **core8 CCI 物种硬编码**:对小鼠数据传 `species=Human/CellPhoneDB` → LR 对=0 → interactions=0(本片泄露因此"恰好"没出分)。**= MOSTA 物种 bug 在 core8 路径复现 → core8 CCI 不自动判物种**。修=把 DataScout 检出的物种传给 CCI 适配器。 |
+| **OPT-2↑** | 🟠 | VLM 还**编造 cell-type 名册**(06_celltype 画 Tanycytes/OPCs/Pericytes 这些 STAMapper 没输出的;07_composition 画"16 种"实际 12/11)+ pathway-activity 瓦片(pathway 0 显著)+ 杜撰解剖核团名(PVN/DMH…)。 |
+
+**复现**:pathway 图标题"enriched"但 0 显著(图文不符)、VLM 小字/串字/泛化 brain 形态。**未复现**:**OPT-10 GRN TF 污染在小鼠没犯**(top regs Klf4/Sox6/Esr1/Isl1 都是真 TF)→ OPT-10 疑为 **human TF 表特有**。
+**✅ 真实结果很强(独立核实)**:**cell_type STAMapper Acc 0.881 反超 0.863**(macro_f1 0.638,差距=稀有类非坍缩,诚实报);**deconv 真实 80% argmax-vs-GT、合法单纯形**(只是解读骂它失败);SVG 0.625>HVG;SDD novae 0.09 诚实报低;confidence=low 机制诚实(min)。
+**核心升级**:"解读器读结果文件"这一修现在**治 pathway(OPT-8)+QC(OPT-9)+deconv(OPT-13)三处**——杠杆更高了。
 
 **后续 output 的核查方式(省 token)**:不再每片做 89-cell 全量复审;改**轻量定向核查**——只看 OPT-0/2/5/6/7 这几个已知项**是否复现**(确认共性)+ 是否冒出**新的 critical**。全量复审留作抽查。
 
