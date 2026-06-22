@@ -321,6 +321,8 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **OPT-14 复现**:mouse 用 Human LR 库 → 0 pairs。
 - **复现 OPT-2/5/6/8/12/14/15/16;未复现 OPT-9/10/13**(本片 deconv **正确报成功**)→ 这 3 个**非 100% 普适、数据相关**。
 - 真实指标:cell_type 0.8712(近 DV1 中位 0.90 / 旧 0.8643);SDD banksy 0.340/K6(MERFISH 弱 SDD,低正常)。进度 **14/16**(151676 rc=0 末片 DLPFC,SDD 0.573/K7),**starmap 在飞**(2nd 非-DLPFC),余 her2st。host up1:47 无新重启。
+
+**151676 全量深读(末片 DLPFC 收口,Br8100 K=7,SDD graphst 0.573/NMI0.672 反超;SVG 下游 0.423>HVG0.249)**:**catalog 100% 稳定、无新类**(OPT-9 真 35 doublet/max0.830;OPT-8② OXPHOS adjP6.15e-06 从文本丢失;**OPT-8 nuance**:headline 图本片含 OXPHOS 一根 bar 但作非显著 prerank/中游 → 不是没画,是画成不起眼 prerank + 文本不提;OPT-12 本片干净=间歇坐实)。**DLPFC 12 片全收口**:OPT-0/2/5/6/8①②③/15=100% 复现,OPT-9/10 高频,OPT-12 间歇~4/12,**无任何新功能/科学 bug 类别**;SDD/SVG 指标全真、K 全图一致。进度 14/16,starmap 在飞(SDD banksy 0.573/K6 vs ADEPT 0.594 打平、graphst 0.561/K7),余 her2st。
 **151672 全量深读(确认全共性、无新 bug 类别)精炼点**:① **OPT-8② 坐实落在 #1 命门**:OXPHOS(adjP **1.12e-18**,比第 2 名强 13 个数量级)被 `top_ora_pathways` 的**字母前 10 截断**丢掉、cell 65 从未提它。② **OPT-8 新角度**:headline 图 `pathway_top_terms.png` 画的是 **prerank(0 显著)**而非 ORA → 结构性展示了"非显著"那套、还把 OXPHOS 降到第 11;标题"enriched"盖在 6 条负 NES 上 + 顶栏标签被截。③ **新:VLM 一致性闸门误报** —— manifest 把捏造的 `01_overview` 标 `consistent:true`(本该抓捏造的检查反而漏过)→ 修 VLM 时一并修该检查。④ **OPT-12 串字 672 也犯**("TMS810"→TMSB10、"SPECES"→SPECIES)→ 比想的更常见。⑤ 亮点:**VLM 读图器(cell 19)读 doublet 范围比文本解读器(cell 18)更准** → 坐实 OPT-9 根因在"文本解读读 stdout"、读图器没问题。真图(SDD0.647/SVG0.578/K=5)全准。
 
 #### 🆕 新角度立项 + 修复评估(151672 深读催生;修不修/怎么修/值不值)
