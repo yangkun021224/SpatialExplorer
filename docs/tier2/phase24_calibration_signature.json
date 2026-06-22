@@ -1,0 +1,43 @@
+{
+  "n_points": 96,
+  "n_slices": 12,
+  "signals": {
+    "pas": {
+      "pooled_rho": -0.0513,
+      "within_slice_mean_rho": -0.1786,
+      "expected_sign": -1,
+      "within_correct_sign": true,
+      "confound_gap": -0.1273
+    },
+    "emb_sil": {
+      "pooled_rho": 0.7686,
+      "within_slice_mean_rho": 0.1303,
+      "expected_sign": 1,
+      "within_correct_sign": true,
+      "confound_gap": 0.6383
+    },
+    "expr_sil": {
+      "pooled_rho": 0.0161,
+      "within_slice_mean_rho": -0.108,
+      "expected_sign": 1,
+      "within_correct_sign": false,
+      "confound_gap": -0.0919
+    },
+    "marker": {
+      "pooled_rho": -0.0313,
+      "within_slice_mean_rho": -0.1669,
+      "expected_sign": 1,
+      "within_correct_sign": false,
+      "confound_gap": -0.1357
+    },
+    "balance": {
+      "pooled_rho": 0.5159,
+      "within_slice_mean_rho": -0.0516,
+      "expected_sign": 1,
+      "within_correct_sign": false,
+      "confound_gap": 0.4643
+    }
+  },
+  "best_calibrated_within_slice": "pas",
+  "interpretation": "Pooled rho is confounded by slice difficulty (emb_sil 0.77 pooled -> 0.13 within-slice). Within-slice, PAS is the best-calibrated signal (correct sign, largest magnitude), validating the agent's PAS choice; modest magnitude reflects the irreducible seed-level ceiling. Measures seed-level calibration for one tool; tool-selection calibration is validated separately (cross-tool PAS-min ~ oracle)."
+}
