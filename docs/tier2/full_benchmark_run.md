@@ -338,6 +338,16 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **条件性**:OPT-5(CCI 接 GT,starmap 用对了 proxy)、OPT-8②③(有显著项才有害:DLPFC OXPHOS 严重/starmap 无显著则无害)、OPT-9/13(数据相关)。
 - **物种相关**:OPT-10(仅 human 列污染)、OPT-14(mouse 致命/human 碰巧对)。
 进度 14/16,starmap 深读完,her2st 在飞(末个)。
+
+### ⭐ her2st 全量深读(末个,HER2+ 乳腺癌 ST,SVG 主)—— **Phase 2 收官 16/16**
+- **无新 bug 类别**。**SVG 主指标正确+无泄露+超 HVG**:下游 ARI **0.1301**(重算一致)vs HVG 0.0916(+42%);GT 只用于最终评分,SPARK-X/下游 Leiden 无 GT(cell60/73 禁 GT)。top SVG 生物学对(ERBB2/KRT19/FASN/GRB7)。SDD 低(0.179/K4)是肿瘤难组织诚实结果,真跑无替身。loader/ST/TF 路径干净。
+- **🔑🔑 OPT-5 触发条件锁定**:her2st 也不复发(用 graphst_domains)。结合 starmap → **OPT-5 触发 = GT 列名是否撞 name-scan 模式**(扫"celltype"/"*_domain"):DLPFC `original_domain`✓、retina `celltype`✓ 撞 → 抓 GT;starmap/her2st GT=`label`✗ → 用 proxy(对)。**修法 = 显式用 latest_celltype_col 根治**。
+- **OPT-0 更锐**:SDD K hardcode vs **SVG-下游-metric K=GT 派生(core8_figures.py:817,"used only for scoring")**——后者评分专用、合法。
+- **复发** OPT-0/2/6/8②(丢 #1 MTORC1 adjP2.9e-5)/8③/**10(human P4HB/NME1 非-TF)**/16;**未复发** OPT-5/9/12/14;**OPT-15 降级=manifest-only**(notebook 内诚实声明"未跑一致性核查",误标只在 manifest 标志)。
+- **🆕 小 one-off**:① her2st(ST)被 `platform_aliases.py:8` 硬映射成"visium"(工具匹配用,有意)→ 传到标题;② CCI=0 = 2000 基因位置头切片饿死 CellPhoneDB(诚实空,非新 bug)。
+
+## ✅ Phase 2 收官 —— 16/16 全量深读完成
+**全程无新功能/科学 bug 类别。** catalog 定型:OPT-0~16 + 系统根因(解读器读 stdout 非结果文件)+ 普适性分级 + OPT-5 触发条件。下一步 Phase 3:逐 bug 来源(读码验证)→ 修法 → 是否合理。
 **151672 全量深读(确认全共性、无新 bug 类别)精炼点**:① **OPT-8② 坐实落在 #1 命门**:OXPHOS(adjP **1.12e-18**,比第 2 名强 13 个数量级)被 `top_ora_pathways` 的**字母前 10 截断**丢掉、cell 65 从未提它。② **OPT-8 新角度**:headline 图 `pathway_top_terms.png` 画的是 **prerank(0 显著)**而非 ORA → 结构性展示了"非显著"那套、还把 OXPHOS 降到第 11;标题"enriched"盖在 6 条负 NES 上 + 顶栏标签被截。③ **新:VLM 一致性闸门误报** —— manifest 把捏造的 `01_overview` 标 `consistent:true`(本该抓捏造的检查反而漏过)→ 修 VLM 时一并修该检查。④ **OPT-12 串字 672 也犯**("TMS810"→TMSB10、"SPECES"→SPECIES)→ 比想的更常见。⑤ 亮点:**VLM 读图器(cell 19)读 doublet 范围比文本解读器(cell 18)更准** → 坐实 OPT-9 根因在"文本解读读 stdout"、读图器没问题。真图(SDD0.647/SVG0.578/K=5)全准。
 
 #### 🆕 新角度立项 + 修复评估(151672 深读催生;修不修/怎么修/值不值)
