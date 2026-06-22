@@ -36,17 +36,19 @@
 | deconv seqFISH+ | JSD↓ | 0.064 | Fig2 SpatialDWLS 0.064 | 🟢 打平 #1 |
 | SVG DLPFC/her2st | 下游ARI | 弱 | HVG 已强(0.416/0.122) | 🔴 不超 |
 | cell_type 视网膜 | Acc | **0.8643**(全pipeline) | DV1 中位 0.90 | 🟡 接近(单片 −0.036) |
-| CCI IPMN/MOSTA | F1 | 0.80 / **修复中** | 0.82 / 0.52 | 🟠 IPMN打平;MOSTA见↓注 |
+| CCI IPMN/MOSTA | F1 | 0.80 / **0.392** | 0.82 / 0.52 | 🟠 IPMN打平;MOSTA −0.13(原−0.31,+87%) |
 
 旧"7 超过"由**错 baseline 行**(avg/mean/wrong-figure)+ **协议偏离**(SVG tuned-Leiden/best-of-two)+
 **同工具范畴混淆**("超过 STAMapper"时其实在跑 STAMapper)造成,已全部 retract。
 `data/datasets/targets/` 本身是对的——旧 docs 选了宽松行。
 
-**CCI-MOSTA 注(2026-06-21 修复中)**:旧 0.21/~0.40 的根因 = **物种 bug**——MOSTA E10.5 是**小鼠胚胎**,
-却用了 **human** CellChat LR 库(`species_match_counts={'human':0}`,LR 全不匹配 → 召回近零)。改 `--species mouse`
-后,即便默认极小规模(160 细胞/24 LR 对)也得 **F1 0.300 / precision 0.857 / recall 0.182**——precision 极好,
-唯一瓶颈是召回(被 1.9% 细胞子采样 + 24 对上限卡死)。**全量原则化跑(8494 细胞 × 500 LR 对,species=mouse)
-进行中**抬召回;两个杠杆(正确物种 + 解除人为上限)都是原则化、盲态、非 GT 调。详 `phase24_p3_clean_run_results.md`。
+**CCI-MOSTA 注(2026-06-22 修复完成,0.21→0.392 +87%)**:旧 0.21/~0.40 的根因 = **物种 bug**——MOSTA E10.5
+是**小鼠胚胎**,却用了 **human** CellChat LR 库(`species_match_counts={'human':0}`,LR 全不匹配 → 召回近零)。
+两个原则化、盲态、非 GT 调杠杆:① `--species mouse`;② 解除人为上限(默认 160 细胞/24 对 → 全量 8494 细胞×500 对)。
+pathway-F1 进程:**0.21(bug)→ 0.300(mouse smoke)→ 0.392(mouse 全量)**(P0.556/R0.303;TP10/FP8/FN23,共33正例)。
+全量把 precision 0.86→0.56 换 recall 0.18→0.30,净 F1 升。**仍 −0.13 低于 0.52**(原 −0.31)。**不再深追**:余隙是
+E10.5 发育数据的召回瓶颈,且调显著性阈值去够 0.52 = GT 调(泄露红线),而此指标本是最弱契约(`not_benchmark_pathway_f1`)。
+详 `phase24_p3_clean_run_results.md`。
 
 ## 2. 本阶段核心 = 新建"优化 Agent"(Phase 24)
 当前 ~11 个 LLM 角色 Agent(Orchestrator/Planner/Analyst/DataScout/Moderator/Interpreter/
