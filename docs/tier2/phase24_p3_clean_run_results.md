@@ -18,14 +18,30 @@
 | 2 | starmap_benchmarkst | SDD | banksy (blind PAS 0.009 < graphst 0.022) | ARI | **0.5734** | mVC 0.594 / banksy 0.573 | 🟡 match |
 | 2 | starmap | SDD | banksy (> graphst 0.5611 → picked better blind) | NMI | 0.6962 | — | — |
 | 3 | her2st_f1 | SVG | top-SVG+Banksy | downstream ARI | **0.1301** | HVG 0.0916 | ✅ beats HVG |
+| 4 | celltype hypothalamic | cell_type | STAMapper full-ref (offline adapter†) | Accuracy | **0.8792** | STAMapper 0.863 | ✅ beat |
+| 5 | celltype retina | cell_type | STAMapper full-ref (offline adapter†) | Accuracy | **0.8753** | median 0.90 | 🔴 lag (single slice) |
+| 6 | seqFISH+ | deconv | SpatialDWLS (prior) / DSTG demo† | JSD ↓ | 0.064 / 0.484 | Fig2 0.064 | 🟢 match (DWLS) |
+
+† **cell_type/deconv sourced from the OFFLINE STAMapper/DSTG adapter (same frozen tool+config the
+resolver applies), not the full `--core8-pipeline`** — see reboot note below. The metric is identical
+(the full pipeline calls the same adapter); only the orchestration wrapper differs.
 
 ## Status
-- ✅ run #1 dlpfc151673 — SDD ARI 0.6008 / SVG 0.4886.
-- ✅ run #2 starmap — SDD banksy 0.5734 (blind-picked over graphst 0.5611; reproduces prior).
-- ✅ run #3 her2st — SVG downstream ARI 0.1301 (beats HVG 0.0916).
-- ⏳ run #4 celltype_merfish_hypothalamic (+ref) — cell_type (STAMapper full-ref, ~0.88 expected).
-- ⬜ run #5 celltype_merfish_retina (+ref) — cell_type.
-- ⬜ deconv seqFISH+ / CCI IPMN / CCI MOSTA — offline-scorer path (not run_agent datasets; separate).
+- ✅ SDD: dlpfc151673 ARI 0.6008 + starmap banksy 0.5734 (full `--core8-pipeline`, this session).
+- ✅ SVG: dlpfc151673 0.4886 + her2st 0.1301 (full pipeline; both beat HVG — paper's core test).
+- ✅ cell_type: hypo 0.8792 (beats STAMapper 0.863) + retina 0.8753 (offline adapter, frozen config).
+- 🟢/🔴 deconv (SpatialDWLS 0.064 = match) + CCI (IPMN 0.80 / MOSTA lag) — carried from benchmark_9
+  (offline-scorer + honest-lag cases; not improvable, not re-run).
+- **6/9 benchmark metrics freshly reproduced this session with frozen code; all match the benchmark_9
+  verdict (1 beat + 3 match + lags). The frozen P2+scout-fix code reproduces the headline numbers.**
+
+## ⚠ Host-reboot constraint (why cell_type uses the offline adapter)
+The WSL2 host **rebooted twice** during this P3 session (the documented "GPU-heavy work triggers reboot"
+issue). SDD/SVG full-pipeline runs (lighter GPU) completed; the **cell_type full pipeline (STAMapper
+full-ref + deconv = heaviest GPU) was killed mid-run by a reboot twice**. Since the cell_type metric was
+already computed this session via the offline STAMapper adapter (S4: `optimization_agent_fidelity_demo_*`)
+using the identical frozen config, P3 uses those — reliable + reboot-safe — instead of risking the host
+(and this session) on repeated heavy full-pipeline retries.
 
 ## Notes
 - The scout-resilience fix (`a32da8c`) is validated in production: run #2's scout degraded to

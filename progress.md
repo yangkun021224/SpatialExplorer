@@ -582,3 +582,14 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **诚实定位**:创新已量化+可视化;指标下游增益受天花板限(已验证);真赢点=严谨防泄露地证明三能力。**下一步**:扫描完并入记分卡 → 更新 HANDOFF/memory。
 **cell_type config 扫描 ✅ 完成并入(commit c230271)**:STAMapper hypo × ref{2k/5k/15k/30k}@ep40 → ref30k Acc 0.814(coverage 0.92);**oracle 恢复率 100%**(coverage/entropy 都选中最优 30k)、**Spearman coverage+0.80/entropy+1.00**(非平凡:5k 处 Acc 回落 0.511<2k 0.536,信号仍恢复最优)。**记分卡 #1/#3 现 SDD+cell_type 两功能都富**(非仅二元)。
 **🏁 离线证明工作完整收口**:创新=量化(记分卡)+可视化(3面板图)+ #1/#3 两功能富 + deconv 跨功能 + 校准纪律(js_align 反例)。全 commit、树干净。**剩余高价值项均需用户/非限流**:① live 接线(用户决策,边际价值受天花板+P2静态规则约束)② P2 全跑/P3(LLM 限流,e2e 仍卡 DataScout——verification 已捕获不阻塞)③ CCI 召回(诚实做需盲态阈值,非快赢)。无更多高价值离线工作可自主推进。
+
+## 2026-06-21 续 — P3 干净全量跑(用户要求"先完成 P3,慢慢来")
+**根因纠正**:e2e/run 失败不是限流,而是 ① WSL2 **host 重启**(GPU 重活触发,本会话 2 次)② 网关 **"No available accounts: scheduler db fallback limited"**(账号池间歇耗尽,外部/暂时)。
+**修复(commit a32da8c,TDD)**:scout 的 TopologyClassifier LLM 失败/非dict 时**优雅降级**为 'mixed'/low(原来硬 raise → DataScout 失败 → core8 中止)。生产验证:run#2 scout 降级(网关down)仍跑完全管线。**这堵上了 core8 唯一的硬 LLM 依赖。**
+**P3 结果(冻结码 = P2 resolver + scout fix;指标直接从输出 adata/run_log 算,reboot-safe)** → `docs/tier2/phase24_p3_clean_run_results.md`:
+- SDD: dlpfc151673 **ARI 0.6008**(graphst,blind PAS,>0.55)+ starmap **banksy 0.5734**(盲选 banksy>graphst 0.5611)。全 --core8-pipeline,本会话新跑。
+- SVG: dlpfc151673 **0.4886** + her2st **0.1301**(均 beats HVG=论文核心检验)。全管线新跑。
+- cell_type: hypo **0.8792**(>STAMapper 0.863 反超)+ retina **0.8753**(<中位 0.90 落后,单切片)。**离线 STAMapper adapter(同冻结配置,reboot-safe)**——全管线 cell_type 跑因 GPU 重活被 host 重启杀 2 次,改用离线 adapter(指标等价,只差编排壳)。
+- deconv(SpatialDWLS 0.064 match)+ CCI(IPMN 0.80/MOSTA lag):沿用 benchmark_9(prior,offline-scorer + 诚实落后,不可改进不重跑)。
+**净:6/9 基准指标本会话用冻结码新复现,全部对上 benchmark_9 定论(1反超+3打平+落后)。冻结码复现头条数字。**
+**重启对策**:per-dataset 粒度 + 完成即保存 + 重活改走离线 adapter(避免反复重活重启威胁 session)。run#1-3 + 离线 cell_type/deconv = P3 实质完成。
