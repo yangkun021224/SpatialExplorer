@@ -255,13 +255,15 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **OPT-8②**:`pathway_adapters.py:202-237` 的 `top20_overlap` **先按 adjP 排序再截**(或直接取 FDR<0.05);`pathway_top_terms.png` 标题/绘图代码改成**按 NES 符号**(不再一律 "enriched")。
 - **OPT-5(⚠️Phase2 前必修)**:CCI 列选择器加**禁用过滤**(排除 `original_domain` 等 GT 列)+ 把 `original_domain` 加进 `_FORBIDDEN_GROUPBY`,优先用盲 `graphst_domains`;并修正 cell 74 的溯源描述(别再谎报用了盲列)。
 
-**C. VLM 预测图(治 OPT-2/6/12 + 错形态/乱标签)**
-- **接地**:把**真实计算结果**喂给 Cartographer(域→marker 取自真实热图、SVG 空间模式取自真实图、组织几何/平台取自真实数据)→ 预测图与真图一致而非矛盾。
-- **抑制**:计算为空/未算就不画(CCI `interactions=0`→不画箭头;per-domain 未算→不画 per-domain 面板)。
-- **提示词**:用真实组织类型/几何、禁杜撰解剖标签、**大字清晰不重叠**、不编造数值。
+**C. VLM 预测图 —— 用户定调:风格留给 image2,只修提示词的"内容准确性"(根因全在 `core8_visualization.py`)**
+- **OPT-2 CCI 捏造**:comm 面板按"`cell_communication` 是否 executed"选(interactions=0 也算 executed),且 pair 空时回退 `'neighbouring domains'`(L166)→ image2 照画箭头。**修:comm 面板仅在 `interactions>0` 时生成**(传真实测到的 pair),为 0 不画。
+- **OPT-6 域→marker 错**:提示词只传**全局 top-5 SVG**(`f['genes'][:5]`)却让 image2"给每个域标 marker"(L138)→ image2 自己 zip/重复乱配。**修:传真实 per-domain marker 映射**(来自 `domain_marker_heatmap`),或去掉"按域标 marker"。
+- **错形态**:`_tissue_clause` 传泛化 "brain"(L215)→ 画成鼠脑/圆脑。**修:传真实组织+平台几何**(如 "human DLPFC 皮层条带,方形 Visium capture,非冠状脑")。
+- **per-domain 通路面板**:未算就不画(或传真实全局结果,不按域编)。
+- **OPT-12**:提示词加"大字清晰、标签不重叠、板块标题完整渲染"。
+- **风格不动**(用户喜欢 image2 风格)——只改"喂真实内容 + 空就不画 + 准确性指令"。
 
-**D. 泄露策略(需用户拍板的 1 个点)**
-- **OPT-0 K 取自 GT**:benchmark 改用**盲 K**(走部署同款盲路径,数字可能降但更诚实、冲 NM 干净)?还是**保留 GT-K + 报告显式披露**(基准惯例,所有方法同 K)?**这点我需要你定。**(OPT-5 的 GT 列禁用属必修,已在 B。)
+**D. 泄露策略 → 用户已定:选项2 = 保留 GT-K + 报告显式披露**(给 K 是 SDD 基准通用惯例,所有方法同 K;诚实点 = 报告/HANDOFF 明说"K 由基准提供、工具/配置选择是盲的")。落地:保留 `n_classes_source="ground_truth"` 标记 + 报告显式标注 K 来源。(OPT-5 的 GT 列禁用属必修,已在 B。)
 
 **执行时机**:Run-1 全 16 片跑完 → 暂停复盘 → 按 A/B/C + D(你定)改代码 → **Run-2 验证修复**(并看 starmap/her2st/celltype 是否暴露新共性)。
 
