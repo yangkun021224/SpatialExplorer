@@ -313,6 +313,14 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **151674 全量深读(Br8100 K=7,SDD 0.602/NMI0.706 反超;SVG 下游 0.423>HVG0.292)**:确认全共性无新类(OPT-9 真 22 doublet/max0.835;OPT-8② 丢 OXPHOS adjP8.3e-10+KRAS_UP;OPT-8③ 标题"Top10 enriched(prerank)"画 0 显著的 prerank;OPT-8① GLYCOLYSIS NES−1.42 当 enriched;OPT-10 13"TF"全非-TF 全在资源文件;**本片 VLM 无串字**)。**三 sister-slice 项归位**:**A2(manifest 标题)+A3(metric-bars target-line 串字)673+674 都犯=确认 common 化妆;A1(VLM 热图高低读反)674 没犯=一次性**。**新立 OPT-16 化妆簇(P3 低优先、便宜)**:manifest 标题贴错 + metric-bars 串字 + paper-target 跨文件不一致(0.530 vs 0.55)→ 修 title 映射/标注挪位/target 单一来源,等核心修完顺手。**K=7 全图一致**。进度 11/16,151675 在飞(35/86 cell)。
 
 **151675 全量深读(12/16,Br8100 K=7,SDD graphst 0.600/NMI0.686 反超;SVG 下游 0.449>HVG0.356)**:确认全共性无新类(OPT-9 真 19 doublet/max0.835;OPT-8② 丢 OXPHOS adjP1.32e-12 且把非显著 ESTROGEN_LATE/APICAL_JUNCTION 当显著;OPT-12 MT3 图例灰糊;OPT-16 target 不一致 0.530vs0.550)。**A1 确认一次性**(151675 真热图读对,不复发,仅 673)。**亮点(能力#1)**:graphst **盲选 PAS 胜出而 scout 文本排名列其第 5** → 盲信号正确逆转文本先验且超目标,合法盲选无泄露。**共性度小结(DLPFC 11 片+hypo)**:OPT-0/2/5/6/8①②③/9/10/15=100% 复现;OPT-12 串字 ~5/12=common;**11 片 DLPFC 全确认无新功能/科学 bug 类别**——新路径风险集中在 3 个非-DLPFC。进度 **12/16**(151675 rc=0),**celltype_retina 在飞(13th,KEY 非-DLPFC,待全量深读)**,余 151676/starmap/her2st。host up1:10 无新重启。
+
+### ⭐ celltype_retina 全量深读(14/16 时回,首个全 8 功能跑通片,MERFISH mouse retina)
+- **🟢 LEAKAGE-CLEAN(关键正面)**:cell_type(STAMapper **Acc 0.8712** 核实,盲选 4 选 1,**空间 GT 从未进预测路径**、只离线评分)+ deconv(spatialdwls,纯表达输入)**均盲态无泄露**。→ **盲选能力对参照型功能(cell_type/deconv)同样成立**,不止 SDD。
+- **🆕 系统性根因第 4 次现身**:**cell_type 解读器谎称"无法命名 8 个类别"**,而标签就在 `stamapper_predictions.csv`。= **"解读器读截断 stdout/evidence-token 而非结构化结果文件"**这一 #1 根因(已含 pathway OPT-8②/QC OPT-9/deconv OPT-13)**第 4 次命中**。**修此一根因 = 一次性修 4 功能解读层**(Phase 3/4 最高杠杆、低回归——只改"读哪儿")。
+- **OPT-5 更直接**:retina 的 CCI 模板重扫 obs、把 **GT `celltype` 真标签列**接进 SpaCCI 分组(比 DLPFC 抓 original_domain 更直接的泄露),**但被 OPT-14 的 0-interactions 掩盖**(未真正生效)。已存 memory。
+- **OPT-14 复现**:mouse 用 Human LR 库 → 0 pairs。
+- **复现 OPT-2/5/6/8/12/14/15/16;未复现 OPT-9/10/13**(本片 deconv **正确报成功**)→ 这 3 个**非 100% 普适、数据相关**。
+- 真实指标:cell_type 0.8712(近 DV1 中位 0.90 / 旧 0.8643);SDD banksy 0.340/K6(MERFISH 弱 SDD,低正常)。进度 **14/16**(151676 rc=0 末片 DLPFC,SDD 0.573/K7),**starmap 在飞**(2nd 非-DLPFC),余 her2st。host up1:47 无新重启。
 **151672 全量深读(确认全共性、无新 bug 类别)精炼点**:① **OPT-8② 坐实落在 #1 命门**:OXPHOS(adjP **1.12e-18**,比第 2 名强 13 个数量级)被 `top_ora_pathways` 的**字母前 10 截断**丢掉、cell 65 从未提它。② **OPT-8 新角度**:headline 图 `pathway_top_terms.png` 画的是 **prerank(0 显著)**而非 ORA → 结构性展示了"非显著"那套、还把 OXPHOS 降到第 11;标题"enriched"盖在 6 条负 NES 上 + 顶栏标签被截。③ **新:VLM 一致性闸门误报** —— manifest 把捏造的 `01_overview` 标 `consistent:true`(本该抓捏造的检查反而漏过)→ 修 VLM 时一并修该检查。④ **OPT-12 串字 672 也犯**("TMS810"→TMSB10、"SPECES"→SPECIES)→ 比想的更常见。⑤ 亮点:**VLM 读图器(cell 19)读 doublet 范围比文本解读器(cell 18)更准** → 坐实 OPT-9 根因在"文本解读读 stdout"、读图器没问题。真图(SDD0.647/SVG0.578/K=5)全准。
 
 #### 🆕 新角度立项 + 修复评估(151672 深读催生;修不修/怎么修/值不值)
