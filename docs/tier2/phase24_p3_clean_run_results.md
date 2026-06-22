@@ -17,13 +17,13 @@
 | 1 | dlpfc151673 | SVG | top2000-SVG+Banksy(λ0.2)+Leiden | downstream ARI | **0.4886** | HVG 0.2639 | ✅ beats HVG |
 | 2 | starmap_benchmarkst | SDD | banksy (blind PAS 0.009 < graphst 0.022) | ARI | **0.5734** | mVC 0.594 / banksy 0.573 | 🟡 match |
 | 2 | starmap | SDD | banksy (> graphst 0.5611 → picked better blind) | NMI | 0.6962 | — | — |
-| 3 | her2st_f1 | SVG | _(running)_ | downstream ARI | … | HVG 0.122 | … |
+| 3 | her2st_f1 | SVG | top-SVG+Banksy | downstream ARI | **0.1301** | HVG 0.0916 | ✅ beats HVG |
 
 ## Status
-- ✅ run #1 dlpfc151673 — SDD + SVG (slice; full DLPFC-12 mean is a separate multi-slice job).
-- ✅ run #2 starmap — SDD (banksy blind-picked over graphst; reproduces prior 0.5734).
-- ⏳ run #3 her2st — SVG (running).
-- ⬜ run #4 celltype_merfish_hypothalamic (+`--reference-h5ad`) — cell_type.
+- ✅ run #1 dlpfc151673 — SDD ARI 0.6008 / SVG 0.4886.
+- ✅ run #2 starmap — SDD banksy 0.5734 (blind-picked over graphst 0.5611; reproduces prior).
+- ✅ run #3 her2st — SVG downstream ARI 0.1301 (beats HVG 0.0916).
+- ⏳ run #4 celltype_merfish_hypothalamic (+ref) — cell_type (STAMapper full-ref, ~0.88 expected).
 - ⬜ run #5 celltype_merfish_retina (+ref) — cell_type.
 - ⬜ deconv seqFISH+ / CCI IPMN / CCI MOSTA — offline-scorer path (not run_agent datasets; separate).
 
