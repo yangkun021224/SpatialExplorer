@@ -4,7 +4,7 @@
 > "直接进行下一步,不需介入"). User to review on return. Supersedes the interactive-approval
 > gate of the brainstorming skill (user instruction > skill).
 > **Grounded in:** `docs/tier2/phase24_p1_fidelity_audit.md` (P1), the P2 resolver, the SDD
-> machinery map + S1 calibration (`findings.md` §SDD; `progress.md` 2026-06-21).
+> machinery map + S1 calibration (see `docs/tier2/phase24_calibration_signature.md`).
 
 ## 1. Purpose
 Deliver the product's capability #2 (**因材施教调参 + 自我验收** — adaptive config selection

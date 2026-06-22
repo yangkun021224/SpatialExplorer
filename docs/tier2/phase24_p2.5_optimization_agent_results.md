@@ -10,7 +10,7 @@
 metrics, GT scores only (never selects):
 - **#1 blind selection** recovers **95.9%** of oracle-over-candidates + **beats SOTA 3/6** (SDD); agent blind-picks the SOTA-level tool on every function.
 - **#2 self-acceptance** **3/3 correct** accepts (cell_type hypo +0.42 / retina +0.25 Acc, deconv −0.18 JSD) + **SDD 12/12 zero-downside revert**.
-- **#3 calibration** SDD Spearman (emb_sil +0.77 best; PAS −0.05 Goodharts) + cross-dataset signal validity (coverage/entropy ✓, js_align ✗).
+- **#3 calibration** SDD within-slice Spearman (**PAS −0.18 best/correct-sign**; emb_sil pooled +0.77 → within-slice 0.13 = confound trap) + cross-dataset signal validity (coverage/entropy ✓, js_align ✗).
 
 ## The thesis — three BLIND capabilities (no GT, no leaderboard at run time)
 The product is an autonomous agent that, on unfamiliar data, **(1) selects the right tool**,
@@ -31,7 +31,7 @@ deviation from the default only if it beats it by a margin, else reverts to defa
 logging every decision (the calibration trail). The 4 iron rules (blind-only / small mechanistic search /
 margin-accept / full provenance) are enforced by construction.
 
-**S3 — SDD control (no headroom → must stay safe).** `docs/tier2/optimization_agent_sdd_report.md`.
+**S3 — SDD control (no headroom → must stay safe).** (reproduce: `scripts/optimization_agent_sdd_report.py`).
 Replayed over the real 12-slice DLPFC objective study (objective=PAS-min, margin 0.02):
 
 | metric | value |
@@ -54,12 +54,12 @@ so the optimizer adds **safety**, not regression. This is the control case.
 `paper` is true-better on both. But the first signal tried — **`js_align`** (predicted-vs-reference
 label-dist alignment) — **FAILED on retina** (preferred the worse `smoke`): a single-dataset success
 (hypo) that did **not** generalize. The rigorous fix (capability #3) is to **calibrate candidate
-signals cross-dataset** (`docs/tier2/optimization_agent_celltype_signal_calibration.md`): **`coverage`
+signals cross-dataset** (see `phase24_calibration_unified.md`): **`coverage`
 and `pred_entropy` are CALIBRATED** (correctly pick `paper` on BOTH); **`js_align` is NOT**. → With a
 *calibrated* signal the Agent accepts `paper` blind (**+0.42 / +0.25 Accuracy**). The framework stays
 safe even with a bad signal (js_align → at worst reverts to default; no regression below default).
 
-**Cross-FUNCTION generalization — deconv** (`docs/tier2/optimization_agent_deconv_demo.md`): DSTG
+**Cross-FUNCTION generalization — deconv** (reproduce: `scripts/optimization_agent_deconv_demo.py`): DSTG
 smoke(ep2) vs paper(ep200) on seqFISH+ (epochs-only fidelity axis). The blind **reconstruction-residual**
 signal prefers `paper` (0.5076 < 0.5325), which is also true-better (JSD **0.4844 < 0.6642**) → Agent
 accepts `paper`. Reconstruction-residual is a calibrated deconv signal.
@@ -68,11 +68,12 @@ accepts `paper`. Reconstruction-residual is a calibrated deconv signal.
 deconv: reconstruction-residual; SDD: PAS → revert (ceiling). Improves where headroom exists, safe elsewhere.
 
 ## Capability #3 — calibration & honesty (S1, this session)
-Re-ran `scripts/tier2_objective_analyze.py` over the 12-slice study: per-signal Spearman vs ARI —
-**emb_sil +0.769 (best), balance +0.516, agree +0.384, pas ≈ −0.05** (PAS pools to ~0 because it
-sign-flips per slice = Goodhart). Yet **selecting by PAS-min already gives mean ARI 0.5685 ≈ oracle
-0.5930**, and **no blind signal/composite beats it**. So we *honestly* report the SDD blind-selection
-**ceiling** rather than overclaiming — and the optimization Agent is built to respect it (revert).
+Per-signal Spearman vs ARI, **pooled vs within-slice** (full: `phase24_calibration_signature.md`):
+pooled, emb_sil +0.77 / balance +0.52 look best — but that is a **confound trap** (they track slice
+*difficulty*; within-slice they collapse to +0.13 / −0.05). **Within-slice — the decision granularity —
+PAS is the best-calibrated signal** (−0.18, correct sign), which is *why* selecting by PAS-min already
+gives mean ARI **0.5685 ≈ oracle 0.5930** and no signal beats it. So we *honestly* report the SDD
+blind-selection **ceiling** rather than overclaiming — and the optimization Agent respects it (revert).
 
 **Signal calibration generalized (the 命门, this session's key methodological result).** Beyond SDD's
 PAS, we cross-dataset-calibrated cell_type signals: `coverage` and `pred_entropy` PASS (prefer the

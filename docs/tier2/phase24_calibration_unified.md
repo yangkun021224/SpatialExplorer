@@ -1,8 +1,8 @@
 # Phase 24 · Unified calibration evidence (capability #3) — across 3 functions
 
-> Synthesis of already-committed results — no new runs. Sources:
-> `phase24_calibration_signature.md` (SDD), `optimization_agent_celltype_signal_calibration.md`
-> (cell_type), `optimization_agent_deconv_demo.md` (deconv).
+> Synthesis of already-committed results — no new runs. Sources: `phase24_calibration_signature.md`
+> (SDD signature) + `phase24_three_capability_scorecard.md` (cell_type/deconv). Raw per-demo tables are
+> reproducible via `scripts/optimization_agent_*.py`.
 
 ## Thesis (the capability)
 A blind self-acceptance signal is trusted **only if it predicts the ground-truth metric at the

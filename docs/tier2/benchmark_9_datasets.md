@@ -1,13 +1,17 @@
-# The 9 Benchmark Datasets — HONEST calibrated verdict (2026-06-21)
+# The 9 Benchmark Datasets — source-cited target verification (baseline 2026-06-21)
 
-> **Authoritative + HONEST. Supersedes all earlier "7 supers / beats SOTA / 6-9 win" claims.**
-> A rigorous 2026-06-21 cross-check against the ORIGINAL papers + the `data/datasets/targets/`
-> leaderboards found the old "supers" were inflated by wrong comparison rows (avg-vs-same-sample,
-> single-slice-vs-12-slice-mean, wrong figure) + protocol divergence + same-tool category confusion.
-> The `targets/` directory itself holds the correct apples-to-apples values; the old docs picked the
-> loose rows. Per-metric source-cited evidence: `findings.md` (2026-06-21 entries).
+> **Authoritative target/source methodology.** Supersedes all earlier "7 supers / beats SOTA / 6-9 win"
+> claims. A rigorous 2026-06-21 cross-check against the ORIGINAL papers + `data/datasets/targets/` found
+> the old "supers" were inflated by wrong comparison rows (avg-vs-same-sample, single-slice-vs-12-slice-
+> mean, wrong figure) + protocol divergence + same-tool category confusion. The `targets/` directory
+> holds the correct apples-to-apples values.
+>
+> **Current standing (post-2026-06-22 improvements) → `docs/tier2/HANDOFF.md` §2: 8/9 match-or-beat-or-
+> close** (cell_type full-pipeline 0.8837 beats STAMapper; CCI-MOSTA 0.21→0.392 via species fix; SVG
+> beats HVG). The table below is the **2026-06-21 baseline** verification (per-target source citations
+> retained here; original per-metric evidence in git history).
 
-## Verdict: 1 nominal beat + 3 matches + 5 not-super/lag (all verified vs original sources)
+## Verdict (2026-06-21 baseline; current standing in HANDOFF §2): 1 nominal beat + 3 matches + 5 not-super/lag
 
 | # | function | dataset | metric | agent | correct SAME-protocol target (source) | verdict |
 |--:|---|---|---|---|---|---|
@@ -41,5 +45,5 @@ its SOTA-level performance. Reproducing GraphST by *running* GraphST is a MATCH,
 Run on real data with real tools, reported as coverage/qualitative — never a parity number.
 
 > Source of truth for targets: `data/datasets/targets/*/`. Per-metric verification with file/line
-> citations: `findings.md` (2026-06-21). One target-file bug to fix: deconv points at Fig 3A (single
+> citations: git history (`findings.md`, removed in the 2026-06-22 wind-down). One target-file bug to fix: deconv points at Fig 3A (single
 > cell-type panel) instead of Fig 2 (dataset-level JSD).

@@ -16,12 +16,12 @@
     - deconv/seqfish: blind→paper | true-better=paper | ✅ | Δ=0.1798
 
 ## Capability #3 — calibration (is the blind signal trustworthy?)
-- **SDD per-signal Spearman vs true ARI (pooled):**
-    - pas: -0.051  ← current selector (sign-flips per slice → Goodhart)
-    - emb_sil: +0.769  ← best predictor
-    - expr_sil: +0.016
-    - marker: -0.031
-    - balance: +0.516
+- **SDD per-signal Spearman vs true ARI** — pooled is a *confound trap*; within-slice is the honest
+  measure (the decision granularity). Full analysis: `phase24_calibration_signature.md`.
+    - pas: pooled −0.05 / **within-slice −0.18** ← best & correct-sign → the trustworthy selector
+    - emb_sil: pooled +0.77 / within-slice +0.13 (confound gap 0.64 — tracks slice *difficulty*, not quality)
+    - balance: pooled +0.52 / within-slice −0.05 (confound gap 0.46)
+    - marker −0.03 / expr_sil +0.02 (wrong sign within-slice)
 - **cell_type cross-dataset signal validity (must hold on BOTH hypo+retina):**
     - coverage: CALIBRATED ✅ ({'hypo': True, 'retina': True})
     - pred_entropy: CALIBRATED ✅ ({'hypo': True, 'retina': True})
