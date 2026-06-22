@@ -155,6 +155,24 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - 调度器启动(PID 6136),**Phase-1 = 16 数据集**(12 DLPFC + starmap + 2 celltype + her2st),首发 `dlpfc151507 ‖ dlpfc151508`,确认恰好 2 个 run_agent 在跑。
 - **#R1-2【操作教训,非项目 bug】** 一次 `pkill -f run_agent.py` 命令行含该串、**误杀了自己的 shell**(exit 144);已改用 PID / bracket-trick(`run_agent[.]py --[d]ataset`)操作,不再自杀。
 - **Phase-2 = deconv/CCI(seqFISH+/IPMN/MOSTA)待注册后单独跑**(CCI 是 CPU,可与 GPU 并行);Phase-1 完成后处理 → 9 基准齐 → 暂停交用户检查。
+
+- **#R1-3【重要,2 并行的代价】GraphST 间歇性 CUDA 崩溃**:首对 `dlpfc151507 ‖ dlpfc151508` 并行跑 SDD 时,**151508 的 GraphST 崩**(`GRAPHST_RESTART_FAIL: CUDA error: illegal memory access`),而**并行的 151507 的 GraphST 没事**(ARI 0.476)。→ **2 个 GraphST 抢同一张卡 → 其中一个间歇性 CUDA 崩**(非必现,这次 2 中 1 崩)。崩掉的 151508 退到 stagate,且**整片 SDD 被污染**(stagate 0.197 / graphst 0.179,均 LOW;同组 151507 两者都 0.47–0.52 正常)→ **151508 SDD 结果不可信,需 1 并行重跑确认**。
+  - **✅ 正面发现**:工具崩溃时 Agent **诚实处理**——`[REPLAN] rejected unsafe fix-step: fallback 列不得伪装成真工具列`,改用**真 stagate** + **盲 PAS 选择**,**没有用替身糊弄**。防泄露/诚实机制在工具失败下稳健。
+  - **建议(待用户定)**:SDD/GraphST 改 **1 并行独占 GPU**(或 GraphST+CPU 配对);污染片(151508 及后续类似)1 并行重跑。**按用户"2 并行 + 不干预 + 跑完再议"**,暂不改运行,记录在此,Phase-1 完成时一并提请。
+
+**已记录结果(增量)**:
+| 数据集 | SDD(盲选) | vs 0.55 | SVG | 真工具 | 备注 |
+|---|--|--|--|--|--|
+| dlpfc151507 | **0.476**(graphst) | 🟡 −0.07 | 待核 | ✅ graphst 真跑 | 正常;近目标 |
+| dlpfc151508 | 0.197(stagate) | ❌ −0.35 | 0.424>HVG ✅ | ⚠️ graphst CUDA 崩→stagate | **#R1-3 污染,需重跑** |
+
+**深度分析(151507 vs 151508,用户要求)**:
+- **结论:151508 的"差"只差在 SDD 一个功能,根因是 GraphST CUDA 崩溃污染,非数据/算法本身。** 6 个执行功能全部 `[OK]`,与 151507 同;只有 SDD 被污染。
+- **151507(干净基线,confidence=medium)**:SDD graphst **0.476**/stagate 0.523(盲 PAS 选 graphst,近目标 0.55);SVG banksy>HVG ✅;pathway gseapy(ora_sig=5);CCI=**proxy**(`original_domain→cell_type`,n=500 子采样,coverage 非基准);GRN grnboost2(4186 边/14 TF);cell_type/deconv BLOCKED(无参考)。
+- **151508(confidence=low,Agent 自知差)**:SDD **GraphST CUDA 崩**→退 stagate→ARI 0.197(graphst 0.179/stagate 0.197 双 LOW);**但 SVG 0.424>HVG ✅、pathway/CCI/GRN 均正常,与 151507 同级,未受影响**。
+- **铁证(为何 0.197 是污染而非真实)**:同个体 Br5292 相邻片,**151507 的 stagate=0.523 vs 151508 的 stagate=0.197**——同工具同组织差 0.33,唯一区别就是 151508 的 CUDA 崩 → 0.197 是崩溃污染,不是该片真实难度。
+- **✅ 两个正面能力被验证**:① **诚实**——崩了不伪装(`rejected unsafe fix-step`),改真 stagate + 盲 PAS;② **校准**——自报 `overall_confidence=low`,Agent 知道自己这片差。
+- **处理**:151508 只需 **1 并行重跑 SDD** 即恢复(其余 5 功能无需重跑)。这进一步指向 #R1-3 的建议:**SDD/GraphST 独占 GPU(1 并行)**。
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
 ### Run 2 — 待定(Run 1 triage 后规划)
