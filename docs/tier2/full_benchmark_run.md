@@ -145,8 +145,13 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 ## 12. 迭代记录
 ### Run 1 — 执行中(2026-06-22 启动)
-- **批1 已启动**:dlpfc151673 ‖ her2st(2 并行,全 core8),健康启动(过参数/导入,进 DataScout)。
-- 暴露的问题清单:_(执行后填)_
+**问题清单(实时记录)**:
+- **#R1-1【基础设施,非 Agent bug】WSL2 主机重启**:批1 `dlpfc151673 ‖ her2st` 2 并行跑到 SDD/DataScout 时主机重启,两跑被杀。根因推断 = **torch(GraphST,dlpfc)+ TensorFlow(her2st 日志末尾 oneDNN/AVX 初始化)同时抢 GPU → 驱动崩溃 → 重启**(文档既有"GPU 重活触发重启")。
+  - **缓解**:① 改 **同框架配对**(torch+torch)或 GPU+CPU,**避免 torch+TF 同跑**;② 重启后靠 checkpoint 干净重跑(已清部分产出)。
+  - **处理**:重新配对为 **Pair-A `dlpfc151673 ‖ starmap`**(都 torch SDD);**her2st(TF)延后**到非冲突槽(后续与 CPU 的 CCI 配对)。用户确认"仍 2 并行,但不并行刚刚那两个"。
+
+**进度**:
+- Pair-A 启动:dlpfc151673(PID 1976)‖ starmap(PID 1977),健康(0 报错,建图中)。
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
 ### Run 2 — 待定(Run 1 triage 后规划)
