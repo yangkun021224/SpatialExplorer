@@ -27,6 +27,10 @@
     - pred_entropy: CALIBRATED ✅ ({'hypo': True, 'retina': True})
     - js_align: NOT calibrated ❌ ({'hypo': True, 'retina': False})
 
+## Capability #1+#3 — cell_type config sweep (now RICH, like SDD)
+- **oracle-recovery 100%**: blind coverage & pred_entropy both pick the best ref-cap config (of 4).
+- **Spearman(signal, Acc):** coverage +0.80, pred_entropy +1.00 (non-trivial — Acc dips at low ref, yet the signals still recover the optimum).
+
 ## Bottom line
 - Blind selection recovers **95.9%** of the achievable optimum and beats SOTA on **3/6** slices — near the real ceiling, not a selection failure.
 - Self-acceptance is **3/3 correct + SDD zero-downside** with calibrated signals.
