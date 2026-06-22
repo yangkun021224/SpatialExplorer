@@ -580,3 +580,5 @@ baseline→roadmap→converter→executable-pipeline→CLI→Phase1done→G4报�
 **cell_type config 扫描进行中(后台 nohup,无 LLM=避限流)**:STAMapper hypo × ref{2k/5k/15k/30k}@ep40 → 给 cell_type 也算 oracle 恢复率+Spearman(把记分卡从"仅 SDD 富"升到"2 功能富")。`scripts/phase24_celltype_config_sweep.py`,log `outputs/celltype_sweep_run.log`。
 **P2 e2e**:resolver fire 已确认(`[fidelity] 41 params` size-gated/SDD untouched);全跑卡在 DataScout=**LLM 限流**(外部,非代码),不阻塞主线。
 **诚实定位**:创新已量化+可视化;指标下游增益受天花板限(已验证);真赢点=严谨防泄露地证明三能力。**下一步**:扫描完并入记分卡 → 更新 HANDOFF/memory。
+**cell_type config 扫描 ✅ 完成并入(commit c230271)**:STAMapper hypo × ref{2k/5k/15k/30k}@ep40 → ref30k Acc 0.814(coverage 0.92);**oracle 恢复率 100%**(coverage/entropy 都选中最优 30k)、**Spearman coverage+0.80/entropy+1.00**(非平凡:5k 处 Acc 回落 0.511<2k 0.536,信号仍恢复最优)。**记分卡 #1/#3 现 SDD+cell_type 两功能都富**(非仅二元)。
+**🏁 离线证明工作完整收口**:创新=量化(记分卡)+可视化(3面板图)+ #1/#3 两功能富 + deconv 跨功能 + 校准纪律(js_align 反例)。全 commit、树干净。**剩余高价值项均需用户/非限流**:① live 接线(用户决策,边际价值受天花板+P2静态规则约束)② P2 全跑/P3(LLM 限流,e2e 仍卡 DataScout——verification 已捕获不阻塞)③ CCI 召回(诚实做需盲态阈值,非快赢)。无更多高价值离线工作可自主推进。
