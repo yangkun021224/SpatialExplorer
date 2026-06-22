@@ -211,6 +211,16 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **🗑️ 仍忽略(牛角尖)**:SVG 列名 `feature_name` 描述、QC "ambient" 术语、CCI 工具名 vs proxy 标签、GRN TPI1 off-by-one。
 **✅ 复审确认正确**:SDD/SVG/QC 的真实数字全部对得上源文件;盲方法选择一致;真实 per-domain marker heatmap(cell 24)是真算的(非 VLM 编造);SVG 生物学正确(髓鞘簇 + 分泌球蛋白被正确标为意外)。
 
+#### 🏁 共性裁定(4 片后;用户原则:复现=必修,一次性=不修)
+**✅ 确认共性 = 必修清单(按修复杠杆排序)**:
+1. **解读器读截断 stdout 不读结果文件**(一修治多病)→ **OPT-8①**(通路 NES 符号读反,把耗竭通路当活跃)+ **OPT-9**(QC doublet:真实 9–15 个 True/max~0.85,却报"无/低")。507/508/509/+510 真实数据均有 doublet。**修=解读器一律读结构化结果 CSV/JSON + 按 NES 符号判方向**。
+2. **OPT-10 GRN 出厂 TF 表污染** → 3/3 片 regulators 100% 是非-TF 管家基因。**修=清洗 `resources/grn/hs_hgnc_tfs.txt`**(确定性、最易修)。
+3. **OPT-0 K 取自 GT**(4/4)+ **OPT-5 CCI 用 GT `original_domain`**(4/4)→ 泄露类,benchmark/Phase2 前必修。
+4. **OPT-2 VLM 在真实 CCI=0 时仍画 CCI 箭头**(2/2 CCI=0 片)→ 修=无数据时抑制。
+5. **OPT-8② 通路 `head(20)` 字母截断**(`pathway_adapters.py:202-237`,数据相关:508 漏 OXPHOS、510 没中)→ 修=按显著性排序再截。
+
+**🗑️ 一次性 = 不修(按用户原则)**:**OPT-11**(SVG headline 漏写,仅 509;510 写了)、OPT-7(仅 507)、各片独有小错(SVG 列名/QC 术语/GRN off-by-one 等)。
+
 **后续 output 的核查方式(省 token)**:不再每片做 89-cell 全量复审;改**轻量定向核查**——只看 OPT-0/2/5/6/7 这几个已知项**是否复现**(确认共性)+ 是否冒出**新的 critical**。全量复审留作抽查。
 
 > **总评(151507+151508):数据接地的分析科学、自洽、诚实;方法选择真盲;主要问题 = K 取自 GT(OPT-0)+ VLM 预测图编造未计算内容(OPT-2/6)+ 解读器没读 CSV(OPT-7)。**
