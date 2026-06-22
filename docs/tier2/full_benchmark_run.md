@@ -196,7 +196,20 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **🗑️ 忽略(牛角尖/难修易坏/已免责/不重要)**:OPT-1(预测域图形状理想化为 blob vs 层状)、OPT-3(预测梯度 WM marker 位置)——均**已标"AI 示意非实测"免责 + VLM 生成难精确修、易破坏**;m1(基因名注释);OPT-4(`result_arbitration` 的 GT 排名 footgun——**非现行泄露**,降为"可选 cheap 修",不阻塞)。
 
-**共性确认进展(轻量核查,3/16)**:**OPT-0(K 取自 GT)+ OPT-5(CCI 用 GT `original_domain`)在 151507/508/509 → 3/3 复现 = 确认共性**(必批量修)。串行 3/3 片 **0 CUDA 崩**(#R1-3 修复稳)。盲选持续成立(每片 graphst 由 PAS 选、均略低于 oracle stagate)。SDD:507=0.476 / 508=0.497 / 509=0.471(均 ~0.47–0.50,近目标 0.55,blind)。**OPT-2 确认共性**:151508+509 两片 CCI 真实=0 互作,VLM 预测图**都画了域间 CCI 箭头+"strength 0.25–1.00"色标**(2/2 捏造)。**新增 OPT-6-类**:151509 VLM 画"Pathway Activity (per Domain)"热图,但只算了**全局 ORA、没算 per-domain**(per-domain 分配是编的;不过所画通路名 XENOBIOTIC/IL2_STAT5/ESTROGEN **确在真实 16 条显著内**——名对、per-domain 分配假)。SVG markers 面板接地正确(真实 top SVG)。SVG:507=0.472/508=0.424/509=**0.450**,均 >HVG ✅。**OPT-7 在 509 未复现**(VLM 通路名都真),待多片再判。
+**共性确认进展(轻量核查,3/16)**:**OPT-0(K 取自 GT)+ OPT-5(CCI 用 GT `original_domain`)在 151507/508/509 → 3/3 复现 = 确认共性**(必批量修)。串行 3/3 片 **0 CUDA 崩**(#R1-3 修复稳)。盲选持续成立(每片 graphst 由 PAS 选、均略低于 oracle stagate)。SDD:507=0.476 / 508=0.497 / 509=0.471(均 ~0.47–0.50,近目标 0.55,blind)。**OPT-2 确认共性**:151508+509 两片 CCI 真实=0 互作,VLM 预测图**都画了域间 CCI 箭头+"strength 0.25–1.00"色标**(2/2 捏造)。**新增 OPT-6-类**:151509 VLM 画"Pathway Activity (per Domain)"热图,但只算了**全局 ORA、没算 per-domain**。SVG markers 面板接地正确。
+
+#### 深度通读复审(3 片 main 笔记本合并;用户要求"找其他重大错误")—— 找到一批**代码/资源级共性 bug**
+> **共性根因(最高杠杆,一修治多病):多个 LLM 解读器读「截断的 stdout(前 N 行)」而非完整结果 CSV/JSON → 产出错误/漏报/方向反的结论。** 统一修 = 解读器一律读结构化结果文件。
+
+| ID | 级别 | 功能 | 问题(代码/文件定位) | 复现 |
+|---|---|---|---|---|
+| **OPT-8** | 🔴MAJOR | pathway | **① 方向读反**:把 NES<0 的**耗竭**通路当"富集/活跃"(507:MYC NES−1.8;508:FATTY_ACID −1.22/GLYCOLYSIS −0.99)——与自己的 VLM 面板 + prerank CSV **相反**。**② 字母截断漏最显著**:`pathway_adapters.py:202-237` `top20_overlap=head(20)∩head(20)`,而 ORA 表**按字母排序**→ 漏掉字母靠后的最显著项(508:OXPHOS adj-P=3.66e-11 被丢)、纳入不显著(APICAL_JUNCTION adj-P 0.06)。修:解读读 significance-sorted CSV + 按 NES 符号判方向 | 507+508(509 通路恰好字母靠前未中招) |
+| **OPT-9** | 🔴MAJOR | QC | **doublet 误报且自相矛盾**:只读 top-12 stdout → 报"无 doublet、max≈0.4",真实 13–15 个 True、max≈0.85;还与自己引的 `doublet_rate=15/4788` 矛盾,与 VLM 图(读到 ~0.9)相反 | 507+509(共性) |
+| **OPT-10** | 🔴MAJOR | GRN | **出厂 TF 表污染**:`resources/grn/hs_hgnc_tfs.txt` 混入 ~17 个非-TF 管家基因(RPL/RPS/PKM/TPI1/ENO1/UBB…)→ GRN"调控因子"**100% 是污染物** → 整个 GRN 生物学(UBB/TPI1 枢纽)是 artifact。`tf_fallback_used=False` 坐实。修:清洗 TF 表 | 508+509(共性) |
+| **OPT-11** | 🟡evidence | SVG | **headline 没写进叙述**:SVG 胜 HVG(0.45>0.27)在 run_log/result.json 有,但 SVG 叙述 cell(49–51)+ validation cell(88)**没写** → "有证据没落地"(用户原话担心) | 509(待看其他片) |
+
+**🗑️ 仍忽略(牛角尖)**:SVG 列名 `feature_name` 描述、QC "ambient" 术语、CCI 工具名 vs proxy 标签、GRN TPI1 off-by-one。
+**✅ 复审确认正确**:SDD/SVG/QC 的真实数字全部对得上源文件;盲方法选择一致;真实 per-domain marker heatmap(cell 24)是真算的(非 VLM 编造);SVG 生物学正确(髓鞘簇 + 分泌球蛋白被正确标为意外)。
 
 **后续 output 的核查方式(省 token)**:不再每片做 89-cell 全量复审;改**轻量定向核查**——只看 OPT-0/2/5/6/7 这几个已知项**是否复现**(确认共性)+ 是否冒出**新的 critical**。全量复审留作抽查。
 
