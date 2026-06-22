@@ -270,6 +270,10 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **进展(5/16,含 151669)**:151669(Br5595,GT K=**5**)→ **SDD graphst ARI 0.683,反超目标 0.55(+0.13,目前最佳片)**;Agent 正确用 K=5(VLM 也画 5 域),证明 K-from-GT 用的是**每片正确的 GT K**。共性复现:OPT-0(5/5)、OPT-2(CCI=0 仍画箭头,3/3)、OPT-5、OPT-9(真实 11 doublet/max0.84)、OPT-10(GRN regs 全非-TF,4/4)。**无新重大错误**;OPT-12 串字此片未现(视觉较干净,串字属间歇,小字体共性)。
 **6/16(含 151670)**:151670(Br5595,K=5)→ SDD graphst **0.586 反超 0.55**;SVG 0.392>HVG;OPT-2/5/9/10 全复现(CCI=0 仍画箭头,**4/4**);0 CUDA;无新重大错误。**Br5595 两片(669/670)都反超目标(0.683/0.586),K=5 正确**。SDD 6 片:507=0.476/508=0.497/509=0.471/510=0.482/669=**0.683**/670=**0.586**(均近/超 0.55)。**进度:6/16 done,celltype_hypo 在跑,余 9 排队(非跳过,串行慢)。**
 
+**7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
+- **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
+- **celltype_hypo(7/16,首个全 8 功能片)**:cell_type/deconv 不再 BLOCKED。**cell_type STAMapper Acc 0.881,反超目标 0.863** ✅;deconv 首次真跑(cell2location/tangram);SVG 下游 0.625>HVG;SDD 选 novae、ARI 0.09(MERFISH 非 SDD 基准,偶发低);CCI 用 `col=celltype`(是否=GT 待深读判);**confidence=low**(Agent 自评低,疑因 SDD 0.09);0 CUDA。深读子 Agent 进行中。
+
 **后续 output 的核查方式(省 token)**:不再每片做 89-cell 全量复审;改**轻量定向核查**——只看 OPT-0/2/5/6/7 这几个已知项**是否复现**(确认共性)+ 是否冒出**新的 critical**。全量复审留作抽查。
 
 > **总评(151507+151508):数据接地的分析科学、自洽、诚实;方法选择真盲;主要问题 = K 取自 GT(OPT-0)+ VLM 预测图编造未计算内容(OPT-2/6)+ 解读器没读 CSV(OPT-7)。**
