@@ -1,147 +1,141 @@
-# 全量基准运行 — 方案 / 过程 / 结果(迭代式)
+# 全量基准运行 — 最终策略 / 过程 / 结果(迭代式)
 
-> **本文件是"全量运行"的唯一活文档**:方案 + 每轮执行过程 + output 结果,都记在这里。
-> 状态:**Run 1 方案待用户审核**(2026-06-22)。审核通过后才执行。
+> **本文件 = 全量运行的唯一活文档**(策略 + 每轮过程 + output 结果)。
+> 状态:**Run 1 最终策略已定,待用户最后确认即开跑**(2026-06-22)。
 
 ---
 
 ## 0. 目的与迭代哲学
-
-**目的**:在真实的 9 个基准数据集上,让 Agent **端到端自主跑完整 core8 流程**,用基准指标当"正确性检查",**迭代暴露问题 → 改代码 → 重跑**,直到 Agent 整理流程**健壮、完善**。**只有流程健壮后,才去下载其他数据集。**
-
-**迭代哲学**(用户明确):
-- 第一次全量大概率暴露一批问题 → 修复 → 第二次 → 可能第三次 → … → 健壮。
-- 重点不是"一次刷出漂亮指标",而是**把流程跑健壮**;指标是流程正确性的体检报告。
-
-**红线(不可违反)**:改"造成问题的代码"再重跑,**绝不**手改输出 / 偷看 GT 进决策 / 换数据集刷分 / 毁盲选 / GT 调阈值。工具失败就诚实记录失败,不打补丁、不用替身糊弄。
+**目的**:让 Agent 在真实 9 基准上**端到端自主跑完整 core8**,用指标当正确性体检,**迭代暴露问题 → 改代码 → 重跑**,直到流程**健壮、完善**。**只有流程健壮后才下载新数据集。**
+**迭代**:Run 1 大概率暴露一批问题 → 修 → Run 2 → 可能 Run 3 → … → 健壮。
+**红线**:改代码再重跑;绝不手改输出 / 偷 GT 进决策 / 换数据集刷分 / 毁盲选 / GT 调阈值;工具失败诚实记 FAIL,不用替身糊弄。
 
 ---
 
-## 1. 范围(Run 1)
-
-- **9 个基准指标**,每个对比**一个对手**(下表)。
-- **每个数据集尽量多功能**:跑 `--core8-pipeline`,**由 Agent 自己的 DataScout 门控决定**哪些功能可跑(这本身就是要测的能力)。缺输入的功能**诚实跳过**(不伪造)。
-- **不下载新数据**。cell_type/deconv 需要的参考 scRNA 用已注册的;空间数据集没有配套参考的跨界功能跳过。
+## 1. 关键决议(已与用户敲定)
+1. **统一正常入口**:9 基准全部走 `python3 run_agent.py --dataset X --core8-pipeline --benchmark`(**功能由 Agent 自己的门控决定**——这本身是要测的能力)。
+2. **DLPFC 12 片** = **每片一个完整、独立的 core8 跑**(12 个独立 run)。
+3. **全部重新跑**,不复用任何旧结果(含 MOSTA)。
+4. **2 个任务并行**(GPU ≤2;CPU-only 任务可再叠)。
+5. **不下载新数据**;缺输入的功能诚实 BLOCKED。
+6. **deconv / CCI 走正常流程** = 把它们的基准数据注册成 `--dataset` 条目(见 §4)。
 
 ---
 
-## 2. 数据集 × 功能矩阵 + 对手(每指标一个对手)
+## 2. MOSTA 切片对不齐 —— 已解决(读 targets 后)
+- **CCI-MOSTA 锚定 = `MOSTA_Fig4C`**:数据 = **`E10.5_E2S1.MOSTA`**(`data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv`,即本会话跑 0.392 那片),真值 = `table_s3_pathway_truth.v1.json`,**对手 = COMMOT/SpaCCI F1 0.52**(precision 0.40/recall 0.71)。
+- 注册表里的 `stereo_seq_mosta`=**E16.5**,是【SDD】数据集(域标注),**与 CCI 无关**——不是 mismatch,是不同功能用不同片。✅ 已厘清。
+- **IPMN = `IPMN_Fig3B`**:3 个样本 LG1/HG1/PDAC3(`IPMN_{LG1,HG1,PDAC3}_exprsn_df.csv`),对手 = **SpaCCI**(Avg_F1 **0.757**;单样本 LG1 0.57 / HG1 0.82 / PDAC3 0.88)。
 
-| # | 数据集(registry名) | 平台 | 主功能(有对手) | 对手(单一) | 顺带功能(免参考) | 跑法 |
+---
+
+## 3. 数据集 × 主功能 × 对手矩阵(最终)
+
+| # | 数据集(registry / 待注册) | 平台 | 主功能(有对手) | 对手(单一) | 顺带功能 | 状态 |
 |--:|---|---|---|---|---|---|
-| 1 | `dlpfc151673_visium` | Visium | **SDD** + **SVG** | SDD: GraphST(12片0.557)· SVG: 超 HVG | QC, pathway, GRN | core8 |
-| 2 | `starmap_benchmarkst` | STARmap | **SDD** | banksy/ADEPT 0.594 | QC, SVG, pathway, GRN | core8 |
-| 3 | `her2st_f1` | ST | **SVG** | 超 HVG | QC, SDD, pathway, GRN | core8 |
-| 4 | `celltype_merfish_hypothalamic` | MERFISH | **cell_type** | STAMapper 0.863 | QC, SVG, (CCI?), pathway, GRN | core8 + `--reference-h5ad` |
-| 5 | `celltype_merfish_retina` | MERFISH | **cell_type** | DV1 中位 0.90 | 同上 | core8 + `--reference-h5ad` |
-| 6 | seqFISH+(deconv 输入) | seqFISH+ | **deconv** | SpatialDWLS 0.064 (JSD↓) | — | 专用(execution_inputs 的 st/sc h5ad) |
-| 7 | IPMN(CCI 输入) | — | **CCI** | 0.82 (pathway-F1) | — | core8 或 `run_cci_native_trial`(human) |
-| 8 | MOSTA E10.5(CCI 输入) | Stereo-seq | **CCI** | SpaCCI/COMMOT 0.52 | — | `run_cci_native_trial --species mouse`(已得 0.392) |
-| — | DLPFC 12 片(SDD 均值) | Visium | **SDD-12** | GraphST 0.557 | — | SDD-only 多片轻量跑(验证复现 0.5685) |
+| 1–12 | `dlpfc151507/08/09/10/669/670/671/672/673/674/675/676_visium`(12 片) | Visium | **SDD**(12 片均值)+ **SVG** | SDD: GraphST **0.557**(12 片均值)· SVG: 超 HVG | QC, pathway, GRN | ✅ 已注册 |
+| 13 | `starmap_benchmarkst` | STARmap | **SDD** | banksy/ADEPT **0.594** | QC, SVG, pathway, GRN | ✅ 已注册 |
+| 14 | `her2st_f1` | ST | **SVG** | 超 HVG | QC, SDD, pathway, GRN | ✅ 已注册 |
+| 15 | `celltype_merfish_hypothalamic` | MERFISH | **cell_type** | STAMapper **0.863** | QC, SVG, CCI?, pathway, GRN | ✅ 已注册(+ref) |
+| 16 | `celltype_merfish_retina` | MERFISH | **cell_type** | DV1 中位 **0.90** | 同上 | ✅ 已注册(+ref) |
+| 17 | **seqFISH+**(待注册) | seqFISH+ | **deconv** | SpatialDWLS **0.064**(JSD↓) | cell_type(先决) | 🔧 §4 注册 |
+| 18 | **IPMN**(待注册,3 样本) | — | **CCI** | SpaCCI Avg_F1 **0.757**(HG1 0.82) | — | 🔧 §4 注册 |
+| 19 | **MOSTA E10.5_E2S1**(待注册) | Stereo-seq | **CCI** | COMMOT/SpaCCI F1 **0.52** | — | 🔧 §4 注册 |
 
 **说明**:
-- **#1 一跑双指标**:DLPFC 的 core8 跑同时产出 SDD-DLPFC 和 SVG-DLPFC 两个指标。
-- **SDD-DLPFC 基准 = 12 片均值**。Run 1 用 #1(151673 单片)做"多功能展示 + 单片 SDD";另起一个**轻量 SDD-only 12 片跑**复现 12 片均值 0.5685(避免对 12 片各跑全 core8 的重负担)。
-- **deconv/CCI 是专用接线**(非 core8 `--dataset` 条目):seqFISH+ deconv 走 `execution_inputs` 的 st/sc h5ad;CCI 走 `run_cci_native_trial` + `score_cci_pathway_f1`。**待执行时确认**:这两类能否也并入 core8(若不能,记为一个"流程健壮性缺口"留给下一轮修)。
-- **MOSTA CCI 已跑**(本会话,species=mouse,0.392)→ Run 1 直接引用,不重跑。
+- **#1–12 一片双指标**:每片 core8 同出 SDD 与 SVG;**SDD-DLPFC 基准 = 12 片 ARI 均值 vs 0.557**;SVG 逐片(超 HVG)。
+- **DLPFC 无配套 scRNA 参考** → 12 片上 **cell_type/deconv 会 BLOCKED**(诚实跳过)→ 每片实际跑 **QC/SDD/SVG/pathway/GRN**(5 个,且都偏轻,无重 GPU)。这是门控按 `has_reference_scrna` 自动判的(`core8_pipeline_blueprint.py:227`)。
+- **#15/16** 有参考 → cell_type/deconv 门控会开;CCI 视是否有 cell_type 标签。
 
 ---
 
-## 3. 运行机制
+## 4. 让 deconv/CCI 走正常流程 —— 注册为数据集(Run 1 的 Step 0)
+**deconv 和 CCI 本就是 core8 的标准功能**(`core8_pipeline_blueprint`:deconv 依赖 cell_type;CCI 依赖 cell_type)。当年它们"特殊"只是因为**没注册成 `--dataset` 条目**。Step 0 把三个补上:
+- **seqFISH+**:已有 `st.h5ad` + `sc.h5ad`(`execution_inputs.py:311-347`)→ 注册为 deconv 数据集 + 配 `--reference-h5ad`。
+- **IPMN / MOSTA(E10.5_E2S1)**:原始是 CSV;但 `data/derived/agent_runtime_prepared_inputs/cci/` 已有预处理 h5ad(MOSTA 确认存在)→ 注册指向预处理 h5ad(避免现转)。
+- 注册后**实跑验证门控是否真把 deconv/CCI 打开**(见 §11 风险)。
 
+---
+
+## 5. 运行机制
 - **解释器**:`/home/indulge/envs/spatial-explorer/bin/python3`,`PYTHONPATH=src`。
-- **命令骨架**:`python3 run_agent.py --dataset <X> --core8-pipeline --benchmark [--reference-h5ad <ref> --reference-label-column celltype] --output-dir outputs/full_run_1/<X>`。
-- **配置保真自动化**:P2 保真解析器在 `run_agent._main_body` **自动 fire**(n_spots≤50k → 自动上论文配),**无需手设 bounded-smoke env**。每跑落 `fidelity_resolution.json` 留痕。
-- **物种**:DataScout 自动判物种(含 mouse-as-human Ensembl 修正)→ CCI 等自动用对的库。
-- **并行 ≤2 GPU**(防主机重启);CPU-only 任务(如 commot CCI)可与 GPU 任务并行。
-- **防断线**:nohup 后台 + 看门狗(文件出现/进程退出即唤醒)。
-- **checkpoint**:**每数据集独立 output 目录**,一个崩了不影响其他;崩溃后只补跑那个。
-- **指标采集**:**直接从每跑的 output adata 算**(盲选列 vs GT);`report.json` 的 `benchmark_metrics` 偶尔为空(序列化时序),不依赖它。
+- **命令**:`run_agent.py --dataset X --core8-pipeline --benchmark [--reference-h5ad <ref> --reference-label-column <col>] --output-dir outputs/full_run_1/X`。
+- **配置保真自动**:P2 解析器在 `_main_body` 自动 fire(n_spots≤50k→论文配),落 `fidelity_resolution.json`。**当年"指标假低"根因已自动修。**
+- **物种自动**:DataScout 自动判(含 mouse-as-human Ensembl 修正)。
+- **2 并行**:GPU ≤2;每任务独立 output 目录(checkpoint),崩了只补跑该片。
+- **防断线**:nohup + 看门狗(文件出现/进程退出唤醒)。
+- **指标采集**:**直接从 output adata 算**(report.json 偶尔空)。
 
 ---
 
-## 4. 第一次失败提炼的注意事项(执行时逐条盯)
-
-| 坑 | 现状 / 执行时怎么盯 |
+## 6. 第一次失败提炼的注意事项(逐条盯)
+| 坑 | 现状 / 怎么盯 |
 |---|---|
-| **Bounded-smoke 假低指标** | ✅ resolver 自动修;执行时看 `fidelity_resolution.json` 确认论文配真的 fire 了 |
-| **Reference 上限众数坍缩**(多类 panel) | ✅ resolver 设 ref=30000;cell_type 跑完看预测类数 ≈ GT 类数(别全是众数) |
-| **`--benchmark` 不放 epochs** | ✅ resolver 补;看 deconv/CellNEST 的 epochs 是否上去了 |
-| **CCI 物种 bug** | ✅ DataScout 自动判;MOSTA 已 standalone 修好 |
-| **⚠️ 工具失败 → LLM 回退 surrogate** | **唯一要现场盯死的**:每数据集看 `run_log` 确认真工具(GraphST/STAGATE/STAMapper…)真跑完,**不是 PCA+KMeans 替身**。发现替身=记 FAIL,查代码 |
-| **report.json 指标空** | ✅ 已知 → 从 adata 直接算 |
-| **主机重启**(GPU 重活) | ≤2 并行 + checkpoint;重启后只补跑未完成的 |
+| Bounded-smoke 假低 | ✅ resolver 自动修;看 `fidelity_resolution.json` 确认 fire |
+| Reference 上限众数坍缩 | ✅ ref=30000;cell_type 看预测类数≈GT 类数 |
+| `--benchmark` 不放 epochs | ✅ resolver 补;看 deconv/CellNEST epochs |
+| CCI 物种 bug | ✅ DataScout 自动判物种 |
+| **⚠️ 工具失败→LLM 回退 surrogate** | **现场盯死**:每跑看 run_log 确认真工具(GraphST/STAMapper/commot…)真跑,**非 PCA+KMeans 替身**;发现替身=记 FAIL 查代码 |
+| report.json 指标空 | ✅ 从 adata 直接算 |
+| 主机重启(GPU 重活) | ≤2 并行 + checkpoint;重启只补未完成 |
 
 ---
 
-## 5. 失败 / 分诊策略(Run 1 的核心产出 = 一张问题清单)
-
-每个数据集×功能跑完,打一个状态:
-- **PASS** — 真工具真跑完 + 指标合理(≈或超对手)。
-- **LAG** — 真跑完但指标低于对手(记差距,留待分析是否流程问题 vs 真实天花板)。
-- **SURROGATE** — 工具失败被替身顶替(❌ 算流程缺陷,必修)。
-- **BLOCKED** — 缺输入诚实跳过(记原因;非缺陷)。
-- **CRASH** — 崩溃(记 traceback,必修)。
-
-**Run 1 的目标不是全 PASS,而是把 SURROGATE/CRASH/异常 LAG 全暴露成一张清单 → 下一轮按清单改代码。**
+## 7. 失败 / 分诊策略(Run 1 核心产出 = 一张问题清单)
+每个数据集×功能打状态:**PASS**(真工具真跑+指标合理)/ **LAG**(真跑但低于对手,记差距)/ **SURROGATE**(❌替身顶替,必修)/ **BLOCKED**(缺输入诚实跳过,非缺陷)/ **CRASH**(记 traceback,必修)。
+**Run 1 目标不是全 PASS,而是把 SURROGATE/CRASH/异常 LAG 全暴露成清单 → 下一轮按清单改代码。**
 
 ---
 
-## 6. 输出结构
+## 8. 执行顺序(Run 1,2 并行)
+- **Step 0**:注册 seqFISH+/IPMN/MOSTA-E10.5 三个数据集 + 跑一次冒烟确认能载入。
+- **批 1**(轻,先验证管线):`dlpfc151673` ‖ `her2st_f1`(各全 core8)。看 run_log + 指标健康。
+- **批 2**:其余 11 片 DLPFC,2 并行滚动(都偏轻)。
+- **批 3**:`starmap_benchmarkst` ‖ `celltype_hypo`(后者 GPU 重)。
+- **批 4**:`celltype_retina`(GPU 重)‖ `seqFISH+ deconv`。
+- **批 5**:`IPMN CCI` ‖ `MOSTA CCI`(CPU-ish)。
+- **批 6**:汇总 → 回填 §10 + 出问题清单。
 
+---
+
+## 9. 输出结构
 ```
 outputs/full_run_1/
-  dlpfc151673/        ← core8 全功能 + run_log + fidelity_resolution.json
-  starmap/
-  her2st/
-  celltype_hypo/
-  celltype_retina/
-  deconv_seqfish/
-  cci_ipmn/
-  sdd_dlpfc12/        ← 轻量 12 片 SDD
-  _summary.md         ← 本轮指标汇总(从各 adata 算,填进下面 §8)
+  dlpfc151507/ … dlpfc151676/   ← 12 片,各 core8 + run_log + fidelity_resolution.json
+  starmap/  her2st/  celltype_hypo/  celltype_retina/
+  deconv_seqfish/  cci_ipmn/  cci_mosta_e10.5/
+  _summary.md                    ← 本轮指标汇总(从各 adata 算)
 ```
-(MOSTA CCI 结果在 `data/derived/cell_communication_trials/cci_mosta_s3_commot_mouse_fullscale_20260621/`,引用即可。)
 
 ---
 
-## 7. 执行顺序(Run 1,≤2 并行)
-
-按"轻→重 + 先验证管线再上重活"排:
-1. **dlpfc151673 core8**(SDD+SVG 双指标,最有信息量,先确认管线健康)
-2. **her2st core8** ‖ **starmap core8**(2 个 SDD/SVG 空间数据集,并行)
-3. **celltype_hypo core8** → **celltype_retina core8**(GPU 重活,串行防重启)
-4. **deconv seqFISH+**(专用)‖ **CCI IPMN**(CPU-ish,可与上面并行)
-5. **SDD 12 片轻量跑**(验证 0.5685)
-6. MOSTA CCI:引用已有 0.392。
-7. 汇总 `_summary.md` + 回填本文件 §8。
-
----
-
-## 8. Run 1 结果跟踪(执行时填)
-
-| 数据集 | 功能 | 状态 | 指标 | 对手 | 判定 | 真工具?(run_log) | 备注 |
+## 10. Run 1 结果跟踪(执行时填)
+| 数据集 | 主功能 | 状态 | 指标 | 对手 | 判定 | 真工具?(run_log) | 备注 |
 |---|---|---|---|---|---|---|---|
-| dlpfc151673 | SDD | ⬜ | | GraphST 0.557 | | | |
-| dlpfc151673 | SVG | ⬜ | | 超 HVG | | | |
-| dlpfc151673 | QC/pathway/GRN | ⬜ | (coverage) | — | | | |
+| dlpfc 12 片 | SDD(均值) | ⬜ | | GraphST 0.557 | | | 逐片 + 均值 |
+| dlpfc 12 片 | SVG | ⬜ | | 超 HVG | | | 逐片 |
+| dlpfc(各片) | QC/pathway/GRN | ⬜ | (coverage) | — | | | cell_type/deconv 预期 BLOCKED(无 ref) |
 | starmap | SDD | ⬜ | | 0.594 | | | |
 | her2st | SVG | ⬜ | | 超 HVG | | | |
 | celltype_hypo | cell_type | ⬜ | | STAMapper 0.863 | | | |
 | celltype_retina | cell_type | ⬜ | | 中位 0.90 | | | |
-| seqFISH+ | deconv | ⬜ | | DWLS 0.064 | | | |
-| IPMN | CCI | ⬜ | | 0.82 | | | |
-| MOSTA | CCI | ✅引用 | 0.392 | 0.52 | 🟠 −0.13 | commot 真跑 | 本会话已跑 |
-| DLPFC-12 | SDD均值 | ⬜ | | 0.557 | | | 轻量复现 |
+| seqFISH+ | deconv | ⬜ | | DWLS 0.064 | | | 先 cell_type 再 deconv |
+| IPMN | CCI | ⬜ | | SpaCCI 0.757 | | | 3 样本 |
+| MOSTA E10.5 | CCI | ⬜ | | COMMOT 0.52 | | | 重跑(不复用 0.392) |
 
 ---
 
-## 9. 迭代记录
+## 11. 剩余不确定 / 风险(Run 1 要验证,本身就是要暴露的)
+1. **🟠 门控会不会真把 deconv/CCI 打开**:注册后 DataScout 可能仍判"不支持"而跳过 → 若发生,即 Run 1 第一个待修问题。
+2. **🟠 deconv 依赖链**:deconv 依赖 cell_type 先跑;seqFISH+ 两步都吃 sc 参考,能否顺利串起来需实跑。
+3. **🟡 IPMN 3 样本怎么聚合**:对手有 Avg_F1(0.757)和单样本;Run 1 先逐样本跑 + 取均值对 Avg。
+4. **🟡 注册 h5ad 的标签列名**:CCI/deconv 的 cell_type 列名需对上(`--reference-label-column`)。
+5. **🟡 12 片 + 5 核心 + 3 CCI/deconv 的总时长**:2 并行下可能数小时~十几小时;靠 checkpoint 兜重启。
 
-### Run 1 — 待执行(方案审核中)
-- 计划日期:待定(用户审核通过后)
+---
+
+## 12. 迭代记录
+### Run 1 — 待执行(最终策略待用户确认)
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
-
-### Run 2 — 待定
-_(Run 1 triage 后规划)_
+### Run 2 — 待定(Run 1 triage 后规划)
