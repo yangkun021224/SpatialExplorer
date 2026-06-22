@@ -222,6 +222,28 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **🗑️ 一次性 = 不修(按用户原则)**:**OPT-11**(SVG headline 漏写,仅 509;510 写了)、OPT-7(仅 507)、各片独有小错(SVG 列名/QC 术语/GRN off-by-one 等)。
 
+#### 🔬 6-Agent 图文对应专项复核结论(5/6 锁定;用户问"图片标注↔图片是否对应")
+**答案:真实计算图干净;图文不符集中在 VLM 预测图。**
+- **✅ 真实结果图(`figures/`)**:数字精确、标注↔图片正确、notebook image↔caption md5 一致无错配(SDD/SVG/GRN/pathway 柱值全对)。**唯二真图小瑕**:① `pathway_top_terms.png` 标题写 "Top-N **enriched**" 但含负 NES(耗竭)柱 → **画图代码不分符号都叫 enriched**(OPT-8 升级:真图标题级);② `sdd_metric_bars` 标注与柱值重叠(可读性)。
+- **❌ VLM/Cartographer 预测图 = 图文不符重灾区(共性,4–5/5 复现)**:
+  - **每域→marker 面板**:把 top-SVG **按序拉链/重复填充**配到域 → **与真实 marker 热图相反**(髓鞘基因实际只在 1 个域却画到 5 个域)。
+  - **per-domain 通路热图**:从没算过(只有全局 ORA)。
+  - **CCI 箭头+数值强度**:真实 CCI=0 仍画。
+  - **画错组织形态**(圆脑/脊髓带中缝 vs 方形 Visium 层状)+ **乱编解剖标签**(Ventricular zone 等)。
+  - 标题**串字/小字体**(510 最糟,间歇)。
+
+**必修清单升级(代码/资源定位)**:
+- **OPT-5 → CCI 列选择器 guard-gap 代码 bug**(`endswith('_domain')` 无禁用过滤 + `_FORBIDDEN_GROUPBY` 缺 `original_domain`)→ GT 当 cell_type。**Phase2 CCI 基准前必修**。
+- **OPT-8** → 解读器读截断 stdout(NES 符号反 + 字母截断漏真显著 OXPHOS/HEDGEHOG)**+ 真图标题代码 "enriched" 不分符号**。
+- **OPT-9** → QC 解读只读 top-12 → 与 JSON(9–15 个 True/max0.85)+ 直方图**事实矛盾**(说"无/很低")。
+- **OPT-10** → `hs_hgnc_tfs.txt` 污染,regulators 几乎全非-TF(偶 JUND)。5/5。
+- **OPT-12** → VLM 标题串字(510 确认)+ 小字体;**修=提示词 + 渲染**。
+- 新:**CCI 溯源谎报(508+670,共性)**:标 "proxy" 实跑原生 SpaCCI;且 **cell 74 明说按 `graphst_domains`(盲)分组,实际用 GT `original_domain`** → 报告写的与实跑相反(硬性文字↔数据矛盾,compounds OPT-5)。
+- **6/6 复核完成**:670 确认全部共性;**OPT-8① NES 符号反在 510/670 未现 → 确认数据相关**(仅当某耗竭通路被 headline 时犯)。K=5/7 一致性在所有片完美。
+- **VLM 预测图须接地到真实计算图**(热图/SVG 网格/真实组织几何),并在无数据时抑制(CCI=0/per-domain 未算)。
+**✅ 亮点**:669 **盲 PAS 纠正了 scout-LLM 的错误推荐**(LLM 排 STAGATE#1,PAS 选 GraphST → ARI 0.683 远超)= 盲选真本事。
+**🗑️ 一次性不修**:VLM 读图随机错(508 域7 颜色)、`dlpfc15510` typo、Ventricular zone 标签、各片独有小错。
+
 **进展(5/16,含 151669)**:151669(Br5595,GT K=**5**)→ **SDD graphst ARI 0.683,反超目标 0.55(+0.13,目前最佳片)**;Agent 正确用 K=5(VLM 也画 5 域),证明 K-from-GT 用的是**每片正确的 GT K**。共性复现:OPT-0(5/5)、OPT-2(CCI=0 仍画箭头,3/3)、OPT-5、OPT-9(真实 11 doublet/max0.84)、OPT-10(GRN regs 全非-TF,4/4)。**无新重大错误**;OPT-12 串字此片未现(视觉较干净,串字属间歇,小字体共性)。
 **6/16(含 151670)**:151670(Br5595,K=5)→ SDD graphst **0.586 反超 0.55**;SVG 0.392>HVG;OPT-2/5/9/10 全复现(CCI=0 仍画箭头,**4/4**);0 CUDA;无新重大错误。**Br5595 两片(669/670)都反超目标(0.683/0.586),K=5 正确**。SDD 6 片:507=0.476/508=0.497/509=0.471/510=0.482/669=**0.683**/670=**0.586**(均近/超 0.55)。**进度:6/16 done,celltype_hypo 在跑,余 9 排队(非跳过,串行慢)。**
 
