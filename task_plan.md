@@ -594,3 +594,9 @@ gpt-image-2 解锁(3 key @9527,OpenAI /v1/images/generations,b64_json,~40s/图)�
 - [ ] S6 P2 live e2e(机会性,1 次真跑确认 resolver fire + `fidelity_resolution.json`;限流则重试)。
 - [ ] S7 反向分析 → 必要改码重跑;更新 docs/memory/HANDOFF。
 - [ ] S8(余量)P3 部分干净全量 / 扩第二功能 / Tier-2 保真度实测指标增量。
+
+### 🎯 D0 定稿(2026-06-21,用户授权自主推进;核对验证过=异构诚实记分卡)
+**洞察(回头检查后修正)**:盲选下游 ARI 被工具天花板锁死(SDD pas_min 0.5685≈oracle 0.5930;SVG=HVG协议;CCI=方法难)→ 刷它无意义。**该优化/证明的是"能力原生指标"**(不被天花板锁、最防泄露,GT 只评分不进决策)。证据深度**异构**(已核对):SDD 富(12×8 多候选→oracle恢复率+Spearman);cell_type/deconv 仅 2 配置→只能算自我验收(二元)+跨数据集校准(二元)。
+- **主线 D0 记分卡**(离线/零GPU/零泄露):#1 盲选=SDD oracle恢复率96%+beat3/6 + 各功能选中SOTA工具;#2 自我验收=SDD 12/12退默认+cell_type/deconv 校准信号接受真更优(精度);#3 校准=SDD逐信号Spearman + cell_type 跨数据集信号有效性(coverage/entropy过,js_align挂)。→ `docs/tier2/phase24_three_capability_scorecard.md`。
+- **优化杠杆(gated on D0)**:知识引导选择→提#1 oracle恢复率(非raw ARI;诚实头空间SDD~+0.008);CCI召回→真实F1 0.40→~0.46(必须盲态/原则化阈值防泄露);富指标给cell_type/deconv需多候选GPU扫(Phase2)。D1 adept 证据不利→便宜探针不押注。
+- **诚实预期**:数字增益有限;真赢点=严谨可复现防泄露地证明三能力=创新本身。

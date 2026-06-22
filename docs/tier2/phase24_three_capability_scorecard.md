@@ -1,0 +1,34 @@
+# Phase 24 — Three-Capability Scorecard (the innovation, quantified)
+
+> Capability-native metrics from existing data. GT scores blind decisions only, never selects.
+> Heterogeneous by design: SDD has multi-candidate data (rich); cell_type/deconv are config-pairs.
+
+## Capability #1 — blind tool/config selection
+- **SDD oracle-recovery: 95.9%** (blind PAS-min mean ARI 0.5685 vs oracle-over-candidates 0.593).
+- **Beat SOTA: 3/6** anchored DLPFC slices (blind, no GT in the decision).
+- Other functions: the agent blind-selects the SOTA-level tool itself (graphst/banksy/stamapper/spatialdwls/commot) — see benchmark_9_datasets.md.
+
+## Capability #2 — self-acceptance (deviate only if truly better, else revert)
+- **SDD: 12/12 slices revert to default** (zero false-accepts, zero downside — ceiling respected).
+- **cell_type+deconv accepts (calibrated signal): 3/3 correct** (each truly better):
+    - cell_type/hypo: blind→paper | true-better=paper | ✅ | Δ=0.4244
+    - cell_type/retina: blind→paper | true-better=paper | ✅ | Δ=0.2471
+    - deconv/seqfish: blind→paper | true-better=paper | ✅ | Δ=0.1798
+
+## Capability #3 — calibration (is the blind signal trustworthy?)
+- **SDD per-signal Spearman vs true ARI (pooled):**
+    - pas: -0.051  ← current selector (sign-flips per slice → Goodhart)
+    - emb_sil: +0.769  ← best predictor
+    - expr_sil: +0.016
+    - marker: -0.031
+    - balance: +0.516
+- **cell_type cross-dataset signal validity (must hold on BOTH hypo+retina):**
+    - coverage: CALIBRATED ✅ ({'hypo': True, 'retina': True})
+    - pred_entropy: CALIBRATED ✅ ({'hypo': True, 'retina': True})
+    - js_align: NOT calibrated ❌ ({'hypo': True, 'retina': False})
+
+## Bottom line
+- Blind selection recovers **95.9%** of the achievable optimum and beats SOTA on **3/6** slices — near the real ceiling, not a selection failure.
+- Self-acceptance is **3/3 correct + SDD zero-downside** with calibrated signals.
+- Calibration catches untrustworthy signals (js_align fails cross-dataset) — the discipline that
+  makes blind self-acceptance safe. **This is the innovation, measured; not a capped-ARI chase.**
