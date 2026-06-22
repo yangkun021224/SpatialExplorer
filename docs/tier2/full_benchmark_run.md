@@ -306,6 +306,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 **151671(8/16,Br5595 K=5)完整核查**:SDD graphst **0.643 反超**(Br5595 三片 669/670/671=0.683/0.586/0.643 全反超);SVG banksy 0.470>HVG 0.384;**全部共性 bug 复现、无新 bug**(OPT-2 CCI=0 仍画箭头/per-domain 通路、OPT-5 original_domain、OPT-8①FATTY_ACID NES−1.54 耗竭+**OPT-8② 触发:最显著 OXPHOS 被字母截断丢**、OPT-9 真 5 doublet/max0.73、OPT-10 GRN regs 全非-TF);VLM 小字无串字;0 CUDA。
 **决策(用户定)= 方案 A**:跑完 16 片 → 暂停 → 一次性全修(P0→P3)→ Run-2 验证。后续 DLPFC(672-676)做完整确认核查、3 个非-DLPFC(celltype_retina/starmap/her2st)做全量子 Agent 深读(新路径找新 bug)。**进度:8/16,151672 在飞,余 8 排队;不着急、自动续(checkpoint 抗重启)。**
+**151672(9/16,Br5595 K=5)完整核查**:SDD graphst **0.647 反超**;SVG banksy 0.578≫HVG 0.339;全共性复现无新 bug(OPT-8② 又触发 OXPHOS 被截、QC 10 doublet/max0.72、GRN 全非-TF、CCI original_domain+0、VLM CCI 箭头+per-domain 通路含耗竭 P53、字体清晰无串字)。**Br5595 四片 669/670/671/672 全反超(0.683/0.586/0.643/0.647)**。进度 9/16,151673 在飞,余 7(674/675/676 + celltype_retina + starmap + her2st);3 个非-DLPFC 留全量深读。host 稳定(up1:23)、0 CUDA。
 
 **7/16 + #R1-1 重启再现 + celltype_hypo(首个 cell_type 片)**:
 - **#R1-1 再现**:主机在 celltype_hypo 跑完(rc=0)、刚 LAUNCH 151671 时**再次重启**(serial 单 GPU 任务也会触发随机 WSL2 重启,非 2-并行所致)→ driver 被杀。**checkpoint 救场**:重启 driver 后 SKIP 7 片、从 151671 续(删了半截的 151671)。**结论:重启无法靠串行根除,但 checkpoint 让续跑无损。**
