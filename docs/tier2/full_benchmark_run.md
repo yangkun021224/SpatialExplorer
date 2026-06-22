@@ -158,7 +158,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 
 - **#R1-3【重要,2 并行的代价】GraphST 间歇性 CUDA 崩溃**:首对 `dlpfc151507 ‖ dlpfc151508` 并行跑 SDD 时,**151508 的 GraphST 崩**(`GRAPHST_RESTART_FAIL: CUDA error: illegal memory access`),而**并行的 151507 的 GraphST 没事**(ARI 0.476)。→ **2 个 GraphST 抢同一张卡 → 其中一个间歇性 CUDA 崩**(非必现,这次 2 中 1 崩)。崩掉的 151508 退到 stagate,且**整片 SDD 被污染**(stagate 0.197 / graphst 0.179,均 LOW;同组 151507 两者都 0.47–0.52 正常)→ **151508 SDD 结果不可信,需 1 并行重跑确认**。
   - **✅ 正面发现**:工具崩溃时 Agent **诚实处理**——`[REPLAN] rejected unsafe fix-step: fallback 列不得伪装成真工具列`,改用**真 stagate** + **盲 PAS 选择**,**没有用替身糊弄**。防泄露/诚实机制在工具失败下稳健。
-  - **建议(待用户定)**:SDD/GraphST 改 **1 并行独占 GPU**(或 GraphST+CPU 配对);污染片(151508 及后续类似)1 并行重跑。**按用户"2 并行 + 不干预 + 跑完再议"**,暂不改运行,记录在此,Phase-1 完成时一并提请。
+  - **✅ 已解决(用户拍板 02:46)**:**改串行 `MAX_PAR=1`,禁止并行**(根因 = 2 GraphST 抢卡 CUDA 不足/崩)。停掉并行调度器,**保留 151507(唯一有效)**,删除 151508(污染)+ 151509/151510(半截),**串行重跑**(driver PID 12748,首个重跑 dlpfc151508)。串行更慢(~6–7h)但独占 GPU、无 CUDA 冲突。`scripts/run1_rolling_driver.py` 已改 `MAX_PAR=1`。
 
 **已记录结果(增量)**:
 | 数据集 | SDD(盲选) | vs 0.55 | SVG | 真工具 | 备注 |
