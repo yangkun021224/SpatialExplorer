@@ -591,3 +591,40 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 **未做(用户范围决策 P2/P3)**:OPT-18②③、prompt-author Agent(用确定性 DATA CONTRACT 替代)、OPT-10(TF junk)、OPT-20(mouse pathway GMT)、OPT-16、QC pct_counts_mt。
 
 **关键诚实点**:CCI(OPT-5/14/19)+deconv(OPT-18)仅 helper 层 TDD,**端到端指标回升靠 Run-2 验证**(R 子进程 + 离线打分)。Run-2 = 4 代表数据集(dlpfc151673/seqfish+/ipmn/mosta),driver 已就绪(`scripts/run2_validation_driver.py`),**待用户讨论后启动**。
+
+---
+
+## ⑧ Run-2 验证结果 + Round-2 共性错误编录 (2026-06-23 全自主, 全 8 唯一基准)
+> Run-2 跑全 8 唯一基准(12 DLPFC→dlpfc151673 + seqfish+/ipmn/mosta + starmap/her2st/retina/hypo),round-1-fixed 代码。逐片深读(流程+图+VLM图文对应+离线打分 vs Run-1/RED)。详 `.planning/.../progress.md`。
+
+### ⑧.1 引擎层修复全部验证有效 ✅ (round-1 成果)
+| 修复 | 验证 | 证据 |
+|---|---|---|
+| **OPT-14** mouse CCI | ✅✅ 决定性 | mosta 0→50(9 鼠通路 Igf2→Igf2r)、starmap 0→29、hypo 0→50,全 species=Mouse/database=CellChat(Run-1 全 0=CellPhoneDB 崩) |
+| **OPT-19r2 + OPT-5** human CCI | ✅ | ipmn 0→50 互作/17 通路,proper-F1 0→**0.214**(Notch/TGF-beta/Wnt 命中) |
+| **OPT-18①** deconv | ✅ 部分 | seqfish+ JSD 0.156→**0.148**(Gini marker 263 基因生效;需 DEFER 的②③闭合到 0.064) |
+| **OPT-8②③** pathway | ✅ | dlpfc OXPHOS adjP=1.43e-12 命名 + matplotlib「Top 11 ORA」图正确 |
+| **OPT-9/#1b** QC | ✅ | dlpfc doublet 24/max0.835 进报告 |
+| **SDD/SVG 不回归** | ✅ | dlpfc SDD 0.633(GraphST 随机)/SVG 0.4886;starmap SDD 0.5734/SVG 0.4772;her2st SDD 0.1793/SVG 0.1301 —— 全与 Run-1 一致或随机内 |
+| **cell_type** 真分 | ✅ | retina 0.8686、hypo 0.8551(STAMapper 全量 --benchmark;hypo vs Run-1 0.881 = GNN 随机) |
+
+### ⑧.2 Round-2 共性错误编录 (Run-2 暴露的下游 bug, 不污染引擎产出)
+| ID | 现象 | 证据(数据集) | 来源(file:line) | 修法 | 合理性/风险 | 优先级 |
+|---|---|---|---|---|---|---|
+| **R2-D** | CCI pathway-F1 打分器**不读预测 pathway 列**,只用 6 条硬编码 ligand/receptor→keyword 规则 → 把真实恢复误报 F1=0 | ipmn(proper 0.214 但 proxy 0)、mosta | `cci_metrics.py:122 _keywords_for_interaction`+`_LR_PATHWAY_RULES:20`;`score_pathway_f1` 找不存在的 coexpression_score 列 | part1:用预测 `pathway` 列 tokenize 并入 keywords(恢复 ipmn);part2:CellChat↔KEGG 规范化别名(鼠,需有据来源否则缓做,守不刷分) | 打分器=offline 工具非 product;修=纠正读真产出,非 gaming | **P0(否则 CCI 恢复不可见)** |
+| **R2-A** | CCI 解读器"insufficient output"(拿不到结果文件)尽管引擎产出 50 互作 → 级联致 VLM CCI 面板被抑制 | dlpfc/ipmn/seqfish/retina/hypo(几乎全 CCI 片) | #1a result_artifacts 机制覆盖了 QC/pathway/deconv/cell_type 解读器,**漏 CCI 解读器路径** | 把 CCI 解读器纳入 result_artifacts(查 orchestrator CCI interpret 调用,传 cci_result.v1.json 内容) | 同 #1a 机制扩展,低风险 | **P1** |
+| **R2-C** | VLM pathway 面板**编造精确 FDR 数值**(dlpfc 6.21/4.38/3.27 与 prerank/ORA 真值全不符) | dlpfc(证)、ipmn/her2st(同代码路径) | `core8_visualization.py:81`(只取 Term 名不取值)+`:185`(提示词要 bar legend)→ image2 凭空填;`:237` STRICT HONESTY 只禁编名字不禁编数值 | DATA CONTRACT:VLM 禁渲染精确数值/数值轴(定性);精确数留确定性 matplotlib(已对) | 源头修(不喂无据数值);提示词加 NO-numeric | **P1** |
+| **R2-E** | VLM composition/celltype 面板编造解剖+细胞类型;**严重度依赖数据集** | seqfish+ 严重(71 皮层 spot 画整鼠脑+16 类 vs 真 6)、retina 温和(12 类匹配数据+真视网膜分层) | `core8_visualization.py` composition/celltype findings + 提示词 | DATA CONTRACT:约束到实际预测类型 + 不外推组织范围 | 源头修;seqfish 类跨组织外推=主害 | **P1** |
+| **R2-B** | VLM pathway 画 prerank(只1显著)非 ORA 显著集(OXPHOS) | dlpfc/ipmn/her2st | `core8_visualization.py:77` `src = pr or ora`(偏 prerank)+`head(4)`无显著筛 | 改 `ora or pr` + 按 adjP 排序取显著(复用 OPT-8②) | 低风险;matplotlib 图已对 | **P2** |
+| **OPT-20** | 鼠数据跑 human `h.all.v7.0.symbols.gmt`,无 species caveat,且套肿瘤通路(脑组织 claim KRAS tumor) | mosta/starmap/hypo(全鼠 pathway) | pathway adapter GMT 选择无 species 分支 | 配 mouse Hallmark GMT 或 ortholog 映射 + 报告保留 species caveat | 中等(改 pathway 主路) | **P2** |
+| **R2-F** | retina CCI groupby=None → 0 互作(retina-specific,hypo/ipmn/mosta 正常) | retina(仅) | 待查(retina cell_type 列接线/500基因) | 查 retina 预测 cell_type 列为何没传 CCI;低危(retina CCI 非基准) | 低 | **P3** |
+| **OPT-10** | GRN junk TF | human 可见(dlpfc);鼠 mm_mgi 干净(starmap Cux2/Egr1 真) | `hs_hgnc_tfs.txt` 含 junk | 外科删 human junk 行 | 低;鼠不可见 | **P3** |
+
+### ⑧.3 Round-2 修复顺序 (TDD, 无暂停)
+1. **R2-D**(P0)CCI 打分器读 pathway 列 → CCI 恢复可见(ipmn 0.214,mosta 待 part2)
+2. **R2-A**(P1)CCI 解读器纳入 result_artifacts → 解除"insufficient" + VLM CCI 面板恢复
+3. **R2-C + R2-E**(P1)VLM DATA-CONTRACT 禁编造数值/解剖/细胞类型(一起,同 core8_visualization)
+4. **R2-B**(P2)VLM pathway 用 ORA 显著集
+5. **OPT-20**(P2)鼠 pathway GMT/ortholog + caveat
+6. **R2-F/OPT-10**(P3)retina CCI groupby 查 + GRN human junk 删
+> 每 fix RED→GREEN→wire→regression→commit→回头检查。修完 → Run-3(全 8 或代表集)验证。
