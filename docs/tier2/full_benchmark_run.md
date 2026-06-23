@@ -575,3 +575,19 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - 暴露的问题清单:_(执行后填)_
 - 修复:_(填)_
 ### Run 2 — 待定(Run 1 triage 后规划)
+
+---
+
+## ⑦ 第一轮修复执行结果(2026-06-23,fix/run1-round1 分支,全 TDD)
+> 用户拍板范围 P0+P1;授权我自主推进到 **Run-2-ready 即停**(不启动 Run-2,留待讨论)。每个 fix 严格 TDD(RED→GREEN→wire→regression),逐条 commit。详执行日志见 `.planning/2026-06-22-run1-autonomous/progress.md`。
+
+**已提交 12 处修复**:
+1. #1a 系统根因双截断(interpreter result_artifacts 独立不截断字段 + orchestrator 两处副本) | 2. #1b/OPT-9 QC token 加 n_predicted_doublets/max | 3. OPT-8②③ pathway ORA 排序 + headline 画 ORA 显著集 + caption 同步 | 4. OPT-17 PAS 退化 floor(选择器跳过 n_domains≤1) | 5. OPT-2/6/15 VLM suppress-empty(`_eligible` 真接 condition)| 6. OPT-6 per-domain→全局/集体措辞 | 7. OPT-5 CCI 按预测列分组、守卫只认 GT 词元 | 8. OPT-19 round-1 CCI 表达选基因 + DERIVE cap 注册 | 9. OPT-14 CCI 物种↔库耦合(mouse→CellChat,避 CellPhoneDB hard-stop)| 10. OPT-18① deconv Gini marker 签名 | 11. 2K 默认(2048×1152)| 12. **OPT-19 round-2 LR-库感知**(保护 LR 基因不被砍切——纯表达会系统性丢低表达 LR 基因;IPMN/MOSTA 均触发砍切)。
+
+**回归门(严谨,基线 diff)**:① 首轮全量 1679 通过 / 41 失败 → 在修复前基线 78755a3 重跑这 41 个:**40 预存在**(audit/manifest/scope/scGCO 等数据&环境依赖)、**仅 1 真回归**(CCI 基因选择)。② 修 OPT-19 round-2 后**最终全量门 = 1684 通过 / 40 失败**:那 1 个真回归已消、**0 新增**、现失败集 ⊆ 已证预存在的 40(集外=0)。**坐实 12 处修复净零回归**。40 预存在分类:30 audit/manifest/scope 报告类 + 3 scGCO(numpy env)+ 2 deconv-supplement(file_count 数据漂移)+ 5 单点(SDD token/platforms/inject/prompt_injection/tools_schema)——均与本轮改的 10 个源文件逻辑无关。
+
+**#1-3 科学裁决(维持现状=最优)**:#1 OPT-18 只做 ① marker、**DEFER ②③**(③ 与 max_spots=120 硬崩冲突、需 Run-2 迭代);#2 OPT-14 **CellChat**(留 SpaCCI 主线、人/鼠各对各 target);#3 Gini **Python 自算**(可 TDD、零 API 漂移、同一统计量 + provenance 诚实标注)。
+
+**未做(用户范围决策 P2/P3)**:OPT-18②③、prompt-author Agent(用确定性 DATA CONTRACT 替代)、OPT-10(TF junk)、OPT-20(mouse pathway GMT)、OPT-16、QC pct_counts_mt。
+
+**关键诚实点**:CCI(OPT-5/14/19)+deconv(OPT-18)仅 helper 层 TDD,**端到端指标回升靠 Run-2 验证**(R 子进程 + 离线打分)。Run-2 = 4 代表数据集(dlpfc151673/seqfish+/ipmn/mosta),driver 已就绪(`scripts/run2_validation_driver.py`),**待用户讨论后启动**。
