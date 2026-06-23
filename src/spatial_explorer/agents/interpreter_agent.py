@@ -8,6 +8,53 @@ from __future__ import annotations
 import os
 
 
+def _build_interpretation_prompt(
+    code_output: str, analysis_context: str = "", result_artifacts: str = ""
+) -> str:
+    """Build the result-interpretation LLM prompt.
+
+    ``code_output`` (stdout) is head-capped at 2000 chars as before, but
+    ``result_artifacts`` (the structured result-file excerpt) is a SEPARATE section
+    with its own budget so it is never sliced off by the stdout cap. This fixes the
+    systemic double-truncation root cause (OPT-8②/OPT-9/OPT-13 + cell_type): the
+    interpreter now actually receives the real result-file numbers.
+    """
+    artifacts_block = ""
+    if result_artifacts and result_artifacts.strip():
+        artifacts_block = (
+            "\n\n=== ACTUAL RESULT-FILE CONTENTS (name the specific top "
+            "genes / pathways / pairs below in your interpretation) ===\n"
+            + result_artifacts[:6000]  # own generous budget, independent of stdout [:2000]
+        )
+    if code_output and code_output.strip():
+        return (
+            "You are a spatial transcriptomics expert. "
+            "All output MUST be in English.\n\n"
+            "Interpret ONLY what is explicitly present in the code execution "
+            "output and result-file contents below. DO NOT speculate, infer, or "
+            "fabricate findings beyond what they directly show.\n\n"
+            f"Analysis context: {analysis_context}\n\n"
+            f"Code execution output:\n{code_output[:2000]}{artifacts_block}\n\n"
+            "Report (evidence-based only):\n"
+            "1. What was actually computed — cite specific numbers, column names, "
+            "   or printed values from the output / result files\n"
+            "2. What the results reveal biologically — only where output provides "
+            "   sufficient data; say 'insufficient output' otherwise\n"
+            "3. What follow-up analysis the results suggest\n\n"
+            "If the output is empty, incomplete, or shows an error, "
+            "state that explicitly — do NOT invent findings."
+        )
+    return (
+        "You are a spatial transcriptomics expert. "
+        "All output MUST be in English.\n\n"
+        "No code execution stdout is available for this step; rely on the "
+        "result-file contents below if present.\n\n"
+        f"Analysis context: {analysis_context}{artifacts_block}\n\n"
+        "State clearly what was captured; if nothing, explain what output would "
+        "normally be expected from this type of analysis. Do NOT invent findings."
+    )
+
+
 class InterpreterAgent:
     """Interprets analysis results using VLM and biological knowledge.
 
@@ -81,13 +128,16 @@ class InterpreterAgent:
             return f"Figure interpretation failed: {e}"
 
     def interpret_results(
-        self, code_output: str, analysis_context: str = ""
+        self, code_output: str, analysis_context: str = "", result_artifacts: str = ""
     ) -> str:
         """Interpret code execution output using LLM.
 
         Args:
             code_output: Text output from code execution (this step only).
             analysis_context: Context about what analysis was run.
+            result_artifacts: Structured excerpt from the step's result files
+                (CSV/JSON). Included as a separate, un-truncated prompt section so
+                the real numbers are never sliced off by the stdout cap.
 
         Returns:
             Evidence-grounded biological interpretation of the results.
@@ -97,33 +147,9 @@ class InterpreterAgent:
 
             model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
-            if code_output and code_output.strip():
-                prompt = (
-                    "You are a spatial transcriptomics expert. "
-                    "All output MUST be in English.\n\n"
-                    "Interpret ONLY what is explicitly present in the code execution "
-                    "output below. DO NOT speculate, infer, or fabricate findings "
-                    "beyond what the output directly shows.\n\n"
-                    f"Analysis context: {analysis_context}\n\n"
-                    f"Code execution output:\n{code_output[:2000]}\n\n"
-                    "Report (evidence-based only):\n"
-                    "1. What was actually computed — cite specific numbers, column names, "
-                    "   or printed values from the output\n"
-                    "2. What the results reveal biologically — only where output provides "
-                    "   sufficient data; say 'insufficient output' otherwise\n"
-                    "3. What follow-up analysis the results suggest\n\n"
-                    "If the output is empty, incomplete, or shows an error, "
-                    "state that explicitly — do NOT invent findings."
-                )
-            else:
-                prompt = (
-                    "You are a spatial transcriptomics expert. "
-                    "All output MUST be in English.\n\n"
-                    "No code execution output is available for this step.\n\n"
-                    f"Analysis context: {analysis_context}\n\n"
-                    "State clearly that no output was captured and explain what "
-                    "output would normally be expected from this type of analysis."
-                )
+            prompt = _build_interpretation_prompt(
+                code_output, analysis_context, result_artifacts
+            )
 
             from spatial_explorer.agents.llm_utils import _completion_with_retry
             resp = _completion_with_retry(

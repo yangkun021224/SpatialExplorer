@@ -1226,14 +1226,10 @@ class Orchestrator:
                     else:
                         try:
                             _arts = _result_artifacts_excerpt(sr.findings or "")
-                            _inp = sr.findings[-2000:]
-                            if _arts:
-                                _inp += ("\n\n=== ACTUAL RESULT-FILE CONTENTS (name the specific top "
-                                         "genes / pathways / pairs below in your interpretation) ===\n"
-                                         + _arts)
                             rich = self.interpreter.interpret_results(
-                                _inp,
+                                sr.findings[-2000:],
                                 analysis_context=f"{step.skill_name}: {step.scale_goal}",
+                                result_artifacts=_arts,
                             )
                             sr.interpretation = (
                                 f"{summary}\n\n{rich}" if rich and rich.strip() else summary
@@ -1244,12 +1240,10 @@ class Orchestrator:
                     try:
                         _arts = _result_artifacts_excerpt(sr.findings or "")
                         _inp = sr.findings[-2000:] if sr.findings else past_analyses[-500:]
-                        if _arts:
-                            _inp += ("\n\n=== ACTUAL RESULT-FILE CONTENTS (name the specific top "
-                                     "genes / pathways / pairs below) ===\n" + _arts)
                         sr.interpretation = self.interpreter.interpret_results(
                             _inp,
                             analysis_context=f"{step.skill_name}: {step.scale_goal}",
+                            result_artifacts=_arts,
                         )
                     except Exception as e:
                         sr.interpretation = f"Interpretation skipped: {e}"
