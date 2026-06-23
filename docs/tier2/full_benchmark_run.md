@@ -40,14 +40,16 @@
 - **fix-fix(基本协同)**:OPT-8②+③ **必须一起**(同一 adjP 排序 + caption);OPT-5 与系统根因不冲突(数据接线 vs 结果读取);**OPT-2/6 suppress-empty 必须 key on 数据空、非 confidence/route**(唯一真雷,否则撞 `test_cartographer_evidence_gate.py`);OPT-10 human-only 因 mouse fallback 不彻底(须一起清)。
 - **无纯钻牛角尖项**;**唯一别碰 = OPT-0**(有意)。
 
-### ④ 建议第一轮修复顺序(待用户确认后才动手)
+### ④ 建议第一轮修复顺序(待用户确认后才动手;**已纳入补齐新挖的 OPT-17/18/19**)
 1. **系统根因①(P0,最高杠杆)** —— 一改修好 pathway/QC/deconv/cell_type 解读层(OPT-8②数据侧、OPT-9、OPT-13)。先做、单测护栏。
-2. **OPT-14(P0,低风险一行)** + **OPT-5(P0,needs-care)** —— CCI 物种 + 去 GT 泄露(注意非-GT fallback 守卫)。
+2. **CCI 三件套(P0,一起修 CCI)** —— **OPT-14**(物种,仿 GRN `_resolve_tf_names` 回退)+ **OPT-19**(导出改 HVG/与 LR 库基因取并集、把 `CCI_DERIVE` cap 注册进 force_full)+ **OPT-5**(去 GT 泄露,非-GT fallback 守卫)。**CCI 现被 OPT-14+19 双杀,必须一起修**才能让 CCI 基准回升。
 3. **OPT-8②+③(P1,合并)** —— ORA 排序 + headline 画 ORA + 同步 caption。
-4. **OPT-2/6 + OPT-15(P0/P1 确定性部分)** —— suppress-empty(key on 数据空)+ DATA CONTRACT + 一致性守卫;**prompt-author Agent 缓议**。
-5. **OPT-10(P2)** —— human+mouse 一起外科删 junk + provenance。
-6. **OPT-16(P3)** —— 化妆顺手。
-→ 修完跑 **Run-2 验证**(问题消失?无回归?指标不降?)。
+4. **OPT-18(P1)** —— deconv adapter 补 Gini marker + normalizeGiotto + cluster-aware DWLS(对齐正版 SpatialDWLS);需 R/Giotto 改动,回归面较大、单独验证。
+5. **OPT-17(P1,改盲信号需谨慎)** —— PAS 对平凡分区(n_domains≤1 硬罚、=2 旗标)加 floor,选择器跳过退化解;**单测护栏防误伤合法低-K**。
+6. **OPT-2/6 + OPT-15(P0/P1 确定性部分)** —— suppress-empty(key on 数据空)+ DATA CONTRACT + 一致性守卫;**prompt-author Agent 缓议**。
+7. **OPT-10(P2)** —— human+mouse 一起外科删 junk + provenance。
+8. **OPT-16(P3)** —— 化妆顺手(含 scout `has_he_image` 误标、SVG 表数值造假已并入系统根因/OPT-2)。
+→ 修完跑 **Run-2 验证**(问题消失?无回归?指标不降?**SVG 口径按已发表 HVG 重算、别再 overstate**)。
 
 ### ⑤ 需用户拍板的 3 个决策(Phase 5 提请)
 1. **prompt-author Agent vs 确定性 DATA CONTRACT**:验证判 authoring agent 高回归/低 ROI;建议先上确定性方案、agent 作可选增强。
@@ -75,7 +77,9 @@
 | starmap | **0.573 vs 0.307 (Δ+0.266) ✅** | 0.477 | — | 超 paper STAGATE 大幅 |
 | her2st | 0.179(肿瘤难,诚实低) | **0.130**(SVG 主,超 HVG0.092) | — | tf 路径干净 |
 
-**记分卡结论**:SDD DLPFC-12 均值打平/略高 GraphST、starmap 大幅超 paper;SVG 每片超 HVG;cell_type 双片打平/反超且无泄露。**指标真实有效**——共性 bug 均在报告/VLM/解读层与非基准功能(CCI/GRN),**不污染 SDD/SVG/cell_type 这些有对手的基准数**(CCI 例外,被 OPT-14 物种破坏)。**盲选天花板诚实暴露**(507-510 个体低于目标)——正是能力#3 校准要讲的"知道自己何时不是最优"。
+**记分卡结论**:SDD DLPFC-12 均值打平/略高 GraphST、starmap 大幅超 paper;cell_type 双片打平/反超且无泄露;**SVG ⚠ 见下"自我纠错"**。**指标真实有效**——共性 bug 均在报告/VLM/解读层与非基准功能(CCI/GRN),**不污染 SDD/cell_type 这些有对手的基准数**(CCI 例外,被 OPT-14 物种破坏)。**盲选天花板诚实暴露**(507-510 个体低于目标)——正是能力#3 校准要讲的"知道自己何时不是最优"。
+
+> **⚠ 自我纠错(2026-06-23,自查发现,勿再 overstate)——SVG "超 HVG" 是过度声称**:① Run-1 各片 `benchmark_metrics` 标 `beats_hvg:True` 但 **`hvg_baseline:None`(根本没记基线值)**;② per-slice 深读引的"SVG 0.47>HVG 0.38"是**run 内协议**比较,而 run 的 HVG 基线(0.29–0.38)比**已发表 HVG(GB2025 Table S4,DLPFC151673 HVG=0.4163)弱**,run 的 SVG(0.4886)又比已发表 SPARK-X(0.406)高 → **协议偏离**(tuned-Leiden/K-from-GT 把两边都抬了);③ **权威 `benchmark_9_datasets.md` 早已 retract 此声称**:DLPFC **HVG 0.4163 反超 SPARK-X 0.406 = 🔴 not super**;her2st 0.130 vs HVG 0.122 = 🟠 marginal。**→ 正确口径:SVG 对 HVG 在 DLPFC 是"打平偏弱/不超"、her2st"勉强"**,不是"每片超"。SVG 仍是真实功能,但**别把它当 beat-HVG 的卖点**。
 
 #### ⑥-补 补齐 3 个基准(seqFISH+/IPMN/MOSTA,Phase 6,SUPPLEMENT ALL_DONE @22:27)
 | 基准 | 指标 | 盲选值 vs 目标 | 判定 | 根因(全可修) |
