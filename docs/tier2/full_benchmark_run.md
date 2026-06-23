@@ -73,7 +73,14 @@
 8. **OPT-16 + QC-MT%(P3)** —— 化妆顺手(scout `has_he_image` 误标、显示封顶)+ QC 补 `pct_counts_mt`。OPT-4(GT 排序)同 OPT-0 **不修**、仅入册披露。
 → 修完跑 **Run-2 验证**(问题消失?无回归?指标不降?**SVG 口径按已发表 HVG 重算、别再 overstate**)。
 
-### ⑤ 需用户拍板的 3 个决策(Phase 5 提请)
+### ⑤-DECIDED 用户拍板结果(2026-06-23)
+1. **VLM 修法 → 确定性方案优先**(DATA CONTRACT + suppress-empty + 守卫;prompt-author Agent 暂缓作可选增强)。
+2. **物种资源 → 外科式清理**(human+mouse TF 表一起删 junk + provenance;pathway 配 mouse GMT/ortholog;**不**换 Lambert2018)。
+3. **VLM 形态 → 文字几何 + 保画风**(prompt 文字描述真实几何;**不**喂参考底图,保留 image2 艺术画风)。
+4. **第一轮范围 → P0+P1 核心一起**(系统根因 + CCI 三件套 + pathway OPT-8 + VLM 确定性 + OPT-17/18)→ Run-2 验证;P2/P3(OPT-10/20/16/QC-MT%)留后。
+*(CCI 物种工具路径由我定:mouse 走 SpaTalk 'auto' 或耦合 CellChat,不强切 CellPhoneDB。)*
+
+### ⑤ (原)需用户拍板的 3 个决策(已被 ⑤-DECIDED 取代)
 1. **prompt-author Agent vs 确定性 DATA CONTRACT**:验证判 authoring agent 高回归/低 ROI;建议先上确定性方案、agent 作可选增强。
 2. **OPT-10**:human+mouse 一起外科删 junk(推荐)vs 换 Lambert2018(风险大)。
 3. **VLM 形态**:是否接受"喂真域图作参考底图"修圆团形态(可能影响你喜欢的画风)。
