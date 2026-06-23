@@ -156,13 +156,18 @@ DEFAULT_VIEWS: list[ViewSpec] = [
                              "high gradients across the tissue, each with a small gradient legend.")),
     ViewSpec(
         key="communication", title="Cell-cell communication network", function="cell_communication",
+        # OPT-2/6: only draw when interactions were actually measured. With 0 interactions
+        # f['comm']==[] and this panel would fabricate arrows/strengths — suppress it.
+        # Keyed on DATA emptiness (not confidence/route) so medium/proxy CCI WITH real
+        # interactions still draws (see test_cartographer_evidence_gate).
+        condition=lambda f: len(f.get("comm", [])) >= 1,
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise inter-domain communication as connections "
                              f"between the domain pairs that were actually measured ({', '.join(f['comm'][:4])}) "
                              "over the tissue, with a contact-strength legend. Show ONLY these measured "
                              "domain-pair connections — do NOT invent ligand-receptor pairs or directional "
                              "signalling that were not computed."),
         overview_element=lambda f: (f"cell-cell communication shown as labelled leader-line arrows between "
-                                    f"domains ({', '.join(f['comm'][:4]) or 'neighbouring domains'}), with a "
+                                    f"domains ({', '.join(f['comm'][:4])}), with a "
                                     "communication-strength legend")),
     ViewSpec(
         key="comm_matrix", title="Inter-domain communication strength", function="cell_communication",
@@ -243,6 +248,10 @@ def build_overview_prompt(report: dict, findings: dict, tissue: str = "",
     for v in views:
         if v.overview_element and (v.function is None or v.function in funcs):
             try:
+                # OPT-2/6: skip elements whose data is empty (e.g. cell-cell communication
+                # with 0 measured interactions) so the overview doesn't fabricate them.
+                if not v.condition(findings):
+                    continue
                 elements.append(v.overview_element(findings))
             except Exception:
                 pass
@@ -634,6 +643,14 @@ class Cartographer:
                 return False
             if fr.get("gating_status") == "blocked":
                 return False
+            # OPT-2/6: honor the ViewSpec's data-emptiness condition (e.g. the comm panel
+            # requires >=1 measured interaction; comm_matrix requires >=3). Without this the
+            # panel would be drawn from empty data and the image model fabricates content.
+            try:
+                if not v.condition(findings):
+                    return False
+            except Exception:
+                pass
             return True
 
         def _cap_tone(v, tone: str) -> str:
