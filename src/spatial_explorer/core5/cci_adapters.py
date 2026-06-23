@@ -17,6 +17,44 @@ from spatial_explorer.resources import tool_source
 
 CCI_RESULT_SCHEMA_VERSION = "cell_communication_result.v1"
 DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv")
+
+
+_CCI_GT_TOKENS = (
+    "ground_truth", "ground.truth", "groundtruth", "original_domain",
+    "_gt", "gt_", "annotation", "manual",
+)
+
+
+def select_cci_groupby_col(obs_columns, preferred_groupby=None):
+    """Choose the cell-type/domain grouping column for CCI, never the GT label (OPT-5).
+
+    Order: (1) the agent-produced ``preferred_groupby`` (latest_celltype_col — never GT);
+    (2) a predicted/given cell-type column (contains 'celltype'/'cell_type', excluding
+    score/prob and GT-token names); (3) a predicted spatial-domain column (``*_domain(s)``,
+    excluding GT). GT-token columns (ground_truth/original_domain/_gt/annotation/manual) are
+    never returned, but a benchmark-given bare ``cell_type`` IS allowed (IPMN/MOSTA input).
+    Returns the column name or None.
+    """
+    cols = [str(c) for c in obs_columns]
+
+    def _is_gt(c: str) -> bool:
+        cl = c.lower()
+        return any(tok in cl for tok in _CCI_GT_TOKENS)
+
+    # 1) prefer the agent-produced prediction column (never GT)
+    if preferred_groupby and preferred_groupby in cols and not _is_gt(preferred_groupby):
+        return preferred_groupby
+    # 2) a cell-type label column (predicted or benchmark-given), excluding GT-token names
+    for c in cols:
+        cl = c.lower()
+        if ("celltype" in cl or "cell_type" in cl) and "score" not in cl and "prob" not in cl and not _is_gt(c):
+            return c
+    # 3) a predicted spatial-domain column, excluding GT
+    for c in cols:
+        cl = c.lower()
+        if (cl.endswith("_domains") or cl.endswith("_domain")) and not _is_gt(c):
+            return c
+    return None
 DEFAULT_CELLPHONEDB_ZIP = tool_source(
     "cell_communication/CellphoneDB-master/CellphoneDB-master/"
     "NatureProtocols2024_case_studies/v5.0.0/cellphonedb.zip"
