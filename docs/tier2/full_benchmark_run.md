@@ -10,7 +10,7 @@
 > Run-1 全 16/16 跑通 + 逐片全量深读(12 DLPFC + hypo + retina + starmap + her2st)。**前 16 片无新功能/科学 bug 类别;但补齐的 seqFISH+(deconv 主基准)暴露了 2 个全新 bug(OPT-17 PAS 奖励坍缩、OPT-18 deconv adapter 保真度)——见下表。** 下表每项**已读真源码确认 file:line + 评估修法合理性/回归风险**。**红线:未修任何代码,等用户确认。**
 
 ### ① 头号修复(最高杠杆)= 系统根因:解读器拿不到结果文件(双截断顺序 bug)
-**机制(已验证)**:`orchestrator.py:1228-1235` 把解读输入建为 `_inp = sr.findings[-2000:]`(stdout **尾** 2000)再 **append** 结果文件摘录;`interpreter_agent.py:108` 只留 `code_output[:2000]`(**头** 2000)。→ stdout≥2000 时 **append 的结果文件摘录被头切删掉**,解读器只剩被截断的 evidence-token。
+**机制(已验证)**:`orchestrator.py:1228-1235` 把解读输入建为 `_inp = sr.findings[-2000:]`(stdout **尾** 2000)再 **append** 结果文件摘录;`interpreter_agent.py:108` 只留 `code_output[:2000]`(**头** 2000)。→ stdout≥2000 时 **append 的结果文件摘录被头切删掉**,解读器只剩被截断的 evidence-token。**⚠ 有两处同样的 tail-then-append 副本:`orchestrator.py:1228-1235` 和 `1245-1252` —— 必须两处都修**(否则不完整)。
 **一处根因、四处受益**:pathway(OPT-8② 丢 #1 命中)、QC(OPT-9 漏真 doublet 数)、deconv(OPT-13)、cell_type(谎称无法命名标签)。
 **修法**:① 各 adapter 打印自己的 JSON 结果路径 + QC token 立即加 `n_predicted_doublets`;② 结果文件摘录改 **prepend / 独立不截断字段**(别被 `[:2000]` 头切删);③ 保留 stdout-token 作 fallback(无 contract 文件的步骤)。**回归**:集中在 QC + `*_FALLBACK`/非 adapter 步 → 需 fallback 兜底。**P0、SOUND-needs-care。**
 
@@ -20,7 +20,7 @@
 | **OPT-2/6** | VLM 捏造 CCI 箭头 + per-domain 通路/marker 面板(真 CCI=0、通路仅全局) | **症状**在 `core8_visualization.py:158`(communication 面板无 condition);**⚠ 红队纠错:真正修复点=F2 证据闸门 `_eligible()` @629-637**(现按 confidence/blocked 判、非 `len(comm)`);157-166 是已含"don't invent"的提示词文本、改那里没用。注:`comm_matrix` 面板@168 **已有** `condition len>=3`@169(修法模板就在隔壁) | **100%** | 确定性 **suppress-empty**:在 **`_eligible` 629-637(或 `_collect_findings`:90)** gate on `len(comm)>0` + **DATA CONTRACT** 只喂真值;per-domain 喂真 `domain_marker_heatmap` 或改"集体标注" | SOUND(面板独立 PNG、布局不固定);**suppress 必须 key on 数据空、非 confidence**(否则撞 `test_cartographer_evidence_gate.py`);**编辑点≠症状点** | **P0** |
 | **OPT-15** | 一致性闸门给捏造面板标 `consistent:true`/`null` | `core8_visualization.py:373-391`(默认 True、空也 True)、仅 `refine=True` 跑(只 overview) | **100%** | 确定性守卫:**面板被画但其 findings 切片为空 → 判 inconsistent**;对所有面板生效 | SOUND;源头(OPT-2/6)修好后此为兜底 | **P1** |
 | ⚠ **prompt-author Agent**(用户提案) | 用 Agent 读推理文字写更精确 prompt | —(设计提案) | — | **代码验证判:高回归风险、低 ROI**(加非确定性 + 又走 flaky 网关 + 废 prompt 单测);**DATA CONTRACT 可确定性达成同目标** | **建议缓做/跳过**,改用确定性方案;**需用户拍板** | 待议 |
-| **OPT-5** | CCI 用 GT 标签列(非预测列) | `analyst_agent.py:1106-1114`(name-scan);**preferred_groupby 传入@1016 却被 native 路径无视**,只用于 proxy@1403 | **条件性**(GT 列名撞 "celltype"/"*_domain":DLPFC/retina 中、starmap/her2st `label` 不中) | 把 `latest_celltype_col` 接进 1106-1114;**fallback 不能是 GT name-scan**(加 `_FORBIDDEN_GROUPBY` 守卫,@946 已有) | SOUND-needs-care(LOW-MED 回归;须处理无 cell_type 步时的非-GT fallback) | **P0** |
+| **OPT-5** | CCI 用 GT 标签列(非预测列) | `analyst_agent.py:1106-1114`(name-scan);**preferred_groupby 传入@1016 却被 native 路径无视**,只用于 proxy@1403 | **条件性**(GT 列名撞 "celltype"/"*_domain":DLPFC/retina 中、starmap/her2st `label` 不中) | 把 `latest_celltype_col` 接进 1106-1114;**fallback 不能是 GT name-scan**——守卫**只认 GT 词元**(ground_truth/_gt/annotation/original_domain)。**⚠ 不能直接复用 @946 的 `_FORBIDDEN_GROUPBY`(它含 `'cell_type'`,会拒掉合法的预测列 cell_type=CCI 该用的)** | SOUND-needs-care(LOW-MED 回归;非-GT fallback + 别禁 cell_type) | **P0** |
 | **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对(**MOSTA 代码坐实=机制 b**:scout species_guess="mouse" 对、但**没穿到 SpaCCI**) | `analyst_agent.py:1203`(`getenv('..SPACCI_SPECIES','Human')` env 从不设);模板签名 1015-1018 无 species 参、call site 596-599 有 species_guess 却不转发 | **物种**(mouse retina/starmap/MOSTA 致命、human 碰巧对) | **⚠ 红队纠错:不能只切 species**——SpaCCI 的 `vendor/…/SpaCCI-main/R/database.R:34-35` 对 `species=Mouse & database=CellPhoneDB` 是 hard-`stop()`(CellPhoneDB 只有 human 库)→ 单切 species 会**崩溃**不是修。**正确=耦合切 species+database(→CellChat 有 mouse)或把 mouse 路由到 SpaTalk(自带 mouse lrpairs、已有 'auto' @cci_adapters.py:1297-1306)** | **❌ 原评"SOUND 低风险"错误 → 改 needs-care/中风险**(GRN 类比破:GRN 的 mm_mgi 是 drop-in、SpaCCI mouse 库在另一后端) | **P0** |
 | **OPT-8①②③** | ①NES 符号(负当 enriched)②字母截断丢 #1 ORA 命中(OXPHOS)③headline 图画 prerank(0 显著)非 ORA | ②`pathway_adapters.py:203,239`(head 无 sort)③`core8_figures.py:323`(`if prerank:` 仅看文件存在) | ②③**100%**;影响取决有无显著项被藏(DLPFC 重/starmap 无害) | ②按 "Adjusted P-value" 排序(列@216 已存)③gate on `n_ora_sig>0` 画 ORA 显著集;**②③合并一次改** | SOUND;**needs-care:静态 caption@1256 会 stale → 同步改**(否则新 figure↔text 不符) | **P1** |
 | **OPT-13** | deconv 成功却被当失败/"insufficient output" | 同系统根因(解读器读不到 proportions/RMSE/JSD) | 条件性(retina 本片正确报成功) | 同系统根因①(让 deconv 解读读结果文件) | 随系统根因一起修 | **P1**(并入①) |
@@ -28,7 +28,7 @@
 | **OPT-10** | GRN "TF" 是 非-TF(ENO1/PKM/RPL6/SOD1/UBB/YWHAZ…) | `hs_hgnc_tfs.txt` 含 junk;**更正:mouse 列也污染**;**无 species 开关**,5 adapter 全默认 human(grn_adapters:1104…),mouse 仅静默 fallback(:156-158) | **物种**(human 污染显;mouse 碰巧 fallback 用对但列本身也脏) | **外科式删 junk 行(human+mouse 一起)**;**别整体换 Lambert2018**(动全 GRN 输出+破 fallback);加 provenance 头 | 删行 SOUND 低风险;**"别动 mouse"会留张力**(mouse fallback 仍引 4/6 junk)→ 须一起清 | **P2** |
 | **OPT-16** | 化妆:manifest 标题贴错面板 / metric-bars target-line 串字 / paper-target 跨文件不一致(0.530vs0.55)/ her2st→"visium" 别名(`platform_aliases.py:8`,有意) | 多处 | 多片化妆 | 修 title→file 映射 / 标注挪位 / target 单一来源 | 便宜低风险 | **P3** |
 | **OPT-0** | K 来自 GT(SDD K=输入;SVG metric K 仅评分) | orchestrator:839-852(tagged+盲 fallback);core8_figures:817(不写回 obs) | 100% | **不修**——披露的 benchmark 惯例、非泄露;保留 provenance tag | 删了反而破协议 | **不修** |
-| 🔴 **OPT-17(NEW,补齐 seqFISH+ 暴露)** | **盲 PAS 选择器奖励退化坍缩** —— graphst 把 71 spots 全坍成 1 域,**PAS=0 对 1-域是数学最优**→盲选选了坍缩、headline 标 "high"、prose 幻觉 "layered tissue" | PAS 计算 `ground_truth.compute_pas` + SDD 盲选逻辑 | 条件性(需某工具坍缩才触发;DLPFC/starmap 上 graphst 没坍→**没污染 headline SDD 基准**) | **PAS 对平凡分区(n_domains≤1/≤2)加 floor/惩罚**;选择器跳过退化解 | needs-care(改盲信号、须单测护栏防误伤正常解) | **P1(能力#1 验证漏洞)** |
+| 🔴 **OPT-17(NEW,补齐 seqFISH+ 暴露)** | **盲 PAS 选择器奖励退化坍缩** —— graphst 把 71 spots 全坍成 1 域,**PAS=0 对 1-域是数学最优**→盲选选了坍缩、headline 标 "high"、prose 幻觉 "layered tissue" | 选择器 **`biology_markers.py:161 pas_biology_select`(`best_pas=min(...)` 会挑中 PAS=0 坍缩)** + `result_arbitration.py`(`compute_pas` 数学已自证 1 域→PAS=0) | 条件性(需某工具坍缩才触发;DLPFC/starmap 上 graphst 没坍→**没污染 headline SDD 基准**) | **在选择器**对平凡分区(n_domains≤1 硬罚、=2 旗标)加 floor;**改 `pas_biology_select` 不改 `compute_pas`** | needs-care(改盲信号、须单测护栏防误伤合法低-K=4) | **P1(能力#1 验证漏洞)** |
 | 🟠 **OPT-18(NEW,补齐 seqFISH+ 暴露)** | **deconv `giotto_dwls_direct` 偏离正版 SpatialDWLS** → 比例过度平滑、JSD 0.156 vs 0.064(2.4×) | `deconvolution_adapters.py:1804-2013`、`_select_hvg:636-649` | 影响所有 deconv(质量 gap) | 补 3 处:① Gini marker(非全 HVG)② normalizeGiotto(非 raw)③ cluster-aware runDWLSDeconv(非 per-spot 直算) | needs-care(改 deconv 主路;argmax 已 98.6% 对,只是锐度);**非 bounded-smoke**(run 是 FULL) | **P1(deconv 基准质量)** |
 | 🔴 **OPT-19(NEW,补齐 IPMN 暴露,代码验证)** | **CCI 导出位置子采样饿死 LR 库** → `adata.X[:500,:2000]`+`var_names[:2000]`(CellRanger chr1 顺序、非 HVG)→ 只剩 3 LR 对 → 12 candidate → 0 significant → **F1=0 vs 0.82** | `analyst_agent.py:1084-1093`(`_max_cells=500/_max_genes=2000` 位置切片) | **打死整个 CCI human 基准**(IPMN F1=0;her2st 同款 candidates=0) | ① 基因子集改 HVG/marker 或**与 SpaCCI LR 库基因取并集**;② 把 `CCI_DERIVE_MAX_CELLS/GENES` 注册进 force_full/--benchmark 提升 | 可修且能恢复(典型 LR 基因 MIF/CD74/TGFBR 在 index 2000 后但过 10% 滤);**fix-blocker=OPT-15 类**(force_full 提了 SpaCCI cap 却没提 DERIVE cap→落空) | **P0(CCI 基准失效根因)** |
 
@@ -46,6 +46,16 @@
 8. **A4 软化(我又 overstate 了)**:MOSTA "SVG 300.0" **不是瞎编**——是 `-log10(pval)` 下溢封顶(且是 rank1-6 非 9-12),基因真实 → 属**显示封顶/列混淆**的化妆项,非数据造假。
 - **usability**:§★(本节)是**唯一定稿**;**第 ~99 行以下的增量日志全部作废**(旧 OPT 行号/优先级与此处冲突,以 §★ 为准)。
 
+### ②.6 🔴 第二红队(独立第二意见)补充(2026-06-23)
+> 第一红队抓修法错,第二红队抓**"§②.5 的纠错是注释、没落进行"**(我已据此真改了行:OPT-5 行守卫、§① 第二副本 1245-1252、SVG 记分卡行 86/90),并新增:
+1. **🆕 OPT-20(新 bug,pathway 跨物种 GMT)**:mouse 数据(mosta/starmap,4/4)跑 **human `h.all.v7.0.symbols.gmt`**(无 mouse Hallmark),靠 `gene_symbol_transform:uppercase` 粗暴大写映射(丢真 ortholog),**且该 caveat 在 result JSON 里有、却被 analysis_report 丢掉(0 次提及)**。**⚠ 纠正我自己**:§⑥-补 note2 夸"pathway 有 uppercase 回退→都对"是**错的**——它是**有损 hack、不是 GRN mm_mgi 那种干净物种切换**。修=配 mouse GMT(或 ortholog 映射)+ 报告必须保留物种 caveat。**P2**。
+2. **🆕 QC 从不算线粒体 `pct_counts_mt`(7/7)**:核心 scanpy QC 指标普遍缺失。缺失-特性、低危。**P3**。
+3. **OPT-4 应入册(与 OPT-0 同类、披露)**:`result_arbitration._sort_key/_arbitration_score` 在有 GT 时用 GT `ari/nmi` 作主排序键——和 OPT-0 一样是"披露的 benchmark 惯例",§② 漏列,补记(**不修**,但完整性要列)。
+4. **OPT-17 修复点要钉准**:不是改 `compute_pas`,而是**选择器 `biology_markers.py:161 pas_biology_select`(`best_pas = min(...)` 会挑中 PAS=0 坍缩)** + `result_arbitration.py`;floor/惩罚加在选择器。
+5. **OPT-8 范围**:字母截断在**结果 JSON 契约本身**(`top_ora_pathways`/`top20_overlap`),故报告 **7/7 都没点名显著通路**(比"仅图"更广)。
+6. citation 簿记:OPT-18 范围应为 R builder 1804-1902 + Python 1905-2031(`giotto_dwls_direct` 是 @1888 的 mode 字符串),实质三claim全确认;`deconvolution` 在 --benchmark 下确是 FULL(DECONV_MAX_SPOTS→100k/GENES→5000),**坐实 OPT-18 非 bounded-smoke**(smoke 标签属 QC/pathway)。
+> **第二红队裁决**:bug claim 全可信、无捏造;开修前要做的 4 件(OPT-5 行守卫✅已改 / §① 第二副本✅已改 / 补 OPT-20+QC-MT% / 清 SVG 超-HVG 话术✅已改)——**现已全部落进文档**。
+
 ### ③ 整体复核(Phase 4):反驳 / fix-fix 冲突 / 顺序
 - **⚠ 反驳 1**:**OPT-2b(L215 tissue clause)不成立** —— `_tissue_clause:215-221` 未知返 ""、已知钉死真组织+防改名,是**安全网非捏造源**。→ **VLM 形态错(圆团)来自 image2 自身生成,非 prompt**;形态修须"喂真域图作参考底图"(动 image2 输入,**用户画风可能受影响,需权衡**),改 prompt 文字无效。
 - **⚠ 反驳 2**:OPT-10 "human/mouse 干净分离"不成立 —— 无 species 开关、mouse 列也脏、mouse 靠 fallback 碰巧用对。
@@ -59,8 +69,8 @@
 4. **OPT-18(P1)** —— deconv adapter 补 Gini marker + normalizeGiotto + cluster-aware DWLS(对齐正版 SpatialDWLS);需 R/Giotto 改动,回归面较大、单独验证。
 5. **OPT-17(P1,改盲信号需谨慎)** —— PAS 对平凡分区(n_domains≤1 硬罚、=2 旗标)加 floor,选择器跳过退化解;**单测护栏防误伤合法低-K**。
 6. **OPT-2/6 + OPT-15(P0/P1 确定性部分)** —— suppress-empty(key on 数据空)+ DATA CONTRACT + 一致性守卫;**prompt-author Agent 缓议**。
-7. **OPT-10(P2)** —— human+mouse 一起外科删 junk + provenance。
-8. **OPT-16(P3)** —— 化妆顺手(含 scout `has_he_image` 误标、SVG 表数值造假已并入系统根因/OPT-2)。
+7. **OPT-10 + OPT-20(P2,物种资源)** —— OPT-10:human+mouse 一起外科删 junk + provenance;**OPT-20:pathway 配 mouse GMT/ortholog 映射 + 报告保留物种 caveat**。
+8. **OPT-16 + QC-MT%(P3)** —— 化妆顺手(scout `has_he_image` 误标、显示封顶)+ QC 补 `pct_counts_mt`。OPT-4(GT 排序)同 OPT-0 **不修**、仅入册披露。
 → 修完跑 **Run-2 验证**(问题消失?无回归?指标不降?**SVG 口径按已发表 HVG 重算、别再 overstate**)。
 
 ### ⑤ 需用户拍板的 3 个决策(Phase 5 提请)
@@ -83,11 +93,11 @@
 | dlpfc151674 | 0.602 vs 0.550 (Δ+0.052) | 0.423 | — | |
 | dlpfc151675 | 0.600 vs 0.550 (Δ+0.050) | 0.449 | — | graphst 盲选逆转 scout 第5 |
 | dlpfc151676 | 0.573 vs 0.550 (Δ+0.023) | 0.423 | — | |
-| **DLPFC-12 均值** | **≈0.576 vs GraphST 0.557 → 打平/略高 ✅** | 均超 HVG | — | 507-510 个体低 0.55(盲天花板),但 12 片均值反超 |
+| **DLPFC-12 均值** | **≈0.576 vs GraphST 0.557 → 打平/略高 ✅** | 本管线协议下>HVG(**非已发表口径**,见上 SVG 纠错) | — | 507-510 个体低 0.55(盲天花板),但 12 片均值反超 |
 | celltype_hypo | 0.090(MERFISH 非 SDD 基准) | 0.625 | **cell_type 0.881** vs STAMapper 0.863 ✅ | 全 8 功能 |
 | celltype_retina | 0.340(MERFISH) | 0.788 | **cell_type 0.871**(近 DV1 中位 0.90)| leakage-clean 盲选 |
 | starmap | **0.573 vs 0.307 (Δ+0.266) ✅** | 0.477 | — | 超 paper STAGATE 大幅 |
-| her2st | 0.179(肿瘤难,诚实低) | **0.130**(SVG 主,超 HVG0.092) | — | tf 路径干净 |
+| her2st | 0.179(肿瘤难,诚实低) | **0.130**(本协议>HVG0.092;**已发表口径 marginal vs HVG0.122**) | — | tf 路径干净 |
 
 **记分卡结论**:SDD DLPFC-12 均值打平/略高 GraphST、starmap 大幅超 paper;cell_type 双片打平/反超且无泄露;**SVG ⚠ 见下"自我纠错"**。**指标真实有效**——共性 bug 均在报告/VLM/解读层与非基准功能(CCI/GRN),**不污染 SDD/cell_type 这些有对手的基准数**(CCI 例外,被 OPT-14 物种破坏)。**盲选天花板诚实暴露**(507-510 个体低于目标)——正是能力#3 校准要讲的"知道自己何时不是最优"。
 
@@ -105,7 +115,7 @@
 
 **🔄 跨-3 共性错误综述(回应"看 3 个有没有共性"):**
 1. **3 个低分全是可修工程 bug、非算法/非泄露**;每个 = 该功能"主路保真度"bug,前 16 片测不到(deconv/CCI 非它们主功能)→ **补齐的核心价值=暴露 OPT-14/18/19**。
-2. **🔑 物种处理不一致(最干净的修复杠杆)**:mouse 数据上 **pathway 有 uppercase 回退、GRN 有 mm_mgi 回退→都对;唯独 CCI 无回退→错到 0**。同一 mouse 问题、3 功能两个有兜底一个没有 → **CCI 仿 GRN `_resolve_tf_names` 补物种回退 = 一处修复点**。
+2. **🔑 物种处理三态不一(纠正后)**:同一 mouse 问题,3 功能三种处理——**GRN 干净切 mm_mgi(对)**;**pathway 粗暴 uppercase(有损 hack + 丢 caveat=OPT-20,不是"对")**;**CCI 无任何回退→错到 0(OPT-14)**。→ CCI 最该补(仿 GRN);pathway 也要修(配 mouse GMT/ortholog)。**别再说"pathway 都对"**。
 3. **OPT-2/6 报告+VLM 造假 = 3/3 复现**:seqfish(VLM 假全脑+假细胞类型)、ipmn(报告谎称"12 significant"实 0 + 假 H&E 区)、mosta(**SVG 表把 rank9-12 瞎编成 score 300.0**,图却是对的 + VLM 画 CCI=0 的箭头 + 编造解剖域名)。
 4. **系统根因(解读器读 token 非结果文件)+ scout `has_he_image:true` 误标(CSV/h5ad 建的数据集)= 3/3 复现**。
 5. **OPT-17 SDD 坍缩/退化 = 2/3 条件性**(seqfish 坍 1 域、ipmn GT 95% 单类退化;**mosta 健康 18 域 ARI0.307**——证 OPT-17 仅小/退化数据触发)。
