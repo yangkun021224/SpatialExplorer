@@ -1371,6 +1371,7 @@ class Orchestrator:
                         # so selection prefers the most spatially coherent result
                         # rather than a static platform priority. Non-fatal.
                         _col_pas: dict[str, float] = {}
+                        _col_n_domains: dict[str, int] = {}
                         if h5ad_path_for_audit and new_cols:
                             try:
                                 import anndata as _ad_pas
@@ -1388,6 +1389,7 @@ class Orchestrator:
                                 if _sp is not None:
                                     for _c in new_cols:
                                         if _c in _ad.obs.columns:
+                                            _col_n_domains[_c] = int(_ad.obs[_c].nunique())
                                             _p = _compute_pas(_ad.obs[_c], _sp).get("pas")
                                             if _p is not None:
                                                 _col_pas[_c] = float(_p)
@@ -1445,6 +1447,7 @@ class Orchestrator:
                                 platform_context=platform_context,
                                 col_pas=_col_pas or None,
                                 col_marker_agreement=_col_bio,
+                                col_n_domains=_col_n_domains or None,
                             )
                         )
                         domain_context["latest_domain_col"] = best
@@ -2370,6 +2373,7 @@ class Orchestrator:
         cols: list[str], findings: str, platform_context=None,
         col_pas: dict | None = None,
         col_marker_agreement: dict | None = None,
+        col_n_domains: dict | None = None,
     ) -> str:
         """Pick the best domain column from *cols*.
 
@@ -2415,7 +2419,8 @@ class Orchestrator:
         # from offline seed-PAS noise); otherwise the PAS branch below decides. Gated by the caller.
         if col_pas and col_marker_agreement:
             from spatial_explorer.agent_runtime.biology_markers import pas_biology_select
-            _bcol, _bbasis = pas_biology_select(cols, col_pas, col_marker_agreement)
+            _bcol, _bbasis = pas_biology_select(
+                cols, col_pas, col_marker_agreement, col_n_domains=col_n_domains)
             if _bbasis == "blind_biology" and _bcol in cols:
                 return _bcol
 
@@ -2433,6 +2438,15 @@ class Orchestrator:
                 c: float(col_pas[c]) for c in cols
                 if c in col_pas and isinstance(col_pas[c], (int, float))
             }
+            # OPT-17: a degenerate partition (n_domains<=1) has PAS=0 and would win min();
+            # drop trivial partitions when a non-degenerate candidate exists (floor=2).
+            if col_n_domains:
+                _nd = {
+                    c: p for c, p in scored.items()
+                    if isinstance(col_n_domains.get(c), (int, float)) and col_n_domains.get(c) >= 2
+                }
+                if _nd:
+                    scored = _nd
             if scored:
                 best_pas = min(scored.values())
                 near = [c for c, p in scored.items() if p <= best_pas + 0.02]

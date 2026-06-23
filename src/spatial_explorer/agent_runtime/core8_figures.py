@@ -790,7 +790,12 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, ma
                 except Exception:
                     _col_bio = None
                 if pas_by_col:
-                    _col, _basis = pas_biology_select(list(eval_df["column"]), pas_by_col, _col_bio)
+                    _col_nd = (
+                        {str(r["column"]): int(r["n_clusters"]) for _, r in eval_df.iterrows()}
+                        if "n_clusters" in eval_df.columns else None
+                    )
+                    _col, _basis = pas_biology_select(
+                        list(eval_df["column"]), pas_by_col, _col_bio, col_n_domains=_col_nd)
                     if _col is not None:
                         sub = eval_df[eval_df["column"] == _col]
                         if len(sub):

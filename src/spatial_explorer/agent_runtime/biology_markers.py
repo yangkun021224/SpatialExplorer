@@ -160,6 +160,7 @@ def marker_agreement_for_columns(
 
 def pas_biology_select(
     cols, col_pas, col_marker_agreement, tie_margin: float = 0.012,
+    col_n_domains=None, min_domains: int = 2,
 ):
     """Choose a domain column: PAS picks the most spatially-coherent; biology marker-agreement
     only BREAKS TIES among PAS-indistinguishable candidates (within `tie_margin` of the best PAS),
@@ -176,6 +177,18 @@ def pas_biology_select(
     }
     if not scored:
         return None, None
+    # OPT-17: a degenerate partition (n_domains <= 1) yields PAS=0 — the mathematical
+    # minimum (no spatially-discordant neighbours) — which min() would always pick and
+    # then headline as "high confidence". Drop trivial partitions from selection when at
+    # least one non-degenerate candidate remains. Floor=2; lowest legitimate K in the
+    # benchmark suite is 4, so this never excludes a real low-K result.
+    if col_n_domains:
+        non_degenerate = {
+            c: p for c, p in scored.items()
+            if isinstance(col_n_domains.get(c), (int, float)) and col_n_domains.get(c) >= min_domains
+        }
+        if non_degenerate:
+            scored = non_degenerate
     best_pas = min(scored.values())
     pas_best = min(scored, key=scored.get)
     tie = [c for c, p in scored.items() if p <= best_pas + tie_margin]
