@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import subprocess
@@ -57,21 +58,38 @@ def select_cci_groupby_col(obs_columns, preferred_groupby=None):
     return None
 
 
-def select_cci_gene_indices(X, max_genes):
-    """Pick up to ``max_genes`` gene column indices by fraction-of-cells-expressing (desc).
+def select_cci_gene_indices(X, max_genes, var_names=None, lr_genes=None):
+    """Pick up to ``max_genes`` gene column indices for the CCI export.
 
     The CCI export previously took a positional head-slice ``X[:, :max_genes]`` (file order),
     which dropped ligand/receptor genes past that index even though they pass the downstream
     %-expression filter -> too few LR pairs -> 0 significant (OPT-19). Selecting by fraction
-    expressing keeps the biologically active genes (which is exactly what the LR-database
-    %-filter rewards). Returns a SORTED index list (stable within the chosen set); a no-op
-    (all indices) when max_genes >= n_genes.
+    expressing fixes the file-order bug, but pure top-N by expression *still* drops true LR
+    genes when the budget cuts the matrix (IPMN 19730->10000, MOSTA 22385->10000), because
+    ligands/receptors are low-expression, not housekeeping (OPT-19 round-2).
+
+    So when ``var_names`` + ``lr_genes`` are supplied, known ligand/receptor genes are PROTECTED
+    from the cut (matched case-insensitively, so mouse Title-case symbols hit), and the rest of
+    the budget is filled by fraction-expressing. Omitting them keeps the pure-expression
+    behaviour (backward compatible). Returns a SORTED index list; a no-op (all indices) when
+    max_genes >= n_genes.
     """
     n_genes = int(X.shape[1])
     k = min(max(int(max_genes), 1), n_genes)
     if k >= n_genes:
         return list(range(n_genes))
     frac = np.asarray((X > 0).mean(axis=0)).ravel()  # dense ndarray + scipy sparse both OK
+    if var_names is not None and lr_genes:
+        lr = {str(s).upper() for s in lr_genes}
+        names = [str(v).upper() for v in var_names]
+        protected = [i for i in range(n_genes) if i < len(names) and names[i] in lr and frac[i] > 0]
+        if protected:
+            if len(protected) >= k:  # more LR genes than budget -> keep the most-expressed LR genes
+                return sorted(sorted(protected, key=lambda i: (-frac[i], i))[:k])
+            prot = set(protected)
+            rest = [i for i in range(n_genes) if i not in prot]
+            fill = sorted(rest, key=lambda i: (-frac[i], i))[: k - len(protected)]
+            return sorted(prot | set(fill))
     top = np.argsort(-frac, kind="mergesort")[:k]     # stable descending by expression
     return sorted(int(i) for i in top)
 
@@ -115,6 +133,48 @@ DEFAULT_CELLNEST_ROOT = tool_source(
     "cell_communication/CellNEST-main/CellNEST-main"
 )
 DEFAULT_CELLNEST_DATABASE = DEFAULT_CELLNEST_ROOT / "database/CellNEST_database.csv"
+
+
+@functools.lru_cache(maxsize=1)
+def load_cci_lr_gene_symbols() -> frozenset:
+    """Union of ligand/receptor gene symbols from the Python-loadable LR databases.
+
+    CellNEST curated pairs (~1590 symbols) ∪ CellPhoneDB gene table (~1354 symbols), UPPER-cased
+    so a single set matches both human (TGFB1) and mouse (Tgfb1) gene symbols. Passed to
+    select_cci_gene_indices to PROTECT ligand/receptor genes from the CCI gene-count cut — they
+    are low-expression and pure top-N-by-expression would drop them (OPT-19 round-2). Returns an
+    empty set on any read failure, in which case selection falls back to pure expression.
+    """
+    import re as _re
+    import zipfile as _zipfile
+
+    symbols: set[str] = set()
+
+    def _split(value) -> list[str]:
+        return [p for p in _re.split(r"[+_|&,/ ]+", str(value).strip()) if p and p.lower() != "nan"]
+
+    try:  # CellNEST curated ligand/receptor pairs
+        cellnest = pd.read_csv(DEFAULT_CELLNEST_DATABASE, usecols=["Ligand", "Receptor"])
+        for column in ("Ligand", "Receptor"):
+            for value in cellnest[column]:
+                symbols.update(_split(value))
+    except Exception:
+        pass
+
+    try:  # CellPhoneDB gene table (the DB SpaCCI actually uses for human)
+        with _zipfile.ZipFile(DEFAULT_CELLPHONEDB_ZIP) as archive:
+            member = next(name for name in archive.namelist() if name.endswith("gene_table.csv"))
+            with archive.open(member) as handle:
+                genes = pd.read_csv(handle)
+        for column in ("hgnc_symbol", "gene_name"):
+            if column in genes.columns:
+                symbols.update(str(s).strip() for s in genes[column].dropna())
+    except Exception:
+        pass
+
+    return frozenset(s.upper() for s in symbols if s and str(s).lower() != "nan")
+
+
 DLPFC_COMPOSITION_METADATA_COLUMNS = {
     "Excitatory_neurons",
     "Inhibitory_neuron",

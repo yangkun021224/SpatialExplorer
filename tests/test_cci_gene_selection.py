@@ -34,3 +34,40 @@ def test_handles_sparse_matrix():
     import scipy.sparse as sp
     X = sp.csr_matrix(np.array([[0, 0, 7], [0, 0, 4], [1, 0, 9]]))  # g2 most expressed
     assert select_cci_gene_indices(X, max_genes=1) == [2]
+
+
+# --- OPT-19 round-2: LR-database awareness ---------------------------------------------------
+# Pure top-N-by-expression systematically drops true ligand/receptor genes (they are
+# low-expression, not housekeeping) when the gene budget cuts the matrix (IPMN 19730->10000,
+# MOSTA 22385->10000 both trigger it). When var_names + lr_genes are supplied, known LR genes
+# must be PROTECTED from the cut, then the rest of the budget filled by expression.
+from spatial_explorer.core5.cci_adapters import load_cci_lr_gene_symbols
+
+
+def test_lr_gene_protected_over_higher_expression_nonlr():
+    # gene0 MIF (LR, frac .25) must beat higher-expression non-LR genes when LR-aware
+    X = np.array([[1, 1, 1], [0, 1, 1], [0, 1, 0], [0, 1, 0]])  # frac: MIF .25, ACTB 1.0, GAPDH .5
+    var_names = ["MIF", "ACTB", "GAPDH"]
+    assert select_cci_gene_indices(X, max_genes=2, var_names=var_names, lr_genes={"MIF"}) == [0, 1]
+    # contrast: without LR info, pure expression drops MIF
+    assert select_cci_gene_indices(X, max_genes=2) == [1, 2]
+
+
+def test_lr_protected_exceeding_budget_keeps_most_expressed_lr():
+    X = np.array([[1, 1, 1, 1]])  # all expressed (frac 1.0)
+    var_names = ["MIF", "TGFB1", "ACTB", "GAPDH"]
+    idx = select_cci_gene_indices(X, max_genes=2, var_names=var_names, lr_genes={"MIF", "TGFB1", "ACTB"})
+    assert len(idx) == 2 and set(idx).issubset({0, 1, 2}) and 3 not in idx  # only LR genes kept
+
+
+def test_lr_match_is_case_insensitive_for_mouse_symbols():
+    # mouse Title-case symbol Tgfb1 must match the upper-cased LR set
+    X = np.array([[1, 1], [0, 1]])  # Tgfb1 frac .5 (lower), Actb frac 1.0
+    assert select_cci_gene_indices(X, max_genes=1, var_names=["Tgfb1", "Actb"], lr_genes={"TGFB1"}) == [0]
+
+
+def test_load_cci_lr_gene_symbols_nonempty_uppercased():
+    syms = load_cci_lr_gene_symbols()
+    assert "TGFB1" in syms and "TGFBR1" in syms
+    assert all(s == s.upper() for s in syms)
+    assert len(syms) > 500  # CellNEST (~1590) ∪ CellPhoneDB (~1354)
