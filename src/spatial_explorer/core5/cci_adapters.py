@@ -74,6 +74,39 @@ def select_cci_gene_indices(X, max_genes):
     frac = np.asarray((X > 0).mean(axis=0)).ravel()  # dense ndarray + scipy sparse both OK
     top = np.argsort(-frac, kind="mergesort")[:k]     # stable descending by expression
     return sorted(int(i) for i in top)
+
+
+# SpaCCI LR databases that ship mouse data (vendor .../SpaCCI-main/R/database.R): CellChat
+# carries CellChatDB.human + CellChatDB.mouse, Cellinker carries both. CellPhoneDB / ICELLNET /
+# ConnectomeDB are human-only and the R code hard-stop()s on (species=Mouse, those DBs).
+_CCI_MOUSE_CAPABLE_DBS = ("cellchat", "cellinker")
+_CCI_MOUSE_TOKENS = ("mouse", "mus_musculus", "mus musculus", "mm", "mmu", "mm10")
+_CCI_HUMAN_TOKENS = ("human", "homo_sapiens", "homo sapiens", "hs", "hsa", "grch38", "hg38", "hg19")
+
+
+def resolve_cci_species_db(species_guess, requested_species="Human", requested_database="CellPhoneDB"):
+    """Couple the SpaCCI ``(species, database)`` so mouse data uses a mouse-capable LR database.
+
+    Run-1 MOSTA bug (OPT-14): the template defaulted ``species='Human'`` regardless of scout's
+    ``species_guess``, and SpaCCI's ``database.R`` HARD-STOPS on (Mouse, CellPhoneDB) — so mouse
+    data with the human default produced 0 LR pairs -> 0 interactions -> F1=0. Simply switching
+    ``species`` to ``Mouse`` without changing the DB still crashes; the DB must move with it.
+
+    - species_guess == mouse -> (``"Mouse"``, mouse-capable DB). The requested DB is preserved
+      when it already supports mouse (CellChat/Cellinker); otherwise it is switched to CellChat.
+    - species_guess == human -> (``"Human"``, requested_database) — unchanged (CellPhoneDB default
+      matches the human IPMN benchmark target).
+    - unknown / empty -> (requested_species, requested_database) — no behaviour change.
+    """
+    token = (species_guess or "").strip().lower()
+    if token in _CCI_MOUSE_TOKENS:
+        db = requested_database if (requested_database or "").strip().lower() in _CCI_MOUSE_CAPABLE_DBS else "CellChat"
+        return "Mouse", db
+    if token in _CCI_HUMAN_TOKENS:
+        return "Human", requested_database
+    return requested_species, requested_database
+
+
 DEFAULT_CELLPHONEDB_ZIP = tool_source(
     "cell_communication/CellphoneDB-master/CellphoneDB-master/"
     "NatureProtocols2024_case_studies/v5.0.0/cellphonedb.zip"

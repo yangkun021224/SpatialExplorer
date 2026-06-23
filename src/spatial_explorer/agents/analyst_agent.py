@@ -596,6 +596,11 @@ class AnalystAgent:
             return AnalystAgent._direct_cell_communication_template(
                 cci_preferred,
                 getattr(step, "selected_tools", []) or [],
+                species_guess=(
+                    str(domain_context.get("species_guess"))
+                    if domain_context and domain_context.get("species_guess")
+                    else None
+                ),
             )
         if category == "spatial_variable_genes":
             return AnalystAgent._direct_svg_template(
@@ -1015,6 +1020,7 @@ class AnalystAgent:
     def _direct_cell_communication_template(
         preferred_groupby: str | None = None,
         selected_tools: list | tuple | None = None,
+        species_guess: str | None = None,
     ) -> str:
         selected = []
         alias = {
@@ -1197,13 +1203,20 @@ class AnalystAgent:
             "    try:\n"
             "        import spatial_explorer.core5.cci_adapters as _cci_adapters\n"
             "        _cci_dir = CSV_DIR / 'cell_communication_adapter_bridge' / 'spacci'\n"
+            "        # OPT-14: explicit env species wins, else scout's species_guess; couple the\n"
+            "        # LR database to species (SpaCCI CellPhoneDB hard-stops on mouse -> CellChat).\n"
+            "        _spacci_eff_sp = os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_SPECIES') or " + repr(species_guess or "") + "\n"
+            "        _spacci_sp, _spacci_db = _cci_adapters.resolve_cci_species_db(\n"
+            "            _spacci_eff_sp,\n"
+            "            requested_species='Human',\n"
+            "            requested_database=os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_DATABASE', 'CellPhoneDB'))\n"
             "        _cci_result = _cci_adapters.run_spacci_cci_adapter(\n"
             "            expression_csv=Path(_cci_expr_csv),\n"
             "            out_dir=_cci_dir,\n"
             "            max_cells=int(os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_MAX_CELLS', os.getenv('SPATIAL_EXPLORER_CCI_NATIVE_MAX_CELLS', '160'))),\n"
             "            max_interactions=int(os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_MAX_INTERACTIONS', os.getenv('SPATIAL_EXPLORER_CCI_MAX_INTERACTIONS', '50'))),\n"
-            "            species=os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_SPECIES', 'Human'),\n"
-            "            database=os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_DATABASE', 'CellPhoneDB'),\n"
+            "            species=_spacci_sp,\n"
+            "            database=_spacci_db,\n"
             "            percentage=float(os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_PERCENTAGE', '10.0')),\n"
             "            pvalue=float(os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_PVALUE', '0.05')),\n"
             "            timeout_seconds=int(os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_TIMEOUT_SECONDS', '900')),\n"
