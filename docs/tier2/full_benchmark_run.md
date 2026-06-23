@@ -7,7 +7,7 @@
 
 ## ★★ Phase 3/4 定稿 —— 共性 bug 编录 + 逐 bug 修法 + 整体复核(2026-06-22,代码已验证 file:line)
 
-> Run-1 全 16/16 跑通 + 逐片全量深读(12 DLPFC + hypo + retina + starmap + her2st)。**全程无新功能/科学 bug 类别。** 下表每项**已读真源码确认 file:line + 评估修法合理性/回归风险**。**红线:未修任何代码,等用户确认。**
+> Run-1 全 16/16 跑通 + 逐片全量深读(12 DLPFC + hypo + retina + starmap + her2st)。**前 16 片无新功能/科学 bug 类别;但补齐的 seqFISH+(deconv 主基准)暴露了 2 个全新 bug(OPT-17 PAS 奖励坍缩、OPT-18 deconv adapter 保真度)——见下表。** 下表每项**已读真源码确认 file:line + 评估修法合理性/回归风险**。**红线:未修任何代码,等用户确认。**
 
 ### ① 头号修复(最高杠杆)= 系统根因:解读器拿不到结果文件(双截断顺序 bug)
 **机制(已验证)**:`orchestrator.py:1228-1235` 把解读输入建为 `_inp = sr.findings[-2000:]`(stdout **尾** 2000)再 **append** 结果文件摘录;`interpreter_agent.py:108` 只留 `code_output[:2000]`(**头** 2000)。→ stdout≥2000 时 **append 的结果文件摘录被头切删掉**,解读器只剩被截断的 evidence-token。
@@ -28,6 +28,10 @@
 | **OPT-10** | GRN "TF" 是 非-TF(ENO1/PKM/RPL6/SOD1/UBB/YWHAZ…) | `hs_hgnc_tfs.txt` 含 junk;**更正:mouse 列也污染**;**无 species 开关**,5 adapter 全默认 human(grn_adapters:1104…),mouse 仅静默 fallback(:156-158) | **物种**(human 污染显;mouse 碰巧 fallback 用对但列本身也脏) | **外科式删 junk 行(human+mouse 一起)**;**别整体换 Lambert2018**(动全 GRN 输出+破 fallback);加 provenance 头 | 删行 SOUND 低风险;**"别动 mouse"会留张力**(mouse fallback 仍引 4/6 junk)→ 须一起清 | **P2** |
 | **OPT-16** | 化妆:manifest 标题贴错面板 / metric-bars target-line 串字 / paper-target 跨文件不一致(0.530vs0.55)/ her2st→"visium" 别名(`platform_aliases.py:8`,有意) | 多处 | 多片化妆 | 修 title→file 映射 / 标注挪位 / target 单一来源 | 便宜低风险 | **P3** |
 | **OPT-0** | K 来自 GT(SDD K=输入;SVG metric K 仅评分) | orchestrator:839-852(tagged+盲 fallback);core8_figures:817(不写回 obs) | 100% | **不修**——披露的 benchmark 惯例、非泄露;保留 provenance tag | 删了反而破协议 | **不修** |
+| 🔴 **OPT-17(NEW,补齐 seqFISH+ 暴露)** | **盲 PAS 选择器奖励退化坍缩** —— graphst 把 71 spots 全坍成 1 域,**PAS=0 对 1-域是数学最优**→盲选选了坍缩、headline 标 "high"、prose 幻觉 "layered tissue" | PAS 计算 `ground_truth.compute_pas` + SDD 盲选逻辑 | 条件性(需某工具坍缩才触发;DLPFC/starmap 上 graphst 没坍→**没污染 headline SDD 基准**) | **PAS 对平凡分区(n_domains≤1/≤2)加 floor/惩罚**;选择器跳过退化解 | needs-care(改盲信号、须单测护栏防误伤正常解) | **P1(能力#1 验证漏洞)** |
+| 🟠 **OPT-18(NEW,补齐 seqFISH+ 暴露)** | **deconv `giotto_dwls_direct` 偏离正版 SpatialDWLS** → 比例过度平滑、JSD 0.156 vs 0.064(2.4×) | `deconvolution_adapters.py:1804-2013`、`_select_hvg:636-649` | 影响所有 deconv(质量 gap) | 补 3 处:① Gini marker(非全 HVG)② normalizeGiotto(非 raw)③ cluster-aware runDWLSDeconv(非 per-spot 直算) | needs-care(改 deconv 主路;argmax 已 98.6% 对,只是锐度);**非 bounded-smoke**(run 是 FULL) | **P1(deconv 基准质量)** |
+
+> **⚠ 重要更新**:前 16 片(12 DLPFC+hypo+retina+starmap+her2st)**确实无新功能 bug 类别**;但**补齐的 seqFISH+(deconv 主基准)一次暴露 2 个全新 bug(OPT-17/18)** —— 印证"补齐这 3 个被漏数据集"的价值。OPT-17 最重(击中盲选能力本身),但**未污染已发布的 SDD 基准数**(那些数据上 graphst 没坍缩)。
 
 ### ③ 整体复核(Phase 4):反驳 / fix-fix 冲突 / 顺序
 - **⚠ 反驳 1**:**OPT-2b(L215 tissue clause)不成立** —— `_tissue_clause:215-221` 未知返 ""、已知钉死真组织+防改名,是**安全网非捏造源**。→ **VLM 形态错(圆团)来自 image2 自身生成,非 prompt**;形态修须"喂真域图作参考底图"(动 image2 输入,**用户画风可能受影响,需权衡**),改 prompt 文字无效。
