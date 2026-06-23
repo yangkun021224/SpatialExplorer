@@ -1803,7 +1803,7 @@ class AnalystAgent:
             "        if _top.empty and _pathway_payload.get('activity_csv'):\n"
             "            _top = pd.read_csv(_pathway_payload['activity_csv']).head(50)\n"
             "        adata.uns['pathway_enrichment'] = _top.to_dict('list') if not _top.empty else {}\n"
-            "        print(f'PATHWAY_ADAPTER_EVIDENCE: tool={_pathway_payload.get(\"tool\")} prerank={_pathway_payload.get(\"n_prerank_pathways\")} ora={_pathway_payload.get(\"n_ora_pathways\")} prerank_sig={_pathway_payload.get(\"n_prerank_sig\")} ora_sig={_pathway_payload.get(\"n_ora_sig\")} activity={_pathway_payload.get(\"n_activity_pathways\")} result={_pathway_result}')\n"
+            "        print(f'PATHWAY_ADAPTER_EVIDENCE: tool={_pathway_payload.get(\"tool\")} prerank={_pathway_payload.get(\"n_prerank_pathways\")} ora={_pathway_payload.get(\"n_ora_pathways\")} prerank_sig={_pathway_payload.get(\"n_prerank_sig\")} ora_sig={_pathway_payload.get(\"n_ora_sig\")} activity={_pathway_payload.get(\"n_activity_pathways\")} gene_symbol_transform={_pathway_payload.get(\"gene_symbol_transform\")} result={_pathway_result}')\n"
             "        _pathway_adapter_done = True\n"
             "    else:\n"
             "        print('PATHWAY_ADAPTER_FALLBACK: no SVG ranking available for gseapy bridge')\n"
