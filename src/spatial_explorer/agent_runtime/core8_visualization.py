@@ -133,13 +133,15 @@ DEFAULT_VIEWS: list[ViewSpec] = [
                                     f"colour regions over the tissue, with a compact domain legend "
                                     f"(label them D1-D{_nd(f)})")),
     ViewSpec(
-        key="domain_identity", title="Domain marker signatures",
+        key="domain_identity", title="Domain map with measured marker genes",
         function="spatial_domain_detection",
-        focus=lambda f, nd: (f"FOCUS OF THIS PANEL: label each of the {nd} spatial domains by its "
-                             f"defining MEASURED marker genes ({', '.join(f['genes'][:5])}) as a "
-                             "labelled domain map with a per-domain marker legend. Identify domains "
-                             "ONLY by these measured marker genes — do NOT assign cell-type or cell-"
-                             "population names (cell-type annotation was not computed).")),
+        # OPT-6: do NOT claim per-domain marker assignment (no per-domain DE is computed;
+        # these are the GLOBAL top SVGs). Frame collectively.
+        focus=lambda f, nd: (f"FOCUS OF THIS PANEL: annotate the domain map with the measured top "
+                             f"spatially-variable genes ({', '.join(f['genes'][:5])}) shown COLLECTIVELY "
+                             "across the tissue (these are GLOBAL top SVGs, NOT assigned per-domain — no "
+                             "per-domain differential expression was computed) — do NOT assign cell-type "
+                             "or cell-population names (cell-type annotation was not computed).")),
     ViewSpec(
         key="genes", title="Spatially variable gene gradients", function="spatial_variable_genes",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise spatially variable gene expression — render "
@@ -177,13 +179,15 @@ DEFAULT_VIEWS: list[ViewSpec] = [
                              f"which, and how strongly: {', '.join(f['comm'][:4])}), complementing the "
                              "spatial network view.")),
     ViewSpec(
-        key="pathway", title="Region-specific pathway activity", function="pathway_enrichment",
-        focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise region-specific pathway activity — show which "
-                             f"pathways ({'; '.join(f['pathways'][:3])}) are active in which domains as a "
-                             "spatial activity map, with a pathway legend."),
-        overview_element=lambda f: (f"region-specific pathway activity per domain "
-                                    f"({'; '.join(f['pathways'][:4]) or 'region-specific pathways'}) in a "
-                                    "pathway legend")),
+        key="pathway", title="Global pathway enrichment", function="pathway_enrichment",
+        # OPT-6: pathway is a single GLOBAL ORA/prerank, never per-domain/region-specific.
+        # Frame as whole-tissue, not a spatial per-domain activity map.
+        focus=lambda f, nd: ("FOCUS OF THIS PANEL: show the WHOLE-TISSUE (global) top enriched pathways "
+                             f"({'; '.join(f['pathways'][:3])}) as a clean labelled list / bar legend "
+                             "(computed globally over the whole tissue, NOT spatially resolved)."),
+        overview_element=lambda f: (f"whole-tissue (global) top enriched pathways "
+                                    f"({'; '.join(f['pathways'][:4]) or 'top enriched pathways'}) as a "
+                                    "compact labelled legend")),
     ViewSpec(
         key="celltype", title="Cell-type spatial distribution", function="cell_type_annotation",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise the spatial distribution of annotated cell "
