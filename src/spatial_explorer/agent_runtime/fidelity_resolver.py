@@ -111,6 +111,10 @@ _PAPER_CONFIG: tuple[_Entry, ...] = (
     _Entry("CCI_SPACCI_MAX_CELLS", 10_000, 1, 50_000, "SpaCCI cap (recovers nboot)"),
     _Entry("CCI_NATIVE_MAX_CELLS", 10_000, 1, 50_000, "COMMOT-native cap"),
     _Entry("CCI_MAX_LR_PAIRS", 0, 1, 50_000, "full ligand-receptor DB"),
+    # OPT-19 fix-blocker: lift the CCI EXPORT (derive) caps too — the lifted SpaCCI cap above
+    # was moot because the CSV handed to SpaCCI was still clamped here to 500 cells / 2000 genes.
+    _Entry("CCI_DERIVE_MAX_CELLS", 10_000, 1, 50_000, "lift CCI export cell cap (was 500 positional)"),
+    _Entry("CCI_DERIVE_MAX_GENES", 10_000, 1, 50_000, "lift CCI export gene cap (was 2000; paired with expression selection)"),
     # QC caps (no leaderboard): lift the 2500x4000 bounded-smoke subsample so
     # doublet/ambient calls run on the full small sample (scrublet filter handled above).
     _Entry("QC_MAX_CELLS", 100_000, 1, 50_000, "QC cell cap 2500->full"),

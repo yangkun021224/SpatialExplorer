@@ -55,6 +55,25 @@ def select_cci_groupby_col(obs_columns, preferred_groupby=None):
         if (cl.endswith("_domains") or cl.endswith("_domain")) and not _is_gt(c):
             return c
     return None
+
+
+def select_cci_gene_indices(X, max_genes):
+    """Pick up to ``max_genes`` gene column indices by fraction-of-cells-expressing (desc).
+
+    The CCI export previously took a positional head-slice ``X[:, :max_genes]`` (file order),
+    which dropped ligand/receptor genes past that index even though they pass the downstream
+    %-expression filter -> too few LR pairs -> 0 significant (OPT-19). Selecting by fraction
+    expressing keeps the biologically active genes (which is exactly what the LR-database
+    %-filter rewards). Returns a SORTED index list (stable within the chosen set); a no-op
+    (all indices) when max_genes >= n_genes.
+    """
+    n_genes = int(X.shape[1])
+    k = min(max(int(max_genes), 1), n_genes)
+    if k >= n_genes:
+        return list(range(n_genes))
+    frac = np.asarray((X > 0).mean(axis=0)).ravel()  # dense ndarray + scipy sparse both OK
+    top = np.argsort(-frac, kind="mergesort")[:k]     # stable descending by expression
+    return sorted(int(i) for i in top)
 DEFAULT_CELLPHONEDB_ZIP = tool_source(
     "cell_communication/CellphoneDB-master/CellphoneDB-master/"
     "NatureProtocols2024_case_studies/v5.0.0/cellphonedb.zip"
