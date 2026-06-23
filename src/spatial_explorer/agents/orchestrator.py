@@ -176,6 +176,10 @@ def _result_artifacts_excerpt(findings: str, max_files: int = 3, max_rows: int =
     if not findings:
         return ""
     paths = re.findall(r"[\w./\-]+\.(?:csv|json)", findings)
+    # R2-A: read RESULT files first so they survive the max_files cut even when the step names
+    # its input/intermediate files (e.g. CCI's derived expression CSV) before the result JSON.
+    # Stable sort keeps original order within each group.
+    paths = sorted(paths, key=lambda p: 0 if "result" in Path(p).name.lower() else 1)
     out: list[str] = []
     seen: set[str] = set()
     for p in paths:
