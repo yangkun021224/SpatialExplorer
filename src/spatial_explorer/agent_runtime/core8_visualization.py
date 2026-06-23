@@ -236,7 +236,13 @@ def _tissue_clause(tissue: str) -> str:
 _NO_FABRICATION_CLAUSE = (
     " STRICT HONESTY: depict ONLY the analysis findings named above. Do NOT invent or "
     "add cell-type / cell-population identities, ligand-receptor pairs, directional "
-    "signalling arrows, or pathway-activity overlays that are not explicitly listed above."
+    "signalling arrows, or pathway-activity overlays that are not explicitly listed above. "
+    "Do NOT print precise numeric values, p-values, FDR / q-values, -log10 statistics, or "
+    "numbered axis scales — convey only QUALITATIVE / relative magnitude (e.g. low-to-high, "
+    "or relative bar lengths WITHOUT any numbers); exact numbers are reported separately. "
+    "Do NOT depict anatomical structures, named tissue regions, or a tissue EXTENT BEYOND "
+    "what the listed findings cover — render only the sampled region/cell-types actually "
+    "measured, never an idealized full-organ atlas or extra cell types."
 )
 
 
