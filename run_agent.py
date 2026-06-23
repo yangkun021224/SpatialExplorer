@@ -2823,9 +2823,9 @@ def _main_body(args, ds, output_dir):
                     output_dir, gt_col=_gt_col, targets=_sdd_targets, run_vlm=True,
                     report=_rep["report"])
                 _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
-                print(f"  [Core8] figures: overviews={len(_fig.get('overviews', []))} "
-                      f"qc={len(_fig.get('qc', []))} svg={len(_fig.get('svg', []))} "
-                      f"sdd={len(_fig.get('sdd', []))}; embedded main={_fig.get('embedded', 0)} "
+                print(f"  [Core8] figures: overviews={len(_fig.get('overviews') or [])} "
+                      f"qc={len(_fig.get('qc') or [])} svg={len(_fig.get('svg') or [])} "
+                      f"sdd={len(_fig.get('sdd') or [])}; embedded main={_fig.get('embedded', 0)} "
                       f"sub={_fig.get('sub_embedded', 0)} vlm={_fig.get('vlm', 0)}")
                 if _benchmark_metrics:
                     print(f"  [Core8] SDD metric vs paper target: {_benchmark_metrics}")
