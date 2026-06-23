@@ -125,6 +125,23 @@ def _ranked_gene_quality_warnings(
     return warnings
 
 
+def _sort_by_significance(df: pd.DataFrame, candidate_cols: list[str]) -> pd.DataFrame:
+    """Sort an enrichment result table by adjusted p-value (ascending) so ``head()``
+    surfaces the MOST-significant terms.
+
+    ``gp.enrichr(...).results`` is returned in input/alphabetical order; the code
+    previously did ``ora.head(10)`` with no sort, dropping the #1 hit (e.g.
+    HALLMARK_OXIDATIVE_PHOSPHORYLATION) from ``top_ora_pathways`` (OPT-8②). Stable
+    (ties keep original order) and lossless; a no-op when no p-value column exists.
+    """
+    for c in candidate_cols:
+        if c in df.columns:
+            vals = pd.to_numeric(df[c], errors="coerce").fillna(float("inf")).to_numpy()
+            order = np.argsort(vals, kind="mergesort")
+            return df.iloc[order].reset_index(drop=True)
+    return df
+
+
 def run_gseapy_dual_pathway_trial(
     *,
     svg_csv: Path,
@@ -193,6 +210,11 @@ def run_gseapy_dual_pathway_trial(
         no_plot=True,
         verbose=False,
     ).results.copy()
+
+    # OPT-8②: enrichr returns input/alphabetical order; sort by adjusted p-value so the
+    # saved CSV, top20_overlap and top_ora_pathways surface the MOST-significant terms
+    # (e.g. the #1 hit OXIDATIVE_PHOSPHORYLATION) instead of the alphabetically-first ones.
+    ora = _sort_by_significance(ora, ["Adjusted P-value", "adjusted_p_value", "padj", "FDR"])
 
     prerank_csv = out_dir / "pathway_prerank_result.v1.csv"
     ora_csv = out_dir / "pathway_ora_result.v1.csv"

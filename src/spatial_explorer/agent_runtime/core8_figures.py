@@ -271,7 +271,61 @@ def generate_svg_spatial_grid(adata_path, out_dir, *, top_n: int = 12) -> list[s
         paths.append(str(p))
     except Exception:
         return paths
-    return paths
+def _choose_pathway_headline(ora_df, prerank_df, top_n: int = 12):
+    """Pick what the headline pathway figure (``pathway_top_terms.png``) should show.
+
+    Prefer the ORA-significant set (adjP<0.05) — the real enrichment result — over the
+    prerank set, which is frequently 0-significant (the old ``if prerank:`` plotted it
+    anyway, titled "enriched"; OPT-8③). When NOTHING passes FDR, still show top terms
+    but label them honestly as not-significant. Returns {terms, values, ylabel, title}
+    or None. Pure (no I/O) so it is unit-testable.
+    """
+    import pandas as _pd
+
+    def _num(df, col):
+        return _pd.to_numeric(df[col], errors="coerce")
+
+    n = max(1, int(top_n))
+
+    def _ora_padj(df):
+        return next((c for c in ("Adjusted P-value", "adjusted_p_value", "padj", "FDR") if c in df.columns), None)
+
+    # 1) ORA significant (the real, FDR-passing enrichment)
+    if ora_df is not None and len(ora_df) and "Term" in ora_df.columns:
+        padj_col = _ora_padj(ora_df)
+        score_col = "Combined Score" if "Combined Score" in ora_df.columns else padj_col
+        if padj_col is not None:
+            sig = ora_df[_num(ora_df, padj_col) < 0.05]
+            if len(sig):
+                d = sig.reindex(_num(sig, padj_col).sort_values().index).head(n)
+                return {"terms": d["Term"].tolist(),
+                        "values": _num(d, score_col).fillna(0.0).tolist(),
+                        "ylabel": str(score_col),
+                        "title": f"Top {len(d)} significant pathways (ORA, adjP<0.05)"}
+
+    # 2) prerank significant (fallback when ORA has none but prerank does)
+    if prerank_df is not None and len(prerank_df) and {"Term", "NES"} <= set(prerank_df.columns):
+        fdr_col = next((c for c in ("FDR q-val", "FDR", "fdr", "padj") if c in prerank_df.columns), None)
+        if fdr_col is not None:
+            sig = prerank_df[_num(prerank_df, fdr_col) < 0.05]
+            if len(sig):
+                d = sig.reindex(_num(sig, "NES").abs().sort_values(ascending=False).index).head(n)
+                return {"terms": d["Term"].tolist(), "values": _num(d, "NES").tolist(),
+                        "ylabel": "NES", "title": f"Top {len(d)} significant pathways (prerank GSEA, FDR<0.05)"}
+
+    # 3) nothing FDR-significant -> still show top terms, labelled HONESTLY (not "enriched")
+    if ora_df is not None and len(ora_df) and "Term" in ora_df.columns:
+        padj_col = _ora_padj(ora_df)
+        score_col = "Combined Score" if "Combined Score" in ora_df.columns else padj_col
+        if score_col is not None:
+            d = (ora_df.reindex(_num(ora_df, padj_col).sort_values().index) if padj_col else ora_df).head(n)
+            return {"terms": d["Term"].tolist(), "values": _num(d, score_col).fillna(0.0).tolist(),
+                    "ylabel": str(score_col), "title": f"Top {len(d)} pathways (ORA — none FDR-significant)"}
+    if prerank_df is not None and len(prerank_df) and {"Term", "NES"} <= set(prerank_df.columns):
+        d = prerank_df.reindex(_num(prerank_df, "NES").abs().sort_values(ascending=False).index).head(n)
+        return {"terms": d["Term"].tolist(), "values": _num(d, "NES").tolist(),
+                "ylabel": "NES", "title": f"Top {len(d)} pathways (prerank NES — none FDR-significant)"}
+    return None
 
 
 def generate_result_barplots(out_dir, *, top_n: int = 15) -> list[str]:
@@ -318,21 +372,15 @@ def generate_result_barplots(out_dir, *, top_n: int = 15) -> list[str]:
                 _bar(d[gcol].tolist(), d["score"].tolist(),
                      f"Top {len(d)} spatially variable genes (by score)", "SVG score", "svg_top_genes.png")
 
+        # OPT-8③: prefer the ORA-significant set as the headline (the real enrichment),
+        # not the often-0-significant prerank set; label honestly when nothing passes FDR.
         prerank = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
         ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
-        if prerank:
-            df = pd.read_csv(prerank[0])
-            if "Term" in df.columns and "NES" in df.columns:
-                d = df.reindex(df["NES"].abs().sort_values(ascending=False).index).head(min(12, top_n))
-                _bar(d["Term"].tolist(), d["NES"].tolist(),
-                     f"Top {len(d)} enriched pathways (prerank NES)", "NES", "pathway_top_terms.png")
-        elif ora:
-            df = pd.read_csv(ora[0])
-            scol = "Combined Score" if "Combined Score" in df.columns else None
-            if "Term" in df.columns and scol:
-                d = df.sort_values(scol, ascending=False).head(min(12, top_n))
-                _bar(d["Term"].tolist(), d[scol].tolist(),
-                     f"Top {len(d)} enriched pathways (ORA)", scol, "pathway_top_terms.png")
+        prerank_df = pd.read_csv(prerank[0]) if prerank else None
+        ora_df = pd.read_csv(ora[0]) if ora else None
+        _hl = _choose_pathway_headline(ora_df, prerank_df, top_n=min(12, top_n))
+        if _hl and _hl["terms"]:
+            _bar(_hl["terms"], _hl["values"], _hl["title"], _hl["ylabel"], "pathway_top_terms.png")
     except Exception:
         return paths
     return paths
@@ -1253,7 +1301,7 @@ _FIG_CAPTIONS = {
     "svg_spatial_expression_grid": "Top spatially-variable genes — spatial expression",
     "svg_top_genes": "Top spatially-variable genes by score",
     "svg_score_distribution": "SVG score distribution",
-    "pathway_top_terms": "Top enriched pathways (NES)",
+    "pathway_top_terms": "Top pathways (significance-ranked; see in-figure title for ORA-sig vs non-significant)",
     "pathway_nes_distribution": "Pathway NES distribution",
     "cci_domain_contact_heatmap": "Inter-domain spatial-contact heatmap",
     "inter_domain_spatial_contacts": "Top inter-domain spatial-contact pairs",
