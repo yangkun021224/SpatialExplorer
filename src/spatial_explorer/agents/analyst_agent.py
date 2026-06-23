@@ -763,7 +763,7 @@ class AnalystAgent:
             "        _qc_cov = None\n"
             "    _qc_cov_str = (f'{_qc_cov:.2f}' if _qc_cov is not None else 'NA')\n"
             "    _qc_evlvl = _qc_payload.get('metrics', {}).get('evidence_level') or _qc_payload.get('evidence_level') or 'NA'\n"
-            "    print(f'QC_ADAPTER_EVIDENCE: tool={_qc_payload.get(\"tool\")} scored={_qc_scored} n_total={_qc_total} coverage={_qc_cov_str} doublet_rate={_qc_payload.get(\"metrics\", {}).get(\"predicted_doublet_rate\")} evidence_level={_qc_evlvl} csv={_qc_payload.get(\"output_csv\") or _qc_payload.get(\"metrics_csv\")} h5={_qc_payload.get(\"output_h5\")}')\n"
+            "    print(f'QC_ADAPTER_EVIDENCE: tool={_qc_payload.get(\"tool\")} scored={_qc_scored} n_total={_qc_total} coverage={_qc_cov_str} doublet_rate={_qc_payload.get(\"metrics\", {}).get(\"predicted_doublet_rate\")} n_predicted_doublets={_qc_payload.get(\"metrics\", {}).get(\"n_predicted_doublets\")} max_doublet_score={_qc_payload.get(\"metrics\", {}).get(\"max_doublet_score\")} evidence_level={_qc_evlvl} csv={_qc_payload.get(\"output_csv\") or _qc_payload.get(\"metrics_csv\")} h5={_qc_payload.get(\"output_h5\")}')\n"
             "except Exception as _qc_adapter_err:\n"
             "    print(f'QC_ADAPTER_FALLBACK: {type(_qc_adapter_err).__name__}: {_qc_adapter_err}')\n"
             "print(f'QC_EVIDENCE: total_counts n_genes raw counts layers[\"counts\"] normalize_total log1p normalized_log1p csv={qc_csv}')\n"
