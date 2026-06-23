@@ -38,3 +38,13 @@ def test_ignores_score_and_prob_columns():
     cols = ["celltype_score", "celltype_prob", "graphst_domains"]
     # score/prob are not label columns -> falls through to the predicted domain
     assert select_cci_groupby_col(cols, preferred_groupby=None) == "graphst_domains"
+
+
+def test_fallback_prefers_prediction_suffix_over_bare_gt_celltype():
+    # R2-F red-line: retina/hypo STAMapper benchmark GT is literally named 'celltype'; the
+    # prediction is 'celltype_stamapper_labels'. With NO preferred threaded, the fallback must
+    # prefer the prediction-suffixed col, NOT leak the bare GT 'celltype'.
+    cols = ["celltype", "celltype_stamapper_labels", "banksy_domains"]
+    assert select_cci_groupby_col(cols, preferred_groupby=None) == "celltype_stamapper_labels"
+    # but a lone benchmark-given bare cell_type is still used (no prediction col present)
+    assert select_cci_groupby_col(["cell_type", "graphst_domains"], preferred_groupby=None) == "cell_type"

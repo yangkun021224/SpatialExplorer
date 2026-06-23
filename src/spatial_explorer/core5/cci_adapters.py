@@ -45,11 +45,20 @@ def select_cci_groupby_col(obs_columns, preferred_groupby=None):
     # 1) prefer the agent-produced prediction column (never GT)
     if preferred_groupby and preferred_groupby in cols and not _is_gt(preferred_groupby):
         return preferred_groupby
-    # 2) a cell-type label column (predicted or benchmark-given), excluding GT-token names
-    for c in cols:
+    # 2) a cell-type label column (predicted or benchmark-given), excluding GT-token names.
+    #    R2-F red-line: the STAMapper-benchmark GT is literally named 'celltype' and is NOT a
+    #    GT-token, so a naive first-match would leak it. Prefer a PREDICTION-marked col
+    #    (contains 'label'/'pred', e.g. celltype_stamapper_labels) over a bare celltype/cell_type
+    #    (which may be the GT); fall back to bare cell_type only when no prediction col exists.
+    _celltype_cols = [c for c in cols
+                      if ("celltype" in c.lower() or "cell_type" in c.lower())
+                      and "score" not in c.lower() and "prob" not in c.lower() and not _is_gt(c)]
+    for c in _celltype_cols:
         cl = c.lower()
-        if ("celltype" in cl or "cell_type" in cl) and "score" not in cl and "prob" not in cl and not _is_gt(c):
+        if "label" in cl or "pred" in cl:
             return c
+    for c in _celltype_cols:
+        return c
     # 3) a predicted spatial-domain column, excluding GT
     for c in cols:
         cl = c.lower()
