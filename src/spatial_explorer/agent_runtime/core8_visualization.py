@@ -597,7 +597,7 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
 
 @dataclass
 class CartographerConfig:
-    size: str = "1536x1024"
+    size: str = "2048x1152"
     refine_rounds: int = 2
     target_px: int = 2048
     max_panels: int = 8
@@ -610,7 +610,7 @@ class Cartographer:
 
     name = "Cartographer"
 
-    def __init__(self, *, size: str = "1536x1024", refine_rounds: int = 2,
+    def __init__(self, *, size: str = "2048x1152", refine_rounds: int = 2,
                  target_px: int = 2048, max_panels: int = 8,
                  views: list[ViewSpec] | None = None):
         self.cfg = CartographerConfig(size=size, refine_rounds=refine_rounds,
@@ -802,7 +802,7 @@ def generate_predicted_visualization(
     report: dict,
     out_dir: str | Path,
     *,
-    size: str = "1536x1024",
+    size: str = "2048x1152",
     refine_rounds: int = 2,
     target_px: int = 2048,
     tissue: str = "",
