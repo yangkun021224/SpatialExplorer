@@ -74,11 +74,18 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                     f["genes"] = [str(g) for g in df[gcol].head(12).tolist() if str(g)]
             pr = glob.glob(str(out_dir / "csv" / "**" / "pathway_prerank_result*.csv"), recursive=True)
             ora = glob.glob(str(out_dir / "csv" / "**" / "pathway_ora_result*.csv"), recursive=True)
-            src = pr or ora
-            if src:
-                df = pd.read_csv(src[0])
-                if "Term" in df.columns:
-                    f["pathways"] = [str(t)[:40] for t in df["Term"].head(4).tolist()]
+            # R2-B: prefer the ORA-significant set sorted by adjusted P-value (the true top hit,
+            # e.g. OXPHOS) over prerank head order (often only 1 significant + wrong leader).
+            pdf = None
+            if ora:
+                pdf = pd.read_csv(ora[0])
+                adj = next((c for c in pdf.columns if str(c).lower().startswith("adjusted p")), None)
+                if adj:
+                    pdf = pdf.sort_values(adj, ascending=True)
+            elif pr:
+                pdf = pd.read_csv(pr[0])
+            if pdf is not None and "Term" in pdf.columns:
+                f["pathways"] = [str(t)[:40] for t in pdf["Term"].head(4).tolist()]
             cci = out_dir / "csv" / "inter_domain_spatial_contacts.csv"
             if cci.exists():
                 df = pd.read_csv(cci)
