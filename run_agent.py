@@ -1036,6 +1036,93 @@ DATASETS = {
         "ground_truth_col": "annotation",
         "native_obs_cols": ["annotation"],
     },
+    # ══════════════════════════════════════════════════════════════════════
+    # 9-BENCHMARK COMPLETION: deconvolution + CCI primary benchmarks (Run-1
+    # added the SDD/SVG/cell_type 16; these 3 close the set). Registered so
+    # they RUN through the normal core8 pipeline (`--core8-pipeline`); the
+    # JSD / pathway-F1 metrics are scored OFFLINE (the deconv/CCI scorers live
+    # on the leaderboard-runner path, not in run_agent — see scripts below).
+    # ══════════════════════════════════════════════════════════════════════
+    # ── DECONVOLUTION primary: seqFISH+ 10000 genes (STdeconv NatCommun 2023) ──
+    # Spatial query = tangram st.h5ad (real mouse gene names; built with
+    # obsm['spatial'] by scripts/build_seqfish_plus_deconv_h5ad.py). Reference scRNA
+    # is passed at runtime: --reference-h5ad <…/data4tangram/sc.h5ad>
+    # --reference-label-column celltype (obs['celltype'], 6 types). 9950 exact gene-
+    # name overlap → the gene-name-based deconv adapter works. NOT the data4DestVI
+    # ST_10000.h5ad (integer var_names '0'..'9999' → 0 name-overlap, DestVI-only).
+    # Target to beat: SpatialDWLS JSD↓ 0.064 (RCTD 0.01 / DestVI 0.07). Mouse cortex.
+    # Offline scoring (after the run produces a proportions CSV):
+    #   spatial_explorer.core5.deconvolution_metrics.score_deconvolution_composition
+    #   truth = data/derived/deconvolution_trials/
+    #           seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv (71 spots × 6)
+    "seqfish_plus_deconv": {
+        "h5ad_path": "data/datasets/Deconvolution/seqfish_plus_prepared/seqfish_plus_spatial.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "seqfish",
+        "tissue_context": "Mouse cortex (seqFISH+, STdeconv deconvolution benchmark, 10000-gene panel)",
+        "tissue_type": "brain",
+        "paper_summary": (
+            "STdeconv deconvolution benchmark (Li et al. 2023 Nat Commun, "
+            "41467_2023_37168). seqFISH+ mouse cortex spatial query (71 spots, 10000 "
+            "genes) deconvolved from a matched scRNA reference (data4tangram/sc.h5ad, "
+            "1691 cells, obs['celltype'], 6 types: iNeuron/eNeuron/Olig/astrocytes/"
+            "endo_mural/microglia). Metric: spot-level JSD/RMSE vs known composition. "
+            "Target to beat: SpatialDWLS JSD 0.064. Reference passed via --reference-h5ad."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": ["x", "y"],
+    },
+    # ── CCI primary #1: MOSTA E10.5_E2S1 mouse embryo (Benchmarking-CCI) ──
+    # Prepared h5ad has an explicit obs['cell_type'] (18 organ classes) + obsm['spatial'].
+    # MOUSE → CCI species auto-resolves from gene casing (Cr2/Cd34… lowercase-first =
+    # mouse) AND the CCI adapter re-counts human/mouse LR-db candidates and picks mouse;
+    # no --species flag exists or is needed. Target to beat: F1 0.52 (target row
+    # MOSTA_Fig4C). Offline pathway-F1 scoring (after the run produces a pathway CSV):
+    #   spatial_explorer.core5.cci_metrics.score_pathway_f1
+    #   truth = data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json (mmu, mouse)
+    "mosta_e105_cci": {
+        "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "stereo_seq",
+        "tissue_context": "Mouse embryo E10.5 sagittal section E2S1 (Stereo-seq, MOSTA, Benchmarking-CCI)",
+        "tissue_type": "embryo",
+        "paper_summary": (
+            "Benchmarking-CCI cell-cell-interaction benchmark (Genome Biology "
+            "13059_2026_4063). MOSTA E10.5_E2S1 mouse embryo (Stereo-seq, 8494 cells × "
+            "22385 genes) with explicit obs['cell_type'] (18 organ classes). Diverse "
+            "tissue+platform vs the human DLPFC CCI set. Metric: pathway-level F1 vs the "
+            "mouse (mmu) curated truth (Table S3). Target to beat: F1 0.52 (MOSTA_Fig4C)."
+        ),
+        "ground_truth_col": "cell_type",
+        "native_obs_cols": ["x", "y", "cell", "cell_type"],
+    },
+    # ── CCI primary #2: IPMN HG1 human pancreas (Benchmarking-CCI) ──
+    # Built from IPMN_HG1_exprsn_df.csv by scripts/build_ipmn_hg1_cci_h5ad.py (the
+    # CSV's 10 RCTD '*.cell' FRACTION columns are excluded from X and kept in obs;
+    # X = 19730 genes only, matching the MOSTA prepared layout). HUMAN → CCI species
+    # auto-resolves human from gene casing (SAMD11/NOC2L… uppercase). Target to beat:
+    # pathway-F1 0.82 (HG1; SpaCCI IPMN ~0.757). Offline pathway-F1 scoring:
+    #   spatial_explorer.core5.cci_metrics.score_pathway_f1
+    #   truth = data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json
+    #           (Table S1 "IPMN Associated Cancer", 18 curated human hsa pathways)
+    "ipmn_hg1_cci": {
+        "h5ad_path": "data/datasets/Cell_Communication/prepared/IPMN_HG1.h5ad",
+        "loader_kind": "h5ad_direct",
+        "platform": "visium",
+        "tissue_context": "Human pancreas IPMN high-grade (10x Visium, sample HG1, Benchmarking-CCI)",
+        "tissue_type": "pancreas",
+        "paper_summary": (
+            "Benchmarking-CCI cell-cell-interaction benchmark (Genome Biology "
+            "13059_2026_4063). IPMN (intraductal papillary mucinous neoplasm) human "
+            "pancreas high-grade sample HG1 (10x Visium, 1002 spots × 19730 genes) with "
+            "obs['cell_type'] (Epithelial/Fibroblast/plasma/Endothelial/Myeloid) + 10 "
+            "RCTD cell-type fractions in obs. Metric: pathway-level F1 vs the IPMN-"
+            "associated-cancer curated truth (Table S1, 18 human pathways). Target to "
+            "beat: pathway-F1 0.82."
+        ),
+        "ground_truth_col": "cell_type",
+        "native_obs_cols": ["x", "y", "cell", "cell_type"],
+    },
     "xenium_janesick_breast_rep1": {
         "h5ad_path": None,
         "data_path": "data/datasets/xenium/janesick_breast_rep1/outs",
