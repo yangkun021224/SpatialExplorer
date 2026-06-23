@@ -60,7 +60,17 @@
 - [ ] 各全量深读 + 并入主文档编录/记分卡 → Run-1 真正 19 运行 / 9 基准齐。
 - 回头检查:注册是否仿对模式、3 个指标(JSD/F1)是否真算出、有无引入回归到原 16。
 
-### Phase 7 — 第一轮修复(用户 2026-06-23 拍板 4 决策后)— Status: pending(待用户最终"开跑"green light)
+### Phase 8 — 收口:OPT-19 LR-库感知(唯一剩余必改)+ #1-3 科学裁决 → Run-2-ready 即停 — Status: in_progress
+> 用户 2026-06-23:"我不知道下一步…你自己合理科学规划…不频繁停止…superpowers/planning-with-files…每步回头检查…可以进入 run2 的时候才停下来讨论。"
+> 触发:全量回归门 = **唯一 1 个真回归**(`test_cci_template_derives_expression_csv_from_current_adata`),基线 diff 证 40/41 预存在。该回归暴露 OPT-19 真缺陷:纯表达 top-N **系统性丢真 LR 基因**(IPMN 19730→10000、MOSTA 22385→10000 都触发砍切;LR 基因非管家、多落被丢的低表达半区)→ Run-2 CCI 会白跑。
+- **#0(必做)**:OPT-19 改 **LR-库感知** = `(adata 命中候选 LR 库的基因) ∪ (按表达 top-N 补足预算)`。先调研 Python 侧可加载哪些 LR 基因列表(CellPhoneDB/CellNEST/SpaCCI CellChat),再 TDD 改 `select_cci_gene_indices`(或加 LR-aware 变体)+ 诚实修通失败测试 + 接线模板。
+- **#1 OPT-18 范围裁决**:① Gini marker 已做;**DEFER ②③**(③ 与 max_spots=120 硬崩冲突、需 Run-2 迭代)= 科学保守,维持现状,不盲改。
+- **#2 OPT-14 库裁决**:CellChat(已做)= 最小改、留 SpaCCI 主线、人/鼠各对各 paper target;维持。
+- **#3 Gini 实现裁决**:Python 自算 Gini(可 TDD、零 API 漂移、同一统计量);维持 + 强化 provenance 诚实标注。
+- **结束条件**:全量回归复核(仅剩预存在失败)→ **停在 Run-2-ready,不启动 Run-2**,呈交用户讨论。
+- 回头检查:每步(调研/RED/GREEN/wire/regression)后核"合理?科学?结果?"。
+
+### Phase 7 — 第一轮修复(11/12 完成,仅余 OPT-19 升级见 Phase 8)— Status: ~complete
 > 决策:VLM 确定性方案 / 物种外科式清理 / 形态文字几何保画风 / 范围 P0+P1。详 §⑤-DECIDED。
 - 方法学:**每 bug 先写 fail-first 单测 → 改 → 测过 → Run-2 验证指标升+无回归**;**新建 fix 分支**(现在 master)。
 - 顺序(§④ 修正版):① 系统根因(两处副本 1228/1245 + interpreter:108 + adapter 打印 JSON 路径 + QC 加 n_predicted_doublets)② CCI 三件套(OPT-14 mouse 路由 SpaTalk/CellChat + OPT-19 HVG/LR-并集 + DERIVE cap 注册 + OPT-5 去 GT 守卫只认 GT 词元)③ OPT-8②③ ④ VLM OPT-2/6/15(_eligible 629-637 suppress-empty + DATA CONTRACT + 守卫 + 形态文字几何)⑤ OPT-17(biology_markers:161 加 floor)⑥ OPT-18(deconv adapter:补 marker/normalize/cluster,注意 max_spots=120 冲突)→ Run-2。
@@ -84,3 +94,17 @@
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 | (host reboot #3 ~08:14) | 1 | targeted 删 151674 + resume driver(checkpoint 救场)|
+
+## 🌙 11 小时全自主授权 (用户 2026-06-23 离家前)
+> "完成 run2 剩下数据集 + 仔细逐个分析 output(不偷懒/不省token)→ 更新 md 总结共性 bug + 逐条修法分析 → 整体回头核对(每错来源/修法/是否合理)→ **直接修复 run2(不需介入!)** → 跑 run3 → run3 完再同样循环,直到我介入。不断线(rate-limit 会断对话→一直轮询/loop 重连)。superpowers+planning-with-files,每步回头检查。"
+> **与之前最大不同:本轮授权直接修复,不暂停讨论。**
+
+### 自主循环结构 (each ScheduleWakeup tick 推进一格)
+- **Phase 9 (in_progress)** — Run-2 补齐全 8 唯一基准:
+  - supplement driver 跑 4 片(starmap/her2st/retina/hypo);**每片一 .DONE 就立即深读**(流程+图+VLM图文对应+离线打分 vs Run-1),不等全齐。
+- **Phase 10** — 全 8 片深读完 → 跨片汇总共性 bug → 更新 docs/tier2/full_benchmark_run.md(§⑧ round-2 catalog)+ progress.md;每 bug 写 file:line 来源/修法/合理性/回归风险 → 整体回头核对。
+- **Phase 11** — round-2 TDD 修复(无暂停):优先级 R2-D(打分器词表,否则CCI恢复不可见)> R2-A(CCI解读器纳入result_artifacts)> R2-C/E(VLM DATA-CONTRACT 禁编造数值/解剖/细胞类型)> R2-B(VLM pathway 用ORA)> OPT-20(鼠pathway GMT/ortholog)> OPT-10(GRN junk TF)。每 fix RED→GREEN→wire→regression→commit→回头检查。
+- **Phase 12** — Run-3(代表集,round-2-fixed 代码)→ 深读 → 共性 → round-3 修 → Run-4 → … 循环至用户介入。
+- **断线韧性**:每 tick 末 ScheduleWakeup(`<<autonomous-loop-dynamic>>`);rate-limit 断对话 → 唤醒自动重连续跑;主机重启 → checkpoint(.DONE)+删半截+resume driver。
+- **红线(守)**:改代码再重跑不打补丁/不偷看GT进决策/不刷分/不毁盲选/API key仅.env.local/每阶段commit/serial(MAX_PAR=1)。
+- **回头检查**:每步问"合理?科学?结果?"写 progress.md。

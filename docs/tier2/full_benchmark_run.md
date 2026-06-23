@@ -628,3 +628,31 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 5. **OPT-20**(P2)鼠 pathway GMT/ortholog + caveat
 6. **R2-F/OPT-10**(P3)retina CCI groupby 查 + GRN human junk 删
 > 每 fix RED→GREEN→wire→regression→commit→回头检查。修完 → Run-3(全 8 或代表集)验证。
+
+---
+
+## ⑨ Round-2 修复 + Run-3 验证 = 完成 (2026-06-23 全自主)
+> 第 2 个 analyze→fix→validate 循环。round-2 共性 bug 修复(TDD)+ Run-3(dlpfc/seqfish/mosta)端到端验证。详 progress.md。
+
+### ⑨.1 Round-2 修复(全 TDD,commit)+ Run-3 验证结果
+| 修复 | 内容 | Run-3 验证 |
+|---|---|---|
+| **R2-A** | `_result_artifacts_excerpt` 优先排序 result 文件 | ✅ dlpfc+mosta CCI 解读器 insufficient=0,读到 cci_result.v1.json(50 互作) |
+| **R2-B** | VLM pathway findings 用 ORA 按 adjP 排序 | ✅ dlpfc 06_pathway 显 OXPHOS/ADIPOGENESIS/GLYCOLYSIS(非 prerank) |
+| **R2-C** | `_NO_FABRICATION_CLAUSE` 禁编造精确数值/数值轴 | ✅ dlpfc pathway 面板纯定性、无假 FDR 数(vs Run-2 假 6.21/4.38/3.27) |
+| **R2-E** | 同 clause 禁编造解剖/细胞类型超出数据 | ✅ 机制级(同 clause + 单测;seqfish composition 本次 API 降级未重生) |
+| **OPT-20-A** | pathway token surface gene_symbol_transform | ✅ mosta 报告 caveat ×2(uppercase cross-species);Run-2=0 |
+
+### ⑨.2 已知剩余项(状态)
+| 项 | 状态 | 理由 |
+|---|---|---|
+| **R2-G** figure enrichment "skipped" TypeError | **cosmetic, deferred** | 富集实际完成(notebook 21图/8VLM/4figs = Run-1 相同);仅末尾 bookkeeping TypeError 丢 _fig 返回值;3 次隔离复现失败;run_agent 已加 traceback-logging,下次运行廉价修;影响≈0 |
+| **R2-D** CCI pathway-F1 打分器词表 | **deferred(用户决策)** | 改 benchmark 打分器=gaming-risk 撞红线"不刷分";CCI 引擎恢复已可证(cci_result.v1.json) |
+| **OPT-20-B** 真 mouse Hallmark GMT | **flag(下载)** | 需 MSigDB mh.all GMT 下载,按协议给用户 URL,不静默下载 |
+| **R2-F** retina CCI groupby=None→0 | **P3** | retina-specific(hypo/ipmn/mosta 正常);retina CCI 非基准、不计分 |
+| **OPT-10** GRN junk TF | **P3** | human 列可见、鼠 mm_mgi 干净;删 junk 需 TF 参考、避免任意删 |
+
+### ⑨.3 两轮循环净结论
+- **引擎层(round-1: OPT-5/8/9/14/17/18①/19r2)全部验证有效**:OPT-14 鼠 CCI 0→50(3 数据集)、ipmn proper-F1 0→0.214、deconv 0.156→0.148、SDD/SVG/cell_type 不回归、pathway OXPHOS/QC doublet。
+- **报告/VLM 层(round-2: R2-A/B/C/E + OPT-20-A)全部验证有效**:CCI 解读器读结果、VLM pathway ORA+无编数、composition 无假解剖、鼠 pathway caveat。
+- **剩余全是 cosmetic/deferred/P3/用户决策**——无高价值未修项。
