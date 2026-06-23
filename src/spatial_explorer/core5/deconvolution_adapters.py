@@ -649,6 +649,73 @@ def _select_hvg(adata: Any, max_genes: int) -> Any:
     return selected[:, keep].copy()
 
 
+def _gini_coefficient(values: Any) -> float:
+    """Gini coefficient of a non-negative vector (0 = uniform, ->1 = concentrated).
+
+    Used per gene over its per-cell-type mean expression: a gene concentrated in a few
+    cell types (high Gini) is a specific marker; a ubiquitous gene (low Gini) is not.
+    """
+    v = np.asarray(values, dtype=float).ravel()
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return 0.0
+    v = np.where(v < 0, 0.0, v)
+    total = float(v.sum())
+    if total <= 0:
+        return 0.0
+    v_sorted = np.sort(v)
+    n = v.size
+    idx = np.arange(1, n + 1)
+    gini = (2.0 * float(np.sum(idx * v_sorted)) / (n * total)) - (n + 1.0) / n
+    return float(max(0.0, gini))
+
+
+def select_gini_markers(
+    expr: Any,
+    labels: Any,
+    top_n_per_type: int = 50,
+    min_markers: int = 10,
+) -> list[int]:
+    """Select cell-type-specific marker gene indices via the Gini criterion (Giotto
+    SpatialDWLS protocol), as a sharper alternative to all variance-selected HVGs.
+
+    ``expr`` is cells x genes (raw or normalized, non-negative; dense or scipy sparse).
+    Cells are library-size normalized + log1p so sequencing depth does not dominate the
+    per-cell-type means; each gene's Gini across those means measures specificity; the
+    per-type top-``top_n_per_type`` specific genes are unioned. Returns SORTED unique
+    indices. Falls back to ALL genes when fewer than ``min_markers`` qualify or
+    specificity is undefined (<2 cell types), so the downstream R signature is never
+    starved below its ``min_shared_genes`` floor.
+    """
+    X = _dense_matrix(expr).astype(float)
+    X[~np.isfinite(X)] = 0.0
+    X = np.where(X < 0, 0.0, X)
+    n_genes = int(X.shape[1])
+    lab = np.asarray([str(x) for x in np.asarray(labels).ravel()])
+    if n_genes == 0 or X.shape[0] != lab.shape[0]:
+        return list(range(n_genes))
+    types = sorted(set(lab.tolist()))
+    if len(types) < 2:
+        return list(range(n_genes))  # specificity is undefined with a single cell type
+    lib = X.sum(axis=1, keepdims=True)
+    lib[lib <= 0] = 1.0
+    x_norm = np.log1p(X / lib * 1e4)
+    means = np.vstack([x_norm[lab == t].mean(axis=0) for t in types])  # n_types x n_genes
+    gini = np.array([_gini_coefficient(means[:, g]) for g in range(n_genes)])
+    markers: set[int] = set()
+    top_n = max(int(top_n_per_type), 1)
+    for ti in range(len(types)):
+        score = means[ti] * gini
+        eligible = np.flatnonzero((means[ti] > 0) & (gini > 0))  # expressed here AND specific
+        if eligible.size == 0:
+            continue
+        order = eligible[np.argsort(-score[eligible], kind="mergesort")]
+        markers.update(int(g) for g in order[:top_n])
+    if len(markers) < int(min_markers):
+        return list(range(n_genes))
+    return sorted(markers)
+
+
 def _adata_to_expression_csv(adata: Any, path: Path) -> Path:
     matrix = pd.DataFrame(
         _dense_matrix(adata.X).T,
@@ -1960,6 +2027,24 @@ def run_spatialdwls_deconvolution_adapter(
         keep = np.sort(rng.choice(spatial.n_obs, size=max_spots, replace=False))
         spatial = spatial[keep, :].copy()
 
+    # OPT-18 (1): restrict the DWLS signature to cell-type-specific Gini markers
+    # (Giotto SpatialDWLS protocol) rather than all variance-selected HVGs, which
+    # over-smooths the proportions. The R side is unchanged (it builds the signature
+    # from sign_genes <- rownames(ref_counts)); select_gini_markers falls back to all
+    # genes when too few qualify, so the R min_shared_genes floor is never starved.
+    gini_top_n = int(os.environ.get("SPATIAL_EXPLORER_DECONV_SPATIALDWLS_GINI_TOP_N", "50"))
+    gini_min_markers = int(os.environ.get("SPATIAL_EXPLORER_DECONV_SPATIALDWLS_MIN_SHARED_GENES", "10"))
+    marker_idx = select_gini_markers(
+        reference.X,
+        reference.obs[label_column].astype(str).to_numpy(),
+        top_n_per_type=gini_top_n,
+        min_markers=gini_min_markers,
+    )
+    if 0 < len(marker_idx) < reference.n_vars:
+        marker_genes = reference.var_names[marker_idx]
+        reference = reference[:, marker_genes].copy()
+        spatial = spatial[:, marker_genes].copy()
+
     work_dir = Path(tempfile.mkdtemp(prefix="spatialdwls_deconv_adapter_", dir=out_dir.resolve().as_posix()))
     reference_expr_csv = _adata_to_expression_csv(reference, work_dir / "reference_expr.csv")
     spatial_expr_csv = _adata_to_expression_csv(spatial, work_dir / "spatial_expr.csv")
@@ -1976,6 +2061,8 @@ def run_spatialdwls_deconvolution_adapter(
         f"bounded Giotto SpatialDWLS deconvolution trial: max_spots={max_spots}, "
         f"max_reference_cells={max_reference_cells}, max_genes={max_genes}",
         "uses Giotto makeSignMatrixDWLSfromMatrix and internal optimize_deconvolute_dwls on matrix inputs",
+        f"signature genes restricted to cell-type-specific Gini markers (top {gini_top_n}/type, "
+        f"{int(reference.n_vars)} genes) per the SpatialDWLS protocol",
         "host R route is used because current Giotto Docker images lack quadprog for DWLS",
         "output matrix is normalized spot-by-cell-type proportions",
         "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",

@@ -110,3 +110,10 @@
 - **fix-blocker**:fidelity_resolver `_PAPER_CONFIG` 加 `CCI_DERIVE_MAX_CELLS/GENES=10000`(force_full/size-gated 提升)——之前 SpaCCI cap 提了但导出 cap 没提=落空。TDD 2 测。
 - 验证:cci_adapters+fidelity+groupby+gene 套 **21 passed**;compile OK。
 - **回头检查**:✅ 纯函数强 TDD + 生成代码验证 + cap 接线。**残留**:细胞子采样仍位置式(first _n_cells),但 cap 提到 10000>所有 benchmark 数据集细胞数→实际不再子采样(MOSTA 8494<10000 全含)。**真实验证靠 Run-2**(CCI F1 从 0 回升)。**下一步 OPT-14 物种**。
+### ✅ fix#10 OPT-14 CCI 物种↔数据库耦合 — DONE(CCI 三件套收口)
+- **先查 vendor 再修**:读 SpaCCI `database.R` 确认有效组合——CellChat 同时带 CellChatDB.human+CellChatDB.mouse(line 30/97-99),Cellinker 同支持双物种;CellPhoneDB/ICELLNET/ConnectomeDB 仅 human 且对 Mouse **hard-stop()**。→ 选"耦合 species+database"(非换工具到 SpaTalk),最小改动。
+- 纯函数 `cci_adapters.resolve_cci_species_db(species_guess, requested_species, requested_database)`:mouse→(Mouse, CellChat),已是 mouse-capable 的请求 DB(CellChat/Cellinker)则保留;human/unknown→不变(CellPhoneDB=human IPMN 基准目标)。TDD 4 测(mouse切DB/human保CellPhoneDB/保已-capable/unknown不变)。
+- **运行时接线(非 build-time)**:env SPACCI_SPECIES 显式覆盖优先,否则用 species_guess;再耦合 DB。理由:env 在 notebook 运行时读取,build-time 无法把"env 覆盖的物种"耦合到 DB(会让 env=Mouse+默认 CellPhoneDB 崩)。模板签名加 `species_guess`;caller 接 `domain_context['species_guess']`(沿用 2693 既有模式)。
+- TDD 2 接线测(生成代码 compile + 无硬编码 'Human' + resolve 调用 + species_guess 字面量插值)。**轻微 TDD 偏差**:接线测写在接线编辑后(但断言全是 NEW-code-only 字符串,对 master 必 RED,具判别性)。
+- 验证:本套 **6 passed**;round-1 全 12 文件 **38 passed**;orchestrator_replan **51 passed**(1 失败=`...summary_contracts` SDD token drift,**断言文本=SDD 'domain column evidence'**,与 CCI 无关、master 预存在)。compile OK。
+- **回头检查**:✅ 先读 vendor 源(database.R)再定方案=避开红队"换物种即崩"陷阱;选耦合(留 SpaCCI 不换工具)=基准工具不变最干净;运行时解析=env 覆盖语义正确。**真实验证靠 Run-2**(mouse MOSTA → 非零 LR pairs → CCI F1 从 0 回升,目标趋近 Phase-24 的 0.392)。**CCI 三件套(OPT-5/19/14)全收口**。**下一步 OPT-18 deconv adapter**(deconvolution_adapters.py:1804-2013;Gini marker + normalizeGiotto + cluster-aware runDWLSDeconv;注意 max_spots=120 冲突 + normalize-before-HVG 顺序)。
