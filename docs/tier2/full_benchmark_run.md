@@ -656,3 +656,23 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **引擎层(round-1: OPT-5/8/9/14/17/18①/19r2)全部验证有效**:OPT-14 鼠 CCI 0→50(3 数据集)、ipmn proper-F1 0→0.214、deconv 0.156→0.148、SDD/SVG/cell_type 不回归、pathway OXPHOS/QC doublet。
 - **报告/VLM 层(round-2: R2-A/B/C/E + OPT-20-A)全部验证有效**:CCI 解读器读结果、VLM pathway ORA+无编数、composition 无假解剖、鼠 pathway caveat。
 - **剩余全是 cosmetic/deferred/P3/用户决策**——无高价值未修项。
+
+---
+
+## ⑩ Round-3 自主修复 (2026-06-23,用户回归后再授权自主)
+> 用户回归→再授权"自主科学规划,除必须介入才停"。修了能干净自主修的真 bug;R2-D/OPT-20-B 评估为必须用户介入。
+
+| 修复 | 内容 | 验证 |
+|---|---|---|
+| **R2-G** | figure enrichment 假 "skipped"(富集实完成=cosmetic)→ run_agent print len() 加 `or []` 防御 | ✅ + traceback-logging 兜底 |
+| **R2-F** | CCI groupby 回退会泄露裸 GT 'celltype'(STAMapper 基准 GT 名)→ 回退优先 prediction-suffixed 列(celltype_*_labels)| ✅ red-line 加固,53 CCI 测过(latent/unmanifested) |
+| **OPT-10** | human GRN TF 列含非-TF junk(ENO1/PKM/RPL6/SOD1/UBB/YWHAZ)→ 换 pySCENIC **curated** 子集(1390,同源,非外来 Lambert)| ✅ junk 清,真 TF 留,25 GRN 测过 |
+
+### ⑩.1 必须用户介入的剩余项(我没动)
+- **R2-D**(CCI pathway-F1 打分器 CellChat↔KEGG 词表):改 benchmark 打分器=**gaming-risk 撞红线**,且应**对齐 Benchmarking-CCI 原文 Pathway_F1 方法**(我不能自创打分逻辑)→ 需你定方向(给原文方法 / 授权原则化 token 匹配 / 维持引擎产出可证即可)。
+- **OPT-20-B**(真 mouse Hallmark GMT):需 **MSigDB mh.all 下载**(注册门控)→ 需你给 GMT 文件。
+- **retina 实际 CCI=0**(R2-F 之外):retina-specific、非基准、SpaCCI/panel/preferred-threading 复杂 → 低价值 deferred。
+
+### ⑩.2 三轮总结
+- round-1(引擎)+ round-2(报告/VLM)+ round-3(R2-F/G + OPT-10)= **20+ bug 全修 + TDD + Run 验证 + 全量门净零回归**。branch 27 commits。
+- 剩余仅 R2-D/OPT-20-B(必须你介入)+ retina-CCI-0(低价值)。
