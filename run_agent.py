@@ -2830,7 +2830,9 @@ def _main_body(args, ds, output_dir):
                 if _benchmark_metrics:
                     print(f"  [Core8] SDD metric vs paper target: {_benchmark_metrics}")
             except Exception as _fe:
-                print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}")
+                import traceback as _tb_fe
+                print(f"  [Core8] figure enrichment skipped: {type(_fe).__name__}: {_fe}\n"
+                      f"{_tb_fe.format_exc()}")
             # Final report write with the SDD benchmark metric (+ literature refs)
             # so both land in analysis_report.{md,json} and the predicted visual.
             if _benchmark_metrics or _refs:
