@@ -17,11 +17,11 @@
 ### ② 共性 bug 编录(代码已验证)
 | ID | 现象 | 验证来源(file:line) | 普适性 | 修法 | 合理性/回归 | 优先级 |
 |---|---|---|---|---|---|---|
-| **OPT-2/6** | VLM 捏造 CCI 箭头 + per-domain 通路/marker 面板(真 CCI=0、通路仅全局) | `core8_visualization.py:157-166`(comm 无 condition、:165 占位 'neighbouring domains')、`:137-142`(全局 top5 要 per-domain 标注) | **100%** | 确定性 **suppress-empty**(comm 面板 gate on `len(comm)>0`、去占位)+ **DATA CONTRACT** 只喂真值;per-domain 要么喂真 `domain_marker_heatmap` 要么改措辞"集体标注" | SOUND 低风险(面板独立 PNG、布局不固定);**suppress 必须 key on 数据空、非 confidence**(否则撞 `test_cartographer_evidence_gate.py`) | **P0** |
+| **OPT-2/6** | VLM 捏造 CCI 箭头 + per-domain 通路/marker 面板(真 CCI=0、通路仅全局) | **症状**在 `core8_visualization.py:158`(communication 面板无 condition);**⚠ 红队纠错:真正修复点=F2 证据闸门 `_eligible()` @629-637**(现按 confidence/blocked 判、非 `len(comm)`);157-166 是已含"don't invent"的提示词文本、改那里没用。注:`comm_matrix` 面板@168 **已有** `condition len>=3`@169(修法模板就在隔壁) | **100%** | 确定性 **suppress-empty**:在 **`_eligible` 629-637(或 `_collect_findings`:90)** gate on `len(comm)>0` + **DATA CONTRACT** 只喂真值;per-domain 喂真 `domain_marker_heatmap` 或改"集体标注" | SOUND(面板独立 PNG、布局不固定);**suppress 必须 key on 数据空、非 confidence**(否则撞 `test_cartographer_evidence_gate.py`);**编辑点≠症状点** | **P0** |
 | **OPT-15** | 一致性闸门给捏造面板标 `consistent:true`/`null` | `core8_visualization.py:373-391`(默认 True、空也 True)、仅 `refine=True` 跑(只 overview) | **100%** | 确定性守卫:**面板被画但其 findings 切片为空 → 判 inconsistent**;对所有面板生效 | SOUND;源头(OPT-2/6)修好后此为兜底 | **P1** |
 | ⚠ **prompt-author Agent**(用户提案) | 用 Agent 读推理文字写更精确 prompt | —(设计提案) | — | **代码验证判:高回归风险、低 ROI**(加非确定性 + 又走 flaky 网关 + 废 prompt 单测);**DATA CONTRACT 可确定性达成同目标** | **建议缓做/跳过**,改用确定性方案;**需用户拍板** | 待议 |
 | **OPT-5** | CCI 用 GT 标签列(非预测列) | `analyst_agent.py:1106-1114`(name-scan);**preferred_groupby 传入@1016 却被 native 路径无视**,只用于 proxy@1403 | **条件性**(GT 列名撞 "celltype"/"*_domain":DLPFC/retina 中、starmap/her2st `label` 不中) | 把 `latest_celltype_col` 接进 1106-1114;**fallback 不能是 GT name-scan**(加 `_FORBIDDEN_GROUPBY` 守卫,@946 已有) | SOUND-needs-care(LOW-MED 回归;须处理无 cell_type 步时的非-GT fallback) | **P0** |
-| **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对(**MOSTA 代码坐实=机制 b**:scout species_guess="mouse" 对、但**没穿到 SpaCCI**) | `analyst_agent.py:1203`(`getenv('..SPACCI_SPECIES','Human')` env 从不设);模板签名 1015-1018 无 species 参、call site 596-599 有 species_guess 却不转发 | **物种**(mouse retina/starmap/MOSTA 致命、human 碰巧对) | **仿 GRN `_resolve_tf_names`(grn_adapters.py:147-176)的经验回退**(人类匹配 0 基因→自动切 mouse;这正是 GRN 物种对、CCI 错的原因);或转发 species_guess / 用 'auto' | SOUND 低风险;**GRN 已有现成模板** | **P0** |
+| **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对(**MOSTA 代码坐实=机制 b**:scout species_guess="mouse" 对、但**没穿到 SpaCCI**) | `analyst_agent.py:1203`(`getenv('..SPACCI_SPECIES','Human')` env 从不设);模板签名 1015-1018 无 species 参、call site 596-599 有 species_guess 却不转发 | **物种**(mouse retina/starmap/MOSTA 致命、human 碰巧对) | **⚠ 红队纠错:不能只切 species**——SpaCCI 的 `vendor/…/SpaCCI-main/R/database.R:34-35` 对 `species=Mouse & database=CellPhoneDB` 是 hard-`stop()`(CellPhoneDB 只有 human 库)→ 单切 species 会**崩溃**不是修。**正确=耦合切 species+database(→CellChat 有 mouse)或把 mouse 路由到 SpaTalk(自带 mouse lrpairs、已有 'auto' @cci_adapters.py:1297-1306)** | **❌ 原评"SOUND 低风险"错误 → 改 needs-care/中风险**(GRN 类比破:GRN 的 mm_mgi 是 drop-in、SpaCCI mouse 库在另一后端) | **P0** |
 | **OPT-8①②③** | ①NES 符号(负当 enriched)②字母截断丢 #1 ORA 命中(OXPHOS)③headline 图画 prerank(0 显著)非 ORA | ②`pathway_adapters.py:203,239`(head 无 sort)③`core8_figures.py:323`(`if prerank:` 仅看文件存在) | ②③**100%**;影响取决有无显著项被藏(DLPFC 重/starmap 无害) | ②按 "Adjusted P-value" 排序(列@216 已存)③gate on `n_ora_sig>0` 画 ORA 显著集;**②③合并一次改** | SOUND;**needs-care:静态 caption@1256 会 stale → 同步改**(否则新 figure↔text 不符) | **P1** |
 | **OPT-13** | deconv 成功却被当失败/"insufficient output" | 同系统根因(解读器读不到 proportions/RMSE/JSD) | 条件性(retina 本片正确报成功) | 同系统根因①(让 deconv 解读读结果文件) | 随系统根因一起修 | **P1**(并入①) |
 | **OPT-9** | QC doublet 文本读 top-12 漏真 True 数/max | token@766 不打印 `n_predicted_doublets`;真值在 `qc_scrublet_doublets.v1.json` | 条件性/高频 | 同系统根因①(QC token 加 n_predicted_doublets + 读 JSON) | 随系统根因一起修 | **P1**(并入①) |
@@ -33,6 +33,18 @@
 | 🔴 **OPT-19(NEW,补齐 IPMN 暴露,代码验证)** | **CCI 导出位置子采样饿死 LR 库** → `adata.X[:500,:2000]`+`var_names[:2000]`(CellRanger chr1 顺序、非 HVG)→ 只剩 3 LR 对 → 12 candidate → 0 significant → **F1=0 vs 0.82** | `analyst_agent.py:1084-1093`(`_max_cells=500/_max_genes=2000` 位置切片) | **打死整个 CCI human 基准**(IPMN F1=0;her2st 同款 candidates=0) | ① 基因子集改 HVG/marker 或**与 SpaCCI LR 库基因取并集**;② 把 `CCI_DERIVE_MAX_CELLS/GENES` 注册进 force_full/--benchmark 提升 | 可修且能恢复(典型 LR 基因 MIF/CD74/TGFBR 在 index 2000 后但过 10% 滤);**fix-blocker=OPT-15 类**(force_full 提了 SpaCCI cap 却没提 DERIVE cap→落空) | **P0(CCI 基准失效根因)** |
 
 > **⚠ 重要更新**:前 16 片(12 DLPFC+hypo+retina+starmap+her2st)**确实无新功能 bug 类别**;但**补齐的 seqFISH+(deconv 主基准)一次暴露 2 个全新 bug(OPT-17/18)** —— 印证"补齐这 3 个被漏数据集"的价值。OPT-17 最重(击中盲选能力本身),但**未污染已发布的 SDD 基准数**(那些数据上 graphst 没坍缩)。
+
+### ②.5 🔴 红队独立复核纠错(2026-06-23,对抗式审计本 catalog 的修法)
+> 红队结论:**bug 全是真的(引用 file:line 全确认、SVG>HVG 经实测站得住、OPT-17/19 行号精确),但 catalog 的几条修法不成立/不完整,开修前必须先改:**
+1. **OPT-14 修法原错(已在上表改)**:单切 species 会让 SpaCCI 崩溃(CellPhoneDB 无 mouse 库、`database.R:34-35` hard-stop)→ 必须**耦合 species+database 或路由 SpaTalk**;原"SOUND 低风险"→ needs-care。
+2. **OPT-2/6 编辑点原错(已在上表改)**:真正闸门在 `_eligible()` 629-637,不是 157-166 提示词文本。
+3. **OPT-18 未标的 fix-fix 冲突**:cluster-aware `runDWLSDeconv` 需足量预聚类 spot,但 deconv `max_spots=120`(`deconvolution_adapters.py:1910/~2397`)→ 太少 → R `stop()` 触发 → "JSD 偏高"变"硬崩溃";且 normalizeGiotto 必须排在 `_select_hvg` 之前(HVG 要在归一化后选)。
+4. **OPT-5 未标的地雷**:现有 `_FORBIDDEN_GROUPBY`@946 **含 `'cell_type'`** → 若直接复用做 CCI fallback 守卫,会**拒掉合法的预测列 cell_type**(正是 CCI 该用的)→ 守卫须只认 GT 词元(ground_truth/_gt/annotation/original_domain),**别禁 cell_type**。
+5. **系统根因有两处副本**:`orchestrator.py:1228-1233` **和 `1245-1249`** 都是 tail-then-append → 只修一处不完整。
+6. **B1 显式立项(候选 vs 显著 混淆)**:IPMN 报告把 `n_candidate=12` 读成"12 significant"(真 0 显著)——是 CCI 解读器**把候选数当显著数**的明确错,值得单列(不只归 OPT-2/6)。
+7. **B2 归因纠正**:MOSTA=0 **OPT-14 单独已充分**(mouse 基因永不匹配 Human 库,与子采样无关;IPMN 同 500×2000 却有 12 候选=证 OPT-19 单独不致零)→ 别把 MOSTA 说成"OPT-19 叠加致零";**只修 OPT-19 不修 OPT-14,MOSTA 仍 0**。
+8. **A4 软化(我又 overstate 了)**:MOSTA "SVG 300.0" **不是瞎编**——是 `-log10(pval)` 下溢封顶(且是 rank1-6 非 9-12),基因真实 → 属**显示封顶/列混淆**的化妆项,非数据造假。
+- **usability**:§★(本节)是**唯一定稿**;**第 ~99 行以下的增量日志全部作废**(旧 OPT 行号/优先级与此处冲突,以 §★ 为准)。
 
 ### ③ 整体复核(Phase 4):反驳 / fix-fix 冲突 / 顺序
 - **⚠ 反驳 1**:**OPT-2b(L215 tissue clause)不成立** —— `_tissue_clause:215-221` 未知返 ""、已知钉死真组织+防改名,是**安全网非捏造源**。→ **VLM 形态错(圆团)来自 image2 自身生成,非 prompt**;形态修须"喂真域图作参考底图"(动 image2 输入,**用户画风可能受影响,需权衡**),改 prompt 文字无效。
@@ -79,7 +91,10 @@
 
 **记分卡结论**:SDD DLPFC-12 均值打平/略高 GraphST、starmap 大幅超 paper;cell_type 双片打平/反超且无泄露;**SVG ⚠ 见下"自我纠错"**。**指标真实有效**——共性 bug 均在报告/VLM/解读层与非基准功能(CCI/GRN),**不污染 SDD/cell_type 这些有对手的基准数**(CCI 例外,被 OPT-14 物种破坏)。**盲选天花板诚实暴露**(507-510 个体低于目标)——正是能力#3 校准要讲的"知道自己何时不是最优"。
 
-> **⚠ 自我纠错(2026-06-23,自查发现,勿再 overstate)——SVG "超 HVG" 是过度声称**:① Run-1 各片 `benchmark_metrics` 标 `beats_hvg:True` 但 **`hvg_baseline:None`(根本没记基线值)**;② per-slice 深读引的"SVG 0.47>HVG 0.38"是**run 内协议**比较,而 run 的 HVG 基线(0.29–0.38)比**已发表 HVG(GB2025 Table S4,DLPFC151673 HVG=0.4163)弱**,run 的 SVG(0.4886)又比已发表 SPARK-X(0.406)高 → **协议偏离**(tuned-Leiden/K-from-GT 把两边都抬了);③ **权威 `benchmark_9_datasets.md` 早已 retract 此声称**:DLPFC **HVG 0.4163 反超 SPARK-X 0.406 = 🔴 not super**;her2st 0.130 vs HVG 0.122 = 🟠 marginal。**→ 正确口径:SVG 对 HVG 在 DLPFC 是"打平偏弱/不超"、her2st"勉强"**,不是"每片超"。SVG 仍是真实功能,但**别把它当 beat-HVG 的卖点**。
+> **⚠ SVG vs HVG 口径(2026-06-23,经自查 + 红队实测两轮校准)——既别 overstate、也别 overcorrect**:
+> - **红队实测**(重跑 `compute_svg_downstream_metric` @dlpfc151507):SVG=**0.4715**、HVG=**0.3813**、beats_hvg=True,**两臂同协议**(Banksy λ=0.2 + K-tuned Leiden、同 2000 基因、同归一化)→ **在 run 自己的"空间感知对称协议"下,SVG 确实 > HVG,是公平可复现的内部结果**(我先前自查"baseline=None 不可信"是**过度纠正**:JSON 字段虽空、但指标可复算且成立)。
+> - **但 ≠ 已发表 benchmark 级的超越**:run 的协议(Banksy+K-tuned)**不同于** GB2025 标准协议;在**已发表**口径里 **HVG 0.4163 反超 SPARK-X 0.406(DLPFC)= not super**、her2st 0.130 vs HVG 0.122 = marginal。
+> - **→ 正确口径**:"**在本管线的空间感知协议下 SVG>HVG(已实测)**,但**不声称在已发表标准协议下超 HVG**"。当作内部协议结果报,**别当 SOTA-beat-HVG 卖点**。`benchmark_metrics` 应补记 `hvg_baseline` 值(现为 None)以便审计。
 
 #### ⑥-补 补齐 3 个基准(seqFISH+/IPMN/MOSTA,Phase 6,SUPPLEMENT ALL_DONE @22:27)
 | 基准 | 指标 | 盲选值 vs 目标 | 判定 | 根因(全可修) |
