@@ -21,7 +21,7 @@
 | **OPT-15** | 一致性闸门给捏造面板标 `consistent:true`/`null` | `core8_visualization.py:373-391`(默认 True、空也 True)、仅 `refine=True` 跑(只 overview) | **100%** | 确定性守卫:**面板被画但其 findings 切片为空 → 判 inconsistent**;对所有面板生效 | SOUND;源头(OPT-2/6)修好后此为兜底 | **P1** |
 | ⚠ **prompt-author Agent**(用户提案) | 用 Agent 读推理文字写更精确 prompt | —(设计提案) | — | **代码验证判:高回归风险、低 ROI**(加非确定性 + 又走 flaky 网关 + 废 prompt 单测);**DATA CONTRACT 可确定性达成同目标** | **建议缓做/跳过**,改用确定性方案;**需用户拍板** | 待议 |
 | **OPT-5** | CCI 用 GT 标签列(非预测列) | `analyst_agent.py:1106-1114`(name-scan);**preferred_groupby 传入@1016 却被 native 路径无视**,只用于 proxy@1403 | **条件性**(GT 列名撞 "celltype"/"*_domain":DLPFC/retina 中、starmap/her2st `label` 不中) | 把 `latest_celltype_col` 接进 1106-1114;**fallback 不能是 GT name-scan**(加 `_FORBIDDEN_GROUPBY` 守卫,@946 已有) | SOUND-needs-care(LOW-MED 回归;须处理无 cell_type 步时的非-GT fallback) | **P0** |
-| **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对 | `analyst_agent.py:1203`(唯一大写 Human) | **物种**(mouse retina/starmap 致命、human 碰巧对) | 穿 `domain_context["species_guess"]`(orchestrator:836-838 设、:2691 已消费)或 'auto' | SOUND 低风险(per-tool env 默认);确认 SpaCCI 接受值格式 | **P0** |
+| **OPT-14** | CCI SpaCCI species 默认 'Human' → mouse 0 LR 对(**MOSTA 代码坐实=机制 b**:scout species_guess="mouse" 对、但**没穿到 SpaCCI**) | `analyst_agent.py:1203`(`getenv('..SPACCI_SPECIES','Human')` env 从不设);模板签名 1015-1018 无 species 参、call site 596-599 有 species_guess 却不转发 | **物种**(mouse retina/starmap/MOSTA 致命、human 碰巧对) | **仿 GRN `_resolve_tf_names`(grn_adapters.py:147-176)的经验回退**(人类匹配 0 基因→自动切 mouse;这正是 GRN 物种对、CCI 错的原因);或转发 species_guess / 用 'auto' | SOUND 低风险;**GRN 已有现成模板** | **P0** |
 | **OPT-8①②③** | ①NES 符号(负当 enriched)②字母截断丢 #1 ORA 命中(OXPHOS)③headline 图画 prerank(0 显著)非 ORA | ②`pathway_adapters.py:203,239`(head 无 sort)③`core8_figures.py:323`(`if prerank:` 仅看文件存在) | ②③**100%**;影响取决有无显著项被藏(DLPFC 重/starmap 无害) | ②按 "Adjusted P-value" 排序(列@216 已存)③gate on `n_ora_sig>0` 画 ORA 显著集;**②③合并一次改** | SOUND;**needs-care:静态 caption@1256 会 stale → 同步改**(否则新 figure↔text 不符) | **P1** |
 | **OPT-13** | deconv 成功却被当失败/"insufficient output" | 同系统根因(解读器读不到 proportions/RMSE/JSD) | 条件性(retina 本片正确报成功) | 同系统根因①(让 deconv 解读读结果文件) | 随系统根因一起修 | **P1**(并入①) |
 | **OPT-9** | QC doublet 文本读 top-12 漏真 True 数/max | token@766 不打印 `n_predicted_doublets`;真值在 `qc_scrublet_doublets.v1.json` | 条件性/高频 | 同系统根因①(QC token 加 n_predicted_doublets + 读 JSON) | 随系统根因一起修 | **P1**(并入①) |
@@ -76,6 +76,23 @@
 | her2st | 0.179(肿瘤难,诚实低) | **0.130**(SVG 主,超 HVG0.092) | — | tf 路径干净 |
 
 **记分卡结论**:SDD DLPFC-12 均值打平/略高 GraphST、starmap 大幅超 paper;SVG 每片超 HVG;cell_type 双片打平/反超且无泄露。**指标真实有效**——共性 bug 均在报告/VLM/解读层与非基准功能(CCI/GRN),**不污染 SDD/SVG/cell_type 这些有对手的基准数**(CCI 例外,被 OPT-14 物种破坏)。**盲选天花板诚实暴露**(507-510 个体低于目标)——正是能力#3 校准要讲的"知道自己何时不是最优"。
+
+#### ⑥-补 补齐 3 个基准(seqFISH+/IPMN/MOSTA,Phase 6,SUPPLEMENT ALL_DONE @22:27)
+| 基准 | 指标 | 盲选值 vs 目标 | 判定 | 根因(全可修) |
+|---|---|---|---|---|
+| **deconv · seqFISH+** | JSD↓ | **0.156** vs 0.064 | 🔴 | **OPT-18** deconv adapter 保真(无 Gini marker/无 normalizeGiotto/非 cluster-DWLS;argmax 98.6% 对但比例过平滑)+ OPT-17 SDD 坍缩 |
+| **CCI · IPMN HG1**(human) | pathway-F1 | **0.0** vs 0.82 | 🔴 | **OPT-19** CCI 位置子采样 `adata.X[:500,:2000]`(代码验证)→ 3 LR 对/0 显著;GT 退化 nuance |
+| **CCI · MOSTA E10.5**(mouse) | F1 | **0.0** vs 0.52 | 🔴 | **OPT-14** 物种(species_guess=mouse 没穿到 SpaCCI→Human DB→0 LR;机制 b 代码坐实)+ OPT-19 latent 叠加 |
+
+**🔄 跨-3 共性错误综述(回应"看 3 个有没有共性"):**
+1. **3 个低分全是可修工程 bug、非算法/非泄露**;每个 = 该功能"主路保真度"bug,前 16 片测不到(deconv/CCI 非它们主功能)→ **补齐的核心价值=暴露 OPT-14/18/19**。
+2. **🔑 物种处理不一致(最干净的修复杠杆)**:mouse 数据上 **pathway 有 uppercase 回退、GRN 有 mm_mgi 回退→都对;唯独 CCI 无回退→错到 0**。同一 mouse 问题、3 功能两个有兜底一个没有 → **CCI 仿 GRN `_resolve_tf_names` 补物种回退 = 一处修复点**。
+3. **OPT-2/6 报告+VLM 造假 = 3/3 复现**:seqfish(VLM 假全脑+假细胞类型)、ipmn(报告谎称"12 significant"实 0 + 假 H&E 区)、mosta(**SVG 表把 rank9-12 瞎编成 score 300.0**,图却是对的 + VLM 画 CCI=0 的箭头 + 编造解剖域名)。
+4. **系统根因(解读器读 token 非结果文件)+ scout `has_he_image:true` 误标(CSV/h5ad 建的数据集)= 3/3 复现**。
+5. **OPT-17 SDD 坍缩/退化 = 2/3 条件性**(seqfish 坍 1 域、ipmn GT 95% 单类退化;**mosta 健康 18 域 ARI0.307**——证 OPT-17 仅小/退化数据触发)。
+6. **mosta 新增透明度 gap**:隐瞒 CUDA seed 失败(2 GraphST+全 5 STAGATE 死)、物种错不报警、CCI route 误标。
+7. **OPT-12 串字**(mosta GRN `Tnrsr8`)、**OPT-9/8 复现但 benign/安全**。
+**定调**:补齐让 9 基准齐全;**3 个低分都是已定位、可修的工程 bug(OPT-14/18/19 + 共性 OPT-2/6/17),不是科学/算法失败**。CCI 被双杀(OPT-14 mouse + OPT-19 human),deconv 被 adapter 保真度拖低——修复后大概率显著回升(IPMN 的 LR 基因、seqFISH+ 的 argmax 都已证明信号在)。
 
 ---
 
