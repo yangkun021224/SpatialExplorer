@@ -276,3 +276,45 @@
 - **关键对比**: Run-2 dlpfc notebook(enrich "失败")vs Run-1(enrich 成功): base64 图=21=21、Visual Evidence=8=8、Result figures=4=4 **完全相同**。→ **富集实际完成了**(notebook 全嵌入),TypeError 在最后(notebook 写盘后)才触发 → 仅丢 _fig 返回字典(喂一个可选 print + benchmark_metrics,而后者报告里另有)。
 - **结论**: R2-G 影响≈0(所有产物完整:notebook 富集/figures/VLM/报告/指标)。run_agent 已加 traceback-logging → 下次真实运行会暴露确切(琐碎)行,届时廉价修。**不值得专门 capture run**。降级 cosmetic。
 - 3 次隔离复现失败(her2st run_vlm F/T/env-sourced 均 NO ERROR)= 该 late-stage TypeError 需特定真实运行上下文;但因影响≈0,不再追。
+
+### R2-G 机制定位 + 防御性修复 (idle tick 充分利用)
+- **机制**: enrich_outputs_with_figures 全程 try/except pass + _apply_pub_style guarded → **永不 raise**,且富集完成(notebook 全嵌入=Run-1)。"skipped" 的 TypeError 实际发生在 **run_agent 富集后的状态 print**(`len(_fig.get('overviews', []))`),某 key 值=None → len(None) → run_agent 误标 "figure enrichment skipped"。
+- **源**: 可读代码里 generate_*/compute_sdd 均返回 list,确切 None 源不可见 → 需运行时 traceback(已 commit logging)。
+- **修**: print 的 4 个 len() 加 `or []` 防御(无害 + 止假日志 + 恢复 SDD-metric print)。影响本就 cosmetic(富集已完成)。commit。
+- **回头检查**: ✅ 利用 idle 时间把 R2-G 从"cosmetic 待 traceback"推进到"机制定位 + 防御修复";确切 None 源若防御没覆盖,下次运行 traceback 会暴露。
+
+### 最终全量回归门 (round-2 后) — 净零回归确认 ✅
+- **40 failed / 1692 passed**(round-1 后是 1684 → **+8 = round-2 新增 8 测全过**:result_artifacts 2 + no_fabricated_numbers_anatomy 3 + pathway_prefers_ora 2 + pathway_token_species_caveat 1)。
+- 40 失败集 ⊆ 基线预存在 40(diff 空)→ **round-2 全部改动(R2-A/B/C/E + OPT-20-A + R2-G guard,触及 orchestrator/core8_visualization/analyst_agent/run_agent)零新回归**。
+- **两轮总结**: round-1 + round-2 = 净零回归,两轮各自 Run 端到端验证 + 全量门确认。branch 25 commits。剩余 R2-D/OPT-20-B(用户决策)+ R2-F/OPT-10(P3)。**高价值自主工作彻底完成。**
+
+### Round-3 全量门确认 — 净零回归 ✅
+- 1695 passed / 40 failed(round-2 后 1692 → +3 = round-3 新测 grn_tf_list_curated(2)+cci_groupby 新(1)全过)。40 失败 ⊆ 基线预存在(diff 空)。
+- **三轮(round-1/2/3)全部全量门净零回归确认。branch 27 commits。**
+- **暂停点**:R2-D(打分器 gaming-risk/需 paper 法)+ OPT-20-B(需 MSigDB GMT)= 必须用户介入。retina-CCI-0 低价值 deferred。等用户定方向。
+
+### Phase 14 — 用户解锁 R2-D + OPT-20-B (2026-06-23)
+- **R2-D 原文方法找到**(Ku et al. Genome Biology 2026;27:163, Methods + Table S3): real-data pathway-F1 = 工具互作做 **KEGG 基因富集** → 富集出的 KEGG 通路 vs 132-KEGG silver-standard truth(Table S3, indicator=Yes 为正例)→ 通路级 P/R/F1。**非名字直配**(我之前 0 是层级错:CellChat名 vs KEGG名);原文在基因→KEGG 富集层统一词表。引擎齐:gseapy enrichr ORA + KEGG GMT(enrichr.KEGG_2016)+ score_pathway_f1(commot 0.392 已用此 vs Table S3)。
+- **R2-D 实现计划**:SpaCCI LR 基因 → KEGG ORA → 富集 KEGG 通路 → 按 description 匹配 Table S3 → score_pathway_f1。paper-aligned 非 gaming。
+- **OPT-20-B GMT 下载完成**:mh.all.v2024.1.Mm.symbols.gmt(50 鼠 Hallmark)直链下成,commit。下一步接线 species-aware GMT 选择。
+- **下一步**:实现 OPT-20-B(pathway adapter 鼠用 mh.all)+ R2-D(paper-aligned KEGG-富集 CCI scorer),均 TDD。
+
+### R2-D 可行性 spike 成功 + OPT-20 完成 (Phase 14 续)
+- **OPT-20-B DONE**: `_select_pathway_gmt` overlap-based 选 GMT(鼠→mh.all native,人→h.all);wire 进 run_gseapy_dual。TDD 3+6 过。commit 30。OPT-20 全解(A caveat + B 鼠 GMT)。
+- **R2-D spike 成功(关键验证)**: mosta LR 基因(26)→ gseapy KEGG ORA(local enrichr.KEGG_2016)→ 44 富集通路 → 匹配 Table S3(描述 substring)→ **F1=0.464**(P0.444 R0.485 TP16 FP20 FN17)vs **原文 SpaCCI MOSTA 0.52**。→ **CCI 引擎恢复是真的**(0 是打分层错,非引擎);paper-aligned 法可行、近原文。
+- **R2-D 全实现计划(TDD)**: 正式化为 `score_cci_pathway_f1_via_kegg_enrichment`(LR基因→KEGG ORA→Table S3 匹配,用 mmu KEGG ID 更稳)+ 双报告(strict + kegg-enrichment)+ 接线。gap(0.464 vs 0.52)= 收紧匹配(mmu ID)+ enrichment 参数对齐。
+- **下一步**: 全 TDD 实现 R2-D scorer。
+
+### Phase 15 — R2-D scorer 全 TDD 实现 + 验证 = 完成 (2026-06-23)
+- **TDD**: RED `tests/test_cci_kegg_pathway_f1.py`(3 纯助手 + 2 离线 gseapy 集成,含诚实门)→ GREEN 5/5。
+- **实现**(`cci_metrics.py` +111 行,复用既有 `score_pathway_f1` 的 TP/FP/FN 逻辑):
+  - `_extract_lr_genes`(拆 ligand/receptor 复合体 `[+_|&,/ ]` 去重 upper)
+  - `_kegg_number`(5 位 KEGG 号正则)
+  - `_kegg_predictions_from_enriched`(按 **KEGG 号**跨物种匹配:鼠 mmuNNNNN == 人 hsaNNNNN → 每 truth 行 predicted_positive)
+  - `score_cci_pathway_f1_via_kegg_enrichment`(gseapy enrichr KEGG ORA → 富集通路〔adjP<0.05〕→ predictions → score_pathway_f1)。诚实门:method 标 paper_aligned;`benchmark_claim_ready` 需 dataset_id + method_config_present 才 True(默认 False,算指标不冒充榜单)。
+- **验证**(`scripts/r2d_validation_driver.py`,真产出 MOSTA SpaCCI 50 互作 × Table S3):
+  - 严格名撞(旧错层):**F1=0.000**(TP0/FN33)— 工具家族名 IGF/PTN/MK 撞 0 个 KEGG 真值描述 = 词表层伪报。
+  - 原文 KEGG 富集(新):**F1=0.457**(P0.432 R0.485 TP16/FP21/FN17,28 LR 基因 → 46 富集通路)= **原文 SpaCCI 0.52 的 88%**。→ 引擎确恢复生物学,0 是打分层伪报。复现 spike(0.464→0.457,KEGG 号匹配比 substring 更严更对)。
+  - **IPMN 未打分**(诚实):silver standard Table S1 逐 condition(3 阶段平均)且仅正例,忠实 universe 需逐 condition 负例 → 出数会误导;守不刷分。
+- **回头检查**: ✅ 对齐原文(行 456 KEGG 富集法)非自创/非 gaming;dual-report 透明保留 0 vs 0.457;诚实门防榜单越权;唯一同时验证跨物种 KEGG 号匹配(鼠数据→人 GMT→鼠真值)。CCI/pathway 子集 145 过。
+- **剩余**: 仅 retina-CCI-0(低价值 deferred)。可选后续:wire scorer 进基准指标流水线。

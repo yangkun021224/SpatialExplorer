@@ -108,3 +108,7 @@
 - **断线韧性**:每 tick 末 ScheduleWakeup(`<<autonomous-loop-dynamic>>`);rate-limit 断对话 → 唤醒自动重连续跑;主机重启 → checkpoint(.DONE)+删半截+resume driver。
 - **红线(守)**:改代码再重跑不打补丁/不偷看GT进决策/不刷分/不毁盲选/API key仅.env.local/每阶段commit/serial(MAX_PAR=1)。
 - **回头检查**:每步问"合理?科学?结果?"写 progress.md。
+
+### Phase 13 — Round-3: 剩余真 bug 自主修(用户 2026-06-23 回归后再授权自主)
+> R2-D(打分器 gaming-risk,需对齐 Benchmarking-CCI 原文法)+ OPT-20-B(需 MSigDB 下载)= 必须用户介入,保持 flagged。
+> 自主修能修的真 bug:R2-F(retina CCI groupby=None,查是否 OPT-5 过度拒绝=通用)→ OPT-10(GRN human junk,需 TF 参考)。每步 TDD + 回头检查。

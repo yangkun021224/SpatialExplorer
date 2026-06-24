@@ -669,10 +669,39 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 | **OPT-10** | human GRN TF 列含非-TF junk(ENO1/PKM/RPL6/SOD1/UBB/YWHAZ)→ 换 pySCENIC **curated** 子集(1390,同源,非外来 Lambert)| ✅ junk 清,真 TF 留,25 GRN 测过 |
 
 ### ⑩.1 必须用户介入的剩余项(我没动)
-- **R2-D**(CCI pathway-F1 打分器 CellChat↔KEGG 词表):改 benchmark 打分器=**gaming-risk 撞红线**,且应**对齐 Benchmarking-CCI 原文 Pathway_F1 方法**(我不能自创打分逻辑)→ 需你定方向(给原文方法 / 授权原则化 token 匹配 / 维持引擎产出可证即可)。
-- **OPT-20-B**(真 mouse Hallmark GMT):需 **MSigDB mh.all 下载**(注册门控)→ 需你给 GMT 文件。
+> **更新**:R2-D 与 OPT-20-B 均已在 **§⑪** 解锁并修复(用户分别提供了原文方法 / GMT 文件)。下文为 round-3 当时状态记录。
+- **R2-D**(CCI pathway-F1 打分器 CellChat↔KEGG 词表):改 benchmark 打分器=**gaming-risk 撞红线**,且应**对齐 Benchmarking-CCI 原文 Pathway_F1 方法**(我不能自创打分逻辑)→ 需你定方向(给原文方法 / 授权原则化 token 匹配 / 维持引擎产出可证即可)。→ **§⑪.1 已修(用户给原文 KEGG 富集法)**
+- **OPT-20-B**(真 mouse Hallmark GMT):需 **MSigDB mh.all 下载**(注册门控)→ 需你给 GMT 文件。→ **§⑪.2 已修(用户给 GMT)**
 - **retina 实际 CCI=0**(R2-F 之外):retina-specific、非基准、SpaCCI/panel/preferred-threading 复杂 → 低价值 deferred。
 
 ### ⑩.2 三轮总结
 - round-1(引擎)+ round-2(报告/VLM)+ round-3(R2-F/G + OPT-10)= **20+ bug 全修 + TDD + Run 验证 + 全量门净零回归**。branch 27 commits。
 - 剩余仅 R2-D/OPT-20-B(必须你介入)+ retina-CCI-0(低价值)。
+
+## ⑪ Round-4:两个"用户决策"项均解锁并修复 (2026-06-23,用户提供方法/文件后)
+> ⑩.1 的两项都因用户输入解锁:OPT-20-B(用户给 GMT)、R2-D(用户给原文 Pathway_F1 方法)。均**对齐原文、非 gaming**,全 TDD + Run 验证。
+
+### ⑪.1 R2-D —— CCI pathway-F1 打分器:对齐 Benchmarking-CCI 原文(KEGG 富集法)✅
+- **原文方法**(Ku et al., Genome Biology 2026;27:163,OCR 行 456):"compiled literature-supported signaling pathways specific to each tissue context as a **silver standard** and compared them with the **biological processes associated with the inferred CCIs**" = 对工具检出的 LR interaction 做 **KEGG 通路富集** → 与固定 KEGG silver-standard universe(Additional file 2: Tables S1-S3)在通路层算 P/R/F1。**不是**拿工具自家(SpaCCI/CellChat)通路名去撞 KEGG 真值名(行 457 确认:撞不上→F1=0 是真实结果)。
+- **此前 bug**:打分器拿工具 `pathway` 列名(IGF/PTN/MK/CXCL 家族名)撞 KEGG 真值描述 → 词表层错配 → 真实恢复被误报 F1=0。
+- **修法**(全 TDD,`cci_metrics.py`):新增 `_extract_lr_genes`(拆复合体去重)、`_kegg_number`(5 位 KEGG 号正则)、`_kegg_predictions_from_enriched`(按 **KEGG 号**跨物种匹配:小鼠 mmuNNNNN == 人 hsaNNNNN)、`score_cci_pathway_f1_via_kegg_enrichment`(gseapy KEGG ORA → 富集通路 → 复用既有 `score_pathway_f1` 的 TP/FP/FN 逻辑)。诚实门:method 标 paper_aligned,但 `benchmark_claim_ready` 需调用方另证 dataset_id + method_config → 默认 False(算指标但不冒充榜单)。
+- **验证**(`scripts/r2d_validation_driver.py`,真产出 MOSTA SpaCCI 50 interaction × Table S3〔132 通路/33 正〕):
+
+  | 打分器 | TP | FP | FN | P | R | **F1** |
+  |---|---|---|---|---|---|---|
+  | (1) 严格名撞(旧·错层) | 0 | 0 | 33 | 0.000 | 0.000 | **0.000** |
+  | (2) 原文 KEGG 富集(新) | 16 | 21 | 17 | 0.432 | 0.485 | **0.457** |
+  | 原文 SpaCCI MOSTA(Fig4C) | — | — | — | — | — | **0.520** |
+
+  → 引擎**确实恢复了生物学**(0.457 = 原文 SpaCCI 的 **88%**);此前的 0 纯属词表层伪报。唯一同时验证**跨物种 KEGG 号匹配**的案例(鼠数据 → 人 hsa GMT → 鼠 mmu 真值)。dual-report 透明保留 0 vs 0.457。
+- **IPMN 未打分**(诚实):其 silver standard(Table S1)是**逐 condition**(IPMN 3 阶段取平均)且**仅正例**,忠实 universe 需逐 condition 负例集 → 超出打分器验证范围;用近似 universe 出数会误导(守不刷分/不臆造)。
+- 测试:`tests/test_cci_kegg_pathway_f1.py`(3 纯助手 + 2 离线 gseapy 集成,含诚实门)。
+
+### ⑪.2 OPT-20-B —— 真 mouse Hallmark GMT(用户提供文件后)✅
+- 用户给 `mh.all.v2024.1.Mm.symbols.gmt`(MSigDB 2024.1.Mm,50 鼠 Hallmark);bundle 进 `resources/pathway/`。
+- `_select_pathway_gmt`(overlap-based):ranking 基因符号与哪个 GMT 重叠多就用哪个(鼠 Tgfb1→mh.all;人 TGFB1→h.all),无硬编码物种旗标;wired 进 `run_gseapy_dual_pathway_trial`。测试 `tests/test_pathway_species_gmt.py`。
+
+### ⑪.3 四轮总结
+- 全部 round-1~4 修复 = TDD + Run 验证 + 全量门净零回归。**⑩.1 的两个"必须用户介入"项现已全部解锁并修复**(用户分别提供了 GMT 文件与原文方法)。
+- 剩余仅 **retina-CCI-0**(retina-specific、非基准、低价值 deferred)。
+- 可选后续(非本次范围):把 `score_cci_pathway_f1_via_kegg_enrichment` wire 进基准指标流水线(`project_benchmark_metrics_computed`),使 CCI 通路-F1 自动按原文法产出。

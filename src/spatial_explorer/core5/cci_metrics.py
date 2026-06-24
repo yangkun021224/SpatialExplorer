@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -1137,3 +1138,119 @@ def _native_pathway_text_containment_blocked(native_text: str, truth_text: str) 
     non_small_cell = "non small cell lung cancer"
     labels = {native_text, truth_text}
     return small_cell in labels and non_small_cell in labels
+
+
+# ── R2-D: paper-aligned pathway-F1 via KEGG enrichment (Benchmarking-CCI, Genome Biology 2026) ──
+# The paper scores real-data pathway-F1 by KEGG pathway-ENRICHMENT of each tool's detected
+# interactions vs a fixed KEGG silver-standard universe (Table S1-S3), NOT by matching the tool's
+# own (CellChat) pathway names to the truth names. Matching the tool's CellChat names to KEGG truth
+# gave F1=0 even when the engine had genuinely recovered; KEGG-enriching the LR genes recovers it
+# (mosta 0 -> ~0.46, paper SpaCCI 0.52). Reconciles vocab by KEGG number (human hsaNNNNN == mouse
+# mmuNNNNN). Reuses score_pathway_f1 for the proven TP/FP/FN/precision/recall/F1 over the universe.
+
+def _extract_lr_genes(cci_df: pd.DataFrame, *, uppercase: bool = True) -> list[str]:
+    """Unique ligand+receptor gene symbols from a CCI interaction table (complexes split)."""
+    genes: set[str] = set()
+    for col in ("ligand", "receptor", "Ligand", "Receptor", "ligand_complex", "receptor_complex"):
+        if col in cci_df.columns:
+            for value in cci_df[col].dropna():
+                for gene in re.split(r"[+_|&,/ ]+", str(value)):
+                    gene = gene.strip()
+                    if gene and gene.lower() != "nan":
+                        genes.add(gene.upper() if uppercase else gene)
+    return sorted(genes)
+
+
+def _kegg_number(text: Any) -> str | None:
+    """Extract the 5-digit KEGG pathway number (hsa04330 / mmu04330 / '...hsa04330' -> '04330')."""
+    match = re.search(r"(\d{5})", str(text))
+    return match.group(1) if match else None
+
+
+def _kegg_predictions_from_enriched(enriched_terms, truth_pathways) -> list[dict[str, Any]]:
+    """Mark each truth pathway predicted_positive iff its KEGG number is in the enriched set.
+
+    Matching by KEGG number reconciles species (enriched human hsaNNNNN marks the mouse truth
+    mmuNNNNN). Returns scorer-ready rows (pathway_id + description + predicted_positive) covering
+    the full truth universe, so score_pathway_f1 computes TP/FP/FN over exactly that universe.
+    """
+    enriched_nums = {_kegg_number(term) for term in enriched_terms}
+    enriched_nums.discard(None)
+    rows: list[dict[str, Any]] = []
+    for pathway in truth_pathways:
+        num = _kegg_number(pathway.get("pathway_id") or pathway.get("description") or "")
+        rows.append({
+            "pathway_id": pathway.get("pathway_id"),
+            "description": pathway.get("description"),
+            "predicted_positive": bool(num and num in enriched_nums),
+        })
+    return rows
+
+
+def score_cci_pathway_f1_via_kegg_enrichment(
+    *,
+    cci_csv: Path,
+    pathway_truth_json: Path,
+    kegg_gmt: Path,
+    out_json: Path | None = None,
+    out_pred_csv: Path | None = None,
+    adj_pvalue: float = 0.05,
+    background_size: int = 20000,
+    dataset_id: str | None = None,
+    method_config_present: bool = False,
+) -> dict[str, Any]:
+    """Paper-aligned real-data CCI pathway-F1 (Benchmarking-CCI): KEGG-enrich the tool's detected
+    LR genes, then score the enriched KEGG pathways against the silver-standard truth via the
+    existing pathway-F1 scorer. Returns the score_pathway_f1 payload + enrichment provenance.
+
+    The scoring *method* is paper-aligned, so prediction rows are marked paper_aligned=True. The
+    benchmark_claim_ready gate stays False until the caller also asserts the upstream CCI method
+    ran with paper config (``method_config_present=True``) and supplies a ``dataset_id`` — so a
+    bare diagnostic run computes the metric without over-claiming a leaderboard result.
+    """
+    import os
+    import tempfile
+
+    import gseapy as gp
+
+    cci = pd.read_csv(cci_csv)
+    genes = _extract_lr_genes(cci, uppercase=True)
+    truth = json.loads(Path(pathway_truth_json).read_text(encoding="utf-8"))
+    truth_pathways = truth.get("pathways", [])
+    if not isinstance(truth_pathways, list) or not truth_pathways:
+        raise ValueError("pathway truth JSON must contain a non-empty pathways list")
+
+    enriched_terms: list[str] = []
+    if genes:
+        results = gp.enrichr(
+            gene_list=genes, gene_sets=str(kegg_gmt), outdir=None, background=background_size
+        ).results
+        sig = results[pd.to_numeric(results["Adjusted P-value"], errors="coerce") < adj_pvalue]
+        enriched_terms = [str(t) for t in sig["Term"].tolist()]
+
+    preds = _kegg_predictions_from_enriched(enriched_terms, truth_pathways)
+    pred_frame = pd.DataFrame(preds)
+    # honesty-gate provenance: method is paper-aligned; leaderboard claim needs dataset+config too
+    pred_frame["paper_aligned"] = True
+    pred_frame["paper_aligned_dataset_id"] = dataset_id or ""
+    pred_frame["paper_aligned_method_config_present"] = bool(method_config_present)
+    if out_pred_csv:
+        pred_csv = Path(out_pred_csv)
+    else:
+        fd, tmp_name = tempfile.mkstemp(suffix="_kegg_pred.csv")
+        os.close(fd)  # mkstemp opens the file; close the descriptor before pandas reopens by path
+        pred_csv = Path(tmp_name)
+    pred_frame.to_csv(pred_csv, index=False)
+
+    payload = score_pathway_f1(
+        prediction_csv=pred_csv, pathway_truth_json=Path(pathway_truth_json), out_json=out_json
+    )
+    payload["scoring_method"] = "kegg_enrichment_pathway_f1"
+    payload["evidence_level"] = "paper_aligned_kegg_enrichment_pathway_f1"
+    payload["n_lr_genes"] = len(genes)
+    payload["n_enriched_kegg_pathways"] = len(enriched_terms)
+    payload["kegg_gmt"] = str(kegg_gmt)
+    payload["dataset_id"] = dataset_id
+    if out_json is not None:
+        out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return payload
