@@ -333,3 +333,10 @@
 - 全 8 function 执行(5 ready/1 proxy/2 blocked=cell_type/deconv 无 reference 属预期;CCI 复现 50 互作、GRN edges=6553)。= 整条流水线带 round-1→4+R2-D+接线全部改动端到端跑通。
 - **改代码再重跑(非打补丁)兑现**:item #1 金标准验证完成。validation run dir = outputs/r2d_wiring_validation/(outputs/ gitignored)。
 - **回头检查**: ✅ 不止函数级验证,跑了真入口端到端;指标确入报告;诚实门 false 保留;n_lr_genes 30 vs 28(SpaCCI 轻微随机)但 F1 稳定 0.4571。
+
+### Phase 17 — Run-4 全 8 数据集基准刷新(用户授权 2026-06-23)
+- **目的**:带 rounds 1-4 + R2-D + CCI 接线全部改动,重跑全 8 唯一基准数据集,确认所有修复端到端成立 + 找新共性问题(analyze→fix→loop)。
+- **驱动**:`scripts/run4_driver.py`(串行 MAX_PAR=1,.DONE 检查点,per-key log,setsid nohup 断线安全),输出 `outputs/full_run_4/`。顺序 light→heavy:dlpfc, starmap, her2st, ipmn, seqfish(ref), mosta, retina(ref), hypothalamic(ref)。
+- **配置**:全 `--core8-pipeline --benchmark`;deconv/cell_type 加 reference(--benchmark 抬 STAMapper cap 到 100k/60,避 mode-collapse)。3 个 ref 文件确认存在。
+- **启动**:driver pid 113731,首个 dlpfc pid 113794。预计 ~5-8h 串行。
+- **下一步**:.DONE 出现即逐个深析 output(不偷懒),编录新共性 bug → 修 → loop。重点确认 mosta CCI pathway_f1 入报告。
