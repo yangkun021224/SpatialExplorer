@@ -1177,6 +1177,75 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
     return figs, records
 
 
+# dataset-token -> (composition truth, rect_index->coordinate row-alignment) for the deconv
+# benchmark. Only seqFISH+ has a composition silver standard; others return no metric (honest).
+_DECONV_TRUTH = {
+    "seqfish": ("seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+                "seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv"),
+}
+
+
+def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[list[str], list[dict]]:
+    """Deconvolution real metric = composition JSD vs the known spot composition (STdeconv-style).
+
+    Scores the deconv prediction (cell-type proportions) against the dataset's composition silver
+    standard via score_deconvolution_composition, using the rect_index->coordinate row-alignment
+    file (the prediction is rect-index-keyed with gaps; the truth is coordinate-keyed — positional
+    alignment is WRONG, hence the explicit alignment CSV). Only datasets with a matching truth are
+    scored; others return ([], []) (no fabrication). Honesty-gated; never raises. Lower JSD = better.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        from spatial_explorer.core5.deconvolution_metrics import score_deconvolution_composition
+
+        out_dir = Path(out_dir)
+        name = out_dir.name.lower()
+        entry = next((v for k, v in _DECONV_TRUTH.items() if k in name), None)
+        if entry is None:
+            return figs, records  # no composition silver standard for this dataset
+        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/deconvolution_trials")
+        truth_json = truth_root / entry[0]
+        align_csv = truth_root / entry[1]
+        if not truth_json.exists():
+            return figs, records
+
+        bridge = out_dir / "csv" / "deconvolution_adapter_bridge"
+        pred_csv = None
+        if bridge.exists():
+            cands = sorted(bridge.glob("**/deconvolution_result.v1.csv"))
+            pred_csv = cands[0] if cands else None
+        if pred_csv is None:
+            return figs, records
+
+        metrics = score_deconvolution_composition(
+            pred_csv, truth_json,
+            row_alignment_csv=align_csv if align_csv.exists() else None,
+        )
+        jsd = float(metrics["median_jsd"])
+        rec = {"function": "deconvolution",
+               "metric": "JSD",
+               "agent_value": round(jsd, 4),
+               "agent_method": pred_csv.parent.name,  # e.g. "spatialdwls"
+               "RMSE": round(float(metrics["total_rmse"]), 4),
+               "n_spots": int(metrics["n_spots"]),
+               "n_cell_types": int(metrics["n_cell_types"]),
+               "row_alignment_mode": metrics.get("row_alignment_mode"),
+               "lower_is_better": True,
+               "truth_table": entry[0],
+               "selection_basis": "composition JSD vs known spot composition (rect_index-coordinate aligned)"}
+        if targets and "JSD" in targets:
+            tv, tm = targets["JSD"]
+            rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                        "delta": round(jsd - float(tv), 4)})
+        else:
+            rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+        records.append(rec)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
 # ── notebook injection ───────────────────────────────────────────────
 
 def _md_cell(text: str) -> dict:
@@ -1823,6 +1892,13 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             try:
                 _cci_figs, _cci_metrics = compute_cci_pathway_f1_metric(out_dir, targets)
                 metrics = (metrics or []) + (_cci_metrics or [])
+            except Exception:
+                pass
+            # deconv real metric: composition JSD vs known spot composition (STdeconv-style).
+            # Returns [] unless the dataset has a matching composition truth (seqFISH+).
+            try:
+                _dec_figs, _dec_metrics = compute_deconv_metric(out_dir, targets)
+                metrics = (metrics or []) + (_dec_metrics or [])
             except Exception:
                 pass
             result["benchmark_metrics"] = metrics
