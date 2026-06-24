@@ -18,6 +18,9 @@ DEFAULT_GMT = bundled_resource(
     "h.all.v7.0.symbols.gmt",
     legacy="vendor/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/h.all.v7.0.symbols.gmt",
 )
+# OPT-20-B: native mouse Hallmark (MSigDB mh.all) so mouse data enriches against species-correct
+# gene sets instead of human h.all + lossy uppercase normalization.
+MOUSE_HALLMARK_GMT = bundled_resource("pathway", "mh.all.v2024.1.Mm.symbols.gmt")
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> Path:
@@ -43,6 +46,25 @@ def _gmt_genes(gmt_path: Path) -> set[str]:
             parts = line.rstrip("\n").split("\t")
             genes.update(part for part in parts[2:] if part)
     return genes
+
+
+def _select_pathway_gmt(ranking, human_gmt: Path, mouse_gmt: Path) -> Path:
+    """OPT-20-B: pick the species-appropriate Hallmark GMT by exact gene-symbol overlap.
+
+    Mouse-style symbols (e.g. ``Tgfb1``) overlap the native mouse GMT but not the upper-cased
+    human GMT; human symbols (``TGFB1``) overlap the human GMT. Returns whichever the ranking
+    overlaps more (case-sensitive), so mouse data enriches against mouse Hallmark instead of
+    human + uppercase. Falls back to ``human_gmt`` on a tie / no overlap / any error.
+    """
+    try:
+        if ranking is None or len(ranking) == 0 or not Path(mouse_gmt).exists():
+            return human_gmt
+        rgenes = set(ranking["gene"].astype(str))
+        human_hits = len(rgenes & _gmt_genes(Path(human_gmt))) if Path(human_gmt).exists() else 0
+        mouse_hits = len(rgenes & _gmt_genes(Path(mouse_gmt)))
+        return mouse_gmt if mouse_hits > human_hits else human_gmt
+    except Exception:
+        return human_gmt
 
 
 def _gmt_to_decoupler_net(gmt_path: Path) -> tuple[pd.DataFrame, int]:
@@ -174,6 +196,10 @@ def run_gseapy_dual_pathway_trial(
         n_ranked_genes=int(len(ranking)),
         min_size=3,
     )
+    # OPT-20-B: when the caller used the default (human) Hallmark, auto-pick the native mouse
+    # Hallmark for mouse-style rankings so enrichment is species-correct instead of uppercased.
+    if Path(gmt_path) == Path(DEFAULT_GMT):
+        gmt_path = _select_pathway_gmt(ranking, DEFAULT_GMT, MOUSE_HALLMARK_GMT)
     ranking, case_warnings, gene_symbol_transform = _maybe_normalize_gene_case_for_gmt(
         ranking,
         gmt_path=gmt_path,
