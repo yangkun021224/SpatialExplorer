@@ -1969,21 +1969,37 @@ writeLines(toJSON(out, auto_unbox = TRUE, null = "null", digits = 15), Sys.geten
 '''
 
 
+def _deconv_cap(explicit: int | None, env_var: str, default: int) -> int:
+    """Resolve a deconvolution cap: explicit arg wins, else the env var (set by --benchmark /
+    fidelity), else the conservative default. Lets --benchmark actually lift the SpatialDWLS caps."""
+    if explicit is not None:
+        return int(explicit)
+    return int(os.environ.get(env_var, str(default)))
+
+
 def run_spatialdwls_deconvolution_adapter(
     *,
     spatial_h5ad: Path,
     reference_h5ad: Path = DEFAULT_BC_SCRNA_H5AD,
     out_dir: Path,
-    max_spots: int = 120,
-    max_reference_cells: int = 600,
-    max_genes: int = 300,
+    max_spots: int | None = None,
+    max_reference_cells: int | None = None,
+    max_genes: int | None = None,
     label_column: str = "celltype_subset",
     seed: int = 13,
 ) -> Path:
-    """Run bounded Giotto SpatialDWLS and write deconvolution_result.v1."""
+    """Run Giotto SpatialDWLS and write deconvolution_result.v1.
+
+    Caps default to the SPATIAL_EXPLORER_DECONV_MAX_* env vars (set to 100k/5k by --benchmark via
+    the fidelity resolver) so a benchmark run uses the FULL reference + gene set; the prior hardcoded
+    600-cell / 300-gene defaults silently bounded the signature and halved JSD quality. Explicit
+    args still override. Mirrors the STAMapper env-cap wiring for cell_type."""
     import anndata as ad
     from spatial_explorer.bridges.r_bridge import run_rscript
 
+    max_spots = _deconv_cap(max_spots, "SPATIAL_EXPLORER_DECONV_MAX_SPOTS", 120)
+    max_reference_cells = _deconv_cap(max_reference_cells, "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS", 600)
+    max_genes = _deconv_cap(max_genes, "SPATIAL_EXPLORER_DECONV_MAX_GENES", 300)
     out_dir.mkdir(parents=True, exist_ok=True)
     reference = ad.read_h5ad(reference_h5ad)
     spatial = ad.read_h5ad(spatial_h5ad)
