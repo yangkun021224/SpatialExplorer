@@ -64,6 +64,14 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                 df = pd.read_csv(sdd)
                 if "n_clusters" in df.columns and len(df):
                     f["n_domains"] = int(df["n_clusters"].iloc[0])
+                # real SDD accuracy vs ground truth — a measured finding the panel may state
+                for col in ("ARI", "ari"):
+                    if col in df.columns and len(df):
+                        try:
+                            f["sdd_ari"] = round(float(df[col].iloc[0]), 4)
+                        except Exception:
+                            pass
+                        break
             svg = out_dir / "csv" / "spatial_variable_genes.csv"
             if svg.exists():
                 df = pd.read_csv(svg)
@@ -86,6 +94,25 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                 pdf = pd.read_csv(pr[0])
             if pdf is not None and "Term" in pdf.columns:
                 f["pathways"] = [str(t)[:40] for t in pdf["Term"].head(4).tolist()]
+                # real enrichment magnitudes (Combined Score / NES) so the panel shows MEASURED
+                # values, not qualitative-only — more pathways than the old 3-name legend.
+                # prefer Combined Score (matches the real pathway_top_terms figure) over Odds Ratio,
+                # in OUR preference order — not the CSV's column order.
+                cols_lower = {str(c).strip().lower(): c for c in pdf.columns}
+                sc = next((cols_lower[p] for p in
+                           ("combined score", "combined_score", "nes", "odds ratio", "score")
+                           if p in cols_lower), None)
+                if sc:
+                    scored = []
+                    for t, s in zip(pdf["Term"].head(8).tolist(), pdf[sc].head(8).tolist()):
+                        try:
+                            scored.append((str(t)[:36], round(float(s), 1)))
+                        except Exception:
+                            pass
+                    if scored:
+                        f["pathways_scored"] = scored
+                        f["pathway_score_label"] = (
+                            "Combined Score" if "combined" in str(sc).lower() else str(sc))
             cci = out_dir / "csv" / "inter_domain_spatial_contacts.csv"
             if cci.exists():
                 df = pd.read_csv(cci)
@@ -100,6 +127,15 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
     if not f["n_domains"] and any(fn.get("function") == "spatial_domain_detection"
                                   for fn in report.get("functions", [])):
         f["n_domains"] = 6
+    # authoritative real metrics from the assembled benchmark_metrics (overrides CSV if present)
+    try:
+        bm = {m.get("metric"): m for m in (report.get("benchmark_metrics") or [])}
+        for key, metric in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI")):
+            val = bm.get(metric, {}).get("agent_value")
+            if val is not None:
+                f[key] = round(float(val), 4)
+    except Exception:
+        pass
     return f
 
 
@@ -128,6 +164,24 @@ def _nd(f: dict) -> int:
     return f.get("n_domains") or 6
 
 
+def _pathway_list_text(f: dict, n: int = 6) -> str:
+    """Real enriched pathways WITH measured scores when available (e.g. 'OXPHOS (Combined Score
+    846)'), else fall back to names. Lets the panel show measured magnitude, not just 3 names."""
+    scored = f.get("pathways_scored") or []
+    if scored:
+        label = f.get("pathway_score_label", "Combined Score")
+        return "; ".join(f"{t} ({label} {s})" for t, s in scored[:n])
+    return "; ".join((f.get("pathways") or [])[:4]) or "top enriched pathways"
+
+
+def _domains_text(f: dict) -> str:
+    """Domain count, annotated with the real ARI vs ground truth when it was measured."""
+    nd = _nd(f)
+    ari = f.get("sdd_ari")
+    base = f"{nd} distinct spatial domains"
+    return base + (f" (recovered at ARI {ari} vs the annotated regions)" if ari is not None else "")
+
+
 DEFAULT_VIEWS: list[ViewSpec] = [
     ViewSpec(
         key="overview", title="Photorealistic spatial organization", function=None, refine=True),
@@ -136,9 +190,9 @@ DEFAULT_VIEWS: list[ViewSpec] = [
         focus=lambda f, nd: (f"FOCUS OF THIS PANEL: emphasise the {nd} spatial domains as bold, "
                              "clearly-separated coloured regions that reveal the tissue's spatial "
                              "architecture, with a clean domain legend."),
-        overview_element=lambda f: (f"{_nd(f)} distinct spatial domains as elegant semi-transparent "
-                                    f"colour regions over the tissue, with a compact domain legend "
-                                    f"(label them D1-D{_nd(f)})")),
+        overview_element=lambda f: (f"{_domains_text(f)} — as elegant semi-transparent colour regions "
+                                    f"over the tissue, with a compact domain legend (label them "
+                                    f"D1-D{_nd(f)}); if an ARI is given, state it on the domain legend")),
     ViewSpec(
         key="domain_identity", title="Domain map with measured marker genes",
         function="spatial_domain_detection",
@@ -190,11 +244,12 @@ DEFAULT_VIEWS: list[ViewSpec] = [
         # OPT-6: pathway is a single GLOBAL ORA/prerank, never per-domain/region-specific.
         # Frame as whole-tissue, not a spatial per-domain activity map.
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: show the WHOLE-TISSUE (global) top enriched pathways "
-                             f"({'; '.join(f['pathways'][:3])}) as a clean labelled list / bar legend "
-                             "(computed globally over the whole tissue, NOT spatially resolved)."),
-        overview_element=lambda f: (f"whole-tissue (global) top enriched pathways "
-                                    f"({'; '.join(f['pathways'][:4]) or 'top enriched pathways'}) as a "
-                                    "compact labelled legend")),
+                             f"as a clean horizontal BAR CHART with each bar labelled by its measured "
+                             f"magnitude: {_pathway_list_text(f, 6)} (bar length proportional to the "
+                             "listed score; computed globally over the whole tissue, NOT spatially "
+                             "resolved). Make the bar chart the focus, not a decorative tissue image."),
+        overview_element=lambda f: (f"whole-tissue (global) top enriched pathways as a compact labelled "
+                                    f"bar legend with measured scores ({_pathway_list_text(f, 4)})")),
     ViewSpec(
         key="celltype", title="Cell-type spatial distribution", function="cell_type_annotation",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise the spatial distribution of annotated cell "
@@ -244,9 +299,10 @@ _NO_FABRICATION_CLAUSE = (
     " STRICT HONESTY: depict ONLY the analysis findings named above. Do NOT invent or "
     "add cell-type / cell-population identities, ligand-receptor pairs, directional "
     "signalling arrows, or pathway-activity overlays that are not explicitly listed above. "
-    "Do NOT print precise numeric values, p-values, FDR / q-values, -log10 statistics, or "
-    "numbered axis scales — convey only QUALITATIVE / relative magnitude (e.g. low-to-high, "
-    "or relative bar lengths WITHOUT any numbers); exact numbers are reported separately. "
+    "You MAY label the exact MEASURED values that ARE explicitly listed in the findings above "
+    "(e.g. a pathway's Combined Score, the domain ARI) — render those real numbers accurately as "
+    "data labels / proportional bars. But do NOT invent, estimate or add any OTHER numeric values, "
+    "p-values, FDR / q-values, -log10 statistics, or numbered axis scales that are NOT given above. "
     "Do NOT depict anatomical structures, named tissue regions, or a tissue EXTENT BEYOND "
     "what the listed findings cover — render only the sampled region/cell-types actually "
     "measured, never an idealized full-organ atlas or extra cell types."
