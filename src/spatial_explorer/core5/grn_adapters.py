@@ -118,7 +118,7 @@ def _dense_matrix(x: Any) -> np.ndarray:
     return x.toarray() if hasattr(x, "toarray") else np.asarray(x)
 
 
-def _select_variable_genes(adata: Any, max_genes: int) -> Any:
+def _select_variable_genes(adata: Any, max_genes: int, protect_genes: Any = None) -> Any:
     if adata.n_vars <= max_genes:
         return adata
     x = _dense_matrix(adata.X)
@@ -129,7 +129,22 @@ def _select_variable_genes(adata: Any, max_genes: int) -> Any:
     if adata.n_vars <= max_genes:
         return adata
     variances = np.asarray(x.var(axis=0)).ravel()
-    keep = np.sort(np.argsort(variances)[::-1][:max_genes])
+    order = np.argsort(variances)[::-1]
+    protect = {str(g) for g in protect_genes} if protect_genes else set()
+    if not protect:
+        keep = np.sort(order[:max_genes])
+        return adata[:, keep].copy()
+    # TF-aware: retain top-variance protected genes (regulators) through the variance cut so the
+    # downstream TF<->gene overlap is never empty, then fill the remaining budget with top-variance
+    # targets. OPT-10's curated TF list dropped the high-expression pseudo-TFs that used to survive
+    # the pure-variance cut on large transcriptomes (mirrors OPT-19's LR-gene protection for CCI).
+    var_names = [str(g) for g in adata.var_names]
+    is_protected = np.array([g in protect for g in var_names])
+    protected_order = [int(i) for i in order if is_protected[i]]
+    other_order = [int(i) for i in order if not is_protected[i]]
+    n_prot = min(len(protected_order), max(10, max_genes // 5))  # cap regulators ~20% of the budget
+    keep_idx = protected_order[:n_prot] + other_order[: max_genes - n_prot]
+    keep = np.sort(np.array(keep_idx[:max_genes], dtype=int))
     return adata[:, keep].copy()
 
 
@@ -142,6 +157,21 @@ def _read_tf_names(tf_list_path: Path) -> list[str]:
         if value and not value.startswith("#"):
             names.append(value)
     return names
+
+
+def _tf_protect_pool(tf_list_path: Path) -> set[str]:
+    """Union of candidate TF names (requested list + mouse fallback) to protect through gene
+    selection, mirroring _resolve_tf_names' candidate set. Empty on any read error (never raises)."""
+    candidates = [Path(tf_list_path)]
+    if Path(tf_list_path).resolve() == DEFAULT_HUMAN_TF_LIST.resolve() and DEFAULT_MOUSE_TF_LIST.exists():
+        candidates.append(DEFAULT_MOUSE_TF_LIST)
+    pool: set[str] = set()
+    for candidate in candidates:
+        try:
+            pool.update(_read_tf_names(candidate))
+        except Exception:  # noqa: BLE001
+            continue
+    return pool
 
 
 def _resolve_tf_names(
@@ -1115,7 +1145,10 @@ def run_arboreto_grnboost2_adapter(
     if max_cells > 0 and adata.n_obs > max_cells:
         keep = np.sort(rng.choice(adata.n_obs, size=max_cells, replace=False))
         adata = adata[keep, :].copy()
-    adata = _select_variable_genes(adata, max_genes=max_genes)
+    # TF-aware selection (OPT-10 regression fix): protect data-present TFs through the variance cut
+    # so the tree-based GRN adapter always has regulators (dlpfc 33538 genes -> top-variance had
+    # excluded every curated TF after OPT-10 dropped the high-expression pseudo-TFs).
+    adata = _select_variable_genes(adata, max_genes=max_genes, protect_genes=_tf_protect_pool(tf_list_path))
 
     gene_names = list(map(str, adata.var_names))
     tf_names, resolved_tf_list_path, tf_fallback_used = _resolve_tf_names(
@@ -1196,7 +1229,8 @@ def run_genie3_adapter(
     if max_cells > 0 and adata.n_obs > max_cells:
         keep = np.sort(rng.choice(adata.n_obs, size=max_cells, replace=False))
         adata = adata[keep, :].copy()
-    adata = _select_variable_genes(adata, max_genes=max_genes)
+    # TF-aware selection (OPT-10 regression fix): protect data-present TFs through the variance cut.
+    adata = _select_variable_genes(adata, max_genes=max_genes, protect_genes=_tf_protect_pool(tf_list_path))
 
     gene_names = list(map(str, adata.var_names))
     x = _dense_matrix(adata.X)
@@ -1335,7 +1369,10 @@ def run_pyscenic_grnboost2_adapter(
     if max_cells > 0 and adata.n_obs > max_cells:
         keep = np.sort(rng.choice(adata.n_obs, size=max_cells, replace=False))
         adata = adata[keep, :].copy()
-    adata = _select_variable_genes(adata, max_genes=max_genes)
+    # TF-aware selection (OPT-10 regression fix): protect data-present TFs through the variance cut
+    # so the tree-based GRN adapter always has regulators (dlpfc 33538 genes -> top-variance had
+    # excluded every curated TF after OPT-10 dropped the high-expression pseudo-TFs).
+    adata = _select_variable_genes(adata, max_genes=max_genes, protect_genes=_tf_protect_pool(tf_list_path))
 
     gene_names = list(map(str, adata.var_names))
     tf_names, resolved_tf_list_path, tf_fallback_used = _resolve_tf_names(
@@ -1707,7 +1744,8 @@ def run_dictys_adapter(
     if max_cells > 0 and adata.n_obs > max_cells:
         keep = np.sort(rng.choice(adata.n_obs, size=max_cells, replace=False))
         adata = adata[keep, :].copy()
-    adata = _select_variable_genes(adata, max_genes=max_genes)
+    # TF-aware selection (OPT-10 regression fix): protect data-present TFs through the variance cut.
+    adata = _select_variable_genes(adata, max_genes=max_genes, protect_genes=_tf_protect_pool(tf_list_path))
     adata.var_names_make_unique()
     initial_gene_count = int(adata.n_vars)
 
