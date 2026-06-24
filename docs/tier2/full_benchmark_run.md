@@ -720,3 +720,40 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **端到端重跑确认(金标准)✅**:`run_agent.py --dataset mosta_e105_cci --core8-pipeline --benchmark`(rc=0,全 8 function 执行:5 ready/1 proxy/2 blocked=cell_type/deconv 无 reference 属预期;CCI+GRN OK)→ `analysis_report.json → benchmark_metrics` 现含 `['ARI','NMI','downstream_clustering_ARI','pathway_f1']`,其中 **pathway_f1=0.4571**(P0.432 R0.485 TP16/FP21/FN17,benchmark_claim_ready=false)。证明该指标经产品真入口自动产出;同时整条流水线带 round-1→4 + R2-D + 接线全部改动端到端跑通(改代码再重跑,非打补丁)。
 - 测试:`tests/test_compute_cci_pathway_f1_metric.py`(4:真算 + 无匹配组织 + 无互作表 + never-raises)。213 相关测过。
 - **诚实定位**:这是**诊断指标**(method paper-aligned,但非榜单 claim);要升级为可 claim 需断言 dataset_id + method_config_present(诚实门已留接口)。
+
+## ⑬ Run-4 全 8 数据集刷新 + post-run4 修复 (2026-06-24)
+> 用户授权完整 run-4(12 DLPFC→1 代表 + 7)验证全部累积修复 + 找新共性问题,之后冻结跑 19。
+
+### ⑬.1 Run-4 最终主功能指标(全 8,串行,--benchmark)
+| 数据集 | 功能 | 指标 | 结果 | 对标 |
+|---|---|---|---|---|
+| dlpfc151673 | SDD | ARI/NMI | **0.6477 / 0.7404** | 超 target 0.55/0.64 (+0.10) |
+| starmap | SDD | ARI | **0.5734** | 超 STAGATE 0.307 (+0.27) |
+| retina | cell_type | Accuracy | **0.8721** | 匹配/超 STAMapper ~0.82-0.86 |
+| hypothalamic | cell_type | Accuracy | **0.9081** | **超 STAMapper 0.863 (+0.045)** |
+| mosta | CCI | pathway_f1 | **0.4571** | paper SpaCCI 0.52 的 88% |
+| dlpfc/her2st | SVG | downstream ARI | 0.4886 / 0.1301 | real-data track |
+| seqfish | deconv | JSD | 0.1476(见 ⑬.4) | best-of-16 ref 0.0637 |
+| ipmn | CCI | — | 诚实留空(无匹配组织真值) | — |
+- 中断一次(mosta 6/8,~01:52,非重启/非崩溃,疑 VLM 重试内存压力)→ checkpoint 协议恢复(删半截 + resume,跳过 5 个 .DONE)。
+
+### ⑬.2 GRN OPT-10 回归修复 ✅ (commit 3c76439)
+- run4 暴露:`run_arboreto_grnboost2_adapter` 先按方差截 top-N 基因再交 TF;OPT-10 删掉的高表达伪 TF(ENO1/PKM/RPL6)正是大转录组 top-variance 里仅有的 TF → 选中子集 TF 重叠=0 → fallback。仅 dlpfc(33538 基因)中招,her2st/ipmn/鼠 OK(共性窄,但旗舰 SDD 数据集真回归)。
+- 修:`_select_variable_genes` 加 `protect_genes`(保留数据中 TF 过截断,~max_genes//5 上限)+ `_tf_protect_pool`(人+鼠 fallback TF 并集),thread 进 4 个 TF-resolving adapter(scing 无 TF 不动)。镜像 OPT-19。
+- 真 dlpfc adata 验证:OLD raise "no TF overlap";NEW tf_names=50。TDD `tests/test_grn_tf_aware_selection.py`。
+
+### ⑬.3 deconv JSD 接进 benchmark_metrics ✅ (commit 8b6f79c)
+- 发现:deconv 跑了但 JSD 从未进 benchmark_metrics(full_run_1/2/4 皆空)——与 CCI 接线前同类 gap。
+- 修:`compute_deconv_metric`(core8_figures)wired 进 enrich_outputs_with_figures。**关键**:pred 是 rect_index-keyed 带缺口、truth 是 coordinate-keyed → 位置对齐错!必须用 `seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv` row-alignment。仅 seqfish 有组成真值(其余返回 [])。真验证 JSD=0.1476。TDD `tests/test_compute_deconv_metric.py`(4)。
+
+### ⑬.4 deconv 质量 gap = 冻结决策(非 bug,task #26)
+- run4 单盲跑 SpatialDWLS JSD=0.1476 vs 预计算 best-of-16 ref 0.0637。差距是**配置/marker 基因**(0.0637 是 16 个离线配置里最优,非单盲跑;SpatialDWLS 无 epochs——phase24 "epochs=2" 是 DestVI 的,误植)。诚实立场:报真实 0.1476;追 0.0637 = 配置优化/有刷分风险 → 冻结时用户定。
+
+### ⑬.5 VLM 预测可视化图"太空"——绘图逻辑修复 ✅ (commit c23dc97)
+- 用户:VLM 图太干净、推理信息太少(06_pathway 仅 3 通路定性 vs 真图 11 通路带 Combined Score 846/178/78.8)。根因:`_gather_findings` 只取名字 + `_NO_FABRICATION_CLAUSE`(R2-C)禁了所有数字(矫枉过正——R2-C 真正担心的是 image2 **编造**数字因为 findings 没值)。
+- 修绘图**逻辑**(唯一剩的绘图问题=用户在换的 image-render API):`_gather_findings` 取真实 pathway Combined Score(优先于 Odds Ratio)+ domain ARI;`_NO_FABRICATION_CLAUSE` **允许** findings 里明列的真实测量值(仍禁编造数字 + 编造生物学/解剖,R2-C tokens 保留);pathway 视图→带真分数的横向 bar chart,domains 视图→图例标真 ARI。OPT-6 保留(不编 per-domain 身份)。真 dlpfc 验证:846.4 + ARI 0.6477 入 prompt。TDD `tests/test_cartographer_richer_panels.py`(5);R2-C 测仍绿。
+- **render 仍待用户新 API**:换好 API 重绘即见富面板。
+
+### ⑬.6 当前状态
+- **代码侧:GRN + deconv 接线 + VLM 逻辑 全修完并提交**(3 commit:3c76439/8b6f79c/c23dc97)。
+- **项目现仅剩**:① 用户的 image-render API(换好重绘 VLM 图);② deconv 质量 gap 冻结决策(#26)。其余 = 预存在基线测试失败(audit/manifest,非本次)+ retina-CCI-0(低价值)。

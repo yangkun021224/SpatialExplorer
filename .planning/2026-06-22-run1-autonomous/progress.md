@@ -340,3 +340,54 @@
 - **配置**:全 `--core8-pipeline --benchmark`;deconv/cell_type 加 reference(--benchmark 抬 STAMapper cap 到 100k/60,避 mode-collapse)。3 个 ref 文件确认存在。
 - **启动**:driver pid 113731,首个 dlpfc pid 113794。预计 ~5-8h 串行。
 - **下一步**:.DONE 出现即逐个深析 output(不偷懒),编录新共性 bug → 修 → loop。重点确认 mosta CCI pathway_f1 入报告。
+
+### Phase 17 续 — Run-4 数据集 1/8 (dlpfc151673_visium) 分析 ✅
+- **指标全健康**:SDD ARI **0.6477**(target 0.55,+0.098 胜)/NMI 0.7404(+0.098 胜);SVG downstream ARI 0.4886(Banksy+Leiden);**CCI pathway_f1=0.4**(P0.53 R0.32 TP9 vs Table S2 DLPFC 标准)——CCI 接线对 DLPFC 也触发(dir 名含 "dlpfc"→S2),bonus 数据点。
+- **🔴 新共性 bug 发现 — GRN OPT-10 回归**(task #23):`run_arboreto_grnboost2_adapter` 的 `_select_variable_genes` 先按方差截 top-N(TF-盲)再交 TF → OPT-10 curated 人 TF 列删掉了高表达伪 TF(ENO1/PKM/RPL6,正是过去能进 top-variance 的),导致选中子集 TF 重叠=0 → GRN_ADAPTER_FALLBACK。
+  - **证据**:full_run_2/3 dlpfc GRN 成功(edges=3588 tfs=12);full_run_4 失败。TF 列与全 var_names 重叠 1387/33538(列没问题,选中子集才是)。
+  - **预测共性**:影响全部人类数据集(her2st/seqfish/ipmn);鼠(mosta)OK(鼠列未动)。待 her2st/seqfish/ipmn 完成确认。
+  - **修法**(post-run4,守 run4 单版本快照):`_select_variable_genes` 加 `protect_genes`(保留数据中存在的 TF 过截断,~max_genes//5 上限同 line 996 子进程路径,再补方差),thread TF pool 进 5 个 caller。镜像 OPT-19 LR 保护。TDD + 在 full_run_4/dlpfc adata 验证 edges>0。
+- **次要**:API failover(9527code.com APIConnectionError→failover,环境性,已自愈,非 bug)。
+- **决策**:run4 不中途改码(科学完整性=单版本);继续逐个分析,完成后一起修复 + 定向重验。
+
+### Phase 17 续 — Run-4 数据集 2-3/8 (starmap, her2st) 分析 ✅ + GRN 共性修正
+- **starmap (鼠 SDD)**:SDD ARI **0.5734**(target 0.307,**+0.266 大胜 STAGATE**)/NMI 0.6962;SVG downstream 0.4772;**GRN EVIDENCE edges=7716 tfs=26**(鼠,正常)✓ 对照确认 OPT-10 诊断(鼠列未动)。
+- **her2st (人 SVG)**:SDD ARI 0.1793/NMI 0.148(肿瘤交错,SDD 非主功能);SVG downstream **0.1301**(主功能,与历史 0.144 一致,肿瘤空间交错本就低);**GRN EVIDENCE edges=3289 tfs=11**(人,**居然正常!**)。
+- **🔧 GRN 共性修正(重要)**:her2st 是人类但 GRN 成功 → 回归**不是"全部人类数据集"**,而是**大转录组数据集**(dlpfc 33538 基因 → top-300 方差选择排除全部 curated TF)。her2st(基因集小/curated)top-variance 仍含 TF。→ bug 真实(dlpfc 确回归)但共性窄于预测,取决于 n_genes + 方差分布。fix(TF-aware 选择)仍正确(让 GRN 不论基因集大小都稳)。待 ipmn/seqfish 确认(若也大转录组→也中招)。
+- ipmn 4/8 在跑(人 CCI;预期**无 pathway_f1**,因 ipmn 不在 mosta/dlpfc 组织映射,守诚实)。
+
+### Phase 17 续 — Run-4 数据集 4/8 (ipmn_hg1_cci) 分析 ✅
+- **诚实行为确认**:ipmn 产 51 CCI 互作但 **pathway_f1 不出现**(不在 mosta/dlpfc 组织映射)✓ 守不臆造。
+- GRN **EVIDENCE edges=897 tfs=3**(人,19730 基因,勉强工作,tfs=3 临界)。
+- SDD/SVG ARI ~0.04(预期噪声;ipmn 是 CCI 数据集非 SDD/SVG 基准,gt_col 非真域标签——非新 bug)。
+- **GRN 回归 scope 进一步收窄**:仅 dlpfc(33538 基因,最大转录组)失败;ipmn(19730,tfs=3 临界)、her2st、鼠 均工作 → **dlpfc-specific 非共性**。仍值得修(旗舰 SDD 数据集 GRN 回归 + tfs=3 临界说明 fix 提升鲁棒性)。降级 P2(单数据集回归,非共性)。
+- seqfish 5/8 在跑(deconv,需 ref)。剩 mosta/retina/hypo。
+
+### Phase 17 续 — Run-4 数据集 5/8 (seqfish_plus_deconv) 分析 ✅
+- deconv **执行成功**(executed,blocked=[],ref 提供)→ 产 `deconvolution_result.v1.{csv,json}`(spatialdwls);GRN EVIDENCE edges=6273 tfs=21(人,10000 基因,正常)。
+- **benchmark_metrics 空**——但 full_run_1/2 seqfish 也空 → **非回归,是预存在 gap**:deconv JSD 从未接进 benchmark_metrics(只离线/leaderboard 算)。与 CCI pathway_f1 接线前同类 gap。
+- **task #24 候选**(post-run4,需用户点头):像 CCI 一样把 deconv JSD 接进 enrich_outputs_with_figures(补全 5 个 benchmarked 功能覆盖)。feature 非 bug。
+- mosta 6/8 在跑(关键 CCI pathway_f1 检查点)。剩 retina/hypo。
+
+### Phase 17 — Run-4 中断 + checkpoint 恢复 (01:52 mosta 死, 02:01 恢复)
+- **中断**:driver + mosta(6/8)于 ~01:52 双双消失。**非重启**(uptime 6:30 连续)、**非 Python crash**(0 traceback)。mosta 跑 ~37min 到 figures/VLM 阶段死,日志尾部是 9527code.com LLM endpoint InternalServerError failover 风暴。run4 已存活 ~6 个 tick(00:00→01:44),故非常规 tick/harness 杀;/model 在死后 7min(非诱因)。真因未定(VLM 重试内存压力 / WSL cgroup sweep,dmesg 无 sudo 不可证)。
+- **恢复**(checkpoint 协议):删半截 mosta 目录(无 .DONE)→ setsid nohup 重启 driver → SKIP 5 个 .DONE → 重跑 mosta(pid 2058)。确认单 driver(1995)+ 单 mosta,ppid 链干净,无双跑。
+- **5/8 完成**:dlpfc/starmap/her2st/ipmn/seqfish。剩 mosta(重跑中)+ retina + hypo。
+- **韧性策略**:每 tick 检查 driver 存活,死则再 checkpoint-resume(自愈)。
+
+### Phase 17 续 — Run-4 数据集 6-7/8 (mosta, retina) 分析 ✅
+- **mosta (鼠 CCI)**:CCI **pathway_f1=0.4571**(P0.43 R0.48,与独立验证分毫不差)= paper SpaCCI 0.52 的 88% ✓✓;SDD/SVG 次要(0.31/0.48,CCI 数据集噪声)。
+- **retina (鼠 cell_type)**:**Accuracy=0.8721**(n=10842,7 类,STAMapper)= 匹配/超 STAMapper(~0.82-0.86),高于历史 0.8221;SVG downstream 0.7883(强);GRN EVIDENCE edges=11310 tfs=50(鼠,正常)→ 再证 GRN 回归仅 dlpfc-large-transcriptome。blocked=[]。
+- **7/8 完成**。hypo 8/8(最后+最难,12 类 cell_type,mode-collapse 风险点)在跑。
+- **阶段总评**:已完成主功能指标全健康——SDD 双超基准、cell_type retina 0.87 匹配 SOTA、CCI mosta 0.4571 达 paper 88%、SVG 强。4 轮+R2-D 修复端到端成立。
+
+### ⛔ 硬停规则(用户指令 2026-06-24)
+- **冻结点 = HARD STOP**。自主推进至:run4 完成 → 最终分析 → 修 GRN(#23)+ deconv 接线(#24)→ 全量回归门绿 → 定向重验 → **冻结代码(commit/tag)**。
+- **到此停下,明确报告"已就绪,等你命令开 19-run",NOT 自动启动 19-run。** 必须用户显式命令才开。
+- loop 继续跑(监控 run4 + 自主修复 + 自愈),但**绝不越过冻结点**。
+
+### Phase 17 完成 — Run-4 全 8 数据集 ✅ (03:55 RUN-4 ALL_DONE)
+- **hypo cell_type Accuracy=0.9081**(n=20000,macro_f1=0.69)= **超 STAMapper 0.863 (+0.045)**,高于历史 0.8843;GRN EVIDENCE edges=2862 tfs=18(鼠正常)。
+- **最终主功能指标(8/8)**:SDD dlpfc 0.6477(超+0.10)/starmap 0.5734(超+0.27);cell_type retina 0.8721 / **hypo 0.9081(超 SOTA)**;CCI mosta 0.4571(paper 88%);SVG dlpfc 0.4886 / her2st 0.1301;deconv seqfish(gap #24);ipmn CCI 诚实留空。
+- **结论**:rounds 1-4 + R2-D + CCI 接线全部端到端成立;cell_type 双双超 SOTA。共发现 2 项待处理:GRN dlpfc 回归(#23)、deconv JSD gap(#24)。
+- **下一步**:post-run4 修复(#23 GRN + #24 deconv,TDD)→ 回归门 → 冻结 → ⛔ 停等用户。
