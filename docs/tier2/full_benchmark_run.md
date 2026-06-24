@@ -716,6 +716,7 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 - **bundle** `enrichr.KEGG_2016.gmt`(293 通路)进 `resources/pathway/`;`KEGG_2016_GMT` 常量进 `pathway_adapters.py`。
 - **真数据验证**(真 mosta run dir + bundle GMT + 真 Table S3):**pathway_f1=0.4571**(P0.432 R0.485 TP16/FP21/FN17,28 LR 基因/46 富集通路)= 复现独立验证 0.457,精确一致。
 - **诚实降级验证**(真 run dir):retina/ipmn/her2st/hypothalamic **均返回 0 记录**(有互作表但无匹配组织真值)→ 只有 mosta 出数。
-- **逻辑严密性**:CCI 记录 append 进与已证 ARI/NMI/SVG 同一个 `metrics` 列表 → 必随 `result["benchmark_metrics"]` 落进 `analysis_report.json`(与 ARI/NMI 同机制)。重跑 `run_agent.py --dataset mosta_e105_cci --core8-pipeline` 即在报告里见到该指标。
+- **逻辑严密性**:CCI 记录 append 进与已证 ARI/NMI/SVG 同一个 `metrics` 列表 → 必随 `result["benchmark_metrics"]` 落进 `analysis_report.json`(与 ARI/NMI 同机制)。
+- **端到端重跑确认(金标准)✅**:`run_agent.py --dataset mosta_e105_cci --core8-pipeline --benchmark`(rc=0,全 8 function 执行:5 ready/1 proxy/2 blocked=cell_type/deconv 无 reference 属预期;CCI+GRN OK)→ `analysis_report.json → benchmark_metrics` 现含 `['ARI','NMI','downstream_clustering_ARI','pathway_f1']`,其中 **pathway_f1=0.4571**(P0.432 R0.485 TP16/FP21/FN17,benchmark_claim_ready=false)。证明该指标经产品真入口自动产出;同时整条流水线带 round-1→4 + R2-D + 接线全部改动端到端跑通(改代码再重跑,非打补丁)。
 - 测试:`tests/test_compute_cci_pathway_f1_metric.py`(4:真算 + 无匹配组织 + 无互作表 + never-raises)。213 相关测过。
 - **诚实定位**:这是**诊断指标**(method paper-aligned,但非榜单 claim);要升级为可 claim 需断言 dataset_id + method_config_present(诚实门已留接口)。

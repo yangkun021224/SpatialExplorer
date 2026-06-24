@@ -327,3 +327,9 @@
 - **逻辑严密**:append 进与已证 ARI/NMI 同一 metrics 列表 → 必落 analysis_report.json。
 - 测试:`tests/test_compute_cci_pathway_f1_metric.py`(4);213 相关测过。full-suite 门运行中。
 - **回头检查**: ✅ 接进的是真 assembler(查证 mosta analysis_report.json 实缺 CCI);组织特异防错配(非按物种乱套 S3);诚实降级(retina 0-互作);诚实门防榜单越权;bundle 资源非 vendor 硬路径。
+
+### Phase 16 续 — 端到端重跑确认(金标准)✅
+- `run_agent.py --dataset mosta_e105_cci --core8-pipeline --benchmark`(真产品入口,detached,rc=0,~50min)→ `analysis_report.json → benchmark_metrics` 现含 **`pathway_f1=0.4571`**(P0.432 R0.485 TP16/FP21/FN17,kegg_enrichment,benchmark_claim_ready=false),与 ARI/NMI/downstream_clustering_ARI 并列。
+- 全 8 function 执行(5 ready/1 proxy/2 blocked=cell_type/deconv 无 reference 属预期;CCI 复现 50 互作、GRN edges=6553)。= 整条流水线带 round-1→4+R2-D+接线全部改动端到端跑通。
+- **改代码再重跑(非打补丁)兑现**:item #1 金标准验证完成。validation run dir = outputs/r2d_wiring_validation/(outputs/ gitignored)。
+- **回头检查**: ✅ 不止函数级验证,跑了真入口端到端;指标确入报告;诚实门 false 保留;n_lr_genes 30 vs 28(SpaCCI 轻微随机)但 F1 稳定 0.4571。
