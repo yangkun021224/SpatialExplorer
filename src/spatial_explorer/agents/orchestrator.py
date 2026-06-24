@@ -2396,25 +2396,23 @@ class Orchestrator:
         if not cols:
             return ""
 
-        # ── 1. Try to extract (column, ARI) pairs from findings ──
-        # Patterns: "ARI = 0.72", "ARI: 0.72", "ari=0.72"
-        # We scan line-by-line and associate ARI with the nearest column name.
-        col_ari: dict[str, float] = {}
-        for line in findings.splitlines():
-            ari_match = re.search(
-                r"[Aa][Rr][Ii]\s*[=:]\s*(0\.\d+)", line
-            )
-            if not ari_match:
-                continue
-            ari_val = float(ari_match.group(1))
-            # Find which column this line refers to
-            for c in cols:
-                if c in line:
-                    col_ari[c] = max(col_ari.get(c, -1), ari_val)
-
-        if col_ari:
-            best = max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
-            return best
+        # ── 1. Real ARI in findings dominates — ONLY when leakage is explicitly allowed ──
+        # In the blind benchmark, tools have NO ground-truth access and never print ARI, so this
+        # path never fires (verified: 0 "ARI=" in real step-findings). Gated behind the same
+        # SE_ALLOW_SELECTION_LEAKAGE flag as selection_policy so a stray ARI string can never
+        # silently drive GT-guided domain selection in a benchmark run (red-line foot-gun removed).
+        if os.getenv("SE_ALLOW_SELECTION_LEAKAGE", "").strip().lower() in {"1", "true", "yes"}:
+            col_ari: dict[str, float] = {}
+            for line in findings.splitlines():
+                ari_match = re.search(r"[Aa][Rr][Ii]\s*[=:]\s*(0\.\d+)", line)
+                if not ari_match:
+                    continue
+                ari_val = float(ari_match.group(1))
+                for c in cols:                      # associate ARI with the column on this line
+                    if c in line:
+                        col_ari[c] = max(col_ari.get(c, -1), ari_val)
+            if col_ari:
+                return max(col_ari, key=col_ari.get)  # type: ignore[arg-type]
 
         # ── 1a. Biology breaks PAS TIES only (never overrides a clear PAS winner) ──
         # The live DLPFC-151673 run showed biology overriding a clearly-more-coherent tool

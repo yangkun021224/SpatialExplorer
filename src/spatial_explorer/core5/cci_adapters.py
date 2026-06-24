@@ -776,6 +776,14 @@ def _spacci_result_rows(
             "method_output_level": "spacci_global_pvalue",
         }
     )
+    # Honesty floor: SpaCCI's aggregated GLOBAL p underflows to a literal 0.0 for the strongest
+    # interactions — an impossible exact probability. Floor exact zeros to a documented resolution
+    # so we report "p <= floor" (still significant) rather than a fabricated 0.0. Only exact zeros
+    # are touched; legitimate small p-values are preserved; significance/F1 are unaffected.
+    import os as _os
+    _p_floor = float(_os.environ.get("SPATIAL_EXPLORER_CCI_PVALUE_FLOOR", "1e-4"))
+    for _pcol in ("spacci_pvalue", "spacci_adjusted_pvalue"):
+        result.loc[result[_pcol] <= 0.0, _pcol] = _p_floor
     result["significant"] = result["spacci_pvalue"].le(float(pvalue_threshold)).fillna(False)
     if expose_generic_pvalue:
         result["pvalue"] = result["spacci_pvalue"]

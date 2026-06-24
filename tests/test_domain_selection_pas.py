@@ -40,8 +40,19 @@ def test_pas_near_tie_breaks_by_platform_priority():
     assert _select(cols, "", platform_context=_visium(), col_pas=pas) == "graphst_domains"
 
 
-def test_ari_still_wins_when_present():
-    # If real ARI is in findings (rare in-run), it still dominates over PAS.
+def test_ari_in_findings_ignored_by_default_blind(monkeypatch):
+    # Red-line: a stray ARI in findings must NOT drive selection in a blind benchmark run.
+    # Without the leakage flag, PAS decides (stagate far more coherent) — ARI is ignored.
+    monkeypatch.delenv("SE_ALLOW_SELECTION_LEAKAGE", raising=False)
+    cols = ["graphst_domains", "stagate_domains"]
+    findings = "graphst_domains ARI=0.61\nstagate_domains ARI=0.40"
+    pas = {"graphst_domains": 0.148, "stagate_domains": 0.022}
+    assert _select(cols, findings, platform_context=_visium(), col_pas=pas) == "stagate_domains"
+
+
+def test_ari_wins_only_when_leakage_explicitly_allowed(monkeypatch):
+    # The legacy ARI-dominates path still works, but ONLY behind SE_ALLOW_SELECTION_LEAKAGE=1.
+    monkeypatch.setenv("SE_ALLOW_SELECTION_LEAKAGE", "1")
     cols = ["graphst_domains", "stagate_domains"]
     findings = "graphst_domains ARI=0.61\nstagate_domains ARI=0.40"
     pas = {"graphst_domains": 0.148, "stagate_domains": 0.022}

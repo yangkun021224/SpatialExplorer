@@ -29,10 +29,20 @@ def harmonize_predicted_labels(y_pred: Any, truth_labels: Any) -> list[str]:
     predicted label only maps to a GT label when their normalized forms are EQUAL, so it can
     never invent a correct call between two genuinely distinct cell types.
     """
+    # Guard the empty normalized form: bare generic labels ("Neurons", "Cells", "positive") all
+    # normalize to '' after dropping generic tokens. Keying/looking-up on '' would make genuinely
+    # DISTINCT types interchangeable and credit a wrong call by peeking at the GT vocabulary
+    # (a latent GT-leak). Never map when the normalized form is empty.
     truth_norm: dict[str, str] = {}
     for t in {str(x) for x in truth_labels}:
-        truth_norm.setdefault(_normalize_celltype_label(t), t)
-    return [truth_norm.get(_normalize_celltype_label(p), str(p)) for p in y_pred]
+        n = _normalize_celltype_label(t)
+        if n:
+            truth_norm.setdefault(n, t)
+    out: list[str] = []
+    for p in y_pred:
+        n = _normalize_celltype_label(p)
+        out.append(truth_norm[n] if n and n in truth_norm else str(p))
+    return out
 
 
 def score_cell_type_predictions(

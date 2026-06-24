@@ -352,6 +352,18 @@ def run_scrublet_qc_trial(
     subset = adata[obs_idx, np.sort(gene_idx)].copy()
     matrix = subset.X.toarray() if hasattr(subset.X, "toarray") else np.asarray(subset.X)
 
+    # Low-gene guard: scrublet's PCA / gene-variability step degenerates on very-low-gene panels
+    # (e.g. 160-gene MERFISH -> numpy "nonzero on 0d arrays"), failing through every candidate PC
+    # and emitting a scary traceback. Skip cleanly with a clear reason instead of grinding; PCA-based
+    # doublet detection isn't meaningful on a small targeted panel anyway. QC otherwise unaffected.
+    min_genes_for_scrublet = int(
+        __import__("os").environ.get("SPATIAL_EXPLORER_QC_SCRUBLET_MIN_GENES", "200"))
+    if matrix.shape[1] < min_genes_for_scrublet:
+        raise RuntimeError(
+            f"scrublet doublet detection skipped: {matrix.shape[1]} genes < "
+            f"SPATIAL_EXPLORER_QC_SCRUBLET_MIN_GENES={min_genes_for_scrublet} — too "
+            f"low-dimensional for PCA-based doublet scoring on this panel (QC otherwise unaffected)")
+
     scrub = scr.Scrublet(matrix, random_state=random_state)
     candidate_pcs = [max(2, min(30, matrix.shape[0] - 2, matrix.shape[1] - 2)), 15, 8, 5, 2]
     min_counts = int(__import__("os").environ.get("SPATIAL_EXPLORER_QC_SCRUBLET_MIN_COUNTS", "1"))
