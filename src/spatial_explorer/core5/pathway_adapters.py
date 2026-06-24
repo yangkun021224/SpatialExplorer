@@ -21,6 +21,13 @@ DEFAULT_GMT = bundled_resource(
 # OPT-20-B: native mouse Hallmark (MSigDB mh.all) so mouse data enriches against species-correct
 # gene sets instead of human h.all + lossy uppercase normalization.
 MOUSE_HALLMARK_GMT = bundled_resource("pathway", "mh.all.v2024.1.Mm.symbols.gmt")
+# R2-D wiring: enrichr KEGG_2016 gene sets (terms carry the KEGG pathway number, hsaNNNNN) — the
+# universe for paper-aligned CCI pathway-F1 (KEGG enrichment of detected LR genes vs Tables S2/S3).
+KEGG_2016_GMT = bundled_resource(
+    "pathway",
+    "enrichr.KEGG_2016.gmt",
+    legacy="vendor/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/enrichr.KEGG_2016.gmt",
+)
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> Path:

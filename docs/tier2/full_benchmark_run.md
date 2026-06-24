@@ -704,4 +704,18 @@ Run 1 是**盲跑,GT 不进任何决策**,仅离线打分用。代码级机制(�
 ### ⑪.3 四轮总结
 - 全部 round-1~4 修复 = TDD + Run 验证 + 全量门净零回归。**⑩.1 的两个"必须用户介入"项现已全部解锁并修复**(用户分别提供了 GMT 文件与原文方法)。
 - 剩余仅 **retina-CCI-0**(retina-specific、非基准、低价值 deferred)。
-- 可选后续(非本次范围):把 `score_cci_pathway_f1_via_kegg_enrichment` wire 进基准指标流水线(`project_benchmark_metrics_computed`),使 CCI 通路-F1 自动按原文法产出。
+- ~~可选后续~~ → **已做(§⑫)**:把 `score_cci_pathway_f1_via_kegg_enrichment` wire 进基准指标流水线,使 CCI 通路-F1 自动按原文法产出。
+
+## ⑫ CCI 通路-F1 接进 benchmark_metrics 流水线 (2026-06-23,用户授权"接着干")✅
+> 此前发现:`analysis_report.json → benchmark_metrics` 只有 ARI/NMI/SVG/cell_type,**CCI 通路-F1 根本没接进流水线**(0.392 是独立脚本手跑的)。本次让它像 SDD/SVG/cell_type 一样**自动产出**。
+
+- **新函数** `compute_cci_pathway_f1_metric(out_dir, targets, *, truth_dir, kegg_gmt)`(`core8_figures.py`),wired 进 `enrich_outputs_with_figures`(benchmark_metrics 装配器,与 `compute_celltype_metric` 并列):
+  1. glob SpaCCI 互作表(`cell_communication_adapter_bridge/**/*global_result*.csv`,含 ligand/receptor,跨方法/数据集稳定);
+  2. **组织特异**真值映射(原文 line 456:silver standard 逐组织):`mosta→Table S3(鼠)`、`dlpfc→Table S2(人)`;**无匹配组织 → 返回 []**(不拿错配真值出数);
+  3. 调 `score_cci_pathway_f1_via_kegg_enrichment`(bundle 的 `enrichr.KEGG_2016.gmt`)→ benchmark_metric 记录;诚实门 `benchmark_claim_ready=False`(figures 阶段未断言 method config);never-raises(缺互作/真值/GMT → []),retina 0-互作 自然降级。
+- **bundle** `enrichr.KEGG_2016.gmt`(293 通路)进 `resources/pathway/`;`KEGG_2016_GMT` 常量进 `pathway_adapters.py`。
+- **真数据验证**(真 mosta run dir + bundle GMT + 真 Table S3):**pathway_f1=0.4571**(P0.432 R0.485 TP16/FP21/FN17,28 LR 基因/46 富集通路)= 复现独立验证 0.457,精确一致。
+- **诚实降级验证**(真 run dir):retina/ipmn/her2st/hypothalamic **均返回 0 记录**(有互作表但无匹配组织真值)→ 只有 mosta 出数。
+- **逻辑严密性**:CCI 记录 append 进与已证 ARI/NMI/SVG 同一个 `metrics` 列表 → 必随 `result["benchmark_metrics"]` 落进 `analysis_report.json`(与 ARI/NMI 同机制)。重跑 `run_agent.py --dataset mosta_e105_cci --core8-pipeline` 即在报告里见到该指标。
+- 测试:`tests/test_compute_cci_pathway_f1_metric.py`(4:真算 + 无匹配组织 + 无互作表 + never-raises)。213 相关测过。
+- **诚实定位**:这是**诊断指标**(method paper-aligned,但非榜单 claim);要升级为可 claim 需断言 dataset_id + method_config_present(诚实门已留接口)。

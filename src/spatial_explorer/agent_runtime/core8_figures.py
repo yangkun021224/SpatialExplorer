@@ -1091,6 +1091,92 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
     return figs, records
 
 
+# tissue -> tissue-specific KEGG silver standard (Benchmarking-CCI Tables S1-S4; the standard is
+# tissue-specific per paper line 456, so only datasets with a matching table are scored).
+_CCI_TISSUE_TRUTH = {"mosta": "table_s3_pathway_truth.v1.json",   # MOSTA mouse embryo
+                     "dlpfc": "table_s2_pathway_truth.v1.json"}   # DLPFC human cortex
+
+
+def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg_gmt=None) -> tuple[list[str], list[dict]]:
+    """CCI real metric = paper-aligned pathway-F1 via KEGG enrichment (Benchmarking-CCI, GB 2026).
+
+    KEGG-enrich the SpaCCI interaction table's detected LR genes and score the enriched pathways
+    against the tissue-specific silver standard (Table S3=MOSTA mouse, S2=DLPFC human), reusing
+    ``score_cci_pathway_f1_via_kegg_enrichment``. This is the paper's method (gene->KEGG enrichment),
+    NOT name-matching the tool's own pathway labels (which read F1=0 — a vocabulary artifact).
+
+    Only datasets with a matching tissue silver standard are scored; any other tissue returns
+    ([], []) rather than a number from a mismatched table (the standard is tissue-specific).
+    Honesty-gated (benchmark_claim_ready stays False — method config not asserted at the figures
+    stage). Returns ([], []) and never raises when prerequisites (interaction table / truth / GMT)
+    are missing — so non-CCI datasets and empty CCI (e.g. retina 0-interactions) degrade cleanly.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import pandas as pd
+
+        from spatial_explorer.core5.cci_metrics import score_cci_pathway_f1_via_kegg_enrichment
+        from spatial_explorer.core5.pathway_adapters import KEGG_2016_GMT
+
+        out_dir = Path(out_dir)
+        name = out_dir.name.lower()
+        truth_file = next((v for k, v in _CCI_TISSUE_TRUTH.items() if k in name), None)
+        if truth_file is None:
+            return figs, records  # no faithful tissue silver standard -> no fabricated metric
+
+        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/cell_communication_trials")
+        truth_json = truth_root / truth_file
+        if not truth_json.exists():
+            return figs, records
+
+        # locate the SpaCCI interaction table (ligand/receptor cols); stable across methods/runs
+        bridge = out_dir / "csv" / "cell_communication_adapter_bridge"
+        cci_csv = None
+        if bridge.exists():
+            for cand in sorted(bridge.glob("**/*global_result*.csv")):
+                cols = {str(c).lower() for c in pd.read_csv(cand, nrows=0).columns}
+                if {"ligand", "receptor"} <= cols:
+                    cci_csv = cand
+                    break
+        if cci_csv is None:
+            return figs, records
+
+        gmt = Path(kegg_gmt) if kegg_gmt else Path(KEGG_2016_GMT)
+        if not gmt.exists():
+            return figs, records
+
+        payload = score_cci_pathway_f1_via_kegg_enrichment(
+            cci_csv=cci_csv, pathway_truth_json=truth_json, kegg_gmt=gmt, dataset_id=out_dir.name,
+        )
+        f1 = float(payload["f1"])
+        rec = {"function": "cell_communication",
+               "metric": "pathway_f1",
+               "agent_value": round(f1, 4),
+               "agent_method": cci_csv.parent.name,  # e.g. "spacci"
+               "scoring_method": "kegg_enrichment_pathway_f1",
+               "evidence_level": payload.get("evidence_level"),
+               "precision": round(float(payload["precision"]), 4),
+               "recall": round(float(payload["recall"]), 4),
+               "n_lr_genes": int(payload.get("n_lr_genes", 0)),
+               "n_enriched_kegg_pathways": int(payload.get("n_enriched_kegg_pathways", 0)),
+               "tp": int(payload.get("tp", 0)), "fp": int(payload.get("fp", 0)),
+               "fn": int(payload.get("fn", 0)),
+               "benchmark_claim_ready": bool(payload.get("benchmark_claim_ready")),
+               "truth_table": truth_file,
+               "selection_basis": "paper-aligned KEGG enrichment of detected LR genes vs tissue silver standard"}
+        if targets and "pathway_f1" in targets:
+            tv, tm = targets["pathway_f1"]
+            rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                        "delta": round(f1 - float(tv), 4)})
+        else:
+            rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+        records.append(rec)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
 # ── notebook injection ───────────────────────────────────────────────
 
 def _md_cell(text: str) -> dict:
@@ -1730,6 +1816,13 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             try:
                 _ct_figs, _ct_metrics = compute_celltype_metric(adata_cache, out_dir, gt_col)
                 metrics = (metrics or []) + (_ct_metrics or [])
+            except Exception:
+                pass
+            # CCI real metric: paper-aligned pathway-F1 via KEGG enrichment (Benchmarking-CCI).
+            # Returns [] unless the tissue has a matching KEGG silver standard (mosta->S3/dlpfc->S2).
+            try:
+                _cci_figs, _cci_metrics = compute_cci_pathway_f1_metric(out_dir, targets)
+                metrics = (metrics or []) + (_cci_metrics or [])
             except Exception:
                 pass
             result["benchmark_metrics"] = metrics

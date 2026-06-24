@@ -318,3 +318,12 @@
   - **IPMN 未打分**(诚实):silver standard Table S1 逐 condition(3 阶段平均)且仅正例,忠实 universe 需逐 condition 负例 → 出数会误导;守不刷分。
 - **回头检查**: ✅ 对齐原文(行 456 KEGG 富集法)非自创/非 gaming;dual-report 透明保留 0 vs 0.457;诚实门防榜单越权;唯一同时验证跨物种 KEGG 号匹配(鼠数据→人 GMT→鼠真值)。CCI/pathway 子集 145 过。
 - **剩余**: 仅 retina-CCI-0(低价值 deferred)。可选后续:wire scorer 进基准指标流水线。
+
+### Phase 16 — CCI 通路-F1 接进 benchmark_metrics 流水线 (2026-06-23,用户"接着干第1件")
+- **发现**:`benchmark_metrics` 只有 ARI/NMI/SVG/cell_type;CCI 通路-F1 **从未接进流水线**(assembler 是 `enrich_outputs_with_figures`,非 memory 说的 build_core8_figures;0.392 是独立脚本手跑)。
+- **实现**(全 TDD):`compute_cci_pathway_f1_metric`(`core8_figures.py`)wired 进 `enrich_outputs_with_figures`(与 compute_celltype_metric 并列)。glob SpaCCI 互作表 → 组织特异真值(mosta→S3/dlpfc→S2,无匹配→[])→ `score_cci_pathway_f1_via_kegg_enrichment`(bundle KEGG_2016 GMT)→ benchmark_metric。诚实门 + never-raises。
+- **bundle** `enrichr.KEGG_2016.gmt`(293 通路)→ resources/pathway/;`KEGG_2016_GMT` 常量。
+- **真数据验证**:真 mosta run → pathway_f1=**0.4571**(精确复现独立验证 0.457)。retina/ipmn/her2st/hypo 均返回 0 记录(诚实,无匹配组织真值)。
+- **逻辑严密**:append 进与已证 ARI/NMI 同一 metrics 列表 → 必落 analysis_report.json。
+- 测试:`tests/test_compute_cci_pathway_f1_metric.py`(4);213 相关测过。full-suite 门运行中。
+- **回头检查**: ✅ 接进的是真 assembler(查证 mosta analysis_report.json 实缺 CCI);组织特异防错配(非按物种乱套 S3);诚实降级(retina 0-互作);诚实门防榜单越权;bundle 资源非 vendor 硬路径。
