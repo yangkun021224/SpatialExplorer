@@ -130,10 +130,115 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
     # authoritative real metrics from the assembled benchmark_metrics (overrides CSV if present)
     try:
         bm = {m.get("metric"): m for m in (report.get("benchmark_metrics") or [])}
-        for key, metric in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI")):
+        for key, metric in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"),
+                            ("downstream_ari", "downstream_clustering_ARI"),
+                            ("pathway_f1", "pathway_f1")):
             val = bm.get(metric, {}).get("agent_value")
             if val is not None:
                 f[key] = round(float(val), 4)
+    except Exception:
+        pass
+    # ── richer REAL fields: surface MORE of what actually ran, each carried WITH its
+    #    method/confidence so the figure expresses the reasoning without overstating it ──
+    try:
+        fns = {fn.get("function"): fn for fn in report.get("functions", [])}
+
+        def _fm(name: str) -> tuple:
+            fn = fns.get(name) or {}
+            return (fn.get("metrics") or {}, fn.get("route") or fn.get("gating_status"))
+
+        def _to_int(v):
+            return int(float(v)) if v not in (None, "") else None
+
+        # per-function + overall confidence — the 'reasoning' the figure should state honestly
+        f["confidence"] = {k: v.get("confidence") for k, v in fns.items() if v.get("confidence")}
+        f["overall_confidence"] = report.get("overall_confidence")
+        # QC
+        qm, _ = _fm("quality_control")
+        if qm:
+            f["n_spots"] = qm.get("n_total") or qm.get("scored")
+            if qm.get("doublet_rate") not in (None, ""):
+                f["doublet_rate"] = round(float(qm["doublet_rate"]) * 100, 2)
+            f["n_doublets"] = _to_int(qm.get("n_predicted_doublets"))
+            f["qc_evidence"] = qm.get("evidence_level")
+        # SVG total gene count
+        sm, _ = _fm("spatial_variable_genes")
+        f["n_genes_total"] = _to_int(sm.get("n_genes"))
+        # pathway significance counts (e.g. 11/39 ORA significant)
+        pm, _ = _fm("pathway_enrichment")
+        f["n_pathways_sig"] = _to_int(pm.get("ora_sig"))
+        f["n_pathways_tested"] = _to_int(pm.get("ora"))
+        # CCI count + route (proxy honesty)
+        cm, cr = _fm("cell_communication")
+        f["n_cci"] = _to_int(cm.get("interactions"))
+        if cr:
+            f["cci_route"] = cr
+        # GRN edge count (key is 'n_edges' on some runs, 'edges' on others) + TF count
+        gm, _ = _fm("gene_regulatory_network")
+        f["n_grn_edges"] = _to_int(gm.get("n_edges") or gm.get("edges"))
+        f["n_grn_tfs"] = _to_int(gm.get("tfs"))
+        bmx = {m.get("metric"): m for m in (report.get("benchmark_metrics") or [])}
+        # cell-type annotation — n cells annotated + method + measured accuracy (primary for
+        # the cell-type datasets, previously omitted from the figure)
+        ctm, _ = _fm("cell_type_annotation")
+        if ctm:
+            f["n_celltyped"] = _to_int(ctm.get("predicted"))
+            if "stamapper" in str(ctm.get("output_col") or "").lower():
+                f["celltype_method"] = "STAMapper"
+            acc = bmx.get("Accuracy", {}).get("agent_value")
+            if acc is not None:
+                f["celltype_accuracy"] = round(float(acc), 4)
+        # deconvolution — n reference cell types + method + measured JSD
+        dm, _ = _fm("deconvolution")
+        if dm:
+            f["n_deconv_refs"] = _to_int(dm.get("reference_items"))
+            if "dwls" in str(dm.get("mode") or "").lower():
+                f["deconv_method"] = "Giotto DWLS"
+            jsd = (bmx.get("JSD") or bmx.get("deconvolution_JSD") or {}).get("agent_value")
+            if jsd is not None:
+                f["deconv_jsd"] = round(float(jsd), 4)
+        # GRN top edges from the REAL edge CSV (so the network panel never invents TF names):
+        #   - co-expression proxy: grn_coexpression_proxy_edges.csv (gene_a/gene_b, UNDIRECTED ↔)
+        #   - arboreto/GRNBoost2:  grn_adapter_bridge/*/grn_edges*.csv (regulator→target, DIRECTED →)
+        if out_dir and Path(out_dir).exists():
+            import pandas as pd
+            od = Path(out_dir)
+            cand = [od / "csv" / "grn_coexpression_proxy_edges.csv"]
+            cand += sorted(od.glob("csv/grn_adapter_bridge/*/grn_edges*.csv"))
+            for ge in cand:
+                if not ge.exists():
+                    continue
+                try:
+                    gdf = pd.read_csv(ge)
+                except Exception:  # noqa: BLE001
+                    continue
+                cl = {str(c).lower(): c for c in gdf.columns}
+                directed = any(c in cl for c in ("regulator", "tf", "source"))
+                a = next((cl[c] for c in ("regulator", "tf", "source", "gene1", "gene_a") if c in cl), None)
+                b = next((cl[c] for c in ("target", "gene2", "tf_target", "gene_b") if c in cl), None)
+                wt = next((cl[c] for c in ("importance", "weight", "score", "coexpression",
+                                           "abs_correlation", "correlation") if c in cl), None)
+                if a and b:
+                    if wt:
+                        gdf = gdf.sort_values(wt, ascending=False)
+                    arrow = "→" if directed else "↔"   # directed = inferred regulation; ↔ = co-expr
+                    f["grn_top_edges"] = [f"{r[a]}{arrow}{r[b]}" for _, r in gdf.head(6).iterrows()]
+                    f["grn_directed"] = directed
+                    break
+            # REAL cell-type NAMES (so the cell-type panel uses true types, never invents them)
+            ctp = (sorted(od.glob("csv/cell_type_adapter_bridge/*/stamapper_predictions.csv"))
+                   or sorted(od.glob("csv/**/stamapper_predictions.csv")))
+            for cf in ctp:
+                try:
+                    cdf = pd.read_csv(cf)
+                except Exception:  # noqa: BLE001
+                    continue
+                col = next((c for c in cdf.columns
+                            if "celltype" in str(c).lower() or "label" in str(c).lower()), None)
+                if col:
+                    vc = cdf[col].astype(str).value_counts()
+                    f["celltypes"] = [str(t) for t in vc.head(12).index.tolist()]
+                    break
     except Exception:
         pass
     return f
@@ -180,6 +285,118 @@ def _domains_text(f: dict) -> str:
     ari = f.get("sdd_ari")
     base = f"{nd} distinct spatial domains"
     return base + (f" (recovered at ARI {ari} vs the annotated regions)" if ari is not None else "")
+
+
+def _grn_edges_text(f: dict) -> str:
+    """Real top GRN edges for the panel — regulator→target (inferred regulation) or gene↔gene
+    (co-expression). Empty -> instruct UNLABELLED nodes (never let the model invent gene names)."""
+    edges = f.get("grn_top_edges") or []
+    if not edges:
+        return "the measured top edges (leave nodes UNLABELLED — no real gene names are available)"
+    kind = "regulator→target links" if f.get("grn_directed") else "co-expressed gene pairs"
+    return f"the REAL measured {kind} {', '.join(edges[:6])} (use ONLY these gene names, invent none)"
+
+
+def _celltype_names_text(f: dict) -> str:
+    """The REAL annotated cell-type names so the legend never invents types."""
+    cts = f.get("celltypes") or []
+    if cts:
+        return (" The cell-type legend MUST use ONLY these measured types (invent no others): "
+                + ", ".join(cts[:12]) + ".")
+    return (" No cell-type names are available — label the legend with neutral ids (CT1, CT2, …); "
+            "do NOT invent cell-type names.")
+
+
+def _celltype_text(f: dict) -> str:
+    """Real cell-type annotation specifics (n cells / method / measured accuracy) for the panel."""
+    if not f.get("n_celltyped"):
+        return ""
+    bits = [f"{f['n_celltyped']} cells annotated"]
+    if f.get("celltype_method"):
+        bits.append(f"via {f['celltype_method']}")
+    if f.get("celltype_accuracy") is not None:
+        bits.append(f"measured accuracy {f['celltype_accuracy']} vs reference")
+    return " ".join(bits)
+
+
+def _deconv_text(f: dict) -> str:
+    """Real deconvolution specifics (n reference types / method / measured JSD) for the panel."""
+    if not f.get("n_deconv_refs"):
+        return ""
+    bits = [f"{f['n_deconv_refs']} reference cell types"]
+    if f.get("deconv_method"):
+        bits.append(f"({f['deconv_method']})")
+    if f.get("deconv_jsd") is not None:
+        bits.append(f"measured JSD {f['deconv_jsd']}")
+    return " ".join(bits)
+
+
+def _run_summary_text(f: dict) -> str:
+    """Compact, DATA-DENSE summary of the run's REAL measured results for an on-figure stats box.
+    Every item is a measured value; proxy / smoke / confidence labels are kept inline so the figure
+    expresses the analysis richly WITHOUT overstating low-evidence results (accuracy first)."""
+    bits: list[str] = []
+    if f.get("n_spots"):
+        bits.append(f"{f['n_spots']} spots/cells")
+    if f.get("n_domains"):
+        dm = f"{f['n_domains']} spatial domains"
+        acc = [f"{lbl} {f[k]}" for k, lbl in
+               (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"), ("downstream_ari", "downstream ARI"))
+               if f.get(k) is not None]
+        if acc:
+            dm += f" ({', '.join(acc)} vs annotation)"
+        bits.append(dm)
+    if f.get("n_genes_total"):
+        g = f"{f['n_genes_total']} genes profiled"
+        if f.get("genes"):
+            g += f"; top SVGs {', '.join(f['genes'][:5])}"
+        bits.append(g)
+    if f.get("n_pathways_sig") is not None and f.get("n_pathways_tested") is not None:
+        p = f"{f['n_pathways_sig']}/{f['n_pathways_tested']} pathways significant"
+        if f.get("pathways_scored"):
+            t, s = f["pathways_scored"][0]
+            p += f" (top {t} {f.get('pathway_score_label', 'score')} {s})"
+        bits.append(p)
+    if f.get("pathway_f1") is not None:
+        bits.append(f"pathway-F1 {f['pathway_f1']}")
+    if f.get("n_celltyped"):
+        ct = f"{f['n_celltyped']} cells cell-typed"
+        meta = []
+        if f.get("celltype_method"):
+            meta.append(f["celltype_method"])
+        if f.get("celltype_accuracy") is not None:
+            meta.append(f"accuracy {f['celltype_accuracy']}")
+        if meta:
+            ct += f" ({', '.join(meta)})"
+        bits.append(ct)
+    if f.get("n_deconv_refs"):
+        dc = f"deconvolution over {f['n_deconv_refs']} reference cell types"
+        meta = []
+        if f.get("deconv_method"):
+            meta.append(f["deconv_method"])
+        if f.get("deconv_jsd") is not None:
+            meta.append(f"JSD {f['deconv_jsd']}")
+        if meta:
+            dc += f" ({', '.join(meta)})"
+        bits.append(dc)
+    if f.get("n_cci") is not None:
+        c = f"{f['n_cci']} inter-domain spatial contacts"
+        if any(x in str(f.get("cci_route", "")).lower() for x in ("proxy", "contact")):
+            c += " (spatial-proximity proxy, not ligand-receptor)"
+        bits.append(c)
+    if f.get("n_grn_edges") is not None:
+        if f.get("grn_directed"):
+            g = f"{f['n_grn_edges']} gene-regulatory network edges"
+            if f.get("n_grn_tfs"):
+                g += f" over {f['n_grn_tfs']} TFs"
+            bits.append(g + " (GRNBoost2 inference, not validated)")
+        else:
+            bits.append(f"{f['n_grn_edges']} gene co-expression network edges (proxy)")
+    if f.get("doublet_rate") is not None:
+        bits.append(f"{f['doublet_rate']}% predicted doublets")
+    if f.get("overall_confidence"):
+        bits.append(f"overall confidence: {f['overall_confidence']}")
+    return "; ".join(bits)
 
 
 DEFAULT_VIEWS: list[ViewSpec] = [
@@ -251,15 +468,43 @@ DEFAULT_VIEWS: list[ViewSpec] = [
         overview_element=lambda f: (f"whole-tissue (global) top enriched pathways as a compact labelled "
                                     f"bar legend with measured scores ({_pathway_list_text(f, 4)})")),
     ViewSpec(
+        key="grn", title="Gene regulatory network", function="gene_regulatory_network",
+        # GRN ran but previously had NO panel. Draw an ABSTRACT topology only — NO gene-name labels:
+        # gpt-image-2 cannot render uncommon gene symbols reliably (it typo'd Crabp2->Grabp2 etc.),
+        # so the real regulators live in the reliable text channels (summary box / interpretation /
+        # manifest), NOT on the graph. This kills both fabrication AND misspelling at once.
+        condition=lambda f: bool(f.get("n_grn_edges")),
+        focus=lambda f, nd: (f"FOCUS OF THIS PANEL: an ABSTRACT gene-network diagram showing the TOPOLOGY of the "
+                             f"{f.get('n_grn_edges')} measured edges"
+                             + (f" over {f.get('n_grn_tfs')} regulators" if f.get("n_grn_tfs") else "")
+                             + " — draw nodes as small UNLABELLED dots with a few larger hub nodes and connecting "
+                             "edges, plus the edge/regulator COUNT as a caption. CRITICAL: print NO gene or TF "
+                             "NAMES anywhere on the graph (uncommon gene symbols cannot be rendered reliably; the "
+                             "real regulators are reported in the figure text, not drawn). Label it explicitly as "
+                             + ("an INFERRED regulatory network (GRNBoost2 importance, NOT validated TF-binding)."
+                                if f.get("grn_directed") else
+                                "a CO-EXPRESSION PROXY network (undirected, NOT causal regulation).")),
+        overview_element=lambda f: (f"a small ABSTRACT gene-network inset ({f.get('n_grn_edges')} edges"
+                                    + (f", {f.get('n_grn_tfs')} regulators" if f.get("n_grn_tfs") else "")
+                                    + ") drawn with UNLABELLED nodes — print NO gene names on it")),
+    ViewSpec(
         key="celltype", title="Cell-type spatial distribution", function="cell_type_annotation",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise the spatial distribution of annotated cell "
-                             "types across the tissue, with a cell-type legend."),
-        overview_element=lambda f: "spatially distributed cell types with a cell-type legend"),
+                             "types across the tissue, with a cell-type legend."
+                             + (f" Measured: {_celltype_text(f)}." if _celltype_text(f) else "")
+                             + _celltype_names_text(f)),
+        overview_element=lambda f: ("spatially distributed cell types with a cell-type legend"
+                                    + (f" ({_celltype_text(f)})" if _celltype_text(f) else "")
+                                    + (f"; legend MUST use ONLY these measured types: "
+                                       + ", ".join((f.get("celltypes") or [])[:8])
+                                       if f.get("celltypes") else ""))),
     ViewSpec(
         key="composition", title="Cell-type composition", function="deconvolution",
         focus=lambda f, nd: ("FOCUS OF THIS PANEL: emphasise per-region cell-type composition across the "
-                             "tissue."),
-        overview_element=lambda f: "per-spot cell-type composition"),
+                             "tissue (stacked-bar / pie composition per region)."
+                             + (f" Measured: deconvolution over {_deconv_text(f)}." if _deconv_text(f) else "")),
+        overview_element=lambda f: ("per-spot cell-type composition"
+                                    + (f" (deconvolution over {_deconv_text(f)})" if _deconv_text(f) else ""))),
 ]
 
 
@@ -283,13 +528,35 @@ def _select_views(views: list[ViewSpec], report: dict, findings: dict, max_panel
 
 # ── prompt builders ─────────────────────────────────────────────────────────
 
+def _laminar_geometry_hint(tissue: str) -> str:
+    """Biologically-grounded geometry for the spatial-domain layout. gpt-image-2 has no real
+    coordinates, so without a hint it defaults to arbitrary blobs; LAMINAR tissues (cortex, retina,
+    skin…) have domains that are PARALLEL CURVED LAYER BANDS, not patches. Empty for tissues with no
+    single characteristic geometry (the generic anatomical clause then applies)."""
+    t = (tissue or "").lower()
+    laminar_kw = ("cortex", "cortical", "dlpfc", "prefrontal", "cerebral", "cerebellum",
+                  "hippocamp", "retina", "epiderm", "skin")
+    if any(k in t for k in laminar_kw):
+        return (" CRITICAL DOMAIN GEOMETRY: this tissue is LAMINAR — render the spatial domains as a "
+                "stack of PARALLEL, SMOOTHLY CURVED LAYER BANDS following the tissue curvature (like "
+                "cortical layers from the outer/pial surface inward to the white matter); they must "
+                "read as ordered layers, NOT as isolated blobs, patches, islands or a jigsaw map. "
+                "Label the bands by DOMAIN ID ONLY (D1, D2, … in spatial order); do NOT assign "
+                "specific anatomical layer numbers or names (e.g. 'Layer 1', 'Layer 4', 'white "
+                "matter') to particular bands — the domain-to-named-layer correspondence was NOT "
+                "computed (ARI is permutation-invariant). Any per-gene spatial signal is typically "
+                "CONCENTRATED in specific bands, not a uniform whole-tissue gradient.")
+    return ""
+
+
 def _tissue_clause(tissue: str) -> str:
     tissue = (tissue or "").strip()
     if not tissue or tissue.lower() == "unknown":
         return ""
     return (f" The tissue is a real {tissue} sample — render it as {tissue} tissue with anatomically "
             f"appropriate domain/region identities; do NOT relabel it as a different tissue type "
-            f"(e.g. do not call {tissue} 'epithelial/stromal' if that is wrong).")
+            f"(e.g. do not call {tissue} 'epithelial/stromal' if that is wrong)."
+            + _laminar_geometry_hint(tissue))
 
 
 # F2 content gate: forbid the image model from inventing biology that the pipeline
@@ -305,7 +572,12 @@ _NO_FABRICATION_CLAUSE = (
     "p-values, FDR / q-values, -log10 statistics, or numbered axis scales that are NOT given above. "
     "Do NOT depict anatomical structures, named tissue regions, or a tissue EXTENT BEYOND "
     "what the listed findings cover — render only the sampled region/cell-types actually "
-    "measured, never an idealized full-organ atlas or extra cell types."
+    "measured, never an idealized full-organ atlas or extra cell types. "
+    "CRITICAL — NO INVENTED NAMES: any gene, transcription-factor (TF), regulator, or cell-type "
+    "NAME you print MUST be one explicitly listed in the findings above. If a network/legend needs "
+    "node or category labels and none are provided, leave the nodes UNLABELLED or use neutral ids "
+    "(e.g. 'Gene 1', 'CT1') — NEVER fill in plausible real gene/TF/cell-type names from background "
+    "knowledge (e.g. do NOT add ESR1, FOXA1, GATA3, MYC just because the tissue is breast cancer)."
 )
 
 
@@ -329,6 +601,11 @@ def build_overview_prompt(report: dict, findings: dict, tissue: str = "",
             except Exception:
                 pass
     body = "; ".join(elements) or "the overall spatial tissue organization"
+    summary = _run_summary_text(findings)
+    summary_clause = (
+        " Also render a compact MEASURED-RESULTS stats box (a small boxed panel in a corner) listing "
+        f"these REAL measured values verbatim and legibly — '{summary}' — keeping every proxy / "
+        "confidence label exactly as written (do NOT round, alter or drop them)." if summary else "")
     prompt = (
         "Create a PUBLICATION-QUALITY, PHOTOREALISTIC spatial-transcriptomics figure of a "
         f"real {platform} {dataset} tissue section, in the style of an expertly annotated "
@@ -336,9 +613,9 @@ def build_overview_prompt(report: dict, findings: dict, tissue: str = "",
         "cellular texture, smooth anatomical region boundaries (NOT a cartoon, NOT flat "
         "vector icons, NOT a dot/bubble diagram). Compose a COMPLETE, beautifully annotated "
         "scientific figure overlaid on the realistic tissue that communicates these analysis "
-        f"findings: {body}.{_tissue_clause(tissue)} Include a scale bar and a small domain-map "
-        "inset. Use thin leader lines with small labels, compact well-organised legends along "
-        "the right side, a sophisticated scientific colour palette, and microscopy-grade detail. "
+        f"findings: {body}.{summary_clause}{_tissue_clause(tissue)} Include a scale bar and a small "
+        "domain-map inset. Use thin leader lines with small labels, compact well-organised legends "
+        "along the right side, a sophisticated scientific colour palette, and microscopy-grade detail. "
         "IMPORTANT: render ALL English text, labels and legends as SHARP, high-contrast, clearly "
         f"legible type (no blurry, warped or garbled characters). Title at the top: '{dataset} "
         f"({platform})'. Small unobtrusive bottom caption: 'AI-generated from analysis findings - "
@@ -369,10 +646,14 @@ def build_focused_prompt(report: dict, findings: dict, view: ViewSpec, tissue: s
             focus_text = view.focus(findings, _nd(findings))
         except Exception:
             focus_text = ""
+    # express the REASONING honestly: state this panel's measured confidence verbatim
+    conf = (findings.get("confidence") or {}).get(view.function) if view.function else None
+    conf_clause = (f" In a small corner note state this result's measured confidence: "
+                   f"'{conf} confidence' (render verbatim — do not upgrade it)." if conf else "")
     prompt = (
         f"Create a PUBLICATION-QUALITY, PHOTOREALISTIC {platform} {dataset} tissue-section figure "
         f"(annotated H&E / fluorescence micrograph style; realistic, NOT a cartoon)."
-        f"{_tissue_clause(tissue)} {focus_text} Centre the whole tissue with margins so nothing is "
+        f"{_tissue_clause(tissue)} {focus_text}{conf_clause} Centre the whole tissue with margins so nothing is "
         "cropped. IMPORTANT: render ALL English text and labels SHARP, high-contrast and clearly "
         f"legible. Title at the top: '{view.title} — {dataset}'. Small bottom caption: 'AI-generated "
         "from analysis findings - not raw microscopy'."
@@ -385,17 +666,37 @@ def build_focused_prompt(report: dict, findings: dict, view: ViewSpec, tissue: s
 
 # ── VLM check / interpret / image post-process ──────────────────────────────
 
-def _encode_png(path: Path) -> str | None:
+def _encode_png(path: Path, max_px: int = 0) -> str | None:
+    """Base64-encode a PNG for a VLM payload. If max_px>0, downscale the COPY sent to the model
+    (the saved panel on disk is untouched) so a 4K panel doesn't become a ~5MB request that is
+    slow / over the API's per-image limit — the VLM judges/describes fine at ~1.5K px."""
     try:
         import base64
-        return base64.b64encode(Path(path).read_bytes()).decode("ascii")
+        data = Path(path).read_bytes()
+        if max_px:
+            try:
+                import io
+                from PIL import Image
+                img = Image.open(io.BytesIO(data))
+                if max(img.size) > max_px:
+                    scale = max_px / max(img.size)
+                    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+                    img = img.resize((max(1, int(img.size[0] * scale)),
+                                      max(1, int(img.size[1] * scale))), resample)
+                    buf = io.BytesIO()
+                    img.convert("RGB").save(buf, format="PNG")
+                    data = buf.getvalue()
+            except Exception:  # noqa: BLE001 — any PIL issue -> send the original bytes
+                pass
+        return base64.b64encode(data).decode("ascii")
     except Exception:
         return None
 
 
-def _vlm(content_text: str, image_path: Path, *, max_tokens: int, temperature: float) -> str:
+def _vlm(content_text: str, image_path: Path, *, max_tokens: int, temperature: float,
+         provider_start: int = 0) -> str:
     """One image+text VLM call against the gateway. Returns text or '' on failure."""
-    b64 = _encode_png(image_path)
+    b64 = _encode_png(image_path, max_px=int(os.getenv("SE_VLM_IMAGE_MAX_PX", "1536")))
     if not b64:
         return ""
     try:
@@ -407,12 +708,13 @@ def _vlm(content_text: str, image_path: Path, *, max_tokens: int, temperature: f
         kwargs: dict[str, Any] = dict(
             model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
             messages=[{"role": "user", "content": content}],
-            max_tokens=max_tokens, temperature=temperature)
+            max_tokens=max_tokens, temperature=temperature,
+            timeout=float(os.getenv("SE_VLM_TIMEOUT", "150")))  # never hang a panel on the gateway
         if os.getenv("ANTHROPIC_BASE_URL"):
             kwargs["api_base"] = os.getenv("ANTHROPIC_BASE_URL")
         if os.getenv("ANTHROPIC_API_KEY"):
             kwargs["api_key"] = os.getenv("ANTHROPIC_API_KEY")
-        resp = _completion_with_retry(**kwargs)
+        resp = _completion_with_retry(provider_start=provider_start, **kwargs)
         return (resp.choices[0].message.content or "").strip()
     except Exception:
         return ""
@@ -425,7 +727,8 @@ def _llm_text(prompt: str, *, max_tokens: int = 800, temperature: float = 0.0) -
         kwargs: dict[str, Any] = dict(
             model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=max_tokens, temperature=temperature)
+            max_tokens=max_tokens, temperature=temperature,
+            timeout=float(os.getenv("SE_VLM_TIMEOUT", "150")))  # never hang on the gateway
         if os.getenv("ANTHROPIC_BASE_URL"):
             kwargs["api_base"] = os.getenv("ANTHROPIC_BASE_URL")
         if os.getenv("ANTHROPIC_API_KEY"):
@@ -452,7 +755,8 @@ _TONE_LABEL = {
 }
 
 
-def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> dict:
+def _vlm_consistency_check(image_path: Path, report: dict, findings: dict,
+                           provider_start: int = 0) -> dict:
     """Ask a VLM whether the illustration matches the run's findings. Never raises."""
     out = {"consistent": True, "feedback": "", "raw": ""}
     funcs = ", ".join(sorted(x for x in _executed_functions(report) if x))
@@ -465,7 +769,7 @@ def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> di
         "shows: the right number of clearly-separated coloured domains over a realistic (non-cartoon) "
         "tissue, readable legends/labels, and nothing important cropped. Reply EXACTLY as:\n"
         "VERDICT: CONSISTENT or INCONSISTENT\nFIX: <one sentence of concrete changes, or 'none'>")
-    raw = _vlm(text, image_path, max_tokens=400, temperature=0)
+    raw = _vlm(text, image_path, max_tokens=400, temperature=0, provider_start=provider_start)
     if not raw:
         return out
     out["raw"] = raw
@@ -479,8 +783,22 @@ def _vlm_consistency_check(image_path: Path, report: dict, findings: dict) -> di
     return out
 
 
+def _image_parallel_workers(n_panels: int) -> int:
+    """How many panels to render concurrently. Default 1 (sequential — the original, always-safe
+    behavior). SE_IMAGE_PARALLEL=<int> opts into concurrent rendering across the image/LLM key
+    pools (each panel starts on a different key via provider_start). Capped by panel count and a
+    hard ceiling so we never oversubscribe the gateway. Env-driven so it stays endpoint-agnostic."""
+    try:
+        want = int(os.getenv("SE_IMAGE_PARALLEL", "1") or "1")
+    except ValueError:
+        want = 1
+    if want <= 1 or n_panels <= 1:
+        return 1
+    return max(1, min(want, n_panels, 8))
+
+
 def _interpret_prediction(image_path: Path, report: dict, findings: dict, title: str = "",
-                          fn: str | None = None) -> str:
+                          fn: str | None = None, provider_start: int = 0) -> str:
     """VLM reads a figure + the findings and writes a figure↔text↔evidence-bound
     interpretation: what it shows, which REAL results it is based on (confidence /
     metrics / proof files), what it predicts, and the honesty caveat."""
@@ -498,11 +816,12 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         if fr.get("artifacts"):
             ev.append(f"proof_file={fr['artifacts'][0]}")
         evidence = f" THIS PANEL'S function ({fn}) actual results: " + "; ".join(ev) + "."
+    grn_txt = (f" GRN {_grn_edges_text(findings)}." if findings.get("grn_top_edges") else "")
     ctx = (f"Dataset: {report.get('dataset_name')} ({report.get('platform_guess')}). "
            f"~{findings.get('n_domains')} spatial domains. Functions: {funcs}. "
            f"Marker genes: {', '.join(findings.get('genes', [])[:5])}. "
            f"Pathways: {'; '.join(findings.get('pathways', [])[:3])}. "
-           f"Communication: {', '.join(findings.get('comm', [])[:4])}.{evidence}")
+           f"Communication: {', '.join(findings.get('comm', [])[:4])}.{grn_txt}{evidence}")
     text = (
         f"This is an AI-generated CONCEPTUAL illustration ({title or 'spatial organisation'}) summarising "
         "a spatial-transcriptomics analysis. Context (our actual findings): " + ctx + "\n"
@@ -517,7 +836,7 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         "is UNDIRECTED, so never write arrows like 'D2→D4' or claim a 'signalling hub' / 'cascade'; "
         "(c) if the route above is `proxy` or spatial-contact, describe spatial ADJACENCY only, NOT "
         "ligand–receptor signalling; (d) do not invent numbers not in the context.")
-    out = _vlm(text, image_path, max_tokens=650, temperature=0.2)
+    out = _vlm(text, image_path, max_tokens=650, temperature=0.2, provider_start=provider_start)
     if out and out.strip():
         return out
     # Deterministic grounded fallback — never leave a predicted image without analysis text.
@@ -553,6 +872,165 @@ def _maybe_upscale(path: Path, target_px: int) -> None:
             img.save(path)
     except Exception:
         pass
+
+
+def _stamp_conceptual_watermark(
+    path: Path,
+    text: str = "CONCEPTUAL AI ILLUSTRATION — NOT MEASURED DATA (see per-function figures/CSVs)",
+) -> bool:
+    """Deterministically stamp a 'conceptual, not data' banner onto a saved panel so it can NEVER be
+    mistaken for a real data plot — we do not rely on the image model to render the caption. The real,
+    data-derived matplotlib figures remain the measured-data evidence. Best-effort: never raises."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        img = Image.open(path).convert("RGB")
+        w, h = img.size
+        draw = ImageDraw.Draw(img, "RGBA")
+        bar_h = max(30, h // 22)
+        draw.rectangle([0, h - bar_h, w, h], fill=(0, 0, 0, 150))      # translucent bottom strip
+        size = max(15, bar_h // 2)
+        font = None
+        for name in ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
+            try:
+                font = ImageFont.truetype(name, size)
+                break
+            except Exception:  # noqa: BLE001
+                continue
+        if font is None:
+            font = ImageFont.load_default()
+        draw.text((max(6, w // 100), h - bar_h + max(2, bar_h // 6)), text,
+                  fill=(255, 255, 255, 235), font=font)
+        img.save(path)
+        return True
+    except Exception:  # noqa: BLE001 — never sink a panel on a watermark failure
+        return False
+
+
+_FN_NICE = {
+    "quality_control": "Quality control", "spatial_domain_detection": "Spatial domains",
+    "spatial_variable_genes": "Spatially variable genes", "pathway_enrichment": "Pathway enrichment",
+    "cell_communication": "Cell communication", "gene_regulatory_network": "Gene regulatory network",
+    "cell_type_annotation": "Cell-type annotation", "deconvolution": "Deconvolution",
+}
+
+
+def _analysis_card_blocks(report: dict, f: dict) -> list[tuple]:
+    """Deterministic, EXACT rich-text content for the reasoning card: the blind tool selection
+    (the product's core innovation), key measured results, GRN regulators (reliable here, unlike
+    on the gpt-image-2 graph), and the honesty caveat. All values come straight from report/findings."""
+    b: list[tuple] = [("title", f"ANALYSIS & REASONING — {report.get('dataset_name','sample')} "
+                                f"({report.get('platform_guess','spatial')})")]
+    b.append(("header", "Blind tool selection  —  chosen WITHOUT ground truth (the agent's reasoning)"))
+    for fn in report.get("functions", []):
+        used, cand = fn.get("tool_used"), fn.get("tool_candidates") or []
+        if used and cand:
+            conf = fn.get("confidence")
+            tag = f"   [{conf} confidence]" if conf else ""
+            b.append(("bullet", f"{_FN_NICE.get(fn['function'], fn['function'])}: {used}  "
+                                f"← from {{{', '.join(cand)}}}{tag}"))
+    b.append(("header", "Key measured results"))
+    if f.get("n_spots"):
+        b.append(("bullet", f"{f['n_spots']} spots/cells profiled"))
+    if f.get("n_domains"):
+        acc = [f"{lbl} {f[k]}" for k, lbl in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"),
+                                              ("downstream_ari", "downstream ARI")) if f.get(k) is not None]
+        b.append(("bullet", f"{f['n_domains']} spatial domains"
+                            + (f"  —  {', '.join(acc)} vs annotation" if acc else "")))
+    if f.get("n_genes_total"):
+        b.append(("bullet", f"{f['n_genes_total']} genes profiled; top SVGs: {', '.join(f.get('genes', [])[:6])}"))
+    if f.get("n_pathways_sig") is not None and f.get("n_pathways_tested") is not None:
+        top = f.get("pathways_scored") or []
+        extra = f"  —  top {top[0][0]} ({f.get('pathway_score_label', 'score')} {top[0][1]})" if top else ""
+        b.append(("bullet", f"{f['n_pathways_sig']}/{f['n_pathways_tested']} pathways significant{extra}"))
+    if f.get("n_celltyped"):
+        m = [x for x in (f.get("celltype_method"),
+                         f"accuracy {f['celltype_accuracy']}" if f.get("celltype_accuracy") is not None else None) if x]
+        b.append(("bullet", f"{f['n_celltyped']} cells cell-typed" + (f" ({', '.join(m)})" if m else "")))
+        if f.get("celltypes"):
+            b.append(("bullet", f"     types: {', '.join(f['celltypes'][:8])}"))
+    if f.get("n_deconv_refs"):
+        m = [x for x in (f.get("deconv_method"),
+                         f"JSD {f['deconv_jsd']}" if f.get("deconv_jsd") is not None else None) if x]
+        b.append(("bullet", f"deconvolution over {f['n_deconv_refs']} reference cell types"
+                            + (f" ({', '.join(m)})" if m else "")))
+    if f.get("n_cci") is not None:
+        b.append(("bullet", f"{f['n_cci']} inter-domain spatial contacts (spatial-proximity PROXY, "
+                            "not ligand-receptor)"))
+    if f.get("n_grn_edges") is not None:
+        kind = "GRNBoost2 inference, not validated" if f.get("grn_directed") else "co-expression proxy"
+        b.append(("bullet", f"{f['n_grn_edges']} GRN edges"
+                            + (f" over {f['n_grn_tfs']} TFs" if f.get("n_grn_tfs") else "") + f" ({kind})"))
+        if f.get("grn_top_edges"):
+            b.append(("bullet", f"     top regulators: {', '.join(f['grn_top_edges'][:6])}"))
+    if f.get("doublet_rate") is not None:
+        b.append(("bullet", f"{f['doublet_rate']}% predicted doublets"))
+    b.append(("header", "Overall"))
+    if f.get("overall_confidence"):
+        b.append(("bullet", f"overall confidence: {f['overall_confidence']}"))
+    b.append(("note", "Tools were selected BLIND (no ground truth); GT used ONLY to score. proxy / "
+                      "low-confidence results are labelled as such. The companion gpt-image-2 panels are "
+                      "CONCEPTUAL illustrations — the data-derived plots live in figures/ and the CSVs."))
+    return b
+
+
+def _render_analysis_card(report: dict, findings: dict, out_path: Path) -> bool:
+    """PIL-render the reasoning card with EXACT text (no gpt-image-2 typos). Best-effort; never raises."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        def font(sz: int, bold: bool = False):
+            for n in (("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"), "DejaVuSans.ttf"):
+                try:
+                    return ImageFont.truetype(n, sz)
+                except Exception:  # noqa: BLE001
+                    continue
+            return ImageFont.load_default()
+
+        W, PAD = 1536, 50
+        SZ = {"title": 34, "header": 25, "bullet": 21, "note": 18}
+        FT = {"title": font(34, True), "header": font(25, True), "bullet": font(21), "note": font(18)}
+        blocks = _analysis_card_blocks(report, findings)
+        scratch = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+
+        def wrap(text: str, fnt, maxw: int) -> list[str]:
+            words, lines, cur = text.split(" "), [], ""
+            for w in words:
+                t = (cur + " " + w).strip()
+                if scratch.textlength(t, font=fnt) <= maxw or not cur:
+                    cur = t
+                else:
+                    lines.append(cur); cur = w
+            if cur:
+                lines.append(cur)
+            return lines
+
+        # lay out into (font, text, color, x) lines, computing total height
+        laid: list[tuple] = []
+        y = PAD
+        for kind, text in blocks:
+            fnt = FT[kind]
+            lh = SZ[kind] + (10 if kind == "bullet" else 8)
+            if kind in ("header", "title"):
+                y += 14
+            indent = PAD + (26 if kind == "bullet" else 0)
+            color = ((20, 20, 20) if kind == "title" else (10, 60, 120) if kind == "header"
+                     else (90, 90, 90) if kind == "note" else (35, 35, 35))
+            prefix = "• " if kind == "bullet" and not text.startswith(" ") else ""
+            for ln in wrap(prefix + text, fnt, W - indent - PAD):
+                laid.append((fnt, ln, color, indent, y)); y += lh
+            if kind == "title":
+                y += 6
+        H = int(y) + PAD
+        img = Image.new("RGB", (W, H), (250, 250, 249))
+        d = ImageDraw.Draw(img)
+        d.rectangle([0, 0, W - 1, H - 1], outline=(210, 210, 210), width=2)
+        d.line([PAD, 92, W - PAD, 92], fill=(10, 60, 120), width=2)   # under the title
+        for fnt, ln, color, x, yy in laid:
+            d.text((x, yy), ln, fill=color, font=fnt)
+        img.save(out_path)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ── notebook embedding ──────────────────────────────────────────────────────
@@ -679,9 +1157,18 @@ class Cartographer:
 
     name = "Cartographer"
 
-    def __init__(self, *, size: str = "2048x1152", refine_rounds: int = 2,
-                 target_px: int = 2048, max_panels: int = 8,
+    def __init__(self, *, size: str | None = None, refine_rounds: int = 2,
+                 target_px: int | None = None, max_panels: int = 8,
                  views: list[ViewSpec] | None = None):
+        # Render size: built-in CODE default is a conservative 2K (the API-specific 4K stays OUT
+        # of global code — it is set via .env.local SE_IMAGE_SIZE for the current render pool, per
+        # the temporary-config rule). The bridge drops to the 2K floor on a per-key window-timeout.
+        size = size or os.getenv("SE_IMAGE_SIZE", "2048x1152")
+        if target_px is None:
+            try:
+                target_px = int(str(size).lower().split("x")[0])
+            except Exception:
+                target_px = 2048
         self.cfg = CartographerConfig(size=size, refine_rounds=refine_rounds,
                                       target_px=target_px, max_panels=max_panels)
         self.views: list[ViewSpec] = list(views) if views is not None else list(DEFAULT_VIEWS)
@@ -779,7 +1266,7 @@ class Cartographer:
 
     # -- generation of a single panel --
     def _gen_panel(self, report: dict, out_dir: Path, view: ViewSpec, findings: dict,
-                   tissue: str, idx: int, tone: str = "cautious") -> dict:
+                   tissue: str, idx: int, tone: str = "cautious", provider_start: int = 0) -> dict:
         from spatial_explorer.bridges.image_bridge import generate_image
         panel_dir = out_dir / "predicted_visualizations"
         panel_dir.mkdir(parents=True, exist_ok=True)
@@ -795,14 +1282,15 @@ class Cartographer:
         rounds = self.cfg.refine_rounds if view.refine else 0
         prompt, ok = _prompt(), False
         for rnd in range(max(1, rounds + 1)):
-            gen = generate_image(prompt, out_path=out_path, size=self.cfg.size)
+            gen = generate_image(prompt, out_path=out_path, size=self.cfg.size,
+                                 provider_start=provider_start)
             if gen.get("status") != "ok":
                 res["rounds"].append({"round": rnd + 1, "gen": "fail", "error": gen.get("error")})
                 continue
             ok = True
             if rounds == 0:
                 break
-            check = _vlm_consistency_check(out_path, report, findings)
+            check = _vlm_consistency_check(out_path, report, findings, provider_start=provider_start)
             res["rounds"].append({"round": rnd + 1, "consistent": check["consistent"], "feedback": check["feedback"]})
             if check["consistent"] or rnd >= rounds:
                 break
@@ -811,6 +1299,7 @@ class Cartographer:
             res["status"] = "fail"
             return res
         _maybe_upscale(out_path, self.cfg.target_px)
+        _stamp_conceptual_watermark(out_path)  # deterministic 'not measured data' banner
         if view.key == "overview":  # root copy for back-compat references
             try:
                 import shutil
@@ -819,7 +1308,8 @@ class Cartographer:
                 pass
         res["status"] = "ok"
         res["path"] = str(out_path)
-        res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title, view.function)
+        res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title, view.function,
+                                                       provider_start=provider_start)
         res["consistent"] = res["rounds"][-1].get("consistent") if res["rounds"] else None
         return res
 
@@ -835,8 +1325,34 @@ class Cartographer:
             candidates = _select_views(self.views, report, findings, len(self.views))
             plan = self._plan_views(report, findings, candidates)
             result["plan"] = [{"key": p["view"].key, "tone": p["tone"]} for p in plan]
-            panel_results = [self._gen_panel(report, out_dir, p["view"], findings, tissue, i + 1, p["tone"])
-                             for i, p in enumerate(plan)]
+            workers = _image_parallel_workers(len(plan))
+            if workers > 1:
+                from concurrent.futures import ThreadPoolExecutor
+                panel_results: list = [None] * len(plan)
+                with ThreadPoolExecutor(max_workers=workers) as ex:
+                    futs = {ex.submit(self._gen_panel, report, out_dir, p["view"], findings,
+                                      tissue, i + 1, p["tone"], i): i
+                            for i, p in enumerate(plan)}
+                    for fut in futs:
+                        i = futs[fut]
+                        try:
+                            panel_results[i] = fut.result()
+                        except Exception as e:  # noqa: BLE001 — one panel must never sink the set
+                            panel_results[i] = {"key": plan[i]["view"].key, "status": "fail",
+                                                "error": f"{type(e).__name__}: {str(e)[:120]}"}
+            else:
+                panel_results = [self._gen_panel(report, out_dir, p["view"], findings, tissue,
+                                                 i + 1, p["tone"], i)
+                                 for i, p in enumerate(plan)]
+            # Deterministic rich reasoning card (PIL, EXACT text): blind tool selection + key results
+            # + GRN regulators — the analysis reasoning the gpt-image-2 panels can't render reliably.
+            try:
+                card = out_dir / "predicted_visualizations" / "00_analysis_card.png"
+                if _render_analysis_card(report, findings, card):
+                    panel_results.insert(0, {"key": "analysis_card", "title": "Analysis & reasoning",
+                                             "status": "ok", "path": str(card)})
+            except Exception:  # noqa: BLE001
+                pass
             result["panels"] = panel_results
             ok_panels = [p for p in panel_results if p.get("status") == "ok"]
             if not ok_panels:
@@ -871,9 +1387,9 @@ def generate_predicted_visualization(
     report: dict,
     out_dir: str | Path,
     *,
-    size: str = "2048x1152",
+    size: str | None = None,          # None -> SE_IMAGE_SIZE (4K default), 2K floor on >8min
     refine_rounds: int = 2,
-    target_px: int = 2048,
+    target_px: int | None = None,
     tissue: str = "",
     max_panels: int = 8,
     **_ignored: Any,

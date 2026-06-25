@@ -1,12 +1,21 @@
 """gpt-image-2 image-generation bridge (Phase 5 — predictive visualization).
 
 Generates an AI image from a text prompt via the OpenAI-compatible
-``/v1/images/generations`` endpoint, with a 3-key failover pool
+``/v1/images/generations`` endpoint, with an N-key failover pool
 (``SE_IMAGE_API_<n>_BASE`` / ``SE_IMAGE_API_<n>_KEY``). Stdlib-only (urllib),
 no new dependency.
 
 Contract: NEVER raises — always returns a status dict. The caller treats image
 generation as best-effort and must never let it block the pipeline.
+
+Two render paths, selected by SE_IMAGE_PENDING_AWARE (default OFF -> legacy):
+  * legacy  — original single-shot POST (kept as the always-available fallback).
+  * pending-aware — for endpoints that return HTTP 202 / ``image_task_pending``
+    while still generating: polls the SAME task (fixed body + X-Client-Request-ID)
+    within a wait window, with gateway-5xx backoff and b64-or-url success.
+ALL endpoint-specific tuning (size, wait window, poll interval, the flag itself)
+is read from env (.env.local) so swapping the API needs NO code change and the
+code's built-in defaults stay conservative/general.
 
 IMPORTANT (scientific honesty): the output is an AI-GENERATED conceptual /
 illustrative figure, NOT a data-derived plot and NOT a validated prediction.
@@ -19,9 +28,11 @@ from __future__ import annotations
 import base64
 import json
 import os
+import socket
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +51,15 @@ def _load_image_pool() -> list[dict]:
     return pool
 
 
-def _save_image(out_path: Path, *, b64: str | None, url: str | None, timeout: int) -> bool:
+def _rotate(pool: list[dict], provider_start: int) -> list[dict]:
+    """Round-robin start so concurrent panels begin on DIFFERENT keys, then fail over."""
+    if provider_start and len(pool) > 1:
+        s = provider_start % len(pool)
+        return pool[s:] + pool[:s]
+    return pool
+
+
+def _save_image(out_path: Path, *, b64: str | None, url: str | None, timeout: float) -> bool:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if b64:
         out_path.write_bytes(base64.b64decode(b64))
@@ -52,29 +71,112 @@ def _save_image(out_path: Path, *, b64: str | None, url: str | None, timeout: in
     return False
 
 
-def generate_image(
-    prompt: str,
-    *,
-    out_path: str | Path,
-    size: str = "1024x1024",
-    model: str | None = None,
-    timeout: int = 180,
-    max_retries_per_key: int = 1,
-) -> dict[str, Any]:
-    """Generate an image; save to out_path. Never raises.
+def _is_pending(status: int, payload: dict | None) -> bool:
+    """True if the response means 'still generating' (async gpt-image-2) — NOT a failure."""
+    if status == 202:
+        return True
+    err = (payload or {}).get("error") or {}
+    if str(err.get("type")) == "image_task_pending":
+        return True
+    msg = str(err.get("message") or (payload or {}).get("message") or "")
+    return ("pending" in msg.lower()) or ("生成中" in msg) or ("仍在生成" in msg)
 
-    Returns ``{"status": "ok"|"fail", "path"?, "revised_prompt"?, "model"?,
-    "error"?, "attempts"?}``.
-    """
-    model = model or os.getenv("SE_IMAGE_MODEL", "gpt-image-2")
+
+def _is_success(status: int, payload: dict | None) -> bool:
+    if not (200 <= status < 300):
+        return False
+    data = (payload or {}).get("data") or []
+    return bool(data and (data[0].get("b64_json") or data[0].get("url")))
+
+
+def _post_image_once(provider: dict, body: bytes, client_req_id: str, per_req_timeout: float):
+    """One POST. Returns (status_code, payload_dict). Never raises. status<=0 == local error."""
+    req = urllib.request.Request(
+        f"{provider['base']}/v1/images/generations", data=body,
+        headers={"Authorization": f"Bearer {provider['key']}", "Content-Type": "application/json",
+                 "X-Client-Request-ID": client_req_id}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=per_req_timeout) as resp:  # noqa: S310
+            status = int(getattr(resp, "status", 200) or 200)
+            raw = resp.read()
+            return status, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        try:
+            payload = json.loads(e.read() or b"{}")
+        except Exception:  # noqa: BLE001
+            payload = {}
+        return int(e.code), payload
+    except (TimeoutError, socket.timeout):
+        return -1, {"error": {"type": "local_request_timeout"}}
+    except urllib.error.URLError as e:
+        reason = getattr(e, "reason", None)
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            return -1, {"error": {"type": "local_request_timeout"}}
+        return -2, {"error": {"message": str(reason or e)[:80]}}
+    except Exception as e:  # noqa: BLE001
+        return -3, {"error": {"message": f"{type(e).__name__}: {str(e)[:80]}"}}
+
+
+def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size, n, pool,
+                                provider_start, window, per_req_timeout, poll_interval) -> dict[str, Any]:
+    """Pending-aware render: poll the SAME task (fixed body + X-Client-Request-ID) within a
+    `window`-second budget per key; gateway-5xx backoff; b64-or-url success. For endpoints that
+    return HTTP 202 / image_task_pending while generating."""
     out_path = Path(out_path)
-    pool = _load_image_pool()
-    if not pool:
-        return {"status": "fail", "error": "no SE_IMAGE_API_<n> pool configured"}
+    pool = _rotate(pool, provider_start)
+    gw_backoff = (3, 8, 15)
+    current_size = size
+    errors: list[str] = []
+    attempts = 0
+    for provider in pool:
+        client_req_id = uuid.uuid4().hex                       # one stable ID per task/key
+        body = json.dumps({"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))],
+                           "n": n, "size": current_size}).encode("utf-8")  # FIXED across retries
+        deadline = time.monotonic() + window
+        gw = 0
+        timed_out = True
+        while time.monotonic() < deadline:
+            attempts += 1
+            status, payload = _post_image_once(provider, body, client_req_id, per_req_timeout)
+            if _is_success(status, payload):
+                item = (payload.get("data") or [{}])[0]
+                if _save_image(out_path, b64=item.get("b64_json"), url=item.get("url"),
+                               timeout=per_req_timeout):
+                    return {"status": "ok", "path": str(out_path), "model": model,
+                            "size": current_size, "attempts": attempts,
+                            "revised_prompt": item.get("revised_prompt", "")}
+                errors.append("2xx-no-image"); timed_out = False; break
+            if _is_pending(status, payload):
+                time.sleep(poll_interval); continue            # keep waiting the SAME task
+            if status in (502, 503, 504) or status < 0:        # gateway 5xx / local transient
+                if gw < len(gw_backoff):
+                    time.sleep(gw_backoff[gw]); gw += 1; continue
+                errors.append(f"gw {status}"); timed_out = False; break
+            if 400 <= status < 500:                            # unrecoverable (auth/param) -> next key
+                errors.append(f"HTTP {status}"); timed_out = False; break
+            errors.append(f"status {status}"); timed_out = False; break
+        if timed_out:                                          # window exhausted -> 2K floor, next key
+            errors.append(f"window-timeout@{current_size}")
+            if fallback_size and current_size != fallback_size:
+                current_size = fallback_size
+    return {"status": "fail", "error": "; ".join(errors[:5]), "attempts": attempts}
 
-    body = json.dumps(
-        {"model": model, "prompt": str(prompt)[:4000], "n": 1, "size": size}
-    ).encode("utf-8")
+
+def _generate_image_legacy(prompt, out_path, *, size, model, timeout, max_retries_per_key,
+                           fallback_size, provider_start, pool) -> dict[str, Any]:
+    """Original single-shot render (no pending poll). Preserved as the always-available fallback."""
+    out_path = Path(out_path)
+    pool = _rotate(pool, provider_start)
+    current_size = size
+
+    def _body(sz: str) -> bytes:
+        return json.dumps({"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))], "n": 1, "size": sz}).encode("utf-8")
+
+    def _drop_to_floor() -> None:
+        nonlocal current_size
+        if fallback_size and current_size != fallback_size:
+            current_size = fallback_size
+
     errors: list[str] = []
     attempts = 0
     for provider in pool:
@@ -82,32 +184,75 @@ def generate_image(
             attempts += 1
             try:
                 req = urllib.request.Request(
-                    f"{provider['base']}/v1/images/generations",
-                    data=body,
-                    headers={
-                        "Authorization": f"Bearer {provider['key']}",
-                        "Content-Type": "application/json",
-                    },
-                    method="POST",
-                )
+                    f"{provider['base']}/v1/images/generations", data=_body(current_size),
+                    headers={"Authorization": f"Bearer {provider['key']}",
+                             "Content-Type": "application/json"}, method="POST")
                 with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
                     payload = json.loads(resp.read())
                 item = (payload.get("data") or [{}])[0]
                 if _save_image(out_path, b64=item.get("b64_json"), url=item.get("url"), timeout=timeout):
-                    return {
-                        "status": "ok",
-                        "path": str(out_path),
-                        "revised_prompt": item.get("revised_prompt", ""),
-                        "model": model,
-                        "attempts": attempts,
-                    }
+                    return {"status": "ok", "path": str(out_path),
+                            "revised_prompt": item.get("revised_prompt", ""),
+                            "model": model, "size": current_size, "attempts": attempts}
                 errors.append("response had no b64_json/url")
+            except (TimeoutError, socket.timeout):
+                errors.append(f"timeout@{current_size}"); _drop_to_floor()
             except urllib.error.HTTPError as e:
                 errors.append(f"HTTP {e.code}")
-                # 4xx (auth/quota for this key) -> next key; transient 5xx -> retry then next
                 if e.code < 500:
                     break
+                _drop_to_floor()
+            except urllib.error.URLError as e:
+                if isinstance(getattr(e, "reason", None), (TimeoutError, socket.timeout)):
+                    errors.append(f"timeout@{current_size}"); _drop_to_floor()
+                else:
+                    errors.append(f"URLError: {str(getattr(e, 'reason', e))[:60]}")
             except Exception as e:  # noqa: BLE001
                 errors.append(f"{type(e).__name__}: {str(e)[:80]}")
             time.sleep(1.0)
     return {"status": "fail", "error": "; ".join(errors[:4]), "attempts": attempts}
+
+
+def generate_image(
+    prompt: str,
+    *,
+    out_path: str | Path,
+    size: str | None = None,
+    model: str | None = None,
+    timeout: int | None = None,
+    max_retries_per_key: int = 1,
+    fallback_size: str | None = None,
+    provider_start: int = 0,
+) -> dict[str, Any]:
+    """Generate an image; save to out_path. Never raises.
+
+    Dispatches to the pending-aware async path when SE_IMAGE_PENDING_AWARE is enabled (set in
+    .env.local for the current async gpt-image-2 endpoint); otherwise the original legacy path.
+    Built-in defaults are conservative/general (1024x1024, 180s) — endpoint-specific tuning (4K
+    size, 340s window, poll interval) comes from env so swapping the API needs no code change.
+    Returns ``{"status": "ok"|"fail", "path"?, ...}``.
+    """
+    model = model or os.getenv("SE_IMAGE_MODEL", "gpt-image-2")
+    size = size or os.getenv("SE_IMAGE_SIZE", "1024x1024")        # safe code default; 4K comes via env
+    if fallback_size is None:
+        fallback_size = os.getenv("SE_IMAGE_FALLBACK_SIZE") or None
+    pool = _load_image_pool()
+    if not pool:
+        return {"status": "fail", "error": "no SE_IMAGE_API_<n> pool configured"}
+
+    if os.getenv("SE_IMAGE_PENDING_AWARE", "0").strip().lower() in ("1", "true", "yes"):
+        try:
+            return _generate_image_async_aware(
+                prompt, out_path, size=size, model=model, fallback_size=fallback_size, n=1,
+                pool=pool, provider_start=provider_start,
+                window=float(os.getenv("SE_IMAGE_WAIT_WINDOW", "240")),
+                per_req_timeout=float(os.getenv("SE_IMAGE_REQ_TIMEOUT", "90")),
+                poll_interval=float(os.getenv("SE_IMAGE_POLL_INTERVAL", "6")))
+        except Exception:  # noqa: BLE001 — any bug in the new path -> fall through to legacy
+            pass
+    if timeout is None:
+        timeout = int(os.getenv("SE_IMAGE_TIMEOUT", "180"))
+    return _generate_image_legacy(
+        prompt, out_path, size=size, model=model, timeout=timeout,
+        max_retries_per_key=max_retries_per_key, fallback_size=fallback_size,
+        provider_start=provider_start, pool=pool)
