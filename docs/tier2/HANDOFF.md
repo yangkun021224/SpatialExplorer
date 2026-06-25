@@ -1,4 +1,4 @@
-# SpatialExplorer — 交接文档(唯一接力入口 · 2026-06-22 阶段收尾后)
+# SpatialExplorer — 交接文档(唯一接力入口 · 2026-06-25 run4+VLM 收尾后,冻结就绪)
 
 > **新会话只读这一份即可接上当前阶段。** 证据文档见 `docs/tier2/`(9 份,底部有地图);
 > 权威指标定论同见 `benchmark_9_datasets.md`;真值源 `data/datasets/targets/`;前瞻计划见 `task_plan.md`。
@@ -24,6 +24,14 @@
 | **校准证据(能力#3)** | ✅ | `phase24_calibration_signature.md` + `_unified.md` + `_three_capability_scorecard.md` |
 
 **git 工作区干净;本阶段所有产出已 commit。** outputs/ 废结果已清(7.7G),tier2 文档 16→9 份,删冗余 demo + 旧 planning 日志。
+
+### 1b. 最新进展(2026-06-25,run4 + VLM 收尾,冻结就绪)
+- **run4 8 数据集复现**(`outputs/full_run_4/`,本机保留为参考)再验所有修复:SDD dlpfc ARI 0.6477 / starmap 0.5734 超;cell_type retina 0.8721 / hypo 0.9081 超 STAMapper;CCI-MOSTA pathway-F1 0.4571;诚实 deconv seqFISH+ JSD 0.1476。
+- **VLM 预测可视化大改(commit `39e70dd`,全量 net-zero:40 基线 / 1764 通过)**:每个数据集 = gpt-image-2 **概念图**(写实组织 + 组织自适应几何[皮层/视网膜=分层条带,胚胎/肿瘤=区域块] + **抽象基因网络** + 水印"NOT MEASURED DATA")+ **确定性 PIL `00_analysis_card.png`**(精确承载:**盲选工具** tool_used←tool_candidates、关键结果、真实 GRN 调控子 + cell-type 名、置信度、诚实声明)。
+  - **准确性根因修复**:gpt-image-2 无法可靠渲染生僻基因符号(曾把 Crabp2→Grabp2)→ GRN 图改为**抽象拓扑(不画基因名)**;真实调控子(arboreto regulator→target + 共表达两种 CSV)只在确定性卡片里精确显示。
+  - **科学记录以卡片 + 真实 matplotlib `figures/` + CSV 为准;gpt-image-2 面板仅为插图。** 验证:8/8 数据集名字/数字程序核对真实;仅 seqfish 概念图 1 处数字渲染瑕疵(77 vs 71,框内+卡片均正确),不影响结果(结果来自 CSV)。
+- **临时配置(仅当前 5 个 API,`.env.local` gitignored,不入全局代码)**:`SE_IMAGE_SIZE=1536x1024`(API 原生 1.5K;支持 4K 时改一行)、`SE_IMAGE_PARALLEL=5`、pending-aware(202)、`SE_DATASET_CONCURRENCY=2`(2/key 安全,6/key 卡死)。
+- **下一步 = 冻结 + 跑 19 数据集官方基准**(`scripts/run19_driver.py`)。
 
 ## 2. 指标诚实定论(严格核对原始论文 + targets/)
 **8/9 打平/超过/接近;CCI-MOSTA 经真实 bug 修复后从"差非常多"降到"落后一些"。**
