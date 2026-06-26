@@ -1,6 +1,6 @@
 # SpatialExplorer — Current Project Status
 
-Updated: **2026-06-25** (run-4 8-dataset validation + VLM predictive-visualization overhaul complete; **freeze-ready**).
+Updated: **2026-06-26** (official **19-dataset benchmark COMPLETE** on frozen code; metrics + all 153 VLM images verified).
 
 > **Single resume doc: `docs/tier2/HANDOFF.md`** (positioning, metric verdict, three-capability
 > evidence, runtime, forward plan). This page is a one-paragraph snapshot only.
@@ -30,9 +30,19 @@ the analysis card + the real matplotlib `figures/` + the CSVs; gpt-image-2 panel
 Honesty boundary (non-negotiable): GT is used **once, offline, across the whole benchmark set** to
 calibrate/freeze the blind acceptance signals, then never again; novel-data runs are 100% blind.
 
-## Next (frozen point → official run)
+## Run19 official benchmark — COMPLETE (2026-06-26)
 
-**FREEZE → run the full 19 datasets** (12 DLPFC slices + 7) on the frozen code = official benchmark.
-Driver: `scripts/run19_driver.py`. Runtime: `/home/indulge/envs/spatial-explorer/bin/python3`,
-`PYTHONPATH=src`. See `docs/tier2/HANDOFF.md`. (Then: calibration breadth → unlabeled deployment →
-manuscript.)
+**All 19 datasets ran on the frozen code (`freeze-run19-20260625` / fe5d25c): 19/19 rc=0, no failures**
+(self-healing supervisor; one mid-run gateway hang on MOSTA → deleted-and-clean-reran). Verdict over the
+9 competition benchmarks: **5 beat-or-match · 3 defensible lags · 1 deferred**.
+- SDD DLPFC-12 blind mean ARI **0.5814 > paper GraphST 0.557** (11/12 slices blind-pick = oracle); STARmap 0.5734.
+- SVG beats HVG **17/18**; cell_type retina 0.874 / hypothalamic 0.8578 (≈ STAMapper 0.863, run-to-run variance).
+- Honest deconv JSD **0.1476** (do NOT chase 0.064); CCI-MOSTA 0.4638 (≈89% of 0.52, accepted); CCI-IPMN deferred.
+- VLM: **all 153 images verified** — analysis cards accurate **18/19**, watermark 19/19, GRN abstract 19/19
+  (one minor card defect: seqfish degenerate-SDD "6 domains" fallback; cosmetic glitches only in illustrative panels).
+
+Full report: **`docs/tier2/run19_final_results.md`** (also `outputs/final_19_benchmark/FINAL_REPORT.md`).
+
+## Next (R3 — calibration breadth)
+Calibration breadth (cell_type/deconv → 5+ datasets each) → unlabeled deployment → manuscript.
+See `docs/tier2/HANDOFF.md` §4 + `task_plan.md`.

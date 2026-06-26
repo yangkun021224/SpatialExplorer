@@ -1,4 +1,4 @@
-# SpatialExplorer — 任务规划(前瞻 · 2026-06-22 收尾后)
+# SpatialExplorer — 任务规划(前瞻 · 2026-06-26 run19 收尾后)
 
 > 当前状态、指标定论、三能力证据 → 见 `docs/tier2/HANDOFF.md`(唯一接力入口)。
 > 本文件只保留**北极星 + 硬约束 + 已完成阶段摘要 + 前瞻计划(R3–R5)**。历史明细在 git 历史。
@@ -20,8 +20,13 @@
 - 三能力已量化:#1 oracle-恢复 95.9%+beat 3/6;#2 自验收 3/3 正确+SDD 12/12 零下行;#3 校准抓两类陷阱(池化混淆/跨数据集 Goodhart)。
 - 详见 `docs/tier2/HANDOFF.md` §1–3 + 9 份证据文档。
 
+## 2b. 已完成(run4+VLM+run19 收尾,2026-06-26)
+- **run4(8集)复现 + VLM 预测可视化大改 ✅**;**冻结 tag `freeze-run19-20260625`(fe5d25c)**。
+- **run19 官方 19 数据集基准 ✅(19/19 rc=0,无失败;自愈监督器跑完,MOSTA 一次网关挂起→删除干净重跑)**:9 基准 **5 超/平·3 可辩护落后·1 deferred**;DLPFC-12 盲均值 ARI 0.5814>0.557(11/12 片盲选即 oracle);SVG 17/18 超 HVG;cell_type retina 0.874/hypo 0.8578;deconv JSD 0.1476;CCI-MOSTA 0.4638。
+- **全部 153 张 VLM 图核验**:卡片 18/19 准确、水印 19/19、GRN 抽象 19/19(唯一瑕疵:seqfish 退化 SDD "6 域"兜底)。详见 `docs/tier2/run19_final_results.md`。
+
 ## 3. 前瞻计划(R3–R5,冲 NM)
-### R3 — 校准广度(主攻,需新数据集)
+### R3 — 校准广度(★当前下一步,需新数据集)
 - 目标:cell_type(现 2 片)/deconv(现 1 片)校准扩到 **5+ 数据集/功能**,证明跨数据集泛化(SDD 已 12 片足)。
 - 产物:统一多功能校准签名图(NM money figure)+ 每功能 oracle-恢复率/Spearman 表。
 - **阻塞**:需下载新的带参考/带 GT 的 cell_type、deconv 数据集 → 守下载协议,先给用户清单。

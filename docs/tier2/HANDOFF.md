@@ -1,4 +1,4 @@
-# SpatialExplorer — 交接文档(唯一接力入口 · 2026-06-25 run4+VLM 收尾后,冻结就绪)
+# SpatialExplorer — 交接文档(唯一接力入口 · 2026-06-26 run19 官方基准完成后)
 
 > **新会话只读这一份即可接上当前阶段。** 证据文档见 `docs/tier2/`(9 份,底部有地图);
 > 权威指标定论同见 `benchmark_9_datasets.md`;真值源 `data/datasets/targets/`;前瞻计划见 `task_plan.md`。
@@ -31,7 +31,8 @@
   - **准确性根因修复**:gpt-image-2 无法可靠渲染生僻基因符号(曾把 Crabp2→Grabp2)→ GRN 图改为**抽象拓扑(不画基因名)**;真实调控子(arboreto regulator→target + 共表达两种 CSV)只在确定性卡片里精确显示。
   - **科学记录以卡片 + 真实 matplotlib `figures/` + CSV 为准;gpt-image-2 面板仅为插图。** 验证:8/8 数据集名字/数字程序核对真实;仅 seqfish 概念图 1 处数字渲染瑕疵(77 vs 71,框内+卡片均正确),不影响结果(结果来自 CSV)。
 - **临时配置(仅当前 5 个 API,`.env.local` gitignored,不入全局代码)**:`SE_IMAGE_SIZE=1536x1024`(API 原生 1.5K;支持 4K 时改一行)、`SE_IMAGE_PARALLEL=5`、pending-aware(202)、`SE_DATASET_CONCURRENCY=2`(2/key 安全,6/key 卡死)。
-- **下一步 = 冻结 + 跑 19 数据集官方基准**(`scripts/run19_driver.py`)。
+- **run19 官方 19 数据集基准 ✅ 完成(2026-06-26,19/19 rc=0,无失败)**:9 基准 **5 超/平 · 3 可辩护落后 · 1 deferred**。SDD DLPFC-12 盲均值 ARI **0.5814>0.557**(11/12 片盲选即 oracle);SVG **17/18 超 HVG**;cell_type retina 0.874 / hypo 0.8578(≈STAMapper 0.863,run-to-run 波动,run4 曾 0.9081);deconv JSD 0.1476(诚实,不追 0.064);CCI-MOSTA 0.4638(≈89%,已接受);IPMN deferred。**全部 153 张 VLM 图核验:卡片 18/19 准确、水印 19/19、GRN 抽象 19/19**(唯一真实瑕疵:seqfish 退化 SDD "6 域"兜底)。报告见 `docs/tier2/run19_final_results.md`(+ `outputs/final_19_benchmark/FINAL_REPORT.md`)。
+- **下一步 = R3 校准广度**(见 §4):cell_type/deconv 校准扩到 5+ 数据集/功能 → 真实无标注部署 → 成稿。
 
 ## 2. 指标诚实定论(严格核对原始论文 + targets/)
 **8/9 打平/超过/接近;CCI-MOSTA 经真实 bug 修复后从"差非常多"降到"落后一些"。**
@@ -95,4 +96,5 @@
 | phase24_calibration_unified.md | 能力#3:跨功能校准证据综述 |
 | phase24_calibration_signature.md | 能力#3:SDD 校准签名(池化 vs within-slice)原始分析 |
 | benchmark_9_datasets.md | 9 基准指标定义/定论(权威) |
+| **run19_final_results.md** | **run19 官方 19 数据集最终结果 + 全 153 VLM 图核验(权威)** |
 | benchmark_9_wiring_checklist.md | 9 基准接线参考 |
