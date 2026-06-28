@@ -3,6 +3,20 @@
 > **A new session only needs to read this one file to pick up the current phase.** Evidence documents are in `docs/tier2/` (9 of them, with a map at the bottom);
 > the authoritative metric verdicts are also in `benchmark_9_datasets.md`; the truth source is `data/datasets/targets/`; the forward plan is in `task_plan.md`.
 
+## ⭐ Latest phase wrap-up (2026-06-28) — publication packaging COMPLETE
+
+This phase packaged the frozen run19 project for publication. **All done; git clean.**
+- **Full English-ization**: the entire repo (code comments/docstrings/output strings + all docs) was translated to English and redundant comments trimmed. **Behavior unchanged — full test suite identical: 40 failed / 1764 passed / 18 skipped** (the 40 are pre-existing meta-test failures, not regressions). The only remaining non-English text is data-path string literals + 5 external-API match strings (each kept with an English comment).
+- **Repo cleanup**: removed internal dev logs (`.planning/`) and redundant env-build conda specs (`baselines/envs/*.yml`; reproduction uses the packaged env archive). Other internal-looking docs (`docs/leaderboard10_20260609/` 37 files, root audit JSONs) are **code-referenced (85+ refs incl. truth CSVs) → NOT safely deletable**; the repo is already as lean as is safe.
+- **Published to GitHub**: `https://github.com/yangkun021224/SpatialExplorer` (**PRIVATE**); `main` + tag `freeze-run19-20260625` both point to the English snapshot. Auth is via the `gh` CLI (token in `~/.config/gh`; `gh auth setup-git` already run). The repo is a clean **single-commit snapshot** (no 2.2G history). To push doc updates: commit locally → re-snapshot with `git archive HEAD` into a temp dir → `git init` + commit + `git push -f origin main` (and the tag).
+- **Reproduction archives**: 7 external archives at `/mnt/f/Resource/`, named `SpatialExplorer_{1_code_fe5d25c,2_env,3_data,4_vendor,5_tools,6_baselines,7_results}.tar.gz`. Archive 1 (code) was regenerated from the English HEAD. **The user is uploading them to cloud; the `★____` link slots in `README.md` + `docs/REPRODUCE_run19.md` await the URLs.** The archive→extract-location map and full step-by-step (prereqs, placement, env restore, `.env.local`, run, verify) are in **`docs/REPRODUCE_run19.md`**.
+- **Conversation history backed up** to `F:\Resource\对话历史\` (600 jsonl + memory + config), ahead of a possible Claude Code reinstall.
+
+**Open items for the next session** (in order):
+1. When the user provides the 7 cloud links → fill the `★____` slots in `README.md` + `docs/REPRODUCE_run19.md` → commit → re-push (force-snapshot as above).
+2. (At submission) flip the repo public: `gh repo edit yangkun021224/SpatialExplorer --visibility public --accept-visibility-change-consequences`.
+3. **Then resume the science: R3 — calibration breadth on new datasets / further experiments (see §4).** This is the important next task ("we still have many experiments to run").
+
 ## 0. Project positioning
 The product = an autonomous LLM agent that, on **unfamiliar data, with no GT and no leaderboard**, performs 8 spatial-transcriptomics functions end-to-end.
 **The real world has no reference; metrics are merely a "certificate" of the agent's capability, not the goal itself.**
