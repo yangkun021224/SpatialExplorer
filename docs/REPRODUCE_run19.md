@@ -1,53 +1,168 @@
-# Reproducing SpatialExplorer run19 — Reproduction / New-data Setup Guide
+# Reproducing SpatialExplorer (run19)
 
-> Code lives in this git repository; large artifacts (environment/data/tools/results) are hosted on cloud storage, see the table below (★ links to be filled in).
-> Expected results: [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md). Honest verdict: **5 beat/match · 3 defensible lags · 1 deferred**.
+This guide walks through a **full reproduction** of the official 19-dataset benchmark:
+get the code, download and place the data/environment archives, configure your keys, and run.
 
-## 0. Download manifest (7 archives · ★ fill in your links)
-| # | Archive (.tar.gz) | Contents | Size | Download link | Reproduce | New data |
-|---|---|---|---|---|---|---|
-| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | Frozen code (= this git repository, tag `freeze-run19-20260625`) | 3.2M | git / `★____` | Required | Required |
-| 2 | `SpatialExplorer_2_env.tar.gz` | Tool environments (Python/R/conda env tar + Docker/lock) | 16G | `★____` | Required | Required |
-| 3 | `SpatialExplorer_3_data.tar.gz` | Benchmark data (12 DLPFC + 7 functional + 3 reference) | 104G | `★____` | Required | No (use your own) |
-| 4 | `SpatialExplorer_4_vendor.tar.gz` | Tool resources/source (agent-invoked) | 2.8G | `★____` | Required | Required |
-| 5 | `SpatialExplorer_5_tools.tar.gz` | Tool ecosystem (extensions) | 21G | `★____` | Recommended | Recommended |
-| 6 | `SpatialExplorer_6_baselines.tar.gz` | Competitor baselines | 1.1G | `★____` | Optional | Optional |
-| 7 | `SpatialExplorer_7_results.tar.gz` | run19 official results (for comparison) | 2.7G | `★____` | Comparison | No |
+> Expected results: [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md).
+> Honest verdict over the 9 competition metrics: **5 beat-or-match · 3 defensible lags · 1 deferred**.
 
-**Minimal reproduction = 1+2+3+4** (+ 5 recommended). **Run your own data = 1+2+4** (+ your own h5ad, archive 3 not needed).
+---
 
-## 1. Code
-`git clone <★repo-URL>` then `git checkout freeze-run19-20260625`; **or** extract archive 1 (already the frozen code, use directly).
+## 1. Prerequisites
 
-## 2. Environment (archive 2, choose one)
-- **A. Same-path extraction (easiest)**: extract archive 2 → `archives/envs/*.tar.gz`, extracting each per the live_path in `MANIFEST.tsv` + verify with `sha256sum -c` (main→`~/envs/spatial-explorer`, stamapper→`<project>/.venvs/stamapper`, etc.).
-- **B. Clean cross-machine rebuild**: use `01_environment_specs/dockerfiles/` or `env_specs/locks/*.conda-explicit.txt` inside archive 2; the main env can also be built with `pip install -r docs/tier2/run19_pip_freeze_full.txt` (754 packages, Python 3.11.15 / torch 2.3.1+cu121).
-⚠️ The env contains absolute paths; if paths differ on another machine → use B. Requires an **NVIDIA GPU (CUDA)**.
+| Requirement | Notes |
+|---|---|
+| OS | Linux or **WSL2** (developed on Ubuntu 22.04) |
+| GPU | **NVIDIA GPU with CUDA** (torch 2.3.1 + cu121); ~24 GB VRAM recommended |
+| Disk | ~**200 GB** free (data 104 GB + tools 21 GB + env 16 GB + the rest) |
+| Python | 3.11 (the main runtime env is a venv at `~/envs/spatial-explorer`) |
+| conda/mamba | `micromamba` or `conda` (to restore satellite tool environments) |
+| LLM API keys | **your own** keys for the orchestrator LLM (the author's keys are NOT distributed) |
 
-## 3. Data (archive 3)
-Extract to `<project>/data/`. The 3 reference h5ad paths are listed in `run19_final_results.md`. **This archive is not needed if you run your own data.**
+---
 
-## 4. Tool resources (archive 4 required, archive 5 recommended)
-Extract vendor (archive 4) and tools (archive 5) into `<project>/`; or run `python scripts/extract_core5_tool_archives.py`.
+## 2. Download the archives
 
-## 5. Keys
-`cp .env.local.example .env.local` → fill in your own 5× LLM keys + `ANTHROPIC_MODEL=claude-sonnet-4-6`. (The original author's keys are **not** distributed.)
+Code is in this git repo. Everything large is hosted externally as 7 `.tar.gz` archives.
+Fill the `★____` slots with your links.
 
-## 6. Run
+| # | Archive | Size | Extract to → result | Needed for |
+|---|---|---|---|---|
+| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | 3.2M | (use the git repo instead — same code) | code |
+| 2 | `SpatialExplorer_2_env.tar.gz` | 16G | anywhere → `SpatialExplorer_Core8_Reproducible_Package_20260621/` | **required** |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 104G | **project root** → `data/` | required (skip if using your own data) |
+| 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | **project root** → `vendor/` | **required** |
+| 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | **project root** → `tools/` | recommended |
+| 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | **project root** → `baselines/` | optional (competitor baselines) |
+| 7 | `SpatialExplorer_7_results.tar.gz` | 2.7G | `outputs/` → `outputs/final_19_benchmark/` | optional (reference results) |
+
+Download links (fill in):
+- Archive 2 (env): `★____`
+- Archive 3 (data): `★____`
+- Archive 4 (vendor): `★____`
+- Archive 5 (tools): `★____`
+- Archive 6 (baselines): `★____`
+- Archive 7 (results): `★____`
+
+**Minimal full reproduction = code + 2 + 3 + 4** (+ 5 recommended).
+**Run on your own data = code + 2 + 4** (no archive 3; see §7).
+
+---
+
+## 3. Get the code
+
 ```bash
-PYTHONPATH=src setsid nohup ~/envs/spatial-explorer/bin/python3 \
-  scripts/run19_driver.py > outputs/final_19_benchmark/driver.log 2>&1 &
+git clone https://github.com/yangkun021224/SpatialExplorer.git SpatialExplorer_Standalone
+cd SpatialExplorer_Standalone
+git checkout freeze-run19-20260625      # the frozen run19 tag
 ```
-Serial + `.DONE` resume; ~10–20h. Expected numbers are in archive 7 / `run19_final_results.md` (STAMapper/CCI have run-to-run randomness; within ±noise counts as success).
 
-## 7. Run your own new data (archive 3 not needed)
-- Reference scRNA: `--reference-h5ad <your.h5ad> --reference-label-column <column-name>` (any path).
-- Main spatial data: add an entry to `DATASETS` in `run_agent.py`:
+From here on, `<project>` = this `SpatialExplorer_Standalone/` directory.
+
+---
+
+## 4. Place and extract the data archives
+
+The data/vendor/tools/baselines archives already contain their correct top-level folder name, so
+extract them **at the project root**:
+
+```bash
+cd <project>
+
+tar xzf /path/to/SpatialExplorer_3_data.tar.gz      -C .          # -> <project>/data/
+tar xzf /path/to/SpatialExplorer_4_vendor.tar.gz    -C .          # -> <project>/vendor/
+tar xzf /path/to/SpatialExplorer_5_tools.tar.gz     -C .          # -> <project>/tools/
+tar xzf /path/to/SpatialExplorer_6_baselines.tar.gz -C .          # -> <project>/baselines/  (full data; overwrites the light tracked copy)
+
+mkdir -p outputs
+tar xzf /path/to/SpatialExplorer_7_results.tar.gz   -C outputs/   # -> <project>/outputs/final_19_benchmark/  (reference)
+```
+
+Resulting layout:
+
+```
+SpatialExplorer_Standalone/
+├── src/  run_agent.py  scripts/  config/  docs/   (from git)
+├── data/        (archive 3 — benchmark datasets)
+├── vendor/      (archive 4 — tool resources/source the agent calls)
+├── tools/       (archive 5 — extended tool ecosystem, e.g. baysor)
+├── baselines/   (archive 6 — competitor baselines)
+└── outputs/
+    └── final_19_benchmark/   (archive 7 — reference results to compare against)
+```
+
+---
+
+## 5. Restore the runtime environment (archive 2)
+
+```bash
+tar xzf /path/to/SpatialExplorer_2_env.tar.gz       # -> SpatialExplorer_Core8_Reproducible_Package_20260621/
+```
+
+The main runtime interpreter is a **Python 3.11.15 venv at `~/envs/spatial-explorer`**. Two ways:
+
+**Option A — restore the prebuilt environments (fastest).**
+Follow `SpatialExplorer_Core8_Reproducible_Package_20260621/01_environment_specs/README.md`. It
+restores the main env to `~/envs/spatial-explorer` and the satellite tool envs to their paths
+(e.g. STAMapper to `<project>/.venvs/stamapper`). Verify with the package's `sha256` checks.
+
+**Option B — rebuild from specs (clean / cross-machine).**
+```bash
+python3.11 -m venv ~/envs/spatial-explorer
+~/envs/spatial-explorer/bin/pip install -r docs/tier2/run19_pip_freeze_full.txt   # 754 pkgs, torch 2.3.1+cu121
+```
+Satellite tool envs come from the conda lists / dockerfiles in the package's `01_environment_specs/`
+and `baselines/envs/main_requirements.txt`. See also `docs/ENVIRONMENT_AND_REPRODUCING.md`.
+
+> The prebuilt env embeds absolute paths; on a different machine prefer Option B.
+> A **CUDA-capable NVIDIA GPU is required**.
+
+---
+
+## 6. Configure keys and run
+
+```bash
+cd <project>
+cp .env.local.example .env.local
+# Edit .env.local: set your own LLM API keys + model.
+#   keys : SE_API_1_BASE/_KEY ... SE_API_5_BASE/_KEY
+#   model: ANTHROPIC_MODEL=claude-sonnet-4-6
+# (config/runtime.yaml is the app runtime config — paths/model — usually no change needed.)
+
+export PYTHONPATH=src
+
+# Full 19-dataset benchmark (serial; ~10–20 h; writes outputs/final_19_benchmark/<key>/;
+# a *.DONE checkpoint per dataset means re-running resumes where it stopped):
+setsid nohup ~/envs/spatial-explorer/bin/python3 scripts/run19_driver.py \
+  > outputs/final_19_benchmark/driver.log 2>&1 &
+
+# Or run a single dataset:
+~/envs/spatial-explorer/bin/python3 run_agent.py --dataset dlpfc_151673 --core8-pipeline --benchmark
+```
+
+---
+
+## 7. Run on your own data (archive 3 not needed)
+
+- Reference scRNA (for cell_type / deconvolution): pass
+  `--reference-h5ad <your.h5ad> --reference-label-column <cell-type-column>` (any path).
+- Main spatial dataset: add one entry to the `DATASETS` registry in `run_agent.py`:
   ```python
   "my_data": {"h5ad_path": "data/.../mine.h5ad", "loader_kind": "h5ad_direct",
               "platform": "visium", "tissue_context": "...", "ground_truth_col": None},
   ```
-  Then `run_agent.py --dataset my_data --core8-pipeline` (no GT → blind run, blind K estimation, no scoring).
+  then: `~/envs/spatial-explorer/bin/python3 run_agent.py --dataset my_data --core8-pipeline`
+  (no ground truth → fully blind: blind tool selection, blind K estimate, no scoring).
 
 ---
-**Reproduction = archive 1 (code/or git) + 2 (environment) + 3 (data) + 4 (resources); run new data = 1+2+4 + your data. Prerequisites: Linux/WSL + NVIDIA GPU + your own LLM key.**
+
+## 8. Verify
+
+Compare your `outputs/final_19_benchmark/` against the reference results (archive 7) and the numbers
+in [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md). STAMapper and CCI have
+run-to-run randomness; matching within noise counts as a successful reproduction.
+
+---
+
+**Summary:** code (git) + archive 2 (env) + 3 (data) + 4 (vendor) [+ 5 tools] → set `.env.local` →
+`PYTHONPATH=src python scripts/run19_driver.py`. Prerequisites: Linux/WSL + NVIDIA GPU + your own LLM keys.

@@ -14,21 +14,38 @@ SVG beats HVG 17/18, cell_type retina 0.874 / hypothalamic 0.8578, honest deconv
 CCI-MOSTA 0.4638. Full results: `docs/tier2/run19_final_results.md`; innovation: `docs/tier2/innovation_statement.md`.
 The defensible claim: **"blind selection matches SOTA, beats where information allows, safely reverts where it can't."**
 
-## Reproduction archives (download · ★ fill in links)
+## Reproduction
 
-Code is in this repo; large artifacts are hosted externally. Full guide: **`docs/REPRODUCE_run19.md`**.
+**Full step-by-step guide: [`docs/REPRODUCE_run19.md`](docs/REPRODUCE_run19.md)** (prerequisites, archive
+placement, environment restore, config, run, verify). Quick version below.
 
-| # | Archive (`.tar.gz`) | Contents | Size | Link |
+Code is in this repo; large artifacts are hosted externally as 7 archives (fill the ★ links):
+
+| # | Archive (`.tar.gz`) | Size | Extract to | Link |
 |---|---|---|---|---|
-| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | Frozen code (= this repo, tag `freeze-run19-20260625`) | 3.2M | this repo / ★ `____` |
-| 2 | `SpatialExplorer_2_env.tar.gz` | Tool environments (Python/R/conda + Docker/lock) | 16G | ★ `____` |
-| 3 | `SpatialExplorer_3_data.tar.gz` | Benchmark data (12 DLPFC + 7 + 3 refs) | 104G | ★ `____` |
-| 4 | `SpatialExplorer_4_vendor.tar.gz` | Tool resources/source | 2.8G | ★ `____` |
-| 5 | `SpatialExplorer_5_tools.tar.gz` | Extended tool ecosystem | 21G | ★ `____` |
-| 6 | `SpatialExplorer_6_baselines.tar.gz` | Competitor baselines | 1.1G | ★ `____` |
-| 7 | `SpatialExplorer_7_results.tar.gz` | run19 official results (for comparison) | 2.7G | ★ `____` |
+| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | 3.2M | (use this git repo — same code) | this repo |
+| 2 | `SpatialExplorer_2_env.tar.gz` | 16G | → `SpatialExplorer_Core8_Reproducible_Package_20260621/` (restore env) | ★ `____` |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 104G | project root → `data/` | ★ `____` |
+| 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | project root → `vendor/` | ★ `____` |
+| 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | ★ `____` |
+| 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | ★ `____` |
+| 7 | `SpatialExplorer_7_results.tar.gz` | 2.7G | `outputs/` → `outputs/final_19_benchmark/` | ★ `____` |
 
-Minimal reproduce = **1+2+3+4** (+5 recommended). Run on **your own data** = **1+2+4** + your h5ad (no #3). Prereqs: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
+```bash
+# Quick start (environment restore details in the guide, §5)
+git clone https://github.com/yangkun021224/SpatialExplorer.git && cd SpatialExplorer
+git checkout freeze-run19-20260625
+tar xzf SpatialExplorer_3_data.tar.gz   -C .          # -> data/
+tar xzf SpatialExplorer_4_vendor.tar.gz -C .          # -> vendor/
+tar xzf SpatialExplorer_5_tools.tar.gz  -C .          # -> tools/
+tar xzf SpatialExplorer_2_env.tar.gz                  # then restore env -> ~/envs/spatial-explorer (guide §5)
+cp .env.local.example .env.local                      # add your own LLM API keys + model
+export PYTHONPATH=src
+~/envs/spatial-explorer/bin/python3 scripts/run19_driver.py
+```
+
+Minimal reproduce = code + **2 + 3 + 4** (+5 recommended). Own data = code + **2 + 4** (no #3).
+Prereqs: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
 
 ## Where to start (read in order)
 
