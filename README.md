@@ -20,13 +20,13 @@ Code is in this repo; large artifacts are hosted externally. Full guide: **`docs
 
 | # | Archive (`.tar.gz`) | Contents | Size | Link |
 |---|---|---|---|---|
-| 1 | `SpatialExplorer_run19_1_code_fe5d25c.tar.gz` | Frozen code (= this repo, tag `freeze-run19-20260625`) | 3.2M | this repo / ★ `____` |
-| 2 | `SpatialExplorer_run19_2_env.tar.gz` | Tool environments (Python/R/conda + Docker/lock) | 16G | ★ `____` |
-| 3 | `SpatialExplorer_run19_3_data.tar.gz` | Benchmark data (12 DLPFC + 7 + 3 refs) | 104G | ★ `____` |
-| 4 | `SpatialExplorer_run19_4_vendor.tar.gz` | Tool resources/source | 2.8G | ★ `____` |
-| 5 | `SpatialExplorer_run19_5_tools.tar.gz` | Extended tool ecosystem | 21G | ★ `____` |
-| 6 | `SpatialExplorer_run19_6_baselines.tar.gz` | Competitor baselines | 1.1G | ★ `____` |
-| 7 | `SpatialExplorer_run19_7_results.tar.gz` | run19 official results (for comparison) | 2.7G | ★ `____` |
+| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | Frozen code (= this repo, tag `freeze-run19-20260625`) | 3.2M | this repo / ★ `____` |
+| 2 | `SpatialExplorer_2_env.tar.gz` | Tool environments (Python/R/conda + Docker/lock) | 16G | ★ `____` |
+| 3 | `SpatialExplorer_3_data.tar.gz` | Benchmark data (12 DLPFC + 7 + 3 refs) | 104G | ★ `____` |
+| 4 | `SpatialExplorer_4_vendor.tar.gz` | Tool resources/source | 2.8G | ★ `____` |
+| 5 | `SpatialExplorer_5_tools.tar.gz` | Extended tool ecosystem | 21G | ★ `____` |
+| 6 | `SpatialExplorer_6_baselines.tar.gz` | Competitor baselines | 1.1G | ★ `____` |
+| 7 | `SpatialExplorer_7_results.tar.gz` | run19 official results (for comparison) | 2.7G | ★ `____` |
 
 Minimal reproduce = **1+2+3+4** (+5 recommended). Run on **your own data** = **1+2+4** + your h5ad (no #3). Prereqs: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
 

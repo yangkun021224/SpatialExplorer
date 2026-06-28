@@ -6,13 +6,13 @@
 ## 0. 下载清单(7 个归档 · ★ 填入你的链接)
 | # | 归档(.tar.gz)| 内容 | 大小 | 下载链接 | 复现 | 新数据 |
 |---|---|---|---|---|---|---|
-| 1 | `SpatialExplorer_run19_1_code_fe5d25c.tar.gz` | 冻结代码(= 本 git 仓库,tag `freeze-run19-20260625`)| 3.2M | git / `★____` | 必 | 必 |
-| 2 | `SpatialExplorer_run19_2_env.tar.gz` | 工具环境(Python/R/conda env tar + Docker/lock)| 16G | `★____` | 必 | 必 |
-| 3 | `SpatialExplorer_run19_3_data.tar.gz` | 基准数据(12 DLPFC + 7 功能 + 3 参考)| 104G | `★____` | 必 | 否(用你自己的)|
-| 4 | `SpatialExplorer_run19_4_vendor.tar.gz` | 工具资源/源码(agent 调用)| 2.8G | `★____` | 必 | 必 |
-| 5 | `SpatialExplorer_run19_5_tools.tar.gz` | 工具生态(扩展)| 21G | `★____` | 建议 | 建议 |
-| 6 | `SpatialExplorer_run19_6_baselines.tar.gz` | 竞品基线 | 1.1G | `★____` | 可选 | 可选 |
-| 7 | `SpatialExplorer_run19_7_results.tar.gz` | run19 官方结果(对照)| 2.7G | `★____` | 对照 | 否 |
+| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | 冻结代码(= 本 git 仓库,tag `freeze-run19-20260625`)| 3.2M | git / `★____` | 必 | 必 |
+| 2 | `SpatialExplorer_2_env.tar.gz` | 工具环境(Python/R/conda env tar + Docker/lock)| 16G | `★____` | 必 | 必 |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 基准数据(12 DLPFC + 7 功能 + 3 参考)| 104G | `★____` | 必 | 否(用你自己的)|
+| 4 | `SpatialExplorer_4_vendor.tar.gz` | 工具资源/源码(agent 调用)| 2.8G | `★____` | 必 | 必 |
+| 5 | `SpatialExplorer_5_tools.tar.gz` | 工具生态(扩展)| 21G | `★____` | 建议 | 建议 |
+| 6 | `SpatialExplorer_6_baselines.tar.gz` | 竞品基线 | 1.1G | `★____` | 可选 | 可选 |
+| 7 | `SpatialExplorer_7_results.tar.gz` | run19 官方结果(对照)| 2.7G | `★____` | 对照 | 否 |
 
 **最小复现 = 1+2+3+4**(+ 5 建议)。**跑你自己的数据 = 1+2+4**(+ 你自己的 h5ad,不需要 3)。
 
