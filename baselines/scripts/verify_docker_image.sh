@@ -1,47 +1,45 @@
 #!/bin/bash
-# Docker镜像验证脚本
-# 用途：验证 spatial-explorer:main 镜像是否正确构建
+# Verify that the spatial-explorer:main image was built correctly
 
 set -e
 
-echo "=== Docker 镜像验证脚本 ==="
-echo "时间: $(date)"
+echo "=== Docker image verification script ==="
+echo "Time: $(date)"
 echo ""
 
-# 检查镜像是否存在
-echo "[1/5] 检查镜像是否存在..."
+echo "[1/5] Checking whether the image exists..."
 if docker images | grep -q "spatial-explorer.*main"; then
-    echo "✅ 镜像存在"
+    echo "✅ Image exists"
     docker images | grep "spatial-explorer.*main"
 else
-    echo "❌ 镜像不存在"
+    echo "❌ Image not found"
     exit 1
 fi
 
 echo ""
-echo "[2/5] 测试基础 Python 导入..."
+echo "[2/5] Testing basic Python imports..."
 docker run --rm spatial-explorer:main python -c "
 import sys
-print(f'Python版本: {sys.version}')
+print(f'Python version: {sys.version}')
 import scanpy
-print(f'scanpy版本: {scanpy.__version__}')
+print(f'scanpy version: {scanpy.__version__}')
 import squidpy
-print(f'squidpy版本: {squidpy.__version__}')
+print(f'squidpy version: {squidpy.__version__}')
 import torch
-print(f'torch版本: {torch.__version__}')
-print('✅ 基础导入成功')
+print(f'torch version: {torch.__version__}')
+print('✅ Basic imports succeeded')
 "
 
 echo ""
-echo "[3/5] 测试 torch-geometric..."
+echo "[3/5] Testing torch-geometric..."
 docker run --rm spatial-explorer:main python -c "
 import torch_geometric
-print(f'torch_geometric版本: {torch_geometric.__version__}')
-print('✅ torch-geometric 导入成功')
+print(f'torch_geometric version: {torch_geometric.__version__}')
+print('✅ torch-geometric import succeeded')
 "
 
 echo ""
-echo "[4/5] 测试 Git 安装的包..."
+echo "[4/5] Testing Git-installed packages..."
 docker run --rm spatial-explorer:main python -c "
 try:
     import pybanksy
@@ -69,8 +67,8 @@ except ImportError as e:
 "
 
 echo ""
-echo "[5/5] 检查镜像大小..."
-docker images spatial-explorer:main --format "大小: {{.Size}}"
+echo "[5/5] Checking image size..."
+docker images spatial-explorer:main --format "Size: {{.Size}}"
 
 echo ""
-echo "=== 验证完成 ==="
+echo "=== Verification complete ==="

@@ -1,18 +1,18 @@
 """
-SpatialAnalysisAgent: CellVoyager 的空间转录组扩展。
+SpatialAnalysisAgent: spatial-transcriptomics extension of CellVoyager.
 
-继承 AnalysisAgentV2，覆盖：
-1. prompt_dir → 指向 src/spatial_explorer/prompts/
-2. AVAILABLE_PACKAGES → 追加 squidpy, spatial_explorer
-3. coding_guidelines → 用扩展的包列表重新渲染
-4. self.client → litellm-backed wrapper（解决 autodl.art proxy + json_object 问题）
+Subclasses AnalysisAgentV2, overriding:
+1. prompt_dir -> src/spatial_explorer/prompts/
+2. AVAILABLE_PACKAGES -> appends squidpy, spatial_explorer
+3. coding_guidelines -> re-rendered with the extended package list
+4. self.client -> litellm-backed wrapper (works around autodl.art proxy + json_object issues)
 """
 from __future__ import annotations
 
 import os
 import sys
 
-# 确保 vendored CellVoyager 可 import
+# Ensure the vendored CellVoyager is importable
 _project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _vendored_root = os.path.join(_project_root, "vendored")
 if os.path.isdir(_vendored_root) and _vendored_root not in sys.path:
@@ -152,29 +152,28 @@ class LiteLLMOpenAIClient:
 
 
 class SpatialAnalysisAgent(AnalysisAgentV2):
-    """假设驱动的空间转录组自主探索 Agent。
+    """Hypothesis-driven autonomous exploration agent for spatial transcriptomics.
 
-    与 AnalysisAgentV2 的区别：
-    - 使用空间适配版 prompt 文件（含 SpatialToolkit 调用指南）
-    - AVAILABLE_PACKAGES 包含 squidpy 和 spatial_explorer
-    - setup cell 预导入 SpatialToolkit
-    - self.client 使用 litellm 路由（解决 autodl.art proxy 和 json_object 兼容性问题）
+    Differences from AnalysisAgentV2:
+    - Uses spatial-adapted prompt files (with the SpatialToolkit usage guide)
+    - AVAILABLE_PACKAGES includes squidpy and spatial_explorer
+    - setup cell pre-imports SpatialToolkit
+    - self.client routes through litellm (works around autodl.art proxy and json_object compatibility issues)
     """
 
     def __init__(self, **kwargs):
-        # 默认使用我们的空间适配 prompt 目录
+        # Default to our spatial-adapted prompt directory
         spatial_prompts = os.path.join(os.path.dirname(__file__), "prompts")
         kwargs.setdefault("prompt_dir", spatial_prompts)
         super().__init__(**kwargs)
 
-        # super().__init__() 用原始 AVAILABLE_PACKAGES 渲染了 coding_guidelines，
-        # 需要用扩展版重新渲染
+        # super().__init__() rendered coding_guidelines with the original
+        # AVAILABLE_PACKAGES; re-render with the extended version.
         self._patch_available_packages()
 
-        # 替换 OpenAI client 为 litellm-backed wrapper
-        # 解决两个问题：
-        # 1. openai.OpenAI(api_key=...) 没有 base_url，默认指向 api.openai.com
-        # 2. response_format={"type":"json_object"} 在 Claude proxy 上返回 None
+        # Replace the OpenAI client with the litellm-backed wrapper to fix:
+        # 1. openai.OpenAI(api_key=...) has no base_url, defaults to api.openai.com
+        # 2. response_format={"type":"json_object"} returns None on the Claude proxy
         self._patch_client()
 
         # Integrated agent system (Phase 11)
@@ -221,7 +220,7 @@ class SpatialAnalysisAgent(AnalysisAgentV2):
             self.executor.client = litellm_client
 
     def _patch_available_packages(self):
-        """用扩展的包列表重新渲染 coding_guidelines 并同步到子模块。"""
+        """Re-render coding_guidelines with the extended package list and sync to submodules."""
         coding_guidelines_template = open(
             os.path.join(self.prompt_dir, "coding_guidelines.txt"),
             encoding="utf-8",
@@ -234,10 +233,10 @@ class SpatialAnalysisAgent(AnalysisAgentV2):
             analyses_overview=self._analyses_overview,
         )
 
-        # 同步到 hypothesis_generator
+        # Sync to hypothesis_generator
         if hasattr(self, "hypothesis_generator"):
             self.hypothesis_generator.coding_guidelines = self.coding_guidelines
 
-        # 同步到 executor
+        # Sync to executor
         if hasattr(self, "executor"):
             self.executor.coding_guidelines = self.coding_guidelines

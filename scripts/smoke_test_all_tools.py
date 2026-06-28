@@ -15,7 +15,7 @@ Per-method strategy:
   - rust_cargo   → check the binary is on PATH
 
 This is NOT an end-to-end functional test. It only verifies "the thing can be
-loaded / called", which is what the user calls "可达性/可用性". Anything that
+loaded / called", i.e. reachability/availability. Anything that
 fails here will fail in a real run too, so this is the cheapest possible
 regression gate.
 

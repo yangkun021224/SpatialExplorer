@@ -30,7 +30,7 @@ def render_contract_audit() -> str:
     lines = [
         "# Tool Selection Contract Audit",
         "",
-        "更新时间：2026-06-02",
+        "Updated: 2026-06-02",
         "",
         "This audit verifies that real DataProfiler-backed `tool_selection_report` JSON artifacts can be parsed into a small Planner-facing contract. It does not execute tools and does not alter runtime Planner behavior.",
         "",

@@ -4,7 +4,7 @@ CellOracle provides GRN inference + in silico perturbation.
 Because it has strict scvi-tools/torch version requirements, we isolate it
 in its own venv and subprocess-call through python_bridge.
 
-Contract: 永不抛异常.
+Contract: never raises.
 """
 from __future__ import annotations
 

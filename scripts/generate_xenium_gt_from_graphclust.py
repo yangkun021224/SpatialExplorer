@@ -6,8 +6,8 @@ Used for: Xenium V1 Mouse Brain MultiSection 1/2/3
 
 Notes:
 - 10x graphclust is unsupervised but well-defined; serves as "soft GT" for ARI computation.
-- Salas2025 NM 用 Allen Brain Atlas P56 manual annotation (different from this).
-- 完美对齐 Salas 需要 SVG polygon → cell coordinates 复杂变换 (skip for now).
+- Salas2025 NM uses Allen Brain Atlas P56 manual annotation (different from this).
+- Perfectly aligning to Salas would require a complex SVG polygon -> cell coordinates transform (skip for now).
 
 Output CSV columns: cell_id, ground_truth_cluster
 """

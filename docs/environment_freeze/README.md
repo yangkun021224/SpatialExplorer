@@ -1,6 +1,6 @@
 # Environment Freeze And Reproduction
 
-更新时间：2026-06-12 cleanup addendum
+Updated: 2026-06-12 cleanup addendum
 
 Read order:
 

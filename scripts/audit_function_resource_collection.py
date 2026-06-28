@@ -74,7 +74,7 @@ def build_manifest(function_dirs: list[Path], out_csv: Path, out_md: Path) -> tu
     lines = [
         "# Function Resource Collection Audit",
         "",
-        "更新时间：2026-06-03",
+        "Updated: 2026-06-03",
         "",
         "This audit covers newly downloaded function-level resource folders. It is a resource manifest, not an execution result.",
         "",

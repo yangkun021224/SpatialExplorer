@@ -4,7 +4,7 @@ Bridges wrap tools that run in environments outside the main `spatial-explorer`
 venv (R tools via Rscript, CellOracle/SCENIC+ in isolated Python envs, Julia
 binary for Baysor, etc.) and expose them through a uniform Python API.
 
-All bridges follow the Phase 4 "永不抛异常" contract:
+All bridges follow the Phase 4 "never raises" contract:
 - Success → {"status": "ok", "result": <data>, ...}
 - Failure → {"status": "fail", "error": "<msg>", "fallback": None}
 - NEVER raise — the main pipeline must never be blocked by a tool failure.

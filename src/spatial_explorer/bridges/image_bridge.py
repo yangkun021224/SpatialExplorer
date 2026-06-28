@@ -79,6 +79,7 @@ def _is_pending(status: int, payload: dict | None) -> bool:
     if str(err.get("type")) == "image_task_pending":
         return True
     msg = str(err.get("message") or (payload or {}).get("message") or "")
+    # "生成中" / "仍在生成" = Chinese "generating" / "still generating" (kept: matches API response text)
     return ("pending" in msg.lower()) or ("生成中" in msg) or ("仍在生成" in msg)
 
 

@@ -116,7 +116,7 @@ def clean_path(path: Path) -> bool:
 
 def path_rank(path: Path) -> tuple[int, int, int, str]:
     s = rel(path).casefold()
-    copy_penalty = 1 if "副本" in s or "copy" in s else 0
+    copy_penalty = 1 if "副本" in s or "copy" in s else 0  # "副本" = "copy" in Chinese; matches duplicate filenames
     raw_penalty = 1 if "raw_feature" in s else 0
     return copy_penalty, raw_penalty, len(s), s
 

@@ -1,8 +1,8 @@
 # Audit Docs
 
-更新时间：2026-06-02
+Updated: 2026-06-02
 
-本目录只保留审计历史和复现性证据，不作为当前 benchmark 路线的唯一执行依据。当前执行顺序以：
+This directory retains only audit history and reproducibility evidence; it is not the sole authority for the current benchmark workflow. The current execution order is governed by:
 
 - `docs/README.md`
 - `docs/CURRENT_PROJECT_STATUS.md`
@@ -10,18 +10,18 @@
 - `docs/validation_audits/REPRESENTATIVE_EXECUTION_TABLE_20260602.md`
 - `docs/tool_strategy/PLANNER_CONTRACT_SMOKE_AUDIT_20260602.md`
 
-为准。
+as the authoritative reference.
 
-## 文件状态
+## File Status
 
-| 文件 | 当前状态 | 使用方式 |
+| File | Current Status | Usage |
 |---|---|---|
-| `data_identity_audit.md` | 已被 SDMBench Data ID 1-34 主线取代 | 只用于追溯 DLPFC、早期 Xenium/MOSTA 数据身份判断 |
-| `fidelity_audit_smoke.md` | DLPFC baseline runner 复现性历史证据 | 可用于说明 GraphST/STAGATE runner 曾经过 DLPFC fidelity check，但不能替代当前 SDMBench target matrix |
-| `literature_baselines.csv` | 旧 baseline 摘录表 | 只做历史参考；当前主表必须使用 target matrix 中带 `value_type`、`source_file`、`source_row` 的数值 |
+| `data_identity_audit.md` | Superseded by the SDMBench Data ID 1-34 mainline | Use only for tracing DLPFC and early Xenium/MOSTA data-identity decisions |
+| `fidelity_audit_smoke.md` | Historical reproducibility evidence for the DLPFC baseline runner | Useful for showing that the GraphST/STAGATE runner once passed a DLPFC fidelity check, but cannot replace the current SDMBench target matrix |
+| `literature_baselines.csv` | Old baseline excerpt table | For historical reference only; the current master table must use the values in the target matrix that carry `value_type`, `source_file`, and `source_row` |
 
-## 强制规则
+## Mandatory Rules
 
-- 不再从本目录直接抽取主结果表数值。
-- 不把 rank-only、figure-only、aggregate-only 结果写成严格逐切片 paper baseline。
-- 新的 benchmark / contract 证据应进入 `docs/validation_audits/` 或 `docs/tool_strategy/`，并记录数据集、工具、指标、输出路径和证据等级。
+- Do not extract master result-table values directly from this directory anymore.
+- Do not write rank-only, figure-only, or aggregate-only results as strict per-slice paper baselines.
+- New benchmark / contract evidence should go into `docs/validation_audits/` or `docs/tool_strategy/`, recording the dataset, tool, metric, output path, and evidence level.

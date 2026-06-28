@@ -1,44 +1,44 @@
-# SpatialExplorer — 核心创新点陈述(Innovation Statement)
+# SpatialExplorer — Core Innovation Statement
 
-> 定位文档 · 2026-06-27 · 经 run19 官方基准 + opus-4-8 消融实验确证。
-> 配套证据:`run19_final_results.md`、`benchmark_9_datasets.md`、`phase24_three_capability_scorecard.md`。
+> Positioning document · 2026-06-27 · validated by the run19 official benchmark + opus-4-8 ablation.
+> Supporting evidence: `run19_final_results.md`, `benchmark_9_datasets.md`, `phase24_three_capability_scorecard.md`.
 
-## 0. 一句话
-**一个自主 LLM Agent,在陌生数据、无 ground truth、无排行榜的条件下,端到端完成 8 个空间转录组功能,并能盲态做出专家级的"选工具 + 配参数 + 估信心"决策,达到 SOTA 水平。**
-指标只是能力的"合格证",不是目标本身——真实部署里根本没有参照答案。
+## 0. In one sentence
+**An autonomous LLM agent that, on unfamiliar data, with no ground truth and no leaderboard, performs 8 spatial-transcriptomics functions end-to-end and blindly makes expert-level "tool selection + parameter configuration + confidence estimation" decisions, reaching SOTA-level performance.**
+Metrics are merely a "certificate" of capability, not the goal itself — in real deployment there is no reference answer at all.
 
-## 1. 核心创新 = 盲态三能力(均经 run19 实证)
+## 1. Core innovation = three blind capabilities (all empirically validated in run19)
 
-### ① 盲选工具(blind tool selection,按数据特征)
-DataScout 先分析数据特征(拓扑/尺度/稀疏度/平台),Agent 据此**在无 GT 的情况下为每个功能选出 SOTA 级工具**。
-- 实证:SDD 在 12 片 DLPFC 上 **11/12 片盲选即 oracle**;**oracle 恢复率 95.9%**;graphst/banksy/stamapper/spatialdwls/commot 全部自主选对。
-- 这是"现实部署"真正缺的能力:没有真值时,谁来替你选对方法。
+### ① Blind tool selection (by data characteristics)
+DataScout first analyzes data characteristics (topology/scale/sparsity/platform), and the agent uses this to **select a SOTA-level tool for each function without any GT**.
+- Evidence: for SDD across 12 DLPFC slices, **blind selection equals the oracle on 11/12 slices**; **oracle recovery rate 95.9%**; graphst/banksy/stamapper/spatialdwls/commot were all selected correctly and autonomously.
+- This is the capability truly missing in "real deployment": when there is no ground truth, who picks the right method for you.
 
-### ② 自适应配置 + 自我验收(零下行,zero-downside)
-按数据规模套用论文级配置;**只有当一个"校准过的盲态信号"确证更优时才偏离默认,否则退回默认——保证永不变差。**
-- 实证:SDD **12/12 退默认**(盲调参存在天花板,诚实承认);cell_type / deconv **3/3 正确接受论文配**。
-- 关键:这不是"暴力调参刷分",而是"安全地只采纳被验证的改进"。
+### ② Adaptive configuration + self-acceptance (zero-downside)
+Apply paper-grade configurations by data scale; **deviate from the default only when a "calibrated blind signal" confirms an improvement, otherwise revert to the default — guaranteeing it never gets worse.**
+- Evidence: SDD **reverts to default 12/12** (blind tuning has a ceiling, honestly acknowledged); cell_type / deconv **correctly accept the paper config 3/3**.
+- Key point: this is not "brute-force tuning to game the score", but "safely adopting only validated improvements".
 
-### ③ 校准(calibration)
-盲态自信与真实质量对齐,并能识破不可信信号。
-- 实证:抓住"池化相关性陷阱"(emb_sil 池化 0.77→within-slice 0.13)与"跨数据集 Goodhart"(js_align 在 retina 失效被拒)。
+### ③ Calibration
+Blind confidence is aligned with true quality, and untrustworthy signals are seen through.
+- Evidence: caught the "pooled-correlation trap" (emb_sil pooled 0.77→within-slice 0.13) and "cross-dataset Goodhart" (js_align failed on retina and was rejected).
 
-## 2. 不是什么(边界澄清,防止误解 claim)
-- **不是**"用 AI 把算法调到超越所有 SOTA"。盲态调参超越 SOTA 存在天花板,且对着 benchmark 目标硬调 = GT 泄露/刷分(红线),**刻意不做**。
-- **不是**"靠更强的大模型刷高分"——见 §3 消融。
-- **是**"无 GT 下,盲态选对 + 安全自适应 + 校准 = 达到 SOTA 水平"。复现 GraphST 是靠**运行** GraphST = match,不吹成 beat。
+## 2. What it is not (boundary clarifications to prevent misreading the claim)
+- **Not** "using AI to tune algorithms beyond all SOTA". Blind tuning beyond SOTA has a ceiling, and hard-tuning against the benchmark target = GT leakage/score-gaming (a red line), **deliberately not done**.
+- **Not** "relying on a stronger LLM to game a higher score" — see the §3 ablation.
+- **It is** "without GT, blind correct selection + safe adaptation + calibration = reaching SOTA-level performance". Reproducing GraphST relies on **running** GraphST = match, not overclaimed as beat.
 
-## 3. opus-4-8 消融:负结果反而强化卖点
-把编排大脑 sonnet-4-6 → claude-opus-4-8,在两个最弱数据集重跑:
-- CCI-MOSTA 0.4638→0.4333(略降);cell_type-hypo 0.8578→0.8637 Acc 但 macro-F1 0.6385→0.5841(净持平);**盲选工具/ SVG 完全不变**——全在 run-to-run 噪声内。
-- 结论:**指标由生物工具 + 确定性论文配 + PAS 盲选决定,换更强的 LLM 撬不动。**
-- 意义:证明产品价值**不来自"堆一个更强大脑暴力刷分",而来自盲态方法学纪律**——这恰好排除了审稿人最警惕的"换大模型即刷分"水分。
+## 3. opus-4-8 ablation: a negative result that actually strengthens the selling point
+Swapping the orchestration brain sonnet-4-6 → claude-opus-4-8 and rerunning on the two weakest datasets:
+- CCI-MOSTA 0.4638→0.4333 (slight drop); cell_type-hypo 0.8578→0.8637 Acc but macro-F1 0.6385→0.5841 (net flat); **blind tool selection / SVG completely unchanged** — all within run-to-run noise.
+- Conclusion: **metrics are determined by the biological tool + deterministic paper config + PAS blind selection; a stronger LLM cannot move them.**
+- Significance: it proves the product's value **comes not from "stacking a stronger brain to brute-force the score" but from blind methodological discipline** — which precisely rules out the "swap in a bigger model to game the score" inflation that reviewers are most wary of.
 
-## 4. 诚实主张(headline claim)
+## 4. Honest claim (headline claim)
 > *A blind LLM agent that, with no ground truth and no leaderboard, reliably selects the SOTA-level tool for each spatial-transcriptomics function, safely adapts its configuration with zero downside, and is calibrated about its own confidence — reaching SOTA-level performance across 8 functions.*
 
-run19 合格证:9 基准 **5 超/平 · 3 可辩护落后 · 1 deferred**;盲跑**匹配 SOTA、信息允许处可超**(SDD DLPFC-12 0.5814>0.557),不行处**安全退默认**。
+run19 certificate: 9 benchmarks **5 beat/match · 3 defensible lags · 1 deferred**; blind runs **match SOTA, and beat it where information permits** (SDD DLPFC-12 0.5814>0.557), and **safely revert to default** where they cannot.
 
-## 5. 真正的提升杠杆(给下一步定方向)
-弱项(deconv/CCI-MOSTA)的天花板在**方法/生物层**(marker 选择、发育数据召回),**不在换模型、也不在盲调参**;对着 benchmark 硬提 = 刷分红线。
-→ 让创新更有说服力的方向 = **R3 校准广度**:在 5+ 数据集/功能上证明盲选+校准可泛化(NM 的 money figure),而非追单点分数。
+## 5. The real improvement levers (setting direction for the next step)
+The ceiling of the weak items (deconv/CCI-MOSTA) lies at the **method/biology layer** (marker selection, recall on developmental data), **not in swapping models or in blind tuning**; hard-pushing against the benchmark = the score-gaming red line.
+→ The direction that makes the innovation more convincing = **R3 calibration breadth**: prove blind selection + calibration generalizes across 5+ datasets/functions (the NM money figure), rather than chasing a single-point score.

@@ -65,7 +65,7 @@ def test_is_pending_error_type():
 
 def test_is_pending_message_keywords():
     assert _is_pending(200, {"error": {"message": "image still pending"}}) is True
-    assert _is_pending(200, {"message": "生成中，请稍候"}) is True
+    assert _is_pending(200, {"message": "生成中，请稍候"}) is True  # Chinese "generating, please wait" (kept: matches API response text)
 
 
 def test_is_pending_false_on_real_error():

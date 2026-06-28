@@ -227,7 +227,7 @@ species cisTarget DBs → can't reach paper from expression-only input even with
 
 ## 10. Prioritized P2 fix list (impact × cost)
 
-> Principle (handoff): raising fidelity is **legitimate** ("跑满配 ≠ 作弊"). The lever is a deployment-default rule
+> Principle (handoff): raising fidelity is **legitimate** ("running full config ≠ cheating"). The lever is a deployment-default rule
 > **`n_spots < threshold` AND no user override → paper config**, covering axis-2 (epochs/perms), logged for the calibration trail.
 
 ### TIER 1 — cheap (CPU/1-line) + high value → do first

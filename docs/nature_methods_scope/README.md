@@ -1,6 +1,6 @@
 # Nature Methods Scope Workspace
 
-更新时间：2026-06-02
+Updated: 2026-06-02
 
 ## Goal
 

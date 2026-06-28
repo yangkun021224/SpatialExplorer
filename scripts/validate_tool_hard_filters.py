@@ -187,7 +187,7 @@ def render_markdown(reports: list[dict[str, Any]]) -> str:
     lines = [
         "# Hard Filter Dry-run Audit",
         "",
-        "更新时间：2026-06-02",
+        "Updated: 2026-06-02",
         "",
         "This audit applies capability-matrix hard filters to synthetic data profiles. It does not execute tools and does not alter runtime selection.",
         "",

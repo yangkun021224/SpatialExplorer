@@ -75,7 +75,7 @@ PAS is the best-calibrated signal** (−0.18, correct sign), which is *why* sele
 gives mean ARI **0.5685 ≈ oracle 0.5930** and no signal beats it. So we *honestly* report the SDD
 blind-selection **ceiling** rather than overclaiming — and the optimization Agent respects it (revert).
 
-**Signal calibration generalized (the 命门, this session's key methodological result).** Beyond SDD's
+**Signal calibration generalized (the crux, this session's key methodological result).** Beyond SDD's
 PAS, we cross-dataset-calibrated cell_type signals: `coverage` and `pred_entropy` PASS (prefer the
 true-better config on both hypo+retina); **`js_align` FAILS** (fine on hypo, Goodharts on retina) —
 catchable *only* by testing ≥2 datasets. This is the discipline that makes blind self-acceptance

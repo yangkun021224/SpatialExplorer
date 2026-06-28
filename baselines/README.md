@@ -71,5 +71,4 @@ cd baselines/nextflow
 nextflow run main.nf -profile docker --datasets dlpfc_151673,xenium_janesick_breast_rep1 ...
 ```
 
-See `docs/12工具WSL配置说明文档.md` for the upstream installation spec
-this directory implements.
+See the upstream 12-tool WSL installation spec that this directory implements.

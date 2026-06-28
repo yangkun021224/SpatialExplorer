@@ -1,6 +1,6 @@
 * text=auto eol=lf
 
-# 二进制文件不转换
+# Binary files (no line-ending conversion)
 *.png binary
 *.jpg binary
 *.jpeg binary

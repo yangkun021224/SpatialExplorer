@@ -3,7 +3,7 @@
 Baysor is a binary CLI tool (Julia-based). We invoke via subprocess, passing
 a molecule CSV input and receiving segmentation output TSVs.
 
-Contract: 永不抛异常.
+Contract: never raises.
 """
 from __future__ import annotations
 

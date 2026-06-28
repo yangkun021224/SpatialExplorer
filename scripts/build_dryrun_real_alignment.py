@@ -150,7 +150,7 @@ def render_markdown(rows: list[dict[str, Any]]) -> str:
     lines = [
         "# Dry-run vs Representative Alignment",
         "",
-        "更新时间：2026-06-02",
+        "Updated: 2026-06-02",
         "",
         "This audit compares profile-level dry-run SDD rankings against four guarded representative real workflows. It does not execute tools and does not change runtime selection.",
         "",

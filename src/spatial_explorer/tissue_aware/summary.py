@@ -1,7 +1,7 @@
 """Morphology summary helper — bridges TissueMorphologyAnalyzer into the
 Phase 4 scout/planner pipeline (Task 4.4-c).
 
-The core contract matches the Phase 4 永不抛异常 pattern used by
+The core contract matches the Phase 4 never-raises pattern used by
 VLMInterpreter / ModeratorAgent / PlannerAgent.inject_fix_step: any failure
 — missing HE image, missing uns["spatial"] entry, API error, parse error —
 MUST return None so the main pipeline continues uninterrupted. Callers

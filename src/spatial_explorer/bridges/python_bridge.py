@@ -6,7 +6,7 @@ deepcell_env) via subprocess, passing data through pickle/JSON tmp files.
 Used when a tool requires a specific Python/torch version that conflicts
 with the main `spatial-explorer` env.
 
-Contract: 永不抛异常 — returns {"status": ..., ...} dicts.
+Contract: never raises — returns {"status": ..., ...} dicts.
 """
 from __future__ import annotations
 

@@ -3,7 +3,7 @@
 Provides a thin wrapper around `Rscript` subprocess invocation with
 uniform input/output handling via TSV/JSON/RDS files.
 
-Contract (永不抛异常):
+Contract (never raises):
 - Every public function returns a dict with `status` key ("ok" | "fail" | "skip").
 - No function raises. Internal errors are caught and returned as status="fail".
 

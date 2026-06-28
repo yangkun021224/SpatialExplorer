@@ -7,7 +7,7 @@ Each loader returns a dict:
 or
     {"status": "fail", "error": "<msg>", "model": None}
 
-Never raise. Follows SpatialExplorer Phase 4 "永不抛异常" contract.
+Never raises. Follows the SpatialExplorer Phase 4 "never raises" contract.
 
 Usage:
     from spatial_explorer.bridges.fm_bridge import load_uni2h

@@ -1,47 +1,47 @@
-# SpatialExplorer — 任务规划(前瞻 · 2026-06-26 run19 收尾后)
+# SpatialExplorer — Task Plan (forward-looking · after the 2026-06-26 run19 wrap-up)
 
-> 当前状态、指标定论、三能力证据 → 见 `docs/tier2/HANDOFF.md`(唯一接力入口)。
-> 本文件只保留**北极星 + 硬约束 + 已完成阶段摘要 + 前瞻计划(R3–R5)**。历史明细在 git 历史。
+> Current status, metric verdicts, three-capability evidence → see `docs/tier2/HANDOFF.md` (the single relay entry point).
+> This file keeps only the **north star + hard constraints + completed-phase summary + forward plan (R3–R5)**. Historical detail is in the git history.
 
-## 0. 北极星
-产品 = 自主 LLM Agent,陌生数据/无 GT/无排行榜下端到端跑 8 功能。指标是能力"合格证"。
-冲 **Nature Methods**:卖点 = 盲态三能力(选工具 / 因材施教调参+自我验收 / 校准),诚实主张"匹配 SOTA、信息允许处可超、不行就安全退默认"。
+## 0. North star
+The product = an autonomous LLM agent that runs 8 functions end-to-end on unfamiliar data / no GT / no leaderboard. Metrics are a "certificate" of capability.
+Targeting **Nature Methods**: the selling point = three blind capabilities (tool selection / tailored tuning + self-acceptance / calibration), with the honest claim "match SOTA, beat it where information permits, and safely revert to default where not".
 
-## 1. 硬约束(不可违反)
-- ≤2 并行 GPU(防重启)、nohup(防断线)、每阶段 commit。
-- 绝不:手改输出 / 偷看 GT 进决策 / 换数据集刷分 / 毁盲选 / GT 调阈值(泄露红线)。
-- 产品自主跑完:改"造成不足的代码"→ 重跑,不打补丁、不手补结果。
-- GT 只离线一次性跨整个基准集校准盲信号 → 冻结 → 陌生数据 100% 盲跑。
-- 下载 >2min → 停,给用户 URL 清单(下载协议)。
+## 1. Hard constraints (must not be violated)
+- ≤2 parallel GPUs (prevent reboot), nohup (prevent disconnection), commit each phase.
+- Never: hand-edit outputs / peek at GT for decisions / swap datasets to game scores / break blind selection / GT threshold tuning (leakage red line).
+- The product runs to completion autonomously: fix "the code that causes the shortcoming" → rerun; no patches, no hand-filling results.
+- GT only calibrates blind signals offline, once, across the entire benchmark set → freeze → 100% blind runs on unfamiliar data.
+- Download >2min → stop, give the user a URL manifest (download protocol).
 
-## 2. 已完成(Phase 24,2026-06-22)
-- **P1 审计 / P2 保真解析器 / P2.5 优化 Agent / P3 干净全量跑 / 校准证据** —— 全部 ✅。
-- 指标:8/9 打平/超过/接近;CCI-MOSTA 经物种 bug 修复 0.21→0.392(+87%)。
-- 三能力已量化:#1 oracle-恢复 95.9%+beat 3/6;#2 自验收 3/3 正确+SDD 12/12 零下行;#3 校准抓两类陷阱(池化混淆/跨数据集 Goodhart)。
-- 详见 `docs/tier2/HANDOFF.md` §1–3 + 9 份证据文档。
+## 2. Completed (Phase 24, 2026-06-22)
+- **P1 audit / P2 fidelity resolver / P2.5 optimization agent / P3 clean full run / calibration evidence** — all ✅.
+- Metrics: 8/9 match/beat/approach; CCI-MOSTA after the species bug fix 0.21→0.392 (+87%).
+- Three capabilities quantified: #1 oracle-recovery 95.9% + beat 3/6; #2 self-acceptance 3/3 correct + SDD 12/12 zero downside; #3 calibration caught two traps (pooling confound / cross-dataset Goodhart).
+- See `docs/tier2/HANDOFF.md` §1–3 + the 9 evidence documents.
 
-## 2b. 已完成(run4+VLM+run19 收尾,2026-06-26)
-- **run4(8集)复现 + VLM 预测可视化大改 ✅**;**冻结 tag `freeze-run19-20260625`(fe5d25c)**。
-- **run19 官方 19 数据集基准 ✅(19/19 rc=0,无失败;自愈监督器跑完,MOSTA 一次网关挂起→删除干净重跑)**:9 基准 **5 超/平·3 可辩护落后·1 deferred**;DLPFC-12 盲均值 ARI 0.5814>0.557(11/12 片盲选即 oracle);SVG 17/18 超 HVG;cell_type retina 0.874/hypo 0.8578;deconv JSD 0.1476;CCI-MOSTA 0.4638。
-- **全部 153 张 VLM 图核验**:卡片 18/19 准确、水印 19/19、GRN 抽象 19/19(唯一瑕疵:seqfish 退化 SDD "6 域"兜底)。详见 `docs/tier2/run19_final_results.md`。
+## 2b. Completed (run4+VLM+run19 wrap-up, 2026-06-26)
+- **run4 (8 datasets) reproduction + major VLM predictive-visualization overhaul ✅**; **freeze tag `freeze-run19-20260625` (fe5d25c)**.
+- **run19 official 19-dataset benchmark ✅ (19/19 rc=0, no failures; self-healing supervisor ran to completion, MOSTA had one gateway hang → cleared and reran cleanly)**: 9 benchmarks **5 beat/match · 3 defensible lags · 1 deferred**; DLPFC-12 blind mean ARI 0.5814>0.557 (blind selection equals oracle on 11/12 slices); SVG 17/18 beat HVG; cell_type retina 0.874/hypo 0.8578; deconv JSD 0.1476; CCI-MOSTA 0.4638.
+- **All 153 VLM images verified**: cards 18/19 accurate, watermark 19/19, GRN abstract 19/19 (the only defect: the degenerate-SDD "6-domain" fallback on seqfish). See `docs/tier2/run19_final_results.md`.
 
-## 3. 前瞻计划(R3–R5,冲 NM)
-### R3 — 校准广度(★当前下一步,需新数据集)
-- 目标:cell_type(现 2 片)/deconv(现 1 片)校准扩到 **5+ 数据集/功能**,证明跨数据集泛化(SDD 已 12 片足)。
-- 产物:统一多功能校准签名图(NM money figure)+ 每功能 oracle-恢复率/Spearman 表。
-- **阻塞**:需下载新的带参考/带 GT 的 cell_type、deconv 数据集 → 守下载协议,先给用户清单。
+## 3. Forward plan (R3–R5, targeting NM)
+### R3 — calibration breadth (★ current next step, needs new datasets)
+- Goal: extend cell_type (currently 2 slices) / deconv (currently 1 slice) calibration to **5+ datasets/functions**, proving cross-dataset generalization (SDD already has 12 slices, sufficient).
+- Deliverables: a unified multi-function calibration signature figure (NM money figure) + a per-function oracle-recovery-rate/Spearman table.
+- **Blocker**: need to download new cell_type and deconv datasets with reference/GT → follow the download protocol, give the user a manifest first.
 
-### R4 — 真实无标注部署 + 正交验证
-- 盲选+自验收在真实无 GT 数据上产出可信报告;用正交生物学证据(marker/通路/已知互作)佐证。
+### R4 — real unlabeled deployment + orthogonal validation
+- Blind selection + self-acceptance produce a trustworthy report on real GT-free data; corroborated with orthogonal biological evidence (markers/pathways/known interactions).
 
-### R5 — 成稿 + 可复现包
-- 手稿(三能力 = 方法学创新)+ 复现包收尾。退路:Nat Commun / Genome Biology。
+### R5 — manuscript + reproducible package
+- Manuscript (three capabilities = methodological innovation) + reproducible-package wrap-up. Fallback: Nat Commun / Genome Biology.
 
-## 4. 待用户拍板
-- R3 的具体数据集选择 + 下载(用户定方向 / 给数据)。
-- 是否把 calibrated 信号(coverage/entropy/recon-residual)接线进产品 live 流程(集成风险 vs 边际价值,非必须)。
+## 4. Awaiting the user's decision
+- R3's specific dataset selection + download (the user sets the direction / provides the data).
+- Whether to wire the calibrated signals (coverage/entropy/recon-residual) into the product's live flow (integration risk vs marginal value, not required).
 
-## 5. 错误记录(引以为戒)
-- 旧"7 超过" = 错 baseline 行 + 协议偏离(SVG best-of-two)+ 同工具范畴混淆 → 已全 retract。
-- 手 patch notebook / 写脚本补预测图 = 帮产品作弊 → 已纠正,改为"改代码+重跑"。
-- 池化相关性是陷阱(emb_sil 池化 0.77 → within-slice 0.13)→ 校准必须在决策粒度(within-dataset)做。
+## 5. Error log (lessons learned)
+- The old "7 beats" = a wrong baseline row + protocol deviation (SVG best-of-two) + same-tool category confusion → all retracted.
+- Hand-patching notebooks / writing scripts to fill in prediction figures = helping the product cheat → corrected, switched to "fix code + rerun".
+- Pooled correlation is a trap (emb_sil pooled 0.77 → within-slice 0.13) → calibration must be done at decision granularity (within-dataset).

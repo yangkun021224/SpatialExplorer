@@ -74,7 +74,7 @@ def build_core5_adapter_evidence(*, svg_outputs: list[Path], out_csv: Path, out_
     lines = [
         "# Core5 Verified Adapter Evidence",
         "",
-        "更新时间：2026-06-03",
+        "Updated: 2026-06-03",
         "",
         "This file is generated from completed Core5 contract-trial outputs. It is a verified evidence layer, not a replacement for the current registry-level capability matrix.",
         "",

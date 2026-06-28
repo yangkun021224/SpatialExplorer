@@ -92,7 +92,7 @@ def _write_markdown(
     lines = [
         "# Result Arbitration Four Representative Audit",
         "",
-        "更新时间：2026-06-02",
+        "Updated: 2026-06-02",
         "",
         "## Scope",
         "",

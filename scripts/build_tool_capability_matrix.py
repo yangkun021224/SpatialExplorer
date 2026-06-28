@@ -622,7 +622,7 @@ def write_audit(rows: list[dict[str, str]], tools: list[dict[str, Any]], audit_p
     lines = [
         "# Tool Capability Matrix Audit",
         "",
-        f"更新时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Updated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         "",
         "## Summary",
         "",

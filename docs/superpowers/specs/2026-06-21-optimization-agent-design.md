@@ -1,13 +1,13 @@
 # Optimization Agent — design spec (Phase 24 P2.5)
 
 > **Status:** self-approved under the 2026-06-21 10h autonomous mandate (user authorized
-> "直接进行下一步,不需介入"). User to review on return. Supersedes the interactive-approval
+> "proceed to the next step directly, no intervention needed"). User to review on return. Supersedes the interactive-approval
 > gate of the brainstorming skill (user instruction > skill).
 > **Grounded in:** `docs/tier2/phase24_p1_fidelity_audit.md` (P1), the P2 resolver, the SDD
 > machinery map + S1 calibration (see `docs/tier2/phase24_calibration_signature.md`).
 
 ## 1. Purpose
-Deliver the product's capability #2 (**因材施教调参 + 自我验收** — adaptive config selection
+Deliver the product's capability #2 (**data-adaptive tuning + self-acceptance** — adaptive config selection
 with blind self-acceptance) and #3 (**calibration**): a blind, data-adaptive `{tool × config}`
 selector that picks the candidate a **calibrated blind objective** prefers, accepts it **only if
 it beats a default by a margin** (else **reverts to default → zero downside**), and **logs every
@@ -74,7 +74,7 @@ Same function, different candidates/signals:
 - signals = marker self-consistency / prediction-confidence entropy (cell_type) or reconstruction
   residual (deconv) — blind.
 - Expected: the blind signal prefers `paper_config` (which has higher *true* accuracy), so the Agent
-  **accepts paper_config** → demonstrates 自我验收 improving results where headroom exists, and
+  **accepts paper_config** → demonstrates self-acceptance improving results where headroom exists, and
   validates P1/P2 (fidelity matters) with a blind detector. Signal calibration for these is a
   follow-on (needs their own offline study); scoped as the stretch demo.
 

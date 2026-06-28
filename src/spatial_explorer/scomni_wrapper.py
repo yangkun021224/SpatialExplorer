@@ -1,11 +1,11 @@
 """
-路径无关的 sc-Omni 空间分析工具封装。
+Path-independent wrapper around the sc-Omni spatial-analysis tools.
 
-A 类（纯 squidpy）: Phase A 实现 — 5 个函数
-B 类（subprocess 调外部环境）: Phase A 仅留接口 — 3 个函数
+Group A (pure squidpy): implemented in Phase A — 5 functions
+Group B (subprocess into external envs): interface-only in Phase A — 3 functions
 
-参考来源：Cellagent/scOmni/codes/SpatialTranscriptomics.py
-改动：去掉硬编码路径、去掉 plt.show()、添加返回值和类型注解。
+Source: Cellagent/scOmni/codes/SpatialTranscriptomics.py
+Changes: dropped hardcoded paths, dropped plt.show(), added return values and type hints.
 """
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ from anndata import AnnData
 
 
 class SpatialToolkit:
-    """路径无关的 sc-Omni 空间分析工具封装。"""
+    """Path-independent wrapper around the sc-Omni spatial-analysis tools."""
 
     # ------------------------------------------------------------------ #
-    # A 类：纯 squidpy 函数（Phase A 实现）
+    # Group A: pure squidpy functions (implemented in Phase A)
     # ------------------------------------------------------------------ #
 
     def analyze_spatial_autocorr(
@@ -31,23 +31,24 @@ class SpatialToolkit:
         n_jobs: int = 1,
     ) -> pd.DataFrame:
         """
-        计算 Moran's I 空间自相关。
+        Compute Moran's I spatial autocorrelation.
 
-        对 highly variable genes（或指定基因）计算空间自相关统计量。
-        结果存入 adata.uns["moranI"] 并返回该 DataFrame。
+        Computes the spatial autocorrelation statistic over highly variable
+        genes (or the supplied genes). Results are stored in
+        adata.uns["moranI"] and the DataFrame is returned.
 
-        原函数：SpatialTranscriptomics.analyze_spatial_autocorr (line 440)
-        改动：添加 genes 参数、添加返回值、去掉 print()
+        Original: SpatialTranscriptomics.analyze_spatial_autocorr (line 440)
+        Changes: added the genes parameter, added a return value, dropped print()
 
         Args:
-            adata: 带有 obsm['spatial'] 的 AnnData 对象
-            genes: 要分析的基因列表。None 则自动取 top 100 HVG
-            n_top_genes: HVG 筛选数量（仅当 genes=None 且 HVG 未预计算时使用）
-            n_perms: 置换检验次数
-            n_jobs: 并行线程数
+            adata: AnnData object with obsm['spatial']
+            genes: genes to analyze. If None, uses the top 100 HVGs
+            n_top_genes: number of HVGs to select (used only when genes=None and HVGs are not precomputed)
+            n_perms: number of permutations for the test
+            n_jobs: number of parallel threads
 
         Returns:
-            包含 Moran's I 统计量的 DataFrame（列: I, pval_norm, var_norm, ...）
+            DataFrame of Moran's I statistics (columns: I, pval_norm, var_norm, ...)
         """
         if genes is None:
             self.ensure_hvg(adata, n_top_genes=n_top_genes)
@@ -60,17 +61,17 @@ class SpatialToolkit:
 
     def compute_interaction_matrix(self, adata: AnnData, cluster_key: str) -> None:
         """
-        计算并可视化空间细胞类型交互矩阵。
+        Compute and visualize the spatial cell-type interaction matrix.
 
-        先计算 spatial neighbors，再计算 interaction matrix，
-        结果存入 adata.uns["{cluster_key}_interactions"]。
+        Computes spatial neighbors first, then the interaction matrix, storing
+        the result in adata.uns["{cluster_key}_interactions"].
 
-        原函数：SpatialTranscriptomics.Compute_interaction_matrix (line 332)
-        改动：手动存储 matrix 到 adata.uns（原函数未存储）
+        Original: SpatialTranscriptomics.Compute_interaction_matrix (line 332)
+        Changes: manually store the matrix in adata.uns (the original did not)
 
         Args:
-            adata: 带有 obsm['spatial'] 和聚类标签的 AnnData 对象
-            cluster_key: adata.obs 中聚类标签的列名
+            adata: AnnData object with obsm['spatial'] and cluster labels
+            cluster_key: column name of the cluster labels in adata.obs
         """
         sq.gr.spatial_neighbors(adata)
         matrix = sq.gr.interaction_matrix(adata, cluster_key=cluster_key, copy=True)
@@ -80,18 +81,18 @@ class SpatialToolkit:
         self, adata: AnnData, cluster_key: str, chosen_clusters: list[str],
     ) -> None:
         """
-        计算并可视化空间共现概率。
+        Compute and visualize spatial co-occurrence probability.
 
-        结果存入 adata.uns（由 squidpy 管理的 key）。
-        生成两个图：co_occurrence 曲线 + spatial_scatter。
+        Results are stored in adata.uns (under squidpy-managed keys).
+        Produces two plots: the co_occurrence curve and a spatial_scatter.
 
-        原函数：SpatialTranscriptomics.Compute_co_occurrence_probability (line 365)
-        改动：无实质改动，仅添加类型注解
+        Original: SpatialTranscriptomics.Compute_co_occurrence_probability (line 365)
+        Changes: no substantive change, only added type hints
 
         Args:
-            adata: 带有 obsm['spatial'] 和聚类标签的 AnnData 对象
-            cluster_key: adata.obs 中聚类标签的列名
-            chosen_clusters: 用于可视化的聚类子集（传给 sq.pl.co_occurrence 的 clusters 参数）
+            adata: AnnData object with obsm['spatial'] and cluster labels
+            cluster_key: column name of the cluster labels in adata.obs
+            chosen_clusters: cluster subset to visualize (passed as the clusters argument of sq.pl.co_occurrence)
         """
         sq.gr.co_occurrence(adata, cluster_key=cluster_key)
 
@@ -105,23 +106,23 @@ class SpatialToolkit:
         alpha: float = 0.005,
     ) -> None:
         """
-        受体-配体交互分析。
+        Receptor-ligand interaction analysis.
 
-        使用 squidpy.gr.ligrec 计算配体-受体交互，
-        结果存入 adata.uns["{cluster_key}_ligrec"]。
+        Uses squidpy.gr.ligrec to compute ligand-receptor interactions; the
+        result is stored in adata.uns["{cluster_key}_ligrec"].
 
-        原函数：SpatialTranscriptomics.receptor_ligand_analysis (line 393)
-        改动：use_raw 自动检测（原函数硬编码 True）、结果存入 adata.uns
+        Original: SpatialTranscriptomics.receptor_ligand_analysis (line 393)
+        Changes: auto-detect use_raw (the original hardcoded True), store result in adata.uns
 
-        注意：首次运行需要网络下载 omnipath 配体-受体数据库。
+        Note: the first run downloads the omnipath ligand-receptor database over the network.
 
         Args:
-            adata: 带有 obsm['spatial'] 和聚类标签的 AnnData 对象
-            cluster_key: adata.obs 中聚类标签的列名
-            source_groups: 感兴趣的源细胞群（用于 sq.pl.ligrec 可视化）
-            n_perms: 置换检验次数
-            threshold: 过滤阈值
-            alpha: 显著性水平（用于 sq.pl.ligrec 可视化）
+            adata: AnnData object with obsm['spatial'] and cluster labels
+            cluster_key: column name of the cluster labels in adata.obs
+            source_groups: source cell groups of interest (used by the sq.pl.ligrec visualization)
+            n_perms: number of permutations for the test
+            threshold: filtering threshold
+            alpha: significance level (used by the sq.pl.ligrec visualization)
         """
         use_raw = adata.raw is not None
         res = sq.gr.ligrec(
@@ -140,22 +141,22 @@ class SpatialToolkit:
         self, adata: AnnData, cluster_key: str, mode: str = "L",
     ) -> None:
         """
-        计算并可视化 Ripley 统计量。
+        Compute and visualize Ripley's statistic.
 
-        结果存入 adata.uns（由 squidpy 管理的 key）。
+        Results are stored in adata.uns (under squidpy-managed keys).
 
-        原函数：SpatialTranscriptomics.compute_ripley (line 496)
-        改动：无实质改动，仅添加类型注解
+        Original: SpatialTranscriptomics.compute_ripley (line 496)
+        Changes: no substantive change, only added type hints
 
         Args:
-            adata: 带有 obsm['spatial'] 和聚类标签的 AnnData 对象
-            cluster_key: adata.obs 中聚类标签的列名
-            mode: Ripley 模式，可选 "F", "G", "L"
+            adata: AnnData object with obsm['spatial'] and cluster labels
+            cluster_key: column name of the cluster labels in adata.obs
+            mode: Ripley mode, one of "F", "G", "L"
         """
         sq.gr.ripley(adata, cluster_key=cluster_key, mode=mode)
 
     # ------------------------------------------------------------------ #
-    # B 类：依赖外部 conda 环境（Phase A 仅留接口）
+    # Group B: depend on external conda envs (interface-only in Phase A)
     # ------------------------------------------------------------------ #
 
     def spatial_domain_identify(
@@ -166,16 +167,16 @@ class SpatialToolkit:
         config: dict,
     ) -> dict:
         """
-        空间域识别（需要 DeepST/stLearn/SEDR 外部环境）。
+        Spatial domain identification (requires the DeepST/stLearn/SEDR external envs).
 
         Args:
-            adata_st: 空间转录组 AnnData
-            n_domains: 期望的空间域数量
-            methods: 使用的方法列表 (如 ["DeepST", "stLearn", "SEDR"])
-            config: 外部环境配置（conda env 路径、脚本路径等）
+            adata_st: spatial-transcriptomics AnnData
+            n_domains: desired number of spatial domains
+            methods: list of methods to use (e.g. ["DeepST", "stLearn", "SEDR"])
+            config: external-env configuration (conda env paths, script paths, etc.)
 
         Raises:
-            NotImplementedError: Phase A 不实现此功能
+            NotImplementedError: not implemented in Phase A
         """
         raise NotImplementedError(
             "spatial_domain_identify requires external conda envs: "
@@ -185,10 +186,10 @@ class SpatialToolkit:
 
     def stlearn_spatial_trajectory(self, adata: AnnData, **kwargs) -> None:
         """
-        stLearn 空间轨迹分析（需要 stlearn 外部环境）。
+        stLearn spatial trajectory analysis (requires the stlearn external env).
 
         Raises:
-            NotImplementedError: Phase A 不实现此功能
+            NotImplementedError: not implemented in Phase A
         """
         raise NotImplementedError(
             "stlearn_spatial_trajectory requires external conda env: stlearn. "
@@ -203,16 +204,16 @@ class SpatialToolkit:
         config: dict,
     ) -> dict:
         """
-        空间基因表达插补（需要 Tangram/gimVI/SpaGE 外部环境）。
+        Spatial gene-expression imputation (requires the Tangram/gimVI/SpaGE external envs).
 
         Args:
-            adata_sc: 单细胞 RNA-seq AnnData
-            adata_st: 空间转录组 AnnData
-            methods: 使用的方法列表 (如 ["Tangram", "gimVI", "SpaGE"])
-            config: 外部环境配置
+            adata_sc: single-cell RNA-seq AnnData
+            adata_st: spatial-transcriptomics AnnData
+            methods: list of methods to use (e.g. ["Tangram", "gimVI", "SpaGE"])
+            config: external-env configuration
 
         Raises:
-            NotImplementedError: Phase A 不实现此功能
+            NotImplementedError: not implemented in Phase A
         """
         raise NotImplementedError(
             "impute_method_run requires external conda envs: SEDR. "
@@ -220,11 +221,11 @@ class SpatialToolkit:
         )
 
     # ------------------------------------------------------------------ #
-    # 工具方法
+    # Utility methods
     # ------------------------------------------------------------------ #
 
     def list_tools(self) -> list[str]:
-        """列出所有可用的空间分析工具名（A 类 + B 类）。"""
+        """List the names of all available spatial-analysis tools (Group A + Group B)."""
         return [
             "analyze_spatial_autocorr",
             "compute_interaction_matrix",
@@ -238,18 +239,18 @@ class SpatialToolkit:
 
     def ensure_hvg(self, adata: AnnData, n_top_genes: int = 2000) -> AnnData:
         """
-        确保 adata 已计算 highly variable genes。
+        Ensure that highly variable genes have been computed for adata.
 
-        如果 adata.var 中没有 'highly_variable' 列，
-        调用 scanpy 计算 HVG。不做 normalize/log1p 预处理
-        （与 sc-Omni 原函数 line 474 行为一致）。
+        If adata.var has no 'highly_variable' column, call scanpy to compute
+        HVGs. Does not normalize/log1p first (matching the sc-Omni original at
+        line 474).
 
         Args:
-            adata: AnnData 对象
-            n_top_genes: HVG 数量
+            adata: AnnData object
+            n_top_genes: number of HVGs
 
         Returns:
-            同一个 adata 对象（in-place 修改）
+            the same adata object (modified in place)
         """
         if "highly_variable" not in adata.var.columns:
             sc.pp.highly_variable_genes(adata, n_top_genes=n_top_genes)

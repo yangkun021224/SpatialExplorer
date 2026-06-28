@@ -1,11 +1,11 @@
-# Run19 复现环境清单
+# Run19 Reproduction Environment Manifest
 
-- 生成时间: 2026-06-27 03:48:46
-- 冻结代码: git tag `freeze-run19-20260625` = fe5d25c(运行 HEAD eebbabe 仅多 run19 文档,代码一致)
-- 主解释器: `/home/indulge/envs/spatial-explorer/bin/python3` = Python 3.11.15
-- PYTHONPATH=src ; 运行: `PYTHONPATH=src python3 scripts/run19_driver.py`
+- Generated: 2026-06-27 03:48:46
+- Frozen code: git tag `freeze-run19-20260625` = fe5d25c (run HEAD eebbabe only adds run19 docs; code is identical)
+- Main interpreter: `/home/indulge/envs/spatial-explorer/bin/python3` = Python 3.11.15
+- PYTHONPATH=src ; run: `PYTHONPATH=src python3 scripts/run19_driver.py`
 
-## 关键包版本(产出 run19 的环境)
+## Key package versions (environment that produced run19)
 ```
 anndata==0.12.16
 arboreto==0.1.6
@@ -44,4 +44,4 @@ torchgmm==0.1.4
 torchmetrics==1.9.0
 torchvision==0.18.1+cu121
 ```
-- 完整 pip freeze: 见同目录 `run19_pip_freeze_full.txt`(754 个包)
+- Full pip freeze: see `run19_pip_freeze_full.txt` in the same directory (754 packages)
