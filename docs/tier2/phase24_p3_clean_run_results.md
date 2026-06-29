@@ -20,7 +20,7 @@
 | 3 | her2st_f1 | SVG | top-SVG+Banksy | downstream ARI | **0.1301** | HVG 0.0916 | ✅ beats HVG |
 | 4 | celltype hypothalamic | cell_type | STAMapper full-ref (blind) | Accuracy | **0.8837** | STAMapper 0.863 | ✅ beat +0.02 |
 | 5 | celltype retina | cell_type | STAMapper full-ref (blind) | Accuracy | **0.8643** | median 0.90 | 🟡 close (single slice) |
-| 6 | seqFISH+ | deconv | SpatialDWLS (prior) / DSTG demo† | JSD ↓ | 0.064 / 0.484 | Fig2 0.064 | 🟢 match (DWLS) |
+| 6 | seqFISH+ | deconv | SpatialDWLS (prior) / DSTG demo† | JSD ↓ | 0.064 / 0.484 | Fig2 0.064 | 🔴 run19 blind = **0.1476 LOSE** (the 0.064 was an OFFLINE DWLS number, not the blind run) |
 | 7 | MOSTA E10.5 | CCI | commot (species-corrected, full-scale) | pathway-F1 | **0.392** | 0.52 | 🟠 lag −0.13 (was −0.31; +87 % via bug fix) |
 
 † **deconv** sourced from the offline DSTG adapter (same frozen tool+config). **cell_type is now the
@@ -34,7 +34,7 @@ full-pipeline reproduces hypo's beat and lands retina at 0.8643, a single-slice 
 - ✅ SVG: dlpfc151673 0.4886 + her2st 0.1301 (full pipeline; both beat HVG — paper's core test).
 - ✅ cell_type: hypo **0.8837** (beats STAMapper 0.863, **FULL pipeline this session, host stable**) +
   retina **0.8643** (full pipeline; single-slice point vs 0.90 median — close, not far-off).
-- 🟢 deconv (SpatialDWLS 0.064 = match) — carried from benchmark_9 (offline-scorer, not re-run).
+- 🔴 deconv — the "SpatialDWLS 0.064 = match" was an OFFLINE-scorer number (not re-run); run19's blind DSTG/SpatialDWLS got **JSD 0.1476 = a LOSS** vs paper 0.064 (deliberately not chased). The 0.064 "match" is RETRACTED.
 - 🟠 **CCI-MOSTA — root cause found + principled fix applied this session (0.21 → 0.392, +87 %).** The
   benchmark 0.21/~0.40 came from a **species bug** (mouse-embryo MOSTA scored against the *human*
   CellChat LR DB → `species_match=0` → near-zero recall). Two principled, blind, non-GT-tuned levers:
@@ -44,7 +44,8 @@ full-pipeline reproduces hypo's beat and lands retina at 0.8643, a single-slice 
   precision (0.86→0.56) for recall (0.18→0.30); net F1 up. **Still −0.13 below the 0.52 target**
   (down from −0.31). Not pursued further: the remaining gap is recall-bound on hard E10.5 developmental
   data, and chasing 0.52 by tuning the significance threshold would be GT-tuning (leakage red-line) on
-  the weakest-contract metric (`not_benchmark_pathway_f1`). CCI-IPMN stays 0.80 (match).
+  the weakest-contract metric (`not_benchmark_pathway_f1`). CCI-IPMN: the "0.80 match" was a stale keyword
+PROXY (`not_benchmark_method_output`); run19 DEFERRED IPMN, and the real SpaCCI re-score is **0.50** (see `cci_integrity_rescore.md`).
 - **7/9 benchmark metrics freshly reproduced this session with frozen code; cell_type now FULL-pipeline
   (hypo beats STAMapper); CCI-MOSTA improved 0.21→0.392 via a real species-bug fix (lone residual lag,
   weakest-contract metric).**

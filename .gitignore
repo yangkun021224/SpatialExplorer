@@ -86,3 +86,10 @@ docs/environment_freeze/**/r46_toolfix_minimal_install_log.md
 
 # Literature agent credentials (user-filled, secret)
 config/literature_sources.json
+
+# planning-with-files working dir (transient, not for publication)
+.planning/
+
+# Local Claude Code session config + worktrees (per-user, not for publication)
+.claude/settings.local.json
+.claude/worktrees/

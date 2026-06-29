@@ -124,9 +124,9 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                     f["comm"] = [f"D{r['domain_a']}->D{r['domain_b']}" for _, r in df.head(4).iterrows()]
     except Exception:
         pass
-    if not f["n_domains"] and any(fn.get("function") == "spatial_domain_detection"
-                                  for fn in report.get("functions", [])):
-        f["n_domains"] = 6
+    # Do NOT fabricate a domain count: when the real n_clusters is unavailable (e.g. SDD degenerate on
+    # a non-domain dataset like 71-cell seqFISH+), leave n_domains=None so the authoritative card OMITS
+    # the "N spatial domains" line instead of printing a magic number (fixes the run19 seqfish defect).
     # authoritative real metrics from the assembled benchmark_metrics (overrides CSV if present)
     try:
         bm = {m.get("metric"): m for m in (report.get("benchmark_metrics") or [])}
@@ -226,8 +226,10 @@ def _gather_findings(report: dict, out_dir: str | Path | None) -> dict:
                     f["grn_directed"] = directed
                     break
             # REAL cell-type NAMES (so the cell-type panel uses true types, never invents them)
-            ctp = (sorted(od.glob("csv/cell_type_adapter_bridge/*/stamapper_predictions.csv"))
-                   or sorted(od.glob("csv/**/stamapper_predictions.csv")))
+            ctp = sorted(od.glob("csv/cell_type_adapter_bridge/*/stamapper_predictions.csv"))
+            if not ctp:  # fallback: exclude per-member consensus dirs so we read the canonical, not member_0
+                ctp = [p for p in sorted(od.glob("csv/**/stamapper_predictions.csv"))
+                       if "/member_" not in p.as_posix()]
             for cf in ctp:
                 try:
                     cdf = pd.read_csv(cf)
@@ -338,13 +340,15 @@ def _run_summary_text(f: dict) -> str:
     bits: list[str] = []
     if f.get("n_spots"):
         bits.append(f"{f['n_spots']} spots/cells")
-    if f.get("n_domains"):
-        dm = f"{f['n_domains']} spatial domains"
-        acc = [f"{lbl} {f[k]}" for k, lbl in
+    # Decouple metrics from the domain COUNT: render real ARI/NMI/downstream-ARI whenever present;
+    # show the domain count only when it is actually known (never fabricate it).
+    sdd_acc = [f"{lbl} {f[k]}" for k, lbl in
                (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"), ("downstream_ari", "downstream ARI"))
                if f.get(k) is not None]
-        if acc:
-            dm += f" ({', '.join(acc)} vs annotation)"
+    if f.get("n_domains") or sdd_acc:
+        dm = f"{f['n_domains']} spatial domains" if f.get("n_domains") else "spatial domains"
+        if sdd_acc:
+            dm += f" ({', '.join(sdd_acc)} vs annotation)"
         bits.append(dm)
     if f.get("n_genes_total"):
         g = f"{f['n_genes_total']} genes profiled"
@@ -760,7 +764,7 @@ def _vlm_consistency_check(image_path: Path, report: dict, findings: dict,
     """Ask a VLM whether the illustration matches the run's findings. Never raises."""
     out = {"consistent": True, "feedback": "", "raw": ""}
     funcs = ", ".join(sorted(x for x in _executed_functions(report) if x))
-    want = (f"~{findings.get('n_domains')} spatial domains; functions depicted: {funcs}; "
+    want = (f"~{findings.get('n_domains') or 'several'} spatial domains; functions depicted: {funcs}; "
             f"marker genes: {', '.join(findings.get('genes', [])[:5])}; "
             f"communication pairs: {', '.join(findings.get('comm', [])[:4])}")
     text = (
@@ -818,7 +822,7 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         evidence = f" THIS PANEL'S function ({fn}) actual results: " + "; ".join(ev) + "."
     grn_txt = (f" GRN {_grn_edges_text(findings)}." if findings.get("grn_top_edges") else "")
     ctx = (f"Dataset: {report.get('dataset_name')} ({report.get('platform_guess')}). "
-           f"~{findings.get('n_domains')} spatial domains. Functions: {funcs}. "
+           f"~{findings.get('n_domains') or 'several'} spatial domains. Functions: {funcs}. "
            f"Marker genes: {', '.join(findings.get('genes', [])[:5])}. "
            f"Pathways: {'; '.join(findings.get('pathways', [])[:3])}. "
            f"Communication: {', '.join(findings.get('comm', [])[:4])}.{grn_txt}{evidence}")
@@ -931,11 +935,11 @@ def _analysis_card_blocks(report: dict, f: dict) -> list[tuple]:
     b.append(("header", "Key measured results"))
     if f.get("n_spots"):
         b.append(("bullet", f"{f['n_spots']} spots/cells profiled"))
-    if f.get("n_domains"):
-        acc = [f"{lbl} {f[k]}" for k, lbl in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"),
-                                              ("downstream_ari", "downstream ARI")) if f.get(k) is not None]
-        b.append(("bullet", f"{f['n_domains']} spatial domains"
-                            + (f"  —  {', '.join(acc)} vs annotation" if acc else "")))
+    _sdd_acc = [f"{lbl} {f[k]}" for k, lbl in (("sdd_ari", "ARI"), ("sdd_nmi", "NMI"),
+                                               ("downstream_ari", "downstream ARI")) if f.get(k) is not None]
+    if f.get("n_domains") or _sdd_acc:
+        _dm = f"{f['n_domains']} spatial domains" if f.get("n_domains") else "spatial domains"
+        b.append(("bullet", _dm + (f"  —  {', '.join(_sdd_acc)} vs annotation" if _sdd_acc else "")))
     if f.get("n_genes_total"):
         b.append(("bullet", f"{f['n_genes_total']} genes profiled; top SVGs: {', '.join(f.get('genes', [])[:6])}"))
     if f.get("n_pathways_sig") is not None and f.get("n_pathways_tested") is not None:
@@ -1127,7 +1131,7 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
             out.append(_md_cell("## Predicted spatial organization — summary (by the Cartographer agent)"))
             out.append(_md_cell(
                 "### Why\n\nA comprehensive AI-rendered view integrating the analysis, plus any cross-"
-                f"cutting predictions, grounded in our actual findings (~{findings.get('n_domains')} spatial "
+                f"cutting predictions, grounded in our actual findings (~{findings.get('n_domains') or 'several'} spatial "
                 "domains and the real marker genes / pathways / communication). These are illustrations — "
                 "not measured data; the quantitative results are in the per-function figures/CSVs above."))
             for p in summary:

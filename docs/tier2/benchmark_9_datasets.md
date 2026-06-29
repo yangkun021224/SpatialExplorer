@@ -6,10 +6,10 @@
 > mean, wrong figure) + protocol divergence + same-tool category confusion. The `targets/` directory
 > holds the correct apples-to-apples values.
 >
-> **Current standing (post-2026-06-22 improvements) → `docs/tier2/HANDOFF.md` §2: 8/9 match-or-beat-or-
-> close** (cell_type full-pipeline 0.8837 beats STAMapper; CCI-MOSTA 0.21→0.392 via species fix; SVG
-> beats HVG). The table below is the **2026-06-21 baseline** verification (per-target source citations
-> retained here; original per-metric evidence in git history).
+> **Current standing = the authoritative run19: 5 beat-or-match · 3 lag · 1 deferred** (`run19_final_results.md`).
+> The earlier "8/9 match-or-beat" framing was inflated — it counted deconv (really a 0.1476 LOSS; 0.064 was an
+> offline target) and IPMN (deferred; old "0.80" was a stale keyword proxy) as matches. The table below is the
+> **2026-06-21 baseline** verification with those two rows corrected to run19 (per-target citations retained).
 
 ## Verdict (2026-06-21 baseline; current standing in HANDOFF §2): 1 nominal beat + 3 matches + 5 not-super/lag
 
@@ -21,8 +21,8 @@
 | 4 | **SVG** | her2st F1 | downstream ARI | 0.130 | HVG 0.122 (GB2025 Table S4) | 🟠 marginal / not robust |
 | 5 | **cell_type** | MERFISH hypothalamic | Accuracy | **0.8843** | STAMapper **0.863** (STAMapper GB2025 + targets) | ✅ **BEAT** (same tool, full-ref gain; nominal) |
 | 6 | **cell_type** | MERFISH retina (DV1) | Accuracy | 0.82–0.87 | STAMapper median **0.90** (Fig3a boxplot + targets DV1) | 🔴 lag (single slice < 0.90 median) |
-| 7 | **deconv** | seqFISH+ 10k | JSD ↓ | SpatialDWLS **0.064** | Fig 2 SpatialDWLS **0.064** (NatComms 2023; targets wrongly used **Fig 3A 0.02**) | 🟢 match (ties paper #1) |
-| 8 | **CCI** | IPMN HG1 | pathway-F1 | **0.80** | HG1 SpaCCI/COMMOT **0.82** (GB2026 Fig3B + targets; **NOT** 3-grade avg 0.757) | 🟠 slight lag; metric not fully equivalent |
+| 7 | **deconv** | seqFISH+ 10k | JSD ↓ | **0.1476** (run19 blind) | Fig 2 SpatialDWLS **0.064** (NatComms 2023) | 🔴 lose (the **0.064** was an OFFLINE target, deliberately not chased — NOT the blind result; run19_final_results.md) |
+| 8 | **CCI** | IPMN HG1 | pathway-F1 | **deferred** (real SpaCCI 0.50) | HG1 SpaCCI/COMMOT **0.82** (GB2026 Fig3B) | ⚪ deferred — old **0.80** was a stale keyword PROXY (`not_benchmark_method_output`); positives-only, not equivalent (`cci_integrity_rescore.md`) |
 | 9 | **CCI** | MOSTA E10.5 | F1 | ~0.40 (only 0.21 committed) | SpaCCI/COMMOT **0.52** (GB2026 + targets) | 🔴 lag |
 
 ## What this means — the real, defensible, review-proof claim
@@ -32,8 +32,9 @@ blind-selects the SOTA tool itself (graphst / banksy / stamapper / spatialdwls /
 its SOTA-level performance. Reproducing GraphST by *running* GraphST is a MATCH, not a beat.
 
 > **Headline claim:** *A blind LLM agent that, with NO ground truth, reliably selects the SOTA-level
-> tool for each spatial-transcriptomics function and reproduces SOTA performance* — 1 nominal beat
-> (cell_type-hypo) + 3 matches (SDD-DLPFC, SDD-STARmap, deconv) + competitive/lag on the rest.
+> tool for each spatial-transcriptomics function and reproduces SOTA performance* — per run19:
+> **5 beat-or-match · 3 lag · 1 deferred** (1 nominal beat cell_type-hypo + matches SDD-DLPFC / SDD-STARmap;
+> deconv is a LOSS at the blind 0.1476, IPMN deferred — NOT counted as matches).
 
 **Why the old "7 supers" collapsed (all retracted):**
 - wrong baseline rows: `tool_registry` GraphST DLPFC 0.66 (real 0.557); STARmap-mean 0.307 (real mVC 0.594); CCI 3-grade avg 0.757 (same-sample HG1 0.82); deconv Fig 3A 0.02 (real Fig 2 0.064)

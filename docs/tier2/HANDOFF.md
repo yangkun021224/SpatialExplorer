@@ -49,7 +49,11 @@ Honest claim = blind runs across functions **match SOTA (not universal beating)*
 - **Next step = R3 calibration breadth** (see §4): extend cell_type/deconv calibration to 5+ datasets/functions → real unlabeled deployment → manuscript.
 
 ## 2. Honest metric verdicts (strictly checked against the original papers + targets/)
-**8/9 match/beat/approach; after a real bug fix, CCI-MOSTA went from "very far off" down to "lagging somewhat".**
+**AUTHORITATIVE verdict = run19 §1 / `run19_final_results.md`: 5 beat-or-match · 3 lag · 1 deferred.**
+(The table below predates run19 and carries run4-era numbers; the **deconv** and **IPMN** rows were
+stale-inflated and are corrected to run19 below — honest deconv = 0.1476 (a loss; 0.064 was an offline
+target, never the blind result), IPMN = deferred (real SpaCCI 0.50; the old "0.80" was a keyword proxy —
+see `cci_integrity_rescore.md`). The earlier "8/9 match/beat" count depended on those two inflated rows.)
 
 | Function/data | Metric | agent | Same-protocol truth | Verdict |
 |---|---|---|---|---|
@@ -57,9 +61,9 @@ Honest claim = blind runs across functions **match SOTA (not universal beating)*
 | SDD STARmap (mVC) | ARI | banksy 0.5734 | ADEPT 0.594 | 🟡 match |
 | cell_type hippocampus | Acc | **0.8837** (full pipeline) | STAMapper 0.863 | ✅ **beats** |
 | cell_type retina | Acc | **0.8643** (full pipeline) | DV1 median 0.90 | 🟡 close (single slice −0.036) |
-| deconv seqFISH+ | JSD↓ | 0.064 | Fig2 SpatialDWLS 0.064 | 🟢 match |
+| deconv seqFISH+ | JSD↓ | **0.1476** (run19 blind) | Fig2 SpatialDWLS 0.064 | 🔴 lose (0.064 = offline target, deliberately not chased; NOT the blind result) |
 | SVG DLPFC/her2st | downstream ARI | 0.4886 / 0.1301 | both beat HVG | ✅ beat HVG (the paper's core test) |
-| CCI IPMN/MOSTA | F1 | 0.80 / **0.392** | 0.82 / 0.52 | 🟠 IPMN match; MOSTA −0.13 (was −0.31, +87%) |
+| CCI IPMN/MOSTA | F1 | **deferred** / 0.4638 (run19) | 0.82 / 0.52 | ⚪ IPMN deferred (real SpaCCI 0.50, positives-only; old "0.80" was a keyword proxy); 🔴 MOSTA lag (claim_ready=False) |
 
 The old "7 beats" was caused by a wrong baseline row + protocol deviation + same-tool category confusion, all retracted. `data/datasets/targets/` itself is correct.
 
