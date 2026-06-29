@@ -2993,6 +2993,29 @@ def run_spicemix_deconvolution_adapter(
     )
 
 
+def proportion_consensus(members: list[pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Element-wise MEAN of N DSTG proportion matrices (spots x cell_types) -> variance-reduced consensus.
+
+    The deconv analog of cell_type's ``consensus_vote``. Each member is a spots x cell_types proportion
+    DataFrame (rows ~sum to 1). Returns ``(consensus, confidence)``: ``consensus`` is the per-cell
+    element-wise mean renormalized so rows sum to 1 (an ENSEMBLE, NEVER best-of-N — no member is selected
+    by accuracy, and GT is never involved); ``confidence`` carries a per-spot ``mean_member_variance``
+    column (mean over cell types of the across-member variance — low variance = high agreement = confident).
+    """
+    if not members:
+        raise ValueError("proportion_consensus requires >=1 member")
+    ref = members[0]
+    aligned = [m.reindex(index=ref.index, columns=ref.columns).fillna(0.0) for m in members]
+    stack = np.stack([a.to_numpy(dtype=float) for a in aligned], axis=0)  # (N, spots, types)
+    mean = stack.mean(axis=0)
+    row_sums = mean.sum(axis=1, keepdims=True)
+    row_sums[row_sums == 0] = 1.0
+    consensus = pd.DataFrame(mean / row_sums, index=ref.index, columns=ref.columns)
+    variance = stack.var(axis=0).mean(axis=1)  # per-spot mean across-member variance
+    confidence = pd.DataFrame({"mean_member_variance": variance}, index=ref.index)
+    return consensus, confidence
+
+
 def _run_original_gcn_deconvolution_adapter(
     *,
     tool: str,
@@ -3042,21 +3065,62 @@ def _run_original_gcn_deconvolution_adapter(
         if upper_cellnum is not None
         else os.environ.get(f"SPATIAL_EXPLORER_DECONV_{tool.upper()}_UPPER_CELLNUM", "5")
     )
-    raw_prediction = runner(
-        tool=tool,
-        source_root=source_root,
-        spatial_matrix=spatial_matrix,
-        reference_matrix=reference_matrix,
-        reference_labels=reference.obs[label_column].astype(str).to_numpy(),
-        spot_names=spatial.obs_names.astype(str).to_list(),
-        epochs=epochs,
-        pseudo_spots=pseudo_spots,
-        lower_cellnum=lower_cellnum,
-        upper_cellnum=upper_cellnum,
-        seed=seed,
-    )
+    n_members = max(1, int(os.environ.get("SPATIAL_EXPLORER_DECONV_N_MEMBERS", "5")))
+    base_seed = seed
+
+    def _member(member_seed: int) -> pd.DataFrame:
+        return runner(
+            tool=tool,
+            source_root=source_root,
+            spatial_matrix=spatial_matrix,
+            reference_matrix=reference_matrix,
+            reference_labels=reference.obs[label_column].astype(str).to_numpy(),
+            spot_names=spatial.obs_names.astype(str).to_list(),
+            epochs=epochs,
+            pseudo_spots=pseudo_spots,
+            lower_cellnum=lower_cellnum,
+            upper_cellnum=upper_cellnum,
+            seed=member_seed,
+        )
+
+    consensus_payload: dict[str, Any] = {}
+    if n_members == 1:
+        # N=1 -> single run (behaviorally identical to the legacy path).
+        final_prediction = _member(base_seed)
+    else:
+        # N>1 -> independent DSTG members; deploy the element-wise MEAN consensus (deconv_consensus opt).
+        # DSTG's TensorFlow weight init is UNSEEDED, so members diverge even at a fixed seed.
+        member_preds: list[pd.DataFrame] = []
+        member_failures: list[str] = []
+        for i in range(n_members):
+            member_dir = out_dir / f"member_{i}"
+            member_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                pred = _member(base_seed + i)
+            except Exception as exc:  # quorum: one member must not kill the consensus
+                member_failures.append(f"member_{i} (seed={base_seed + i}): {exc}")
+                continue
+            pred.to_csv(member_dir / f"{tool}_original_predict_output.v1.csv")
+            member_preds.append(pred)
+        if len(member_preds) < 2:
+            raise RuntimeError(
+                f"deconv consensus needs >=2 surviving members, got {len(member_preds)}/{n_members}. "
+                f"Failures: {member_failures}"
+            )
+        final_prediction, confidence = proportion_consensus(member_preds)
+        confidence_csv = out_dir / f"{tool}_consensus_confidence.v1.csv"
+        confidence.to_csv(confidence_csv)
+        consensus_payload = {
+            "consensus": True,
+            "n_members": len(member_preds),
+            "n_members_requested": n_members,
+            "mean_member_variance": float(confidence["mean_member_variance"].mean()),
+            "member_failures": member_failures,
+            "consensus_confidence_csv": confidence_csv.as_posix(),
+        }
+
     raw_csv = out_dir / f"{tool}_original_predict_output.v1.csv"
-    raw_prediction.to_csv(raw_csv)
+    final_prediction.to_csv(raw_csv)
     warnings = [
         f"bounded {tool.upper()} original TensorFlow GCN model run: max_spots={max_spots}, "
         f"max_reference_cells={max_reference_cells}, max_genes={max_genes}, epochs={epochs}, "
@@ -3065,10 +3129,20 @@ def _run_original_gcn_deconvolution_adapter(
         "output matrix is normalized spot-by-cell-type proportions",
         "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",
     ]
+    if consensus_payload:
+        warnings.append(
+            f"deconv_consensus: deployed output is the element-wise MEAN of {consensus_payload['n_members']} "
+            f"independent DSTG members (unseeded TF init; NOT best-of-N); "
+            f"mean_member_variance={consensus_payload['mean_member_variance']:.5f}"
+        )
+        if consensus_payload["member_failures"]:
+            warnings.append(
+                f"[{len(consensus_payload['member_failures'])}/{n_members} members failed and were excluded]"
+            )
     return _write_deconvolution_contract(
         tool=tool,
         mode=mode,
-        matrix=raw_prediction,
+        matrix=final_prediction,
         out_dir=out_dir,
         spatial_dataset=spatial_h5ad,
         reference_dataset=reference_h5ad,
@@ -3080,6 +3154,7 @@ def _run_original_gcn_deconvolution_adapter(
             "raw_predict_output": raw_csv.as_posix(),
             "epochs": int(epochs),
             "pseudo_spots": int(pseudo_spots),
+            **consensus_payload,
         },
     )
 
