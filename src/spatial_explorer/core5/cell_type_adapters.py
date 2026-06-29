@@ -327,7 +327,7 @@ spatial = spatial[:, common_genes].copy()
 reference = select_reference_variable_genes(reference, int(payload["max_genes"]))
 spatial = spatial[:, reference.var_names].copy()
 
-rng = np.random.default_rng(13)
+rng = np.random.default_rng(int(payload.get("subsample_seed", 13)))
 max_reference_cells = int(payload["max_reference_cells"])
 if max_reference_cells > 0 and reference.n_obs > max_reference_cells:
     keep = np.sort(rng.choice(reference.n_obs, size=max_reference_cells, replace=False))
@@ -387,42 +387,74 @@ Path(payload["result_json"]).write_text(json.dumps(result, indent=2, ensure_asci
 '''
 
 
-def run_stamapper_adapter(
+def consensus_vote(members: list[pd.DataFrame]) -> pd.DataFrame:
+    """Per-cell_id majority-vote consensus across STAMapper member predictions (ct_consensus).
+
+    Each member is a DataFrame with columns ``cell_id`` and ``predicted_celltype``. Returns a DataFrame
+    with ``cell_id``, ``predicted_celltype`` (the consensus label), ``agreement`` (fraction of present
+    voters choosing the consensus label) and ``n_votes`` (number of present voters). This is a CONSENSUS,
+    not best-of-N: the winner is the per-cell modal label, never a member chosen for its accuracy, and GT
+    is never involved. Tie-break is deterministic: highest count -> globally most frequent label ->
+    lexically smallest label.
+    """
+    from collections import Counter
+
+    global_freq: Counter[str] = Counter()
+    votes_by_cell: dict[str, list[str]] = {}
+    order: list[str] = []  # first-seen cell order -> stable output
+    for member in members:
+        cids = member["cell_id"].astype(str).tolist()
+        labels = member["predicted_celltype"].astype(str).tolist()
+        for cid, lbl in zip(cids, labels):
+            global_freq[lbl] += 1
+            if cid not in votes_by_cell:
+                votes_by_cell[cid] = []
+                order.append(cid)
+            votes_by_cell[cid].append(lbl)
+
+    rows = []
+    for cid in order:
+        votes = votes_by_cell[cid]
+        counts = Counter(votes)
+        max_count = max(counts.values())
+        candidates = [lbl for lbl, c in counts.items() if c == max_count]
+        winner = min(candidates, key=lambda lbl: (-global_freq[lbl], lbl))
+        n_votes = len(votes)
+        rows.append(
+            {
+                "cell_id": cid,
+                "predicted_celltype": winner,
+                "agreement": max_count / n_votes,
+                "n_votes": n_votes,
+            }
+        )
+    return pd.DataFrame(rows, columns=["cell_id", "predicted_celltype", "agreement", "n_votes"])
+
+
+def _run_one_stamapper_member(
+    member_dir: Path,
+    *,
     reference_h5ad: Path,
     spatial_h5ad: Path,
-    out_dir: Path,
-    label_column: str = "celltype",
-    max_genes: int = 500,
-    max_reference_cells: int = 5000,
+    label_column: str,
+    python_bin: Path,
+    source_root: Path,
+    max_genes: int,
+    max_reference_cells: int,
+    max_spatial_cells: int,
+    epochs: int,
+    n_pass: int,
+    batch_size: int,
+    subsample_seed: int,
+    warnings: list[str],
 ) -> dict[str, Any]:
-    """Run STAMapper through its isolated Python environment and normalize predictions."""
-    python_bin = _stamapper_python()
-    source_root = _stamapper_source_root()
-    if not python_bin.exists():
-        raise FileNotFoundError(f"STAMapper Python environment not found: {python_bin}")
-    if not source_root.exists():
-        raise FileNotFoundError(f"STAMapper source root not found: {source_root}")
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    max_spatial_cells = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS", "2000"))
-    epochs = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_EPOCHS", "20"))
-    n_pass = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_N_PASS", str(max(1, min(5, epochs - 1)))))
-    batch_size = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_BATCH_SIZE", "8192"))
-    # Phase 21: the reference subsample (5000) + gene cap (500) defaults UNDER-represent minority
-    # classes on many-class panels, making STAMapper mode-collapse to the majority (hypothalamic
-    # 12-class: Excitatory -> all predicted Inhibitory, acc 0.48). Make both env-overridable so a
-    # full-reference run can learn the minority classes.
-    max_reference_cells = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS", str(max_reference_cells)))
-    max_genes = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_GENES", str(max_genes)))
-    warnings = [
-        f"bounded STAMapper adapter: epochs={epochs}, max_reference_cells={max_reference_cells}, "
-        f"max_spatial_cells={max_spatial_cells}, max_genes={max_genes}"
-    ]
-    runner_path = out_dir / "stamapper_runner.py"
-    input_json = out_dir / "stamapper_input.json"
-    result_json = out_dir / "stamapper_subprocess_result.json"
-    output_csv = out_dir / "stamapper_predictions.csv"
-    work_dir = out_dir / "stamapper_work"
+    """Run a single STAMapper subprocess into ``member_dir`` and return its normalized result dict."""
+    member_dir.mkdir(parents=True, exist_ok=True)
+    runner_path = member_dir / "stamapper_runner.py"
+    input_json = member_dir / "stamapper_input.json"
+    result_json = member_dir / "stamapper_subprocess_result.json"
+    output_csv = member_dir / "stamapper_predictions.csv"
+    work_dir = member_dir / "stamapper_work"
     runner_path.write_text(_build_stamapper_runner(), encoding="utf-8")
     input_json.write_text(
         json.dumps(
@@ -436,6 +468,7 @@ def run_stamapper_adapter(
                 "epochs": epochs,
                 "n_pass": n_pass,
                 "batch_size": batch_size,
+                "subsample_seed": subsample_seed,
                 "source_root": source_root.resolve().as_posix(),
                 "work_dir": work_dir.resolve().as_posix(),
                 "output_csv": output_csv.resolve().as_posix(),
@@ -455,8 +488,8 @@ def run_stamapper_adapter(
         timeout=int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_TIMEOUT_SECONDS", "3600")),
         check=False,
     )
-    (out_dir / "stamapper_stdout.txt").write_text(completed.stdout, encoding="utf-8")
-    (out_dir / "stamapper_stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    (member_dir / "stamapper_stdout.txt").write_text(completed.stdout, encoding="utf-8")
+    (member_dir / "stamapper_stderr.txt").write_text(completed.stderr, encoding="utf-8")
     if completed.returncode != 0:
         raise RuntimeError(f"STAMapper subprocess failed: {completed.stderr[-1000:]}")
     result = json.loads(result_json.read_text(encoding="utf-8"))
@@ -467,6 +500,126 @@ def run_stamapper_adapter(
     if not Path(result["output_csv"]).exists():
         raise ValueError("STAMapper adapter output_csv does not exist")
     return result
+
+
+def run_stamapper_adapter(
+    reference_h5ad: Path,
+    spatial_h5ad: Path,
+    out_dir: Path,
+    label_column: str = "celltype",
+    max_genes: int = 500,
+    max_reference_cells: int = 5000,
+) -> dict[str, Any]:
+    """Run STAMapper through its isolated Python environment and normalize predictions.
+
+    STAMapper training is unseeded -> high run-to-run variance. By default
+    (``SPATIAL_EXPLORER_STAMAPPER_N_SEEDS``=5) this runs N independent members and deploys their per-cell
+    majority-vote CONSENSUS (ct_consensus optimization): variance reduction that is uniform across
+    datasets, GT-free, and never best-of-N. ``N=1`` reproduces the single-run behavior exactly.
+    """
+    python_bin = _stamapper_python()
+    source_root = _stamapper_source_root()
+    if not python_bin.exists():
+        raise FileNotFoundError(f"STAMapper Python environment not found: {python_bin}")
+    if not source_root.exists():
+        raise FileNotFoundError(f"STAMapper source root not found: {source_root}")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    max_spatial_cells = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS", "2000"))
+    epochs = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_EPOCHS", "20"))
+    n_pass = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_N_PASS", str(max(1, min(5, epochs - 1)))))
+    batch_size = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_BATCH_SIZE", "8192"))
+    # Phase 21: the reference subsample (5000) + gene cap (500) defaults UNDER-represent minority
+    # classes on many-class panels, making STAMapper mode-collapse to the majority (hypothalamic
+    # 12-class: Excitatory -> all predicted Inhibitory, acc 0.48). Make both env-overridable so a
+    # full-reference run can learn the minority classes.
+    max_reference_cells = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS", str(max_reference_cells)))
+    max_genes = int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_MAX_GENES", str(max_genes)))
+    n_seeds = max(1, int(os.environ.get("SPATIAL_EXPLORER_STAMAPPER_N_SEEDS", "5")))
+    base_seed = 13
+    warnings = [
+        f"bounded STAMapper adapter: epochs={epochs}, max_reference_cells={max_reference_cells}, "
+        f"max_spatial_cells={max_spatial_cells}, max_genes={max_genes}"
+    ]
+    member_kwargs: dict[str, Any] = dict(
+        reference_h5ad=reference_h5ad,
+        spatial_h5ad=spatial_h5ad,
+        label_column=label_column,
+        python_bin=python_bin,
+        source_root=source_root,
+        max_genes=max_genes,
+        max_reference_cells=max_reference_cells,
+        max_spatial_cells=max_spatial_cells,
+        epochs=epochs,
+        n_pass=n_pass,
+        batch_size=batch_size,
+        warnings=warnings,
+    )
+
+    # N=1 -> single subprocess straight into out_dir (behaviorally identical to the legacy path).
+    if n_seeds == 1:
+        result = _run_one_stamapper_member(out_dir, subsample_seed=base_seed, **member_kwargs)
+        result["n_members"] = 1
+        return result
+
+    # N>1 -> independent members in out_dir/member_i, then per-cell majority-vote consensus (NOT best-of).
+    output_csv = out_dir / "stamapper_predictions.csv"
+    agreement_csv = out_dir / "stamapper_agreement.csv"
+    output_csv.unlink(missing_ok=True)  # drop any stale canonical so a mid-run abort cannot leave bad data
+    agreement_csv.unlink(missing_ok=True)
+    member_dirs: list[str] = []
+    member_predictions: list[pd.DataFrame] = []
+    member_failures: list[str] = []
+    n_genes_used = 0
+    for i in range(n_seeds):
+        member_dir = out_dir / f"member_{i}"
+        try:
+            member_result = _run_one_stamapper_member(member_dir, subsample_seed=base_seed + i, **member_kwargs)
+        except Exception as exc:  # one member's failure must not kill a multi-member consensus (quorum)
+            member_failures.append(f"member_{i} (seed={base_seed + i}): {exc}")
+            continue
+        member_dirs.append(member_dir.resolve().as_posix())
+        member_predictions.append(pd.read_csv(member_result["output_csv"]))
+        n_genes_used = int(member_result.get("n_genes_used", n_genes_used))
+
+    if len(member_predictions) < 2:
+        raise RuntimeError(
+            f"STAMapper consensus needs >=2 surviving members, got {len(member_predictions)}/{n_seeds}. "
+            f"Failures: {member_failures}"
+        )
+
+    consensus = consensus_vote(member_predictions)
+    consensus[["cell_id", "predicted_celltype"]].to_csv(output_csv, index=False)
+    consensus.to_csv(agreement_csv, index=False)
+    mean_agreement = float(consensus["agreement"].mean())
+    n_members = len(member_predictions)
+    # Members diverge via STAMapper's UNSEEDED training; the per-member subsample seed only matters when
+    # reference/spatial sub-sampling is active (at full scale it is inert) — describe the real mechanism.
+    warn = (
+        f"ct_consensus: deployed output is the per-cell majority-vote consensus of {n_members} independent "
+        f"STAMapper members (members diverge via STAMapper's unseeded training; the per-member subsample seed "
+        f"only affects a member when reference/spatial sub-sampling is active); mean_agreement={mean_agreement:.4f}"
+    )
+    if member_failures:
+        warn += f" [{len(member_failures)}/{n_seeds} members failed and were excluded]"
+    return {
+        "schema_version": CELL_TYPE_RESULT_SCHEMA_VERSION,
+        "tool": "stamapper",
+        "reference_h5ad": reference_h5ad.resolve().as_posix(),
+        "spatial_h5ad": spatial_h5ad.resolve().as_posix(),
+        "label_column": label_column,
+        "n_cells_predicted": int(len(consensus)),
+        "n_genes_used": n_genes_used,
+        "output_csv": output_csv.resolve().as_posix(),
+        "n_members": n_members,
+        "n_members_requested": n_seeds,
+        "consensus": True,
+        "mean_agreement": mean_agreement,
+        "agreement_csv": agreement_csv.resolve().as_posix(),
+        "member_dirs": member_dirs,
+        "member_failures": member_failures,
+        "warnings": warnings + [warn],
+    }
 
 
 def _build_singler_r_body() -> str:
