@@ -72,3 +72,16 @@ SDD DLPFC-12 **0.5814** (>0.557, 11/12 oracle) · STARmap 0.5734 (match ADEPT 0.
 cell_type retina 0.874 (>STAMapper 0.863) / hypo 0.8578 (≈0.863) · deconv JSD **0.1476** (honest) ·
 CCI-MOSTA 0.4638 (≈89% of 0.52) · R4 **6 tissues**, 4 blind SDD tools, plausibility in
 `r4_plausibility_quantification.md`.
+
+## ADDENDUM — evolution campaign (2026-06-30): blind-selection science (docs/tier2/evolution/)
+A rigorous, leakage-free study across **82 SDD datasets / 3 benchmark suites** (local goldmine, precomputed
+oracles) + the agent's own runs. For a paper "limits & evolution" subsection / Fig 5 companion:
+- **Selection matters** (oracle − best-fixed = 0.06–0.08 ARI, consistent across suites) **but resists naive
+  improvement** — a robust default / the blind PAS pick is near the practical ceiling; NO leakage-free selector
+  (blind / kNN / regret-aware / gated@any-threshold) beats it on regret. Validates the blind design.
+- **The evolution lever is the TOOLBOX**, not the selector: growing 1→7 methods captures the full oracle
+  headroom (platform-specialists). → "evolve by adding tools for new platforms."
+- **Calibrated honesty has a basis:** the blind signal predicts a low-ARI result at AUROC 0.69 → justified
+  confidence/abstention.
+- Honest framing: this is a NEGATIVE for naive evolution + POSITIVE for toolbox/calibration — it quantifies the
+  blind-selection ceiling and what real evolution requires. Figure `evolution_campaign_figure.png` (2K).

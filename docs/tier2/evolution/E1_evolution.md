@@ -77,3 +77,16 @@ positive evolution mechanism. (Contrast: cleverer *selection* among a fixed pool
 - **The agent evolves by EXPANDING ITS TOOLBOX** (1→7 methods = +0.06 ARI, full oracle) — the actionable lever.
 - This is the honest "from automation to evolution" result: evolution = a growing toolbox + calibrated robust
   selection, NOT naive per-dataset meta-learning. Reported without result-gaming.
+
+## Cross-suite confirmation (E2) — the finding is robust, not an iSTBench artifact
+Same analysis on 3 independent SDD benchmark suites (`scripts/evolution/crosssuite_toolbox.py`):
+
+| suite | datasets | methods | oracle ARI | best-fixed | **selection headroom** | toolbox→oracle |
+|---|---|---|---|---|---|---|
+| iSTBench | 18 | 12 | 0.632 | Banksy 0.572 | **0.060** | grows to oracle |
+| BenchmarkST | 33 | 9 | 0.490 | ADEPT 0.411 | **0.079** | grows to oracle |
+| NAR2025 | 31 | 14 | 0.497 | (top) 0.427 | **0.070** | grows to oracle |
+
+**Selection headroom is positive in ALL 3 suites (~82 datasets, mean 0.070 ARI)** and a growing toolbox reaches
+the oracle in every suite. So the E1 conclusion — *selection matters, naive selection can't capture it, but a
+growing toolbox can* — is robust across benchmarks, not a single-dataset artifact.
