@@ -83,10 +83,28 @@ Same analysis on 3 independent SDD benchmark suites (`scripts/evolution/crosssui
 
 | suite | datasets | methods | oracle ARI | best-fixed | **selection headroom** | toolbox→oracle |
 |---|---|---|---|---|---|---|
-| iSTBench | 18 | 12 | 0.632 | Banksy 0.572 | **0.060** | grows to oracle |
-| BenchmarkST | 33 | 9 | 0.490 | ADEPT 0.411 | **0.079** | grows to oracle |
-| NAR2025 | 31 | 14 | 0.497 | (top) 0.427 | **0.070** | grows to oracle |
+| iSTBench | 18 | 12 | 0.632 | Banksy 0.572 | **0.060** | 7 methods |
+| BenchmarkST | 30 | 9 | 0.490 | ADEPT 0.411 | **0.079** | 6 methods |
+| NAR2025 | 30 | 14 | 0.497 | GraphST 0.427 | **0.070** | 9 methods |
 
-**Selection headroom is positive in ALL 3 suites (~82 datasets, mean 0.070 ARI)** and a growing toolbox reaches
+(datasets = those with ≥1 method scored; all-NaN rows dropped — BenchmarkST has 3, NAR2025's sheet header sits on
+row 2. Both fixed in `crosssuite_toolbox.py`; headroom values are unchanged by the count fix.)
+
+**Selection headroom is positive in ALL 3 suites (78 datasets, mean 0.070 ARI)** and a growing toolbox reaches
 the oracle in every suite. So the E1 conclusion — *selection matters, naive selection can't capture it, but a
 growing toolbox can* — is robust across benchmarks, not a single-dataset artifact.
+
+## Result 4 (agent-specific, actionable) — the current toolbox already captures ~90% of the oracle
+Restricting to the agent's actual candidate pool {graphst, stagate, banksy, spagcn} vs the full oracle
+(reproducible: `scripts/evolution/E1_agent_pool_coverage.py` → `agent_pool_coverage.json`):
+
+| suite | agent-pool present | hits oracle | agent-pool ARI | full oracle | coverage | gap | top-missing (by impact) |
+|---|---|---|---|---|---|---|---|
+| iSTBench | Banksy, GraphST | 5/18 (27.8%) | 0.577 | 0.632 | **91.2%** | 0.056 | NicheCompass |
+| BenchmarkST | GraphST, STAGATE, SpaGCN | 16/30 (53.3%) | 0.447 | 0.490 | **91.2%** | 0.043 | ADEPT |
+| NAR2025 | GraphST, STAGATE, SpaGCN | 17/30 (56.7%) | 0.469 | 0.497 | **94.4%** | 0.028 | BayesSpace |
+
+The agent's pool already reaches **~91-94% of the oracle ARI** — but the single highest-impact missing method is a
+platform-specialist (NicheCompass / ADEPT / BayesSpace per suite). **The concrete evolution step: add specialists
+to close the final ~0.03-0.06 ARI.** (iSTBench undercounts the agent pool — only 2 of its 4 candidates are in that
+suite's method set; even so the coverage is ~91%.)

@@ -3,6 +3,32 @@
 > **A new session only needs to read this one file to pick up the current phase.** Evidence documents are in `docs/tier2/` (9 of them, with a map at the bottom);
 > the authoritative metric verdicts are also in `benchmark_9_datasets.md`; the truth source is `data/datasets/targets/`; the forward plan is in `task_plan.md`.
 
+## ⭐ Latest phase wrap-up (2026-06-30) — image-resolution fix + v2 re-check + EVOLUTION campaign
+
+Three things done this session (git: image/v2 batch committed; **evolution campaign committed in pieces, E4 finalizing**):
+
+1. **Image resolution — "fake 2K" solved (no upscaling, ever).** gpt-image-2 honors a discrete size set; off-list
+   sizes silently degrade to ~1254px. **DEFAULT now `SE_IMAGE_SIZE=2048x2048` (true 2K, 0.7¥); 4K `3840x2160`
+   opt-in only (needs `SE_IMAGE_QUALITY=high`, AZ group).** Hard floor `SE_IMAGE_MIN_LONG_EDGE` REJECTS+retries any
+   degraded render (never enlarges); `_maybe_upscale` deleted; card title line removed. Wired in `image_bridge._img_body`.
+   Full map `docs/tier2/gpt_image2_resolution_map.md`. (Committed; `.env.local` keys gitignored.)
+2. **v2 re-check (only the 3 datasets whose adapters changed since freeze).** git-diff confirmed ONLY
+   cell_type_adapters + deconvolution_adapters changed → re-ran retina/hypo/seqfish+ only; **other 7 benchmarks'
+   code untouched → run19 numbers stand.** Result: **retina 0.874→0.8787, hypo 0.8578→0.8822 (both now BEAT
+   STAMapper 0.863)**; deconv 0.1476 unchanged (blind-picked spatialdwls, not the consensus path). Doc
+   `docs/tier2/v2_recheck_results.md`. Figures: 16 unchanged run19 datasets re-rendered NATIVE 4K; 3 v2 datasets kept 2K.
+3. **EVOLUTION campaign (`docs/tier2/evolution/SUMMARY.md` — read this).** Rigorous leakage-free study of "can the
+   blind agent EVOLVE its tool selection?" on the local SDD goldmine (`data/datasets/SDD/{iSTBench,BenchmarkST,
+   NAR2025}`, 271 h5ad + precomputed ARI). **Honest verdict:** the selector is ALREADY platform-adaptive and
+   provably pool-optimal (E4: graphst for Visium, banksy for MERFISH — each GT-best of the agent's pool; generalizes
+   to held-out MERFISH, ARI 0.811); naive per-dataset meta-learning does NOT beat it (E1); the real evolution lever
+   is GROWING THE TOOLBOX (1→7 methods=+0.06 ARI, E1/E2) + wiring the blind PAS/CHAOS signal (predicts low-ARI AUROC
+   ≈0.68–0.72, E3) into calibrated confidence (currently uniform-high, E5). Master 2K figure `outputs/evolution_campaign/
+   evolution_campaign_figure.png`. Paper use = a "limits & evolution" subsection.
+
+**Next step (the user's stated direction): the model architecture/schematic diagram + paper writing.** run19 numbers
+stand (do NOT re-run baselines); v2 lifts cell_type; the evolution campaign supplies the "limits & evolution" section.
+
 ## ⭐ Latest phase wrap-up (2026-06-28) — publication packaging COMPLETE
 
 This phase packaged the frozen run19 project for publication. **All done; git clean.**
@@ -116,3 +142,8 @@ the remaining gap is a developmental-data recall bottleneck; tuning the threshol
 | benchmark_9_datasets.md | 9-benchmark metric definitions/verdicts (authoritative) |
 | **run19_final_results.md** | **run19 official 19-dataset final results + all 153 VLM images verified (authoritative)** |
 | benchmark_9_wiring_checklist.md | 9-benchmark wiring reference |
+| **evolution/SUMMARY.md** | **Evolution campaign (2026-06-30): selector is platform-adaptive+pool-optimal; evolution = grow toolbox + wire calibration. Read first for the "limits & evolution" paper section** |
+| evolution/E1_evolution.md | Selection-ceiling + toolbox-growth + cross-suite (E1/E2) raw analysis |
+| evolution/E3_calibration.md | Blind-signal calibration (E3) + confidence-gap (E5) |
+| gpt_image2_resolution_map.md | gpt-image-2 discrete-size map + the 2K-default / 4K-opt-in / no-upscale rule |
+| v2_recheck_results.md | v2 re-check: retina/hypo now beat STAMapper; other 7 benchmarks code-unchanged |

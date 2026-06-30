@@ -29,7 +29,10 @@ def matrix_from_benchmarkst() -> pd.DataFrame:
 
 def matrix_from_nar2025() -> pd.DataFrame:
     p = REPO / "data/datasets/SDD/NAR2025_Benchmark/NAR2025_metrics.xlsx"
-    raw = pd.read_excel(p, sheet_name="02_ARI_matrix_full", header=1)
+    # The real method-name header is on sheet row index 2 (rows 0-1 are a title + blank); header=1
+    # leaked the header row in as an all-NaN data row (inflating the count 30->31) and lost the method
+    # names as "Unnamed". header=2 fixes both. Sheet title states "30 datasets x 14 methods".
+    raw = pd.read_excel(p, sheet_name="02_ARI_matrix_full", header=2)
     raw = raw.rename(columns={raw.columns[0]: "dataset"})
     raw = raw[~raw["dataset"].astype(str).str.contains("mean", case=False, na=True)]
     raw = raw.dropna(subset=["dataset"]).set_index("dataset")
@@ -46,6 +49,7 @@ def matrix_from_istbench() -> pd.DataFrame:
 
 def analyse(name: str, M: pd.DataFrame) -> dict:
     M = M.dropna(axis=1, how="all")
+    M = M.dropna(axis=0, how="all")  # drop datasets with NO method scored (all-NaN rows inflate the count)
     methods = list(M.columns)
     dsets = list(M.index)
     oracle_mean = float(M.max(axis=1).mean())
@@ -57,8 +61,9 @@ def analyse(name: str, M: pd.DataFrame) -> dict:
     while rem:
         best = max(rem, key=lambda m: float(M[pool + [m]].max(axis=1).mean()))
         pool.append(best); rem.remove(best)
-        curve.append((len(pool), best, round(float(M[pool].max(axis=1).mean()), 4)))
-        if curve[-1][2] >= oracle_mean - 1e-9:
+        ach = float(M[pool].max(axis=1).mean())  # compare UNROUNDED (rounding made the break miss at 7)
+        curve.append((len(pool), best, round(ach, 4)))
+        if ach >= oracle_mean - 1e-9:
             break
     size_for_full = curve[-1][0]
     return {"suite": name, "n_datasets": len(dsets), "n_methods": len(methods),
