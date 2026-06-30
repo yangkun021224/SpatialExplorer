@@ -59,6 +59,28 @@ def _rotate(pool: list[dict], provider_start: int) -> list[dict]:
     return pool
 
 
+def _long_edge(path: Path) -> int:
+    """Longest pixel side of a saved image (0 if unreadable). Used to REJECT degraded sub-2K renders —
+    a hard floor so a wrong-size API degrade (e.g. 2048x2048 → 1254) is caught, never silently shipped.
+    This is a REJECT (drop + retry/fail), NEVER an upscale (upscaling is strictly forbidden, project rule)."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return max(im.size)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _img_body(model: str, prompt, n: int, size: str, quality: str | None) -> bytes:
+    """Build the /images/generations JSON body. Adds `quality` when set (AZ group REQUIRES quality=high —
+    the gateway does NOT auto-add it; without it, high-res/4K requests degrade). Quality is omitted when None."""
+    d = {"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))],
+         "n": n, "size": size}
+    if quality:
+        d["quality"] = quality
+    return json.dumps(d).encode("utf-8")
+
+
 def _save_image(out_path: Path, *, b64: str | None, url: str | None, timeout: float) -> bool:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if b64:
@@ -119,7 +141,8 @@ def _post_image_once(provider: dict, body: bytes, client_req_id: str, per_req_ti
 
 
 def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size, n, pool,
-                                provider_start, window, per_req_timeout, poll_interval) -> dict[str, Any]:
+                                provider_start, window, per_req_timeout, poll_interval,
+                                min_long_edge=0, quality=None) -> dict[str, Any]:
     """Pending-aware render: poll the SAME task (fixed body + X-Client-Request-ID) within a
     `window`-second budget per key; gateway-5xx backoff; b64-or-url success. For endpoints that
     return HTTP 202 / image_task_pending while generating."""
@@ -131,8 +154,7 @@ def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size,
     attempts = 0
     for provider in pool:
         client_req_id = uuid.uuid4().hex                       # one stable ID per task/key
-        body = json.dumps({"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))],
-                           "n": n, "size": current_size}).encode("utf-8")  # FIXED across retries
+        body = _img_body(model, prompt, n, current_size, quality)          # FIXED across retries
         deadline = time.monotonic() + window
         gw = 0
         timed_out = True
@@ -143,8 +165,14 @@ def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size,
                 item = (payload.get("data") or [{}])[0]
                 if _save_image(out_path, b64=item.get("b64_json"), url=item.get("url"),
                                timeout=per_req_timeout):
+                    le = _long_edge(out_path)
+                    if min_long_edge and le and le < min_long_edge:   # API degraded the size → REJECT (never upscale)
+                        try: out_path.unlink()
+                        except Exception: pass  # noqa: BLE001,E722
+                        errors.append(f"degraded {le}<{min_long_edge}@{current_size}")
+                        timed_out = False; break   # same size degrades on every key → next key, then fail (no sub-2K shipped)
                     return {"status": "ok", "path": str(out_path), "model": model,
-                            "size": current_size, "attempts": attempts,
+                            "size": current_size, "attempts": attempts, "long_edge": le,
                             "revised_prompt": item.get("revised_prompt", "")}
                 errors.append("2xx-no-image"); timed_out = False; break
             if _is_pending(status, payload):
@@ -164,14 +192,14 @@ def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size,
 
 
 def _generate_image_legacy(prompt, out_path, *, size, model, timeout, max_retries_per_key,
-                           fallback_size, provider_start, pool) -> dict[str, Any]:
+                           fallback_size, provider_start, pool, min_long_edge=0, quality=None) -> dict[str, Any]:
     """Original single-shot render (no pending poll). Preserved as the always-available fallback."""
     out_path = Path(out_path)
     pool = _rotate(pool, provider_start)
     current_size = size
 
     def _body(sz: str) -> bytes:
-        return json.dumps({"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))], "n": 1, "size": sz}).encode("utf-8")
+        return _img_body(model, prompt, 1, sz, quality)
 
     def _drop_to_floor() -> None:
         nonlocal current_size
@@ -192,9 +220,14 @@ def _generate_image_legacy(prompt, out_path, *, size, model, timeout, max_retrie
                     payload = json.loads(resp.read())
                 item = (payload.get("data") or [{}])[0]
                 if _save_image(out_path, b64=item.get("b64_json"), url=item.get("url"), timeout=timeout):
+                    le = _long_edge(out_path)
+                    if min_long_edge and le and le < min_long_edge:   # API degraded → REJECT (never upscale)
+                        try: out_path.unlink()
+                        except Exception: pass  # noqa: BLE001,E722
+                        errors.append(f"degraded {le}<{min_long_edge}"); break
                     return {"status": "ok", "path": str(out_path),
                             "revised_prompt": item.get("revised_prompt", ""),
-                            "model": model, "size": current_size, "attempts": attempts}
+                            "model": model, "size": current_size, "attempts": attempts, "long_edge": le}
                 errors.append("response had no b64_json/url")
             except (TimeoutError, socket.timeout):
                 errors.append(f"timeout@{current_size}"); _drop_to_floor()
@@ -234,13 +267,19 @@ def generate_image(
     Returns ``{"status": "ok"|"fail", "path"?, ...}``.
     """
     model = model or os.getenv("SE_IMAGE_MODEL", "gpt-image-2")
-    size = size or os.getenv("SE_IMAGE_SIZE", "1024x1024")        # safe code default; 4K comes via env
+    size = size or os.getenv("SE_IMAGE_SIZE", "2048x2048")       # native-2K default (square); only size gpt-image-2 honors at 2K
     if fallback_size is None:
         fallback_size = os.getenv("SE_IMAGE_FALLBACK_SIZE") or None
     pool = _load_image_pool()
     if not pool:
         return {"status": "fail", "error": "no SE_IMAGE_API_<n> pool configured"}
 
+    # Hard 2K floor: reject (never upscale) any render whose long edge < SE_IMAGE_MIN_LONG_EDGE.
+    # Set to 2048 in .env.local so a wrong-size API degrade (2048x2048 → 1254) is caught, not shipped.
+    min_long_edge = int(os.getenv("SE_IMAGE_MIN_LONG_EDGE", "0") or 0)
+    # AZ-group quality tier. AZ keys REQUIRE quality=high for high-res/4K (the gateway won't auto-add it);
+    # without it, 4K (3840x2160) degrades. Set SE_IMAGE_QUALITY=high in .env.local.
+    quality = os.getenv("SE_IMAGE_QUALITY") or None
     if os.getenv("SE_IMAGE_PENDING_AWARE", "0").strip().lower() in ("1", "true", "yes"):
         try:
             return _generate_image_async_aware(
@@ -248,7 +287,8 @@ def generate_image(
                 pool=pool, provider_start=provider_start,
                 window=float(os.getenv("SE_IMAGE_WAIT_WINDOW", "240")),
                 per_req_timeout=float(os.getenv("SE_IMAGE_REQ_TIMEOUT", "90")),
-                poll_interval=float(os.getenv("SE_IMAGE_POLL_INTERVAL", "6")))
+                poll_interval=float(os.getenv("SE_IMAGE_POLL_INTERVAL", "6")),
+                min_long_edge=min_long_edge, quality=quality)
         except Exception:  # noqa: BLE001 — any bug in the new path -> fall through to legacy
             pass
     if timeout is None:
@@ -256,4 +296,4 @@ def generate_image(
     return _generate_image_legacy(
         prompt, out_path, size=size, model=model, timeout=timeout,
         max_retries_per_key=max_retries_per_key, fallback_size=fallback_size,
-        provider_start=provider_start, pool=pool)
+        provider_start=provider_start, pool=pool, min_long_edge=min_long_edge, quality=quality)

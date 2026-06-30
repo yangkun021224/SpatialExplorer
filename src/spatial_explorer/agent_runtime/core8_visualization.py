@@ -864,18 +864,10 @@ def _interpret_prediction(image_path: Path, report: dict, findings: dict, title:
         "in the real figures and CSVs cited in this step, not in this image.")
 
 
-def _maybe_upscale(path: Path, target_px: int) -> None:
-    """Light Lanczos upscale toward target_px on the long side. Best-effort."""
-    try:
-        from PIL import Image
-        img = Image.open(path).convert("RGB")
-        scale = target_px / max(img.size)
-        if scale > 1.05:
-            resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
-            img = img.resize((int(img.width * scale), int(img.height * scale)), resample)
-            img.save(path)
-    except Exception:
-        pass
+# (REMOVED) _maybe_upscale — STRICTLY FORBIDDEN (user rule, 2026-06-29): NO image upscaling anywhere.
+# Faking higher resolution by Lanczos / any enlargement is banned; all figures MUST be gpt-image-2
+# API-NATIVE resolution (SE_IMAGE_SIZE=2048x1365). If a render comes back smaller, fix the API call /
+# wait window — never enlarge a smaller image.
 
 
 def _stamp_conceptual_watermark(
@@ -990,9 +982,17 @@ def _render_analysis_card(report: dict, findings: dict, out_path: Path) -> bool:
                     continue
             return ImageFont.load_default()
 
-        W, PAD = 1536, 50
-        SZ = {"title": 34, "header": 25, "bullet": 21, "note": 18}
-        FT = {"title": font(34, True), "header": font(25, True), "bullet": font(21), "note": font(18)}
+        # width follows the configured render size (2K default) so the reasoning card matches the gpt-image
+        # panels; fonts/spacing scale with it so the layout stays identical, just at higher resolution.
+        try:
+            W = int(os.getenv("SE_IMAGE_SIZE", "2048x2048").split("x")[0])
+        except Exception:  # noqa: BLE001
+            W = 2048
+        S = W / 1536.0
+        PAD = int(round(50 * S))
+        SZ = {k: int(round(v * S)) for k, v in {"title": 34, "header": 25, "bullet": 21, "note": 18}.items()}
+        FT = {"title": font(SZ["title"], True), "header": font(SZ["header"], True),
+              "bullet": font(SZ["bullet"]), "note": font(SZ["note"])}
         blocks = _analysis_card_blocks(report, findings)
         scratch = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 
@@ -1013,22 +1013,22 @@ def _render_analysis_card(report: dict, findings: dict, out_path: Path) -> bool:
         y = PAD
         for kind, text in blocks:
             fnt = FT[kind]
-            lh = SZ[kind] + (10 if kind == "bullet" else 8)
+            lh = SZ[kind] + int(round((10 if kind == "bullet" else 8) * S))
             if kind in ("header", "title"):
-                y += 14
-            indent = PAD + (26 if kind == "bullet" else 0)
+                y += int(round(14 * S))
+            indent = PAD + (int(round(26 * S)) if kind == "bullet" else 0)
             color = ((20, 20, 20) if kind == "title" else (10, 60, 120) if kind == "header"
                      else (90, 90, 90) if kind == "note" else (35, 35, 35))
             prefix = "• " if kind == "bullet" and not text.startswith(" ") else ""
             for ln in wrap(prefix + text, fnt, W - indent - PAD):
                 laid.append((fnt, ln, color, indent, y)); y += lh
             if kind == "title":
-                y += 6
+                y += int(round(6 * S))
         H = int(y) + PAD
         img = Image.new("RGB", (W, H), (250, 250, 249))
         d = ImageDraw.Draw(img)
         d.rectangle([0, 0, W - 1, H - 1], outline=(210, 210, 210), width=2)
-        d.line([PAD, 92, W - PAD, 92], fill=(10, 60, 120), width=2)   # under the title
+        # (removed per user request 2026-06-30) — no horizontal rule under the title.
         for fnt, ln, color, x, yy in laid:
             d.text((x, yy), ln, fill=color, font=fnt)
         img.save(out_path)
@@ -1148,7 +1148,10 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
 
 @dataclass
 class CartographerConfig:
-    size: str = "2048x1152"
+    # gpt-image-2 renders TRUE native 2K ONLY at the square 2048x2048 — every other large aspect
+    # (2048x1365, 2048x1536, 1792x1024 …) silently degrades to ~1254x1254 (verified by direct API
+    # probe, 2026-06-29). So the native-2K size is the square. NEVER upscale (see no-upscale rule).
+    size: str = "2048x2048"
     refine_rounds: int = 2
     target_px: int = 2048
     max_panels: int = 8
@@ -1164,10 +1167,10 @@ class Cartographer:
     def __init__(self, *, size: str | None = None, refine_rounds: int = 2,
                  target_px: int | None = None, max_panels: int = 8,
                  views: list[ViewSpec] | None = None):
-        # Render size: built-in CODE default is a conservative 2K (the API-specific 4K stays OUT
-        # of global code — it is set via .env.local SE_IMAGE_SIZE for the current render pool, per
-        # the temporary-config rule). The bridge drops to the 2K floor on a per-key window-timeout.
-        size = size or os.getenv("SE_IMAGE_SIZE", "2048x1152")
+        # Render size: TRUE native 2K from gpt-image-2 is the SQUARE 2048x2048 only (other large
+        # aspects degrade to ~1254 — verified by API probe). env SE_IMAGE_SIZE overrides for the
+        # current render pool. NO upscaling anywhere — a smaller render is fixed at the API, never enlarged.
+        size = size or os.getenv("SE_IMAGE_SIZE", "2048x2048")
         if target_px is None:
             try:
                 target_px = int(str(size).lower().split("x")[0])
@@ -1302,7 +1305,8 @@ class Cartographer:
         if not ok:
             res["status"] = "fail"
             return res
-        _maybe_upscale(out_path, self.cfg.target_px)
+        # NO post-hoc upscaling — gpt-image-2 renders NATIVE 2K (SE_IMAGE_SIZE). Upscaling was removed so the
+        # deployed figures are the model's true native resolution, never a Lanczos-enlarged smaller image.
         _stamp_conceptual_watermark(out_path)  # deterministic 'not measured data' banner
         if view.key == "overview":  # root copy for back-compat references
             try:

@@ -173,7 +173,9 @@ def test_analysis_card_renders_blind_selection_and_real_data(tmp_path):
     assert "hoxb2→xbp1" in flat                                           # real GRN regulators (text)
     out = tmp_path / "card.png"
     assert _render_analysis_card(report, f, out) is True
-    assert Image.open(out).size[0] == 1536                                # valid PNG
+    import os
+    exp_w = int(os.getenv("SE_IMAGE_SIZE", "2048x2048").split("x")[0])     # card width follows the render size
+    assert Image.open(out).size[0] == exp_w and exp_w >= 2048              # native ≥2K card, matches gpt-image panels
 
 
 def test_grn_panel_is_abstract_no_gene_labels(retina_report, tmp_path):
