@@ -781,6 +781,25 @@ DATASETS = {
         "ground_truth_col": None,
         "native_obs_cols": _BASE_QC_COLS,
     },
+    # R4 deployment (real no-GT): adult mouse brain coronal (Visium). Textbook anatomy =
+    # checkable biological plausibility for the no-GT validation. Run with --treat-unlabeled.
+    "mouse_brain_coronal": {
+        "h5ad_path": "data/datasets/mouse_brain_coronal/V1_Adult_Mouse_Brain_filtered_feature_bc_matrix.h5",
+        "tissue_context": (
+            "Adult mouse brain coronal section (10x Visium): neocortical layers, hippocampus "
+            "(CA1/CA3/dentate gyrus), thalamic nuclei, and white-matter fiber tracts"
+        ),
+        "tissue_type": "brain",
+        "paper_summary": (
+            "10x Visium adult mouse brain coronal section (Space Ranger 1.1.0). Expected spatial "
+            "architecture: laminar neocortex (upper layers Cux2/Satb2, deep layers Bcl11b/Fezf2), "
+            "hippocampal formation (CA pyramidal Neurod6, dentate gyrus Prox1), thalamic nuclei, and "
+            "white-matter fiber tracts (oligodendrocyte Mbp/Plp1). Excitatory neurons Slc17a7, "
+            "inhibitory Gad1/Gad2, astrocytes Aqp4/Gfap, microglia Cx3cr1. No ground truth labels."
+        ),
+        "ground_truth_col": None,
+        "native_obs_cols": _BASE_QC_COLS,
+    },
     # ── Phase 6 Q0-1: multi-platform datasets ────────────────────
     "visium_hd_mouse_brain_ff": {
         "h5ad_path": None,  # data_io loader reads from directory
