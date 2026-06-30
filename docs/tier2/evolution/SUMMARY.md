@@ -51,11 +51,11 @@ So the same blind machinery picks GraphST for spot-based Visium and BANKSY for i
 *integration* benchmark, so its absolute ARIs are not directly comparable to the agent's single-slice run; it
 is used only to establish the within-pool RANKING — which tool is right for the platform.)
 
-**E4 held-out test** — running the full blind pipeline on never-before-seen MERFISH brain slices (held out from
-run19, GT = `original_domain`): on **s7** (11 398 cells) the agent autonomously picks **banksy**, ARI **0.811** /
-NMI 0.780 (k=7); on **s8** it again picks **banksy**, ARI **0.535** / NMI 0.695 (k=8). On every held-out MERFISH
-slice the blind selection picks the pool-correct tool (banksy) with no GT — the selection generalizes to a new
-platform; absolute ARI varies by slice (single-slice MERFISH is harder than DLPFC). (s9 running — appended on completion.)
+**E4 held-out test** — running the full blind pipeline on **3** never-before-seen MERFISH brain slices (held out
+from run19, GT = `original_domain`, 8 regions): on **all 3** the agent autonomously picks **banksy** (the
+imaging-platform-correct tool, ≠ the graphst it uses on Visium) with no GT — s7 ARI **0.811**, s8 **0.535**, s9
+**0.641** (mean **0.66**; NMI 0.78/0.70/0.70). The selection generalizes: **3/3** held-out slices get the
+pool-correct pick; absolute ARI varies by slice (single-slice MERFISH domain detection is harder than DLPFC).
 
 Artifacts: `outputs/evolution_campaign/E4_generalization/{E4_summary.json, E4_generalization_figure.png}`.
 

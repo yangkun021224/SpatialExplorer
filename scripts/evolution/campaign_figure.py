@@ -43,6 +43,7 @@ def main() -> None:
           color=["#4a90d9", "#7bb274", "#d98c5f"])
     a.set_title("(1) Selection MATTERS\noracle − best-fixed (ARI)", fontsize=9.5)
     a.set_ylabel("ARI headroom"); a.axhline(0, color="k", lw=0.5)
+    a.set_ylim(0, 0.098)  # headroom so the value labels clear the title
     for i, c in enumerate(cross):
         a.text(i, c["selection_headroom"] + 0.002, f"{c['selection_headroom']:.3f}\n({c['n_datasets']}ds)", ha="center", fontsize=7)
 
@@ -86,6 +87,7 @@ def main() -> None:
         a.text(i, v + 0.008, f"{v:.2f}", ha="center", fontsize=7)
     a.set_title("(5) Agent's pick (green) =\nGT-best of pool, per platform", fontsize=9.5)
     a.set_ylabel("mean ARI (leaderboard)")
+    a.tick_params(axis="x", labelsize=7)
 
     # (6) E4 held-out generalization
     a = ax[1, 2]
