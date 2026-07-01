@@ -6,6 +6,12 @@ get the code, download and place the data/environment archives, configure your k
 > Expected results: [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md).
 > Honest verdict over the 9 competition metrics: **5 beat-or-match · 3 defensible lags · 1 deferred**.
 
+> **Note on code version.** `main` is now the **v2** snapshot (run19 + a cell_type consensus lift + the evolution
+> campaign + SDD confidence calibration). The run19 benchmark **numbers stand** (v2 only changed the cell_type/
+> deconv adapters — cell_type is now *better* — and added a confidence-label-only SDD calibration; all other
+> benchmark code paths are byte-identical). For an **exact frozen-code** run19 reproduction, check out the tag:
+> `git checkout freeze-run19-20260625`. Otherwise the current `main` reproduces run19-or-better.
+
 ---
 
 ## 1. Prerequisites
@@ -14,7 +20,7 @@ get the code, download and place the data/environment archives, configure your k
 |---|---|
 | OS | Linux or **WSL2** (developed on Ubuntu 22.04) |
 | GPU | **NVIDIA GPU with CUDA** (torch 2.3.1 + cu121); ~24 GB VRAM recommended |
-| Disk | ~**200 GB** free (data 104 GB + tools 21 GB + env 16 GB + the rest) |
+| Disk | ~**210 GB** free (data 111 GB + tools 21 GB + env 16 GB + the rest) |
 | Python | 3.11 (the main runtime env is a venv at `~/envs/spatial-explorer`) |
 | conda/mamba | `micromamba` or `conda` (to restore satellite tool environments) |
 | LLM API keys | **your own** keys for the orchestrator LLM (the author's keys are NOT distributed) |
@@ -28,13 +34,13 @@ Fill the `★____` slots with your links.
 
 | # | Archive | Size | Extract to → result | Needed for |
 |---|---|---|---|---|
-| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | 3.2M | (use the git repo instead — same code) | code |
+| 1 | `SpatialExplorer_1_code_6019ff3.tar.gz` | 3.3M | (use the git repo instead — same code) | code |
 | 2 | `SpatialExplorer_2_env.tar.gz` | 16G | anywhere → `SpatialExplorer_Core8_Reproducible_Package_20260621/` | **required** |
-| 3 | `SpatialExplorer_3_data.tar.gz` | 104G | **project root** → `data/` | required (skip if using your own data) |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 111G | **project root** → `data/` | required (skip if using your own data) |
 | 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | **project root** → `vendor/` | **required** |
 | 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | **project root** → `tools/` | recommended |
 | 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | **project root** → `baselines/` | optional (competitor baselines) |
-| 7 | `SpatialExplorer_7_results.tar.gz` | 2.7G | `outputs/` → `outputs/final_19_benchmark/` | optional (reference results) |
+| 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | optional (reference results, full incl. adata caches) |
 
 Download links (fill in):
 - Archive 2 (env): `★____`

@@ -23,13 +23,13 @@ Code is in this repo; large artifacts are hosted externally as 7 archives (fill 
 
 | # | Archive (`.tar.gz`) | Size | Extract to | Link |
 |---|---|---|---|---|
-| 1 | `SpatialExplorer_1_code_fe5d25c.tar.gz` | 3.2M | (use this git repo — same code) | this repo |
+| 1 | `SpatialExplorer_1_code_6019ff3.tar.gz` | 3.3M | (use this git repo — same code) | this repo |
 | 2 | `SpatialExplorer_2_env.tar.gz` | 16G | → `SpatialExplorer_Core8_Reproducible_Package_20260621/` (restore env) | ★ `____` |
-| 3 | `SpatialExplorer_3_data.tar.gz` | 104G | project root → `data/` | ★ `____` |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 111G | project root → `data/` | ★ `____` |
 | 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | project root → `vendor/` | ★ `____` |
 | 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | ★ `____` |
 | 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | ★ `____` |
-| 7 | `SpatialExplorer_7_results.tar.gz` | 2.7G | `outputs/` → `outputs/final_19_benchmark/` | ★ `____` |
+| 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | ★ `____` |
 
 ```bash
 # Quick start (environment restore details in the guide, §5)
