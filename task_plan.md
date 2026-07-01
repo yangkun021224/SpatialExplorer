@@ -1,4 +1,4 @@
-# SpatialExplorer — Task Plan (forward-looking · after the 2026-06-26 run19 wrap-up)
+# SpatialExplorer — Task Plan (forward-looking · updated 2026-06-30: run19 + v2 + evolution + calibration all DONE, next = paper)
 
 > Current status, metric verdicts, three-capability evidence → see `docs/tier2/HANDOFF.md` (the single relay entry point).
 > This file keeps only the **north star + hard constraints + completed-phase summary + forward plan (R3–R5)**. Historical detail is in the git history.
@@ -25,21 +25,21 @@ Targeting **Nature Methods**: the selling point = three blind capabilities (tool
 - **run19 official 19-dataset benchmark ✅ (19/19 rc=0, no failures; self-healing supervisor ran to completion, MOSTA had one gateway hang → cleared and reran cleanly)**: 9 benchmarks **5 beat/match · 3 defensible lags · 1 deferred**; DLPFC-12 blind mean ARI 0.5814>0.557 (blind selection equals oracle on 11/12 slices); SVG 17/18 beat HVG; cell_type retina 0.874/hypo 0.8578; deconv JSD 0.1476; CCI-MOSTA 0.4638.
 - **All 153 VLM images verified**: cards 18/19 accurate, watermark 19/19, GRN abstract 19/19 (the only defect: the degenerate-SDD "6-domain" fallback on seqfish). See `docs/tier2/run19_final_results.md`.
 
-## 3. Forward plan (R3–R5, targeting NM)
-### R3 — calibration breadth (★ current next step, needs new datasets)
-- Goal: extend cell_type (currently 2 slices) / deconv (currently 1 slice) calibration to **5+ datasets/functions**, proving cross-dataset generalization (SDD already has 12 slices, sufficient).
-- Deliverables: a unified multi-function calibration signature figure (NM money figure) + a per-function oracle-recovery-rate/Spearman table.
-- **Blocker**: need to download new cell_type and deconv datasets with reference/GT → follow the download protocol, give the user a manifest first.
+## 2c. Completed (2026-06-30) — v2 + evolution + calibration wiring + cleanup
+- **v2 cell_type lift ✅**: re-ran only the 3 changed-adapter datasets → retina 0.8787 / hypo 0.8822 (both now BEAT STAMapper 0.863); other 7 benchmarks' code untouched → run19 stands. `docs/tier2/v2_recheck_results.md`.
+- **Evolution campaign ✅** (leakage-free, verifier-audited, 78 datasets/3 suites + held-out MERFISH): selector is already platform-adaptive + provably pool-optimal; real evolution = grow toolbox + wire calibration. `docs/tier2/evolution/SUMMARY.md`.
+- **Calibration WIRED for SDD ✅** (R4 §4-item-2 below, done): blind PAS → per-function confidence cap (E3→E5 gap closed, `16e04f6`); leave-one-out shows confidence now tracks ARI. Confidence-label-only → no benchmark change, no re-run.
+- **R4 real no-GT deployment ✅**: 6 tissues, leakage-free plausibility. `docs/tier2/r4_deployment_case_study.md`.
+- Outputs pruned ~15G (old/intermediate reproducible results); `outputs/` = final_19_benchmark + r4_deployment + evolution_campaign only.
 
-### R4 — real unlabeled deployment + orthogonal validation
-- Blind selection + self-acceptance produce a trustworthy report on real GT-free data; corroborated with orthogonal biological evidence (markers/pathways/known interactions).
+## 3. Forward plan
+### R5 — manuscript + model schematic (★ CURRENT next step)
+- The model architecture/schematic diagram + manuscript (three capabilities = methodological innovation) + reproducible-package finalization. Do NOT re-run baselines (run19 numbers stand). Fallback venues: Nat Commun / Genome Biology.
+- Paper scaffold: `docs/tier2/paper_outline.md`; "limits & evolution" section: `docs/tier2/evolution/SUMMARY.md`.
 
-### R5 — manuscript + reproducible package
-- Manuscript (three capabilities = methodological innovation) + reproducible-package wrap-up. Fallback: Nat Commun / Genome Biology.
-
-## 4. Awaiting the user's decision
-- R3's specific dataset selection + download (the user sets the direction / provides the data).
-- Whether to wire the calibrated signals (coverage/entropy/recon-residual) into the product's live flow (integration risk vs marginal value, not required).
+## 4. Optional / deferred (not required for the paper)
+- Grow the SDD toolbox (add NicheCompass/ADEPT/BayesSpace specialists) to close the last ~0.03–0.06 ARI to oracle (evolution E1/E2). Marginal + integration risk; documented as the concrete future "evolution" lever.
+- Extend the calibration wiring beyond SDD (cell_type coverage+entropy / deconv prop_entropy) — SDD done; others deferred (separate signals, separate validation).
 
 ## 5. Error log (lessons learned)
 - The old "7 beats" = a wrong baseline row + protocol deviation (SVG best-of-two) + same-tool category confusion → all retracted.

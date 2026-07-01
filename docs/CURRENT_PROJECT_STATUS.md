@@ -1,48 +1,34 @@
 # SpatialExplorer — Current Project Status
 
-Updated: **2026-06-26** (official **19-dataset benchmark COMPLETE** on frozen code; metrics + all 153 VLM images verified).
+Updated: **2026-06-30** (run19 benchmark + v2 cell_type lift + evolution campaign + SDD calibration wiring — all DONE; next = the paper).
 
-> **Single resume doc: `docs/tier2/HANDOFF.md`** (positioning, metric verdict, three-capability
-> evidence, runtime, forward plan). This page is a one-paragraph snapshot only.
+> **Single resume doc: `docs/tier2/HANDOFF.md`** (positioning, metric verdict, three-capability evidence, runtime,
+> forward plan). This page is a one-paragraph snapshot only.
 
 ## Where the project is
 
-The product is a blind LLM agent that runs the 8 core spatial-transcriptomics functions end-to-end on
-**novel data with no ground truth**. Benchmarks are a **capability certificate**, not the goal. The
-innovation is three blind capabilities: **(1) tool selection, (2) adaptive config + self-acceptance
-(zero downside), (3) calibration.**
+The product is a blind LLM agent that runs the 8 core spatial-transcriptomics functions end-to-end on **novel data
+with no ground truth**. Benchmarks are a **capability certificate**, not the goal. The innovation is three blind
+capabilities: **(1) tool selection, (2) adaptive config + self-acceptance (zero downside), (3) calibration.**
 
-**Phase 24 complete** (P1 fidelity audit → P2 resolver → P2.5 optimization Agent → P3 clean run →
-calibration). **Honest metric verdict: blind selection matches SOTA, beats where information allows,
-safely reverts where it can't** (8/9 match-or-beat-or-close). Run-4 (8-dataset refresh) re-validated
-all fixes (SDD dlpfc ARI 0.6477 / starmap 0.5734 beat; cell_type retina 0.8721 / hypothalamic 0.9081
-beat STAMapper; CCI-MOSTA pathway-F1 0.4571; honest deconv seqFISH+ JSD 0.1476).
+**Honesty boundary (non-negotiable):** GT is used **once, offline, across the whole benchmark set** to
+calibrate/freeze the blind acceptance/confidence signals, then never again; novel-data runs are 100% blind.
 
-**VLM predictive-visualization overhaul complete (commit 39e70dd, full-suite net-zero 40 baseline /
-1764 passed).** Each dataset's figure set = gpt-image-2 **conceptual** panels (photoreal tissue,
-tissue-aware geometry [cortex/retina = laminar bands, embryo/tumour = regions], abstract gene-network,
-watermarked "NOT MEASURED DATA") **+ a deterministic PIL `00_analysis_card.png`** that carries the
-EXACT reasoning (blind tool selection, key results, real GRN regulators + cell-type names, confidence,
-honesty caveat). All embedded values traced to report/CSVs; no fabricated/typo'd gene names (the
-typo-prone GRN graph is abstract; exact names live in the card). **The accurate scientific record is
-the analysis card + the real matplotlib `figures/` + the CSVs; gpt-image-2 panels are illustrative.**
+## Status — the science for this phase is COMPLETE
 
-Honesty boundary (non-negotiable): GT is used **once, offline, across the whole benchmark set** to
-calibrate/freeze the blind acceptance signals, then never again; novel-data runs are 100% blind.
+- **run19 official 19-dataset benchmark ✅** (frozen `freeze-run19-20260625` / fe5d25c): 9 competition benchmarks =
+  **5 beat-or-match · 3 defensible lags · 1 deferred**. SDD DLPFC-12 blind mean ARI **0.5814 > paper 0.557**;
+  SVG beats HVG 17/18; honest deconv JSD 0.1476 (do NOT chase 0.064); CCI-MOSTA 0.4638. All 153 VLM images verified.
+- **v2 cell_type lift ✅** (only the 3 changed-adapter datasets re-run; other 7 benchmarks' code untouched → run19
+  stands): **retina 0.8787, hypothalamic 0.8822 — both now BEAT STAMapper 0.863.** (`docs/tier2/v2_recheck_results.md`)
+- **Evolution campaign ✅** (leakage-free, verifier-audited): the blind selector is already platform-adaptive +
+  provably pool-optimal (generalizes to held-out MERFISH); real evolution = grow the toolbox + wire calibration.
+  (`docs/tier2/evolution/SUMMARY.md` — the paper's "limits & evolution" section.)
+- **Calibration WIRED for SDD ✅** (E3→E5 gap closed, `16e04f6`): the chosen column's blind PAS now caps a clean
+  SDD result high→medium in the low-reliability range; leave-one-out shows confidence now tracks ARI (0.574 vs
+  0.424), reversing the E5 uniform-high. Confidence-label-only — no benchmark number changed.
+- **R4 real no-GT deployment ✅** (6 tissues). Full suite net-zero (40 pre-existing meta-fails / 1790 passed).
 
-## Run19 official benchmark — COMPLETE (2026-06-26)
-
-**All 19 datasets ran on the frozen code (`freeze-run19-20260625` / fe5d25c): 19/19 rc=0, no failures**
-(self-healing supervisor; one mid-run gateway hang on MOSTA → deleted-and-clean-reran). Verdict over the
-9 competition benchmarks: **5 beat-or-match · 3 defensible lags · 1 deferred**.
-- SDD DLPFC-12 blind mean ARI **0.5814 > paper GraphST 0.557** (11/12 slices blind-pick = oracle); STARmap 0.5734.
-- SVG beats HVG **17/18**; cell_type retina 0.874 / hypothalamic 0.8578 (≈ STAMapper 0.863, run-to-run variance).
-- Honest deconv JSD **0.1476** (do NOT chase 0.064); CCI-MOSTA 0.4638 (≈89% of 0.52, accepted); CCI-IPMN deferred.
-- VLM: **all 153 images verified** — analysis cards accurate **18/19**, watermark 19/19, GRN abstract 19/19
-  (one minor card defect: seqfish degenerate-SDD "6 domains" fallback; cosmetic glitches only in illustrative panels).
-
-Full report: **`docs/tier2/run19_final_results.md`** (also `outputs/final_19_benchmark/FINAL_REPORT.md`).
-
-## Next (R3 — calibration breadth)
-Calibration breadth (cell_type/deconv → 5+ datasets each) → unlabeled deployment → manuscript.
-See `docs/tier2/HANDOFF.md` §4 + `task_plan.md`.
+## Next
+**The paper: model architecture/schematic diagram + manuscript.** Do NOT re-run baselines (run19 numbers stand).
+See `docs/tier2/HANDOFF.md` (latest wrap-up) + `docs/tier2/paper_outline.md`.

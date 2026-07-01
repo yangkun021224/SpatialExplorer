@@ -3,9 +3,9 @@
 > **A new session only needs to read this one file to pick up the current phase.** Evidence documents are in `docs/tier2/` (9 of them, with a map at the bottom);
 > the authoritative metric verdicts are also in `benchmark_9_datasets.md`; the truth source is `data/datasets/targets/`; the forward plan is in `task_plan.md`.
 
-## ⭐ Latest phase wrap-up (2026-06-30) — image-resolution fix + v2 re-check + EVOLUTION campaign
+## ⭐ Latest phase wrap-up (2026-06-30) — image fix + v2 re-check + EVOLUTION campaign + calibration wiring + cleanup
 
-Three things done this session (git: image/v2 batch committed; **evolution campaign committed in pieces, E4 finalizing**):
+Done this session (all committed; git clean). Science for this phase is COMPLETE — next is the paper (see end):
 
 1. **Image resolution — "fake 2K" solved (no upscaling, ever).** gpt-image-2 honors a discrete size set; off-list
    sizes silently degrade to ~1254px. **DEFAULT now `SE_IMAGE_SIZE=2048x2048` (true 2K, 0.7¥); 4K `3840x2160`
@@ -23,11 +23,24 @@ Three things done this session (git: image/v2 batch committed; **evolution campa
    provably pool-optimal (E4: graphst for Visium, banksy for MERFISH — each GT-best of the agent's pool; generalizes
    to held-out MERFISH, ARI 0.811); naive per-dataset meta-learning does NOT beat it (E1); the real evolution lever
    is GROWING THE TOOLBOX (1→7 methods=+0.06 ARI, E1/E2) + wiring the blind PAS/CHAOS signal (predicts low-ARI AUROC
-   ≈0.68–0.72, E3) into calibrated confidence (currently uniform-high, E5). Master 2K figure `outputs/evolution_campaign/
-   evolution_campaign_figure.png`. Paper use = a "limits & evolution" subsection.
+   ≈0.68–0.72, E3) into calibrated confidence (E5). Master 2K figure `outputs/evolution_campaign/
+   evolution_campaign_figure.png`. Paper use = a "limits & evolution" subsection. (E1–E5 + E4 all committed;
+   verifier-audited — dataset counts honest at 78, AUROC reproducible, all scripts under `scripts/evolution/`.)
+4. **Calibration WIRED for SDD (E3→E5 gap CLOSED, commit `16e04f6`).** The chosen domain column's blind PAS
+   (GT-free) is now emitted into the SDD step and `core8_report.score_function_confidence` caps a clean SDD result
+   high→medium when PAS>τ (τ=0.0226, offline-calibrated; GT never in the live decision; cap-only, never raises,
+   absent-PAS→unchanged). Leave-one-out: confidence now tracks ARI (kept-high 0.574 vs capped 0.424), reversing
+   the E5 uniform-high. **CONFIDENCE-LABEL-ONLY — no benchmark number changed; run19 stands, no re-run.** Full
+   suite net-zero (40 pre-existing meta-fails / 1790 passed incl 6 new). Design `docs/tier2/sdd_confidence_calibration_design.md`;
+   scripts `scripts/evolution/{calibrate,validate}_sdd_pas_confidence.py`; tests `tests/test_sdd_confidence_calibration.py`.
+5. **Outputs cleanup:** pruned ~15G of old/intermediate reproducible outputs (opus48_test, v2_recheck_3, ct_consensus,
+   r3_calibration, deconv_consensus, cci_integrity, test dir, logs — all documented + reproducible + backed up on E:).
+   `outputs/` now holds only the authoritative + current: `final_19_benchmark/` (40G), `r4_deployment/` (7.4G),
+   `evolution_campaign/` (461M). (outputs/ is gitignored — no code/repo impact.)
 
 **Next step (the user's stated direction): the model architecture/schematic diagram + paper writing.** run19 numbers
-stand (do NOT re-run baselines); v2 lifts cell_type; the evolution campaign supplies the "limits & evolution" section.
+stand (do NOT re-run baselines); v2 lifts cell_type; the evolution campaign supplies the "limits & evolution" section;
+calibration is now a demonstrated (not just "identified") capability. R3/evolution/calibration are all DONE.
 
 ## ⭐ Latest phase wrap-up (2026-06-28) — publication packaging COMPLETE
 
@@ -41,7 +54,8 @@ This phase packaged the frozen run19 project for publication. **All done; git cl
 **Open items for the next session** (in order):
 1. When the user provides the 7 cloud links → fill the `★____` slots in `README.md` + `docs/REPRODUCE_run19.md` → commit → re-push (force-snapshot as above).
 2. (At submission) flip the repo public: `gh repo edit yangkun021224/SpatialExplorer --visibility public --accept-visibility-change-consequences`.
-3. **Then resume the science: R3 — calibration breadth on new datasets / further experiments (see §4).** This is the important next task ("we still have many experiments to run").
+3. **The science for this phase is DONE** (R3 calibration breadth ✓, evolution campaign ✓, SDD calibration wiring ✓).
+   **The next task is the paper: model architecture/schematic diagram + manuscript writing.** Do NOT re-run baselines.
 
 ## 0. Project positioning
 The product = an autonomous LLM agent that, on **unfamiliar data, with no GT and no leaderboard**, performs 8 spatial-transcriptomics functions end-to-end.
