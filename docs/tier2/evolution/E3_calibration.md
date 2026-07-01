@@ -30,6 +30,21 @@ We checked whether the agent's own reported confidence tracks SDD accuracy acros
 - So the current confidence labels are **execution/process health, not per-function accuracy.**
 
 **Synthesis (the actionable evolution of calibration):** E3 shows a BLIND signal (PAS/CHAOS) predicts result
-quality at AUROC ≈0.68–0.72; E5 shows the agent does not yet use it. → **Wire the blind PAS/CHAOS into the per-function
-confidence** so the labels track accuracy, not just execution. This is a concrete, leakage-free improvement to
-the "calibrated honesty" pillar — the signal exists, it just needs to be connected. Honest gap, honest fix.
+quality at AUROC ≈0.68–0.72; E5 shows the agent did not yet use it. → **Wire the blind PAS into the per-function
+confidence** so the labels track accuracy, not just execution.
+
+## E5-FIX — DONE (wired + validated, SDD): confidence is now accuracy-aware
+The gap is now closed for SDD (design: `docs/tier2/sdd_confidence_calibration_design.md`). The orchestrator
+emits the CHOSEN domain column's blind PAS into the step (`SDD_BLIND_PAS=…`, GT-free), and
+`core8_report.score_function_confidence` caps a cleanly-executed SDD result **high→medium** when that PAS is
+above an offline-calibrated threshold (τ=0.0226; GT used ONLY offline to pick τ, never in the live decision;
+cap-only, never raises, absent-PAS → unchanged). Reproducible:
+`scripts/evolution/calibrate_sdd_pas_confidence.py` + `validate_sdd_confidence_calibration.py`;
+tests `tests/test_sdd_confidence_calibration.py` (6, all pass).
+
+**Validation (leakage-free, GT only scores):** the wired label now TRACKS ARI, reversing the E5 uniform-high
+finding — **leave-one-out**: kept-"high" results average ARI **0.574** vs capped-"medium" **0.424** (gap **0.15**);
+in-sample gap 0.258. The effect is real but modest (calibration n=18); the signal's independent generalization
+is E3's AUROC 0.68 (n=207). **Honest limit:** the cap catches spatial-*incoherence* failures (hypothalamic:
+PAS 0.25 → medium, ARI 0.09) but not GT-*semantics* mismatches (retina: PAS 0.02 → stays high, yet cell-type
+ARI 0.34) — PAS measures coherence, not label semantics. cell_type/deconv calibration is deferred (separate signals).

@@ -71,8 +71,11 @@ selection, NOT naive per-dataset meta-learning.** Four pillars, all leakage-free
    practical ceiling for its pool.
 3. **The real lever is the TOOLBOX (E1+E2).** Selection matters (oracle − best-fixed = 0.06–0.08 ARI across 78
    datasets) and the actionable way to capture it is adding platform-specialist tools (1→7 methods = full oracle).
-4. **The blind signal supports calibrated honesty (E3).** PAS/CHAOS predict a low-ARI result at AUROC ≈0.68 (PAS)
-   / 0.72 (PAS+CHAOS), so the agent can lower confidence / abstain when likely wrong (fix: wire PAS into confidence).
+4. **The blind signal supports calibrated honesty (E3), and it is now WIRED (SDD).** PAS/CHAOS predict a low-ARI
+   result at AUROC ≈0.68 (PAS) / 0.72 (PAS+CHAOS). The E5 gap (confidence was execution-only) is **closed for SDD**:
+   the chosen column's blind PAS now caps a clean SDD result high→medium when it is in the low-reliability range —
+   the label now tracks accuracy (leave-one-out: kept-high ARI 0.574 vs capped 0.424), reversing E5's uniform-high.
+   Cap-only, GT never in the live decision. See `E3_calibration.md` §E5-FIX.
 
 Reported with no result-gaming. Together these define what "evolution" concretely means for this agent: not
 re-learning a selector that is already platform-adaptive and pool-optimal, but **growing its toolbox and wiring

@@ -1461,6 +1461,14 @@ class Orchestrator:
                                   + ", ".join(f"{c}={_col_pas[c]:.3f}"
                                               for c in _col_pas))
                         print(f"  [Context] Best domain col: '{best}'")
+                        # Surface the CHOSEN column's blind PAS (GT-free spatial coherence) into the
+                        # step findings so score_function_confidence can calibrate SDD confidence on
+                        # it — turning "reflects that it ran" into "reflects whether it's reliable".
+                        # Present in benchmark AND real no-GT deployment (PAS needs no GT). See
+                        # docs/tier2/sdd_confidence_calibration_design.md.
+                        _chosen_pas = _col_pas.get(best) if (_col_pas and best) else None
+                        if _chosen_pas is not None:
+                            sr.findings = (sr.findings or "") + f"\nSDD_BLIND_PAS={_chosen_pas:.4f}\n"
 
                         # P0-3 safety: flag n_clusters drift vs scout
                         # EXPECTED N_CLUSTERS. Non-blocking — visible in

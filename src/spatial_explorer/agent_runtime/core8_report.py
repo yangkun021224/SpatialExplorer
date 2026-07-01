@@ -31,6 +31,16 @@ CORE8_REPORT_SCHEMA_VERSION = "agent_runtime_core8_confidence_report.v1"
 
 _CONFIDENCE_ORDER = {"high": 3, "medium": 2, "low": 1, "failed": 0}
 
+# Frozen offline calibration for accuracy-aware SDD confidence (E3->E5 fix). The CHOSEN domain column's
+# blind PAS (MENDER spatial-coherence, GT-free, lower=better) predicts a low-ARI spatial-domain result at
+# AUROC~0.68 (E3, n=207 records). This operating point was picked offline on n=18 spatial-domain-GT runs
+# (balanced-acc 0.97; it sits just above the reliable DLPFC band, PAS<=0.019). When the chosen PAS exceeds
+# it, confidence is capped high->medium so the label tracks reliability, not just clean execution. GT was
+# used ONLY offline to pick this number and NEVER enters the live decision (PAS is 100% GT-free). Cap only,
+# never raises; absent PAS -> unchanged. See scripts/evolution/calibrate_sdd_pas_confidence.py and
+# docs/tier2/sdd_confidence_calibration_design.md.
+_SDD_PAS_CAP_MEDIUM_ABOVE = 0.0226
+
 
 def _as_dict(obj: Any) -> dict:
     """Accept either an AnalysisReport(-like object) or its dict form."""
@@ -68,6 +78,18 @@ def _pathway_significant_count(step: dict):
     for m in _re.finditer(r"\b(?:prerank_sig|ora_sig|n_significant)=(\d+)", findings):
         sig = (sig or 0) + int(m.group(1))
     return sig
+
+
+def _sdd_blind_pas(step: dict):
+    """The CHOSEN domain column's blind PAS (GT-free spatial coherence), parsed from the
+    ``SDD_BLIND_PAS=<value>`` token the orchestrator writes into the SDD step findings.
+
+    Returns ``None`` when absent (older runs, or a non-SDD step) so confidence stays unchanged —
+    the accuracy-aware cap is strictly additive and backward-compatible.
+    """
+    import re as _re
+    m = _re.search(r"\bSDD_BLIND_PAS=([0-9]*\.?[0-9]+)", step.get("findings") or "")
+    return float(m.group(1)) if m else None
 
 
 def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
@@ -156,6 +178,18 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
         if _sig is not None and _sig == 0:
             level = "low"
             reasons.append("no pathway passed significance (FDR<0.05) — null enrichment")
+
+    # Accuracy-aware cap (SDD, E3->E5): a cleanly-EXECUTED spatial-domain result can still be
+    # unreliable. The chosen column's blind PAS (GT-free) predicts a low-ARI result (E3, AUROC~0.68);
+    # when it is in the offline-calibrated low-reliability range, cap high->medium so confidence
+    # tracks accuracy, not just execution. Cap only (never raises); absent PAS -> unchanged.
+    if level == "high" and step.get("skill_category") == "spatial_domain_detection":
+        _pas = _sdd_blind_pas(step)
+        if _pas is not None and _pas > _SDD_PAS_CAP_MEDIUM_ABOVE:
+            level = "medium"
+            reasons.append(
+                f"blind spatial-coherence signal (PAS={_pas:.3f}) is in the low-reliability "
+                "range (offline-calibrated, AUROC≈0.68) — capped at medium")
     return {"level": level, "reasons": reasons}
 
 
