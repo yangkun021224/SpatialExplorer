@@ -7,20 +7,20 @@ Updated: **2026-06-30** (run19 benchmark + v2 cell_type lift + evolution campaig
 
 ## Where the project is
 
-The product is a blind LLM agent that runs the 8 core spatial-transcriptomics functions end-to-end on **novel data
-with no ground truth**. Benchmarks are a **capability certificate**, not the goal. The innovation is three blind
-capabilities: **(1) tool selection, (2) adaptive config + self-acceptance (zero downside), (3) calibration.**
+SpatialExplorer is an autonomous, extensible LLM-agent framework for spatial-transcriptomics analysis: for each
+step it selects and runs a tool, adapts the configuration to the data (accepting only validated improvements),
+and reports a calibrated confidence — all without ground truth. It ships with 8 built-in analysis functions and
+accepts new functions/tools by registration; the eight are a starting set, not a limit.
 
-**Honesty boundary (non-negotiable):** GT is used **once, offline, across the whole benchmark set** to
-calibrate/freeze the blind acceptance/confidence signals, then never again; novel-data runs are 100% blind.
+Ground truth is used only offline, once, to calibrate and freeze the confidence/acceptance signals; runs on new
+data use no ground truth.
 
 ## Status — the science for this phase is COMPLETE
 
-- **run19 official 19-dataset benchmark ✅** (frozen `freeze-run19-20260625` / fe5d25c): 9 competition benchmarks =
-  **5 beat-or-match · 3 defensible lags · 1 deferred**. SDD DLPFC-12 blind mean ARI **0.5814 > paper 0.557**;
-  SVG beats HVG 17/18; honest deconv JSD 0.1476 (do NOT chase 0.064); CCI-MOSTA 0.4638. All 153 VLM images verified.
-- **v2 cell_type lift ✅** (only the 3 changed-adapter datasets re-run; other 7 benchmarks' code untouched → run19
-  stands): **retina 0.8787, hypothalamic 0.8822 — both now BEAT STAMapper 0.863.** (`docs/tier2/v2_recheck_results.md`)
+- **run19 official 19-dataset benchmark ✅** (frozen `freeze-run19-20260625`): the agent ran all 19 datasets across
+  9 analysis tasks; per-task numbers + all 153 predictive-visualization images are in `docs/tier2/run19_final_results.md`.
+- **v2 cell_type update ✅** (only the 3 changed-adapter datasets re-run; the other benchmarks' code is untouched, so
+  run19 stands): improved cell-type results; details in `docs/tier2/v2_recheck_results.md`.
 - **Evolution campaign ✅** (leakage-free, verifier-audited): the blind selector is already platform-adaptive +
   provably pool-optimal (generalizes to held-out MERFISH); real evolution = grow the toolbox + wire calibration.
   (`docs/tier2/evolution/SUMMARY.md` — the paper's "limits & evolution" section.)

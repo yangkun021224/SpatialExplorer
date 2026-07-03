@@ -3,8 +3,7 @@
 This guide walks through a **full reproduction** of the official 19-dataset benchmark:
 get the code, download and place the data/environment archives, configure your keys, and run.
 
-> Expected results: [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md).
-> Honest verdict over the 9 competition metrics: **5 beat-or-match · 3 defensible lags · 1 deferred**.
+> Expected results (per-task numbers for the 9 benchmark tasks): [`docs/tier2/run19_final_results.md`](tier2/run19_final_results.md).
 
 > **Note on code version.** `main` is now the **v2** snapshot (run19 + a cell_type consensus lift + the evolution
 > campaign + SDD confidence calibration). The run19 benchmark **numbers stand** (v2 only changed the cell_type/

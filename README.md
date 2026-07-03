@@ -1,18 +1,28 @@
 # SpatialExplorer
 
-A blind, autonomous LLM-agent framework that runs the **8 core spatial-transcriptomics
-functions** end-to-end (`run_agent.py --core8-pipeline`) on novel data **with no ground
-truth**. The agent selects tools, runs them, and self-assesses — without peeking at
-answers or leaderboards.
+SpatialExplorer is an **autonomous, extensible LLM-agent framework for spatial-transcriptomics
+analysis**. Given a dataset — with no ground truth and no leaderboard — the agent plans the
+analysis, selects an appropriate tool for each step, runs it, adapts the configuration to the
+data, and produces a result with a calibrated confidence, end to end (`run_agent.py --core8-pipeline`).
 
-**Positioning (honest):** the innovation is *blind capability* — selecting the right tool,
-adapting its configuration to the data (zero-downside self-acceptance), and calibrating
-confidence — all without ground truth. Benchmarks are a **capability certificate**, not the goal.
-**Official run19 (19/19 on frozen code `freeze-run19-20260625`):** 9-benchmark verdict =
-**5 beat-or-match · 3 defensible lags · 1 deferred** — SDD DLPFC-12 blind mean ARI 0.5814 > 0.557,
-SVG beats HVG 17/18, cell_type retina 0.874 / hypothalamic 0.8578, honest deconv JSD 0.1476,
-CCI-MOSTA 0.4638. Full results: `docs/tier2/run19_final_results.md`; innovation: `docs/tier2/innovation_statement.md`.
-The defensible claim: **"blind selection matches SOTA, beats where information allows, safely reverts where it can't."**
+**Extensible by design.** The framework ships with **8 built-in analysis functions** — quality
+control, spatial-domain detection, spatially-variable-gene detection, cell-type annotation,
+deconvolution, cell–cell communication, pathway enrichment, and gene-regulatory-network inference
+— but is **not limited to them**. The same *plan → select → run → assess* mechanism drives an open
+tool catalog: register a new tool or a new analysis function, and the agent can select and
+orchestrate it automatically. The eight functions are a starting set, not a boundary.
+
+## Capabilities
+
+- **Autonomous tool selection** — for each step the agent selects a method from its catalog using
+  data-driven, ground-truth-free signals, then executes it.
+- **Adaptive configuration with self-acceptance** — it tunes a method to the data, evaluates the
+  change without ground truth, keeps only validated improvements, and otherwise reverts to a safe default.
+- **Calibrated confidence** — every result carries a confidence derived from ground-truth-free
+  quality signals, so the report states how far it can be trusted.
+
+The framework has been evaluated on a 19-dataset benchmark across 9 analysis tasks; the
+quantitative results and the methodological contribution are presented in the accompanying paper.
 
 ## Reproduction
 
@@ -50,27 +60,24 @@ export PYTHONPATH=src
 ~/envs/spatial-explorer/bin/python3 scripts/run19_driver.py
 ```
 
-Minimal reproduce = code + **2 + 3 + 4** (+5 recommended). Own data = code + **2 + 4** (no #3).
-Prereqs: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
+Prerequisites: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
 
-## Where to start (read in order)
+## Documentation
 
-1. **`docs/tier2/HANDOFF.md`** — the single resume doc (current phase, design, runtime).
-2. `docs/tier2/benchmark_9_datasets.md` — authoritative 9-metric verdict.
-3. `docs/tier2/` — Phase-24 evidence (P1 audit / P2.5 optimizer / P3 results / scorecard / calibration).
-4. `task_plan.md` — forward plan (R3–R5).
-5. `data/datasets/targets/` — the same-protocol leaderboard truth source.
+- **[`docs/REPRODUCE_run19.md`](docs/REPRODUCE_run19.md)** — full reproduction & usage guide: which
+  archives to download for each use case, environment restore, configuration, and running the
+  benchmark or your own data.
+- **[`docs/ARCHITECTURE_DATA_SEPARATION.md`](docs/ARCHITECTURE_DATA_SEPARATION.md)** — how code, data,
+  tools, and environment are separated (and why `data/` is optional for running on your own data).
 
-## Boundaries
+## Notes
 
-- `data/`, `outputs/`, `.venv/`, `.venvs/`, and vendored caches are **not** part of the
-  portable source tree (`outputs/` is gitignored and regenerable).
-- **`data/` is replaceable / deletable for tool use** — verified by an actual run with `data/`
-  hidden (6/8 functions ran on external input; cell_type & deconvolution need a user
-  `--reference-h5ad`). Tools resolve resources from the package + `vendor/`. See
-  `docs/ARCHITECTURE_DATA_SEPARATION.md`.
-- Runtime interpreter: `/home/indulge/envs/spatial-explorer/bin/python3` (`PYTHONPATH=src`).
-- Environment reproduction package: `SpatialExplorer_Core8_Reproducible_Package_20260621/`
-  (16 GB, kept outside this tree); freeze notes under `docs/environment_freeze/`.
-- Discipline: ≤2 parallel GPU tasks, `nohup` long runs, commit per stage; never break
-  blind selection, peek at ground truth, or swap datasets to inflate metrics.
+- `data/`, `outputs/`, and vendored caches are **not** part of the portable source tree
+  (`outputs/` is gitignored and regenerable).
+- **`data/` is optional for running on your own data** — the tools resolve their resources from the
+  environment package and `vendor/`, so the benchmark `data/` archive is only needed to reproduce the
+  benchmark. (Cell-type annotation and deconvolution require a user-provided `--reference-h5ad`.)
+  See `docs/ARCHITECTURE_DATA_SEPARATION.md`.
+- Runtime interpreter: `~/envs/spatial-explorer/bin/python3` (`PYTHONPATH=src`).
+- Environment package: `SpatialExplorer_Core8_Reproducible_Package_20260621/` (16 GB, hosted
+  externally); freeze notes under `docs/environment_freeze/`.
