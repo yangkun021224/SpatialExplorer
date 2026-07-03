@@ -24,12 +24,12 @@ Code is in this repo; large artifacts are hosted externally as 7 archives (fill 
 | # | Archive (`.tar.gz`) | Size | Extract to | Link |
 |---|---|---|---|---|
 | 1 | `SpatialExplorer_1_code_6019ff3.tar.gz` | 3.3M | (use this git repo — same code) | this repo |
-| 2 | `SpatialExplorer_2_env.tar.gz` | 16G | → `SpatialExplorer_Core8_Reproducible_Package_20260621/` (restore env) | ★ `____` |
-| 3 | `SpatialExplorer_3_data.tar.gz` | 111G | project root → `data/` | ★ `____` |
-| 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | project root → `vendor/` | ★ `____` |
-| 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | ★ `____` |
-| 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | ★ `____` |
-| 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | ★ `____` |
+| 2 | `SpatialExplorer_2_env.tar.gz` | 16G | → `SpatialExplorer_Core8_Reproducible_Package_20260621/` (restore env) | [Drive](https://drive.google.com/file/d/1tArCeVZEvQ8aRfY9gRHZldsQNFFKsA49/view?usp=sharing) |
+| 3 | `SpatialExplorer_3_data.tar.gz` | 111G | project root → `data/` | [Drive](https://drive.google.com/file/d/12g3tGRdFPPD-zarCd9tVUI9WVJtngg-c/view?usp=sharing) |
+| 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | project root → `vendor/` | [Drive](https://drive.google.com/file/d/1v3tPjJilWH_9rEUWC7C0FMazXxNCC6zp/view?usp=sharing) |
+| 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | [Drive](https://drive.google.com/file/d/1FUGQm49fbNpXE3wt12USxwm9d9priZ8C/view?usp=sharing) |
+| 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | [Drive](https://drive.google.com/file/d/1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6/view?usp=sharing) |
+| 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | [Drive](https://drive.google.com/file/d/1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m/view?usp=sharing) |
 
 ```bash
 # Quick start (environment restore details in the guide, §5)

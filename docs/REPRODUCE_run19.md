@@ -29,8 +29,8 @@ get the code, download and place the data/environment archives, configure your k
 
 ## 2. Download the archives
 
-Code is in this git repo. Everything large is hosted externally as 7 `.tar.gz` archives.
-Fill the `★____` slots with your links.
+Code is in this git repo. Everything large is hosted externally as 6 `.tar.gz` archives on Google Drive
+(archive 1 = code = this repo; links + a `gdown` block are below the table).
 
 | # | Archive | Size | Extract to → result | Needed for |
 |---|---|---|---|---|
@@ -42,13 +42,25 @@ Fill the `★____` slots with your links.
 | 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | **project root** → `baselines/` | optional (competitor baselines) |
 | 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | optional (reference results, full incl. adata caches) |
 
-Download links (fill in):
-- Archive 2 (env): `★____`
-- Archive 3 (data): `★____`
-- Archive 4 (vendor): `★____`
-- Archive 5 (tools): `★____`
-- Archive 6 (baselines): `★____`
-- Archive 7 (results): `★____`
+Download links (Google Drive) — archive 1 (code) is this git repo, no download needed:
+- Archive 2 (env, 16G): https://drive.google.com/file/d/1tArCeVZEvQ8aRfY9gRHZldsQNFFKsA49/view?usp=sharing
+- Archive 3 (data, 111G): https://drive.google.com/file/d/12g3tGRdFPPD-zarCd9tVUI9WVJtngg-c/view?usp=sharing
+- Archive 4 (vendor, 2.8G): https://drive.google.com/file/d/1v3tPjJilWH_9rEUWC7C0FMazXxNCC6zp/view?usp=sharing
+- Archive 5 (tools, 21G): https://drive.google.com/file/d/1FUGQm49fbNpXE3wt12USxwm9d9priZ8C/view?usp=sharing
+- Archive 6 (baselines, 1.1G): https://drive.google.com/file/d/1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6/view?usp=sharing
+- Archive 7 (results, 4.2G): https://drive.google.com/file/d/1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m/view?usp=sharing
+
+These are large files — download with `gdown` (handles Google Drive's large-file confirm token):
+
+```bash
+pip install gdown
+gdown 1tArCeVZEvQ8aRfY9gRHZldsQNFFKsA49 -O SpatialExplorer_2_env.tar.gz       # env       16G  (required)
+gdown 12g3tGRdFPPD-zarCd9tVUI9WVJtngg-c -O SpatialExplorer_3_data.tar.gz      # data     111G  (required, skip if using your own data)
+gdown 1v3tPjJilWH_9rEUWC7C0FMazXxNCC6zp -O SpatialExplorer_4_vendor.tar.gz    # vendor   2.8G  (required)
+gdown 1FUGQm49fbNpXE3wt12USxwm9d9priZ8C -O SpatialExplorer_5_tools.tar.gz     # tools     21G  (recommended)
+gdown 1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6 -O SpatialExplorer_6_baselines.tar.gz # baselines 1.1G (optional)
+gdown 1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m -O SpatialExplorer_7_results.tar.gz   # results   4.2G (optional, reference)
+```
 
 **Minimal full reproduction = code + 2 + 3 + 4** (+ 5 recommended).
 **Run on your own data = code + 2 + 4** (no archive 3; see §7).
