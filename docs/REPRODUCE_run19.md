@@ -62,8 +62,22 @@ gdown 1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6 -O SpatialExplorer_6_baselines.tar.gz # 
 gdown 1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m -O SpatialExplorer_7_results.tar.gz   # results   4.2G (optional, reference)
 ```
 
-**Minimal full reproduction = code + 2 + 3 + 4** (+ 5 recommended).
-**Run on your own data = code + 2 + 4** (no archive 3; see §7).
+### Which archives do I need? (pick by what you want to do)
+
+Archive **1 (code)** = this git repo, always needed (not a download). The rest depend on your goal:
+
+| Your goal | Download | Notes |
+|---|---|---|
+| **Just read the paper numbers** | *nothing* | all metrics are in `docs/tier2/run19_final_results.md` (already in this repo) |
+| **Get the reference result files** (figures / reports to compare against) | **7** | archive 7 = `outputs/final_19_benchmark/` (the run19 outputs) |
+| ⭐ **Reproduce the run19 paper benchmark** (re-run the 19 datasets) | **2 + 3 + 4** (+ **5** recommended) | 2=env, 3=benchmark data, 4=vendor tool-resources; 5=extended tools (some functions need it). Optionally +7 to diff. |
+| ⭐ **Run the tool on YOUR OWN data** (no paper reproduction) | **2 + 4** (+ **5** recommended) | **skip 3** (you bring your own `.h5ad`) and skip 6/7. See §7. |
+| **Also run the competitor baselines yourself** | **+ 6** | archive 6 = competitor methods; optional (their numbers are already reported) |
+
+What each archive is: **2 env** (the Python runtime + tool environments — required to run anything) · **3 data**
+(the benchmark datasets — only for reproducing run19) · **4 vendor** (resources/source the agent's tools call —
+required to run the tools) · **5 tools** (extended ecosystem, e.g. baysor — recommended) · **6 baselines**
+(competitor methods — optional) · **7 results** (reference outputs — optional, for comparison/viewing).
 
 ---
 

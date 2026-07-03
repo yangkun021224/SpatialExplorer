@@ -19,7 +19,7 @@ The defensible claim: **"blind selection matches SOTA, beats where information a
 **Full step-by-step guide: [`docs/REPRODUCE_run19.md`](docs/REPRODUCE_run19.md)** (prerequisites, archive
 placement, environment restore, config, run, verify). Quick version below.
 
-Code is in this repo; large artifacts are hosted externally as 7 archives (fill the ★ links):
+Code is in this repo (archive 1); the large artifacts are on Google Drive:
 
 | # | Archive (`.tar.gz`) | Size | Extract to | Link |
 |---|---|---|---|---|
@@ -30,6 +30,12 @@ Code is in this repo; large artifacts are hosted externally as 7 archives (fill 
 | 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | [Drive](https://drive.google.com/file/d/1FUGQm49fbNpXE3wt12USxwm9d9priZ8C/view?usp=sharing) |
 | 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | [Drive](https://drive.google.com/file/d/1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6/view?usp=sharing) |
 | 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | [Drive](https://drive.google.com/file/d/1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m/view?usp=sharing) |
+
+**Which archives to download** (details + gdown block in the [guide](docs/REPRODUCE_run19.md)):
+- **Reproduce the run19 paper benchmark** → `2` (env) + `3` (data) + `4` (vendor) [+ `5` tools]
+- **Run the tool on your own data** (no paper reproduction) → `2` (env) + `4` (vendor) [+ `5`] — **skip `3`**
+- **Just view the results** → nothing (numbers in `docs/tier2/run19_final_results.md`); or `7` for the reference output files
+- **Run competitor baselines yourself** → add `6`
 
 ```bash
 # Quick start (environment restore details in the guide, §5)
