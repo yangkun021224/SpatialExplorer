@@ -50,6 +50,46 @@ DEFAULT_REPEATS = 3
 # Env escape hatch so a run can skip the extra minutes without a code change.
 DISABLE_ENV = "SPATIAL_EXPLORER_DISABLE_RANK_VETO"
 
+# Where this verdict has been SHOWN to track result quality, and is therefore
+# allowed to move a confidence label. It is empty, and that is a measurement.
+#
+# The obvious thing to do with a label-free falsification test is to let it gate.
+# Before doing that here, its second axis was checked against truth on the twelve
+# DLPFC sections -- does "this partition separates expression better than the same
+# number of geometric blocks" track ARI? It does not. Spearman rho = -0.427
+# (p = 0.167, n = 12): the point estimate has the WRONG SIGN. The four sections
+# with the lowest ARI (0.481-0.510) carry the LARGEST excess (0.045-0.079), while
+# the two the test vetoes sit at ARI 0.602 and 0.600, mid-table and better than
+# four it passes comfortably.
+#
+# The mechanism is visible in the numbers: cortical layers are spatially
+# continuous bands, so any spatial carving inherits some of the layering, and the
+# geometric controls reach a held-out AUC of 0.87-0.94 on their own. Observed and
+# control end up inside a hand's width of each other and which side a section
+# lands on is not about the partition's quality.
+#
+# So the veto reports everywhere and gates nowhere until some context has been
+# measured and added here. A judge earns the right to fire by demonstrating it
+# tracks what it claims to track, which is exactly the standard applied to tau in
+# calibration_domain.py; it would be incoherent to hold the imported test to a
+# lower one than the one already in the codebase. n=12 and p=0.167 cannot
+# establish the negative correlation either -- but the burden runs the other way.
+# Absence of evidence that a gate works is not a licence to install it.
+#
+# Evidence: outputs/trace_st_veto/axis2_vs_ari_dlpfc.csv,
+# docs/tier2/trace_st_veto_gating_evidence.md
+VETO_GATING_DOMAIN: frozenset[str] = frozenset()
+
+
+def veto_may_gate(context: str) -> bool:
+    """May a failing verdict lower a confidence label for this context?
+
+    False unless the context has been measured and listed. Reporting is always
+    allowed; gating has to be earned.
+    """
+    key = (context or "").strip().lower()
+    return any(name in key for name in VETO_GATING_DOMAIN)
+
 
 def rank_veto_enabled() -> bool:
     return os.environ.get(DISABLE_ENV, "").strip().lower() not in {"1", "true", "yes"}

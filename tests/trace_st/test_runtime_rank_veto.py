@@ -112,13 +112,28 @@ def test_an_absent_verdict_writes_no_token_at_all():
     assert findings_token(None) == ""
 
 
-def test_a_failed_veto_drops_confidence_to_not_validated():
+def test_a_failed_veto_is_reported_but_does_not_lower_the_level_yet():
+    # The verdict is real and is always said out loud. Whether it may MOVE a
+    # label is a separate right, and it has not been earned: measured on the
+    # twelve DLPFC sections, axis 2's excess runs against ARI at rho = -0.427,
+    # with the four worst sections scoring the largest excess. Until some context
+    # is measured and added to VETO_GATING_DOMAIN, the veto reports and nothing
+    # more. See docs/tier2/trace_st_veto_gating_evidence.md.
     verdict = evaluate_chosen_partition(_noise_section(), "tool_domains", n_null=20)
     step = _sdd_step(findings_token(verdict))
     scored = score_function_confidence(step)
-    assert scored["level"] == "low"
+    assert scored["level"] == "high"
     assert any("did not survive its own controls" in r for r in scored["reasons"])
+    assert any("NOT used to lower confidence" in r for r in scored["reasons"])
     assert any("0.0476" in r for r in scored["reasons"])
+
+
+def test_gating_is_withheld_by_default_and_is_a_measurement_not_an_oversight():
+    from spatial_explorer.agent_runtime.rank_veto import (
+        VETO_GATING_DOMAIN, veto_may_gate)
+    assert VETO_GATING_DOMAIN == frozenset()
+    assert veto_may_gate("dlpfc151674_visium") is False
+    assert veto_may_gate("") is False
 
 
 def test_a_passing_veto_leaves_the_level_alone_and_reports_resolution():
@@ -207,7 +222,7 @@ def test_a_split_verdict_is_reported_and_changes_nothing():
     assert not any("did not survive" in r for r in scored["reasons"])
 
 
-def test_only_a_unanimous_failure_drops_the_level():
+def test_a_split_verdict_and_a_unanimous_one_are_reported_differently():
     unanimous_fail = {
         "passed": False, "indeterminate": False,
         "hard_veto": ["not_better_than_geometric_partition"],
@@ -215,5 +230,5 @@ def test_only_a_unanimous_failure_drops_the_level():
         "n_null": 20, "repeats": 3, "repeat_passes": 0,
     }
     scored = score_function_confidence(_sdd_step(findings_token(unanimous_fail)))
-    assert scored["level"] == "low"
     assert any("did not survive its own controls" in r for r in scored["reasons"])
+    assert not any("too close to call" in r for r in scored["reasons"])

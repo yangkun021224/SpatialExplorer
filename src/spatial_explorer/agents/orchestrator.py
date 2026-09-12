@@ -1469,6 +1469,29 @@ class Orchestrator:
                         _chosen_pas = _col_pas.get(best) if (_col_pas and best) else None
                         if _chosen_pas is not None:
                             sr.findings = (sr.findings or "") + f"\nSDD_BLIND_PAS={_chosen_pas:.4f}\n"
+                            # ...and whether the frozen threshold was ever fitted on a
+                            # section like this one. Firing it elsewhere is extrapolation.
+                            try:
+                                from spatial_explorer.agent_runtime.calibration_domain import (
+                                    applicability as _applicability,
+                                    findings_token as _cal_token)
+                                _ds_key = str(
+                                    getattr(platform_context, "dataset", "")
+                                    or getattr(platform_context, "dataset_key", "")
+                                    or getattr(platform_context, "name", "")
+                                    or (Path(h5ad_path_for_audit).parent.parent.name
+                                        if h5ad_path_for_audit else ""))
+                                _cal = _applicability(
+                                    _ds_key,
+                                    platform=str(getattr(platform_context, "platform", "") or ""))
+                                sr.findings = (sr.findings or "") + _cal_token(_cal)
+                                if not _cal["in_domain"]:
+                                    print(f"  [Context] PAS cap withheld: '{_ds_key}' is "
+                                          f"{_cal['state']} for the frozen threshold "
+                                          f"({_cal['reason']})")
+                            except Exception as _cal_e:
+                                print(f"  [Context] calibration-domain check skipped: "
+                                      f"{type(_cal_e).__name__}: {_cal_e}")
 
                         # Second, independent reading of the SAME chosen column: does it
                         # beat controls built from itself? PAS is scored against a

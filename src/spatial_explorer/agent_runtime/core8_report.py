@@ -127,6 +127,23 @@ def _sdd_rank_veto(step: dict):
     }
 
 
+def _sdd_pas_calibration(step: dict):
+    """Whether the frozen PAS threshold was fitted on anything like this section,
+    parsed from the ``SDD_PAS_CALIBRATION=`` token the orchestrator writes.
+
+    Returns ``None`` when absent, and absent means "not established", so the cap
+    keeps its long-standing behaviour on runs that predate the token rather than
+    silently changing what older reports meant.
+    """
+    import re as _re
+    m = _re.search(r"\bSDD_PAS_CALIBRATION=(in_domain|excluded_at_fitting|unseen);"
+                   r"in_domain=(yes|no);matched=([^\s]*)", step.get("findings") or "")
+    if not m:
+        return None
+    return {"state": m.group(1), "in_domain": m.group(2) == "yes",
+            "matched": None if m.group(3) == "-" else m.group(3)}
+
+
 def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     """Deterministic per-step confidence from observable signals.
 
@@ -220,7 +237,29 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     # tracks accuracy, not just execution. Cap only (never raises); absent PAS -> unchanged.
     if level == "high" and step.get("skill_category") == "spatial_domain_detection":
         _pas = _sdd_blind_pas(step)
-        if _pas is not None and _pas > _SDD_PAS_CAP_MEDIUM_ABOVE:
+        _cal = _sdd_pas_calibration(step)
+        # tau was fitted on sections whose ground truth is a domain partition, and
+        # the fit deliberately discarded the rest. Firing it outside that set is an
+        # extrapolation, not a calibrated decision, so out there the cap is withheld
+        # and said so. What still judges the partition is the rank veto below, whose
+        # error rate needs no calibration set.
+        if _cal is not None and not _cal["in_domain"]:
+            # Out here the threshold has no authority, and neither does anything
+            # else: no signal in this report has been shown to track reliability
+            # on a section like this one. So the level is capped rather than
+            # granted. Withholding tau must not read as a clean bill of health --
+            # "we cannot calibrate here" is a reason for less confidence, not
+            # more, which is the answer TRACE-ST's calibration layer gives when
+            # it returns not_calibrated instead of a number.
+            level = "medium"
+            _seen = f"(PAS={_pas:.3f}) " if _pas is not None else ""
+            reasons.append(
+                f"the frozen reliability threshold ({_SDD_PAS_CAP_MEDIUM_ABOVE}) was fitted "
+                f"on sections whose ground truth is a domain partition, and this one is "
+                f"{_cal['state'].replace('_', ' ')}; the blind spatial-coherence signal "
+                f"{_seen}is recorded but not applied, and confidence is capped at medium "
+                "because nothing here has been calibrated to vouch for it")
+        elif _pas is not None and _pas > _SDD_PAS_CAP_MEDIUM_ABOVE:
             level = "medium"
             reasons.append(
                 f"blind spatial-coherence signal (PAS={_pas:.3f}) is in the low-reliability "
@@ -235,15 +274,31 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     # level, and an absent verdict leaves everything untouched.
     if step.get("skill_category") == "spatial_domain_detection":
         _veto = _sdd_rank_veto(step)
-        if (_veto is not None and _veto["state"] == "fail"
-                and level in ("high", "medium")):
-            level = "low"
+        if _veto is not None and _veto["state"] == "fail":
+            from spatial_explorer.agent_runtime.rank_veto import veto_may_gate
             _rate = 1.0 / (_veto["n_null"] + 1)
             _why = ", ".join(_veto["reasons"]) or "unspecified"
-            reasons.append(
-                f"the chosen partition did not survive its own controls ({_why}); "
-                f"a partition with no signal clears them with probability {_rate:.4f}, "
-                "a rate that needs no calibration set — not validated")
+            # The verdict is always reported. Whether it may lower a level is a
+            # separate question, and the answer is no until the test has been
+            # shown to track quality on data of this kind -- see
+            # rank_veto.VETO_GATING_DOMAIN, which is empty because on the twelve
+            # DLPFC sections its second axis runs the wrong way against ARI
+            # (rho = -0.427). Holding the imported test to a lower bar than tau
+            # would be incoherent.
+            _cal = _sdd_pas_calibration(step)
+            _context = (_cal or {}).get("matched") or ""
+            if veto_may_gate(_context) and level in ("high", "medium"):
+                level = "low"
+                reasons.append(
+                    f"the chosen partition did not survive its own controls ({_why}); "
+                    f"a partition with no signal clears them with probability {_rate:.4f}, "
+                    "a rate that needs no calibration set — not validated")
+            else:
+                reasons.append(
+                    f"the chosen partition did not survive its own controls ({_why}), "
+                    f"false-alarm rate {_rate:.4f}; recorded but NOT used to lower "
+                    "confidence, because this test has not been shown to track result "
+                    "quality on data of this kind")
         elif _veto is not None and _veto["indeterminate"]:
             # Reported, never acted on. The battery could not decide, and a gate
             # that cannot decide must say so rather than pick a side.
