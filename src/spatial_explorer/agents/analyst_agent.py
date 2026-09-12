@@ -2612,6 +2612,119 @@ class AnalystAgent:
             return selected[:cls._DIRECT_TOOL_MAX_GENERIC]
         return cls._fallback_verified_direct_tools(platform_context)
 
+    # The cost table is what says which tools have been observed to RUN for a
+    # function, so it doubles as the candidate set the pool is derived from. It
+    # must therefore list only tools this checkout can actually execute.
+    #
+    # The upstream table carries twenty, because that branch reaches the rest
+    # through CROSS_ENV_TOOL_ENVS -- a subprocess into another conda env. That
+    # mapping is empty here, so a tool without an in-process template produces
+    # no partition at all. Copied wholesale, a derived starmap pool came back as
+    # cellcharter, banksy, ccst, spaceflow, bass: four of the five have no
+    # template, one partition survives, and the consensus -- which refuses to
+    # run on fewer than three -- would have been skipped on every slice while
+    # the log still said the pool was derived.
+    #
+    # So the table is narrowed to what `_verified_direct_tool_code` returns code
+    # for, verified by test. Adding a tool here without its template re-breaks
+    # the consensus silently, which is why the test asserts the two agree.
+    _TOOL_COST_SECONDS = {
+        "graphst": 20, "stagate": 30, "banksy": 40, "novae": 60,
+    }
+
+    # Measured the same way for spatial variable genes, on a 1049-spot STARMap
+    # section with a 166-gene panel: run each adapter, record the seconds, drop
+    # the ones that do not run here. Four of the ten written adapters are absent
+    # -- gpcounts and spatialde2 want a TensorFlow py3.10 venv that does not
+    # exist, nnsvg needs docker, and scgco needs its vendored source packaged --
+    # so they carry no cost and cannot be selected until they do.
+    # Measured on one SVGbench section, 1937 genes by 2669 spots, one machine:
+    # spanve 0.7s, sparkx 5.3s, somde 15.6s, moran_i 20.3s, spatialde 41.1s.
+    # SPARK ran 67 minutes on that section without finishing and was killed, so
+    # its entry is a floor, not an estimate -- the previous 74 said SPARK costs
+    # about twenty times spatialde when it costs at least a hundred, and this
+    # table is what layer 2 routes on. A budget that admitted SPARK on the old
+    # number would have picked a tool that does not return.
+    _SVG_TOOL_COST_SECONDS = {
+        "spanve": 1, "sparkx": 5, "somde": 16, "moran_i": 20, "spatialde": 41,
+        "spark": 4020,
+    }
+
+    # A pool is derived per function, and the cost table is what says which
+    # tools have been observed to run for it. Naming the domain table alone made
+    # the derivation silently domain-only.
+    _COST_BY_FUNCTION = {
+        "spatial_domain_detection": _TOOL_COST_SECONDS,
+        "svg_detection": _SVG_TOOL_COST_SECONDS,
+        "spatial_variable_genes": _SVG_TOOL_COST_SECONDS,
+    }
+
+    @classmethod
+    def _derived_tool_pool(cls, platform_context=None,
+                           registry_path: str | None = None,
+                           function: str = "spatial_domain_detection") -> list[str]:
+        """The pool this data admits, from each tool's own declared requirements.
+
+        Selection here is by applicability -- the platform a tool supports, the
+        spot range its publication states, whether an H&E image or a reference
+        dataset is present -- all facts about the data and the tool. It is never
+        by expected accuracy: |rho| < 0.12 for every truth-free criterion tried
+        against tool quality, so a rule that picked "the tools that do well on
+        data like this" would be reading a signal that does not exist.
+
+        Returns an empty list when the registry cannot be read, so the caller
+        falls through to the hardcoded defaults rather than a run dying because
+        the base install moved.
+        """
+
+        import json
+        from pathlib import Path as _Path
+
+        try:
+            from trace_st.routing.tool_pool import profiles_from_registry, select_tool_pool
+        except ImportError:
+            return []
+
+        # The registry has to travel with the code that reads it. Pointing at
+        # another checkout's copy let the two drift: moran_i was added here,
+        # runs, and ranks well on small panels, and the derivation could not see
+        # it because it was reading the other repository's file. The two were
+        # otherwise identical entry for entry when this was found. The old
+        # location stays as a fallback for installs that have no co-located copy.
+        here = _Path(__file__).resolve().parents[2] / "spatial_explorer/tool_registry/tools.json"
+        fallback = _Path("/mnt/f/Resource/SpatialExplorer_Standalone/src/spatial_explorer"
+                         "/tool_registry/tools.json")
+        path = _Path(registry_path) if registry_path else (
+            here if here.is_file() else fallback)
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+
+        entries = raw if isinstance(raw, list) else (
+            raw.get("tools") if isinstance(raw, dict) else None) or []
+        costs = cls._COST_BY_FUNCTION.get(function)
+        if costs is None:
+            return []
+        verified = set(costs)
+        candidates = [e for e in entries
+                      if isinstance(e, dict) and e.get("id") in verified]
+        if not candidates:
+            return []
+
+        profiles = profiles_from_registry({"tools": candidates},
+                                          measured_costs=costs)
+        platform = str(getattr(platform_context, "platform", "") or "").lower()
+        n_obs = int(getattr(platform_context, "n_obs", 0) or 0)
+        n_vars = int(getattr(platform_context, "n_vars", 0) or 0)
+        if not platform or not n_obs:
+            return []
+        return select_tool_pool(
+            profiles, platform=platform, n_obs=n_obs, n_vars=n_vars,
+            has_he_image=bool(getattr(platform_context, "has_he_image", False)),
+            has_gpu=False, budget=5, verified_on_this_machine=verified,
+        )
+
     @classmethod
     def _fallback_verified_direct_tools(cls, platform_context=None) -> list[str]:
         """Choose verified local SDD tools when the plan names unsupported tools.
@@ -2621,7 +2734,19 @@ class AnalystAgent:
         SDD mode, running LLM-generated code for those tools often degrades into
         fallback labels. Prefer the best verified local templates for the
         platform instead.
+
+        The per-platform lists below are the dependency this replaces: they were
+        chosen partly by which tools happened to run at the time and partly by
+        ARI measured on this project's own slices, and the second is the
+        selection leak the protocol exists to prevent. The derivation is tried
+        first and these stay only as the fallback for a registry that cannot be
+        read -- a run should degrade, not die, when the base install moves.
         """
+        derived = cls._derived_tool_pool(platform_context)
+        if derived:
+            print(f"  [TRACE-ST] tool pool derived from declared requirements: "
+                  f"{derived}")
+            return derived
         platform = str(getattr(platform_context, "platform", "") or "").lower()
         n_vars = int(getattr(platform_context, "n_vars", 0) or 0)
         if "starmap" in platform:

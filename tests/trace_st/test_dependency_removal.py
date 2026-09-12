@@ -178,3 +178,50 @@ def test_the_route_scorer_was_not_imported():
     It is the thing tool_pool.py replaces, not a second copy of it.
     """
     assert not Path("src/trace_st/route_selection.py").exists()
+
+
+# ── the invariant that keeps the consensus from being silently skipped ────
+
+
+def test_every_costed_tool_has_a_template_that_can_run_here():
+    """The cost table doubles as the candidate set the pool is derived from.
+
+    Upstream reaches tools without an in-process template through a subprocess
+    into another conda env; CROSS_ENV_TOOL_ENVS is empty here, so a costed tool
+    with no template contributes no partition. Copying the upstream table gave a
+    derived starmap pool of five tools where four had no template -- one
+    partition survived, and the consensus (which refuses fewer than three) would
+    have been skipped on every slice while the log still reported a derived pool.
+    """
+    missing = [t for t in AnalystAgent._TOOL_COST_SECONDS
+               if not AnalystAgent._verified_direct_tool_code(t)]
+    assert not missing, (
+        f"costed but not runnable here: {missing} -- either add the template or "
+        "drop it from _TOOL_COST_SECONDS, or the consensus goes quiet"
+    )
+
+
+def test_every_costed_tool_declares_an_output_column():
+    """Without a registered column the ladder loop cannot collect its partition."""
+    missing = [t for t in AnalystAgent._TOOL_COST_SECONDS
+               if t not in AnalystAgent._DIRECT_TOOL_OUTPUT_COLUMNS]
+    assert not missing, f"no output column registered for {missing}"
+
+
+@pytest.mark.parametrize("platform,n_obs,n_vars,he", [
+    ("visium", 3611, 33538, True),
+    ("merfish", 4000, 500, False),
+    ("starmap", 1207, 166, False),
+    ("stereo_seq", 8000, 20000, False),
+])
+def test_each_platform_pool_can_still_reach_three_partitions(platform, n_obs, n_vars, he):
+    """Three rungs times the runnable tools must clear the consensus minimum."""
+
+    class Ctx:
+        pass
+
+    ctx = Ctx()
+    ctx.platform, ctx.n_obs, ctx.n_vars, ctx.has_he_image = platform, n_obs, n_vars, he
+    pool = AnalystAgent._fallback_verified_direct_tools(ctx)
+    runnable = [t for t in pool if AnalystAgent._verified_direct_tool_code(t)]
+    assert len(runnable) * 3 >= 3, f"{platform}: pool {pool} leaves {runnable}"
