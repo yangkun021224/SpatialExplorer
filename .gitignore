@@ -23,14 +23,14 @@ build/
 Thumbs.db
 
 # Large data files (download separately)
-data/datasets/
-data/derived/
-data/raw_external/
-data/*.lnk
-data/spatial/*.h5ad
-data/spatial/dlpfc/*.h5ad
-data/anndata/
+# The whole data tree is local-only (176 GB); nothing under it has ever been tracked,
+# so ignoring the directory outright is safe and closes the `git add -A` hazard.
+data/
 *.tif
+
+# AnnData caches, anywhere in the tree. A single one reaches ~2 GB
+# (e.g. the stray spatial_domains.h5ad at the repo root) and GitHub rejects >100 MB.
+*.h5ad
 
 # Large local assets / caches (backed up outside git)
 tools/
