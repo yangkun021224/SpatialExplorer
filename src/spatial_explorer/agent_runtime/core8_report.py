@@ -92,6 +92,41 @@ def _sdd_blind_pas(step: dict):
     return float(m.group(1)) if m else None
 
 
+def _sdd_rank_veto(step: dict):
+    """The CHOSEN domain column's rank-veto verdict, parsed from the
+    ``SDD_RANK_VETO=<state>;n_domains=..;supported=..;n_null=..;reasons=..`` token
+    that ``agent_runtime.rank_veto`` writes into the SDD step findings.
+
+    Returns ``None`` when absent, which happens for older runs, non-SDD steps, and --
+    deliberately -- whenever the battery could not judge the partition at all. An
+    absent verdict is not a passing one, so confidence stays wherever the other
+    signals put it rather than being credited for a test that never ran.
+
+    Where the PAS cap leans on a threshold fitted offline on labelled (PAS, ARI)
+    pairs, this verdict carries its own error rate: a partition with no signal
+    clears every one of ``n_null`` self-generated controls with probability
+    1/(n_null+1) by exchangeability, known before any data is seen.
+    """
+    import re as _re
+    text = step.get("findings") or ""
+    m = _re.search(r"\bSDD_RANK_VETO=(pass|fail|indeterminate);n_domains=(\d+);"
+                   r"supported=(\d+);n_null=(\d+);repeats=(\d+)/(\d+);"
+                   r"reasons=([^\s]*)", text)
+    if not m:
+        return None
+    return {
+        "state": m.group(1),
+        "passed": m.group(1) == "pass",
+        "indeterminate": m.group(1) == "indeterminate",
+        "n_domains": int(m.group(2)),
+        "n_supported_domains": int(m.group(3)),
+        "n_null": int(m.group(4)),
+        "repeat_passes": int(m.group(5)),
+        "repeats": int(m.group(6)),
+        "reasons": [r for r in m.group(7).split(",") if r and r != "-"],
+    }
+
+
 def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
     """Deterministic per-step confidence from observable signals.
 
@@ -190,6 +225,37 @@ def score_function_confidence(step: dict, gating_status: str = "ready") -> dict:
             reasons.append(
                 f"blind spatial-coherence signal (PAS={_pas:.3f}) is in the low-reliability "
                 "range (offline-calibrated, AUROC≈0.68) — capped at medium")
+
+    # Rank veto on the chosen partition. Where the PAS cap says "this score sits in a
+    # range that was associated with poor results on the sections we calibrated on",
+    # this says "this partition failed a test it could have passed, and something with
+    # no signal fails that test only 1/(n_null+1) of the time". That is harder
+    # evidence and needs no calibration set, so it drops to the report's own
+    # not-validated state rather than merely capping. Drop-only: it never raises a
+    # level, and an absent verdict leaves everything untouched.
+    if step.get("skill_category") == "spatial_domain_detection":
+        _veto = _sdd_rank_veto(step)
+        if (_veto is not None and _veto["state"] == "fail"
+                and level in ("high", "medium")):
+            level = "low"
+            _rate = 1.0 / (_veto["n_null"] + 1)
+            _why = ", ".join(_veto["reasons"]) or "unspecified"
+            reasons.append(
+                f"the chosen partition did not survive its own controls ({_why}); "
+                f"a partition with no signal clears them with probability {_rate:.4f}, "
+                "a rate that needs no calibration set — not validated")
+        elif _veto is not None and _veto["indeterminate"]:
+            # Reported, never acted on. The battery could not decide, and a gate
+            # that cannot decide must say so rather than pick a side.
+            reasons.append(
+                f"the controls on the chosen partition did not agree across "
+                f"{_veto['repeats']} repeats ({_veto['repeat_passes']} passed) — "
+                "too close to call, confidence left unchanged")
+        elif _veto is not None and _veto["passed"]:
+            reasons.append(
+                f"chosen partition survived its own controls; "
+                f"{_veto['n_supported_domains']} of {_veto['n_domains']} domains also hold "
+                "up individually (credence and resolution reported apart)")
     return {"level": level, "reasons": reasons}
 
 

@@ -1470,6 +1470,35 @@ class Orchestrator:
                         if _chosen_pas is not None:
                             sr.findings = (sr.findings or "") + f"\nSDD_BLIND_PAS={_chosen_pas:.4f}\n"
 
+                        # Second, independent reading of the SAME chosen column: does it
+                        # beat controls built from itself? PAS is scored against a
+                        # threshold fitted offline on labelled pairs; this one's false-pass
+                        # rate is 1/(n_null+1) by exchangeability, known without labels.
+                        # Selection has already happened above — this only annotates it, so
+                        # no column choice and no benchmark metric can move. See
+                        # docs/tier2/trace_st_runtime_veto.md.
+                        if best and h5ad_path_for_audit:
+                            try:
+                                from spatial_explorer.agent_runtime.rank_veto import (
+                                    evaluate_chosen_partition, findings_token,
+                                    rank_veto_enabled)
+                                if rank_veto_enabled():
+                                    import anndata as _ad_v
+                                    _veto = evaluate_chosen_partition(
+                                        _ad_v.read_h5ad(h5ad_path_for_audit), best)
+                                    sr.findings = (sr.findings or "") + findings_token(_veto)
+                                    if _veto:
+                                        print(f"  [Context] rank veto on '{best}': "
+                                              f"{'passed' if _veto['passed'] else 'FAILED'}"
+                                              f" ({_veto['n_supported_domains']}/"
+                                              f"{_veto['n_domains']} domains individually "
+                                              f"supported; false-pass "
+                                              f"{_veto['per_item_false_pass_rate']})")
+                            except Exception as _veto_e:
+                                # No verdict is not a passing verdict: write nothing.
+                                print(f"  [Context] rank veto skipped: "
+                                      f"{type(_veto_e).__name__}: {_veto_e}")
+
                         # P0-3 safety: flag n_clusters drift vs scout
                         # EXPECTED N_CLUSTERS. Non-blocking — visible in
                         # stdout + column_audit["warnings"] for result.json.
