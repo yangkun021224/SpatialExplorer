@@ -1,44 +1,71 @@
 # SpatialExplorer — Core Innovation Statement
 
-> Positioning document · 2026-06-27 · validated by the run19 official benchmark + opus-4-8 ablation.
-> Supporting evidence: `run19_final_results.md`, `benchmark_9_datasets.md`, `phase24_three_capability_scorecard.md`.
+> Positioning document. **CORRECTED 2026-07-08** after a code-level audit of the LIVE selection mechanism
+> (`agents/analyst_agent.py:2606` `_fallback_verified_direct_tools`; `agents/orchestrator.py:2384` `_select_best_domain_col`).
+> This **supersedes the pre-2026-07-08 "blind PAS-argmin tool selection" framing**, which overclaimed PAS's role and is
+> refuted by the iSTBench ablation (pure PAS-argmin 0.4288 < fixed-default Banksy 0.5718, Wilcoxon p=0.0036).
+> Supporting evidence: `run19_final_results.md`, `benchmark_9_datasets.md`.
 
 ## 0. In one sentence
-**An autonomous LLM agent that, on unfamiliar data, with no ground truth and no leaderboard, performs 8 spatial-transcriptomics functions end-to-end and blindly makes expert-level "tool selection + parameter configuration + confidence estimation" decisions, reaching SOTA-level performance.**
-Metrics are merely a "certificate" of capability, not the goal itself — in real deployment there is no reference answer at all.
+**An autonomous LLM multi-agent system that, on unfamiliar spatial-transcriptomics data with no ground truth, runs 8
+analysis functions end-to-end — autonomously determining the platform, running platform-appropriate methods via verified
+code templates, selecting a coherent result with a ground-truth-free signal (PAS), and reporting calibrated confidence —
+reaching SOTA-level performance on the benchmark.**
+Metrics are a *certificate* of capability, not the goal — in real deployment there is no reference answer at all.
 
-## 1. Core innovation = three blind capabilities (all empirically validated in run19)
+## 1. Core contribution = an autonomous, GT-free analysis SYSTEM (three defensible capabilities)
 
-### ① Blind tool selection (by data characteristics)
-DataScout first analyzes data characteristics (topology/scale/sparsity/platform), and the agent uses this to **select a SOTA-level tool for each function without any GT**.
-- Evidence: for SDD across 12 DLPFC slices, **blind selection equals the oracle on 11/12 slices**; **oracle recovery rate 95.9%**; graphst/banksy/stamapper/spatialdwls/commot were all selected correctly and autonomously.
-- This is the capability truly missing in "real deployment": when there is no ground truth, who picks the right method for you.
+### ① Autonomous end-to-end operation (the system/automation contribution)
+Given a dataset, the agent autonomously: determines the platform → runs platform-appropriate tools via verified templates
+→ GT-free selects the most spatially-coherent result → reports calibrated confidence — with no human and no GT in the loop.
+- **Mechanism (code-verified, two stages):**
+  1. The executed tool pool is set by a **platform→tool mapping** (`_fallback_verified_direct_tools`, `analyst_agent.py:2606`:
+     `visium→[graphst,stagate]`, `merfish→[banksy,novae]`, `starmap→[banksy,graphst]`), capped at 2 tools.
+  2. The reported result is the **min-PAS column within that ≤2-tool pool** (`_select_best_domain_col`, `orchestrator.py:2384`),
+     with a platform-ordered tie-break on PAS near-ties (Δ≤0.02).
+- **Result (real):** SDD DLPFC-12 blind mean ARI **0.5814** (> GraphST 0.557), equal to the per-slice oracle on **11/12**;
+  MERFISH → banksy **11/11**. These are honest outcomes of the mechanism above — *not* a data-driven "smart selector".
 
-### ② Adaptive configuration + self-acceptance (zero-downside)
-Apply paper-grade configurations by data scale; **deviate from the default only when a "calibrated blind signal" confirms an improvement, otherwise revert to the default — guaranteeing it never gets worse.**
-- Evidence: SDD **reverts to default 12/12** (blind tuning has a ceiling, honestly acknowledged); cell_type / deconv **correctly accept the paper config 3/3**.
-- Key point: this is not "brute-force tuning to game the score", but "safely adopting only validated improvements".
+### ② Ground-truth-free quality signal (PAS)
+PAS (MENDER *Percentage of Abnormal Spots*, k=10; `ground_truth.py:69`) = a label-free spatial-coherence measure
+(fraction of spots whose domain differs from a majority of their spatial neighbours). Used for **within-pool result
+selection** and **confidence calibration**. It is a principled GT-free signal — the label-free proxy for "is this
+partition spatially coherent".
 
-### ③ Calibration
-Blind confidence is aligned with true quality, and untrustworthy signals are seen through.
-- Evidence: caught the "pooled-correlation trap" (emb_sil pooled 0.77→within-slice 0.13) and "cross-dataset Goodhart" (js_align failed on retina and was rejected).
+### ③ Calibrated abstention
+A PAS→confidence cap (τ=0.0226, **cap-only high→medium**, `core8_report.py:186`; AUROC(PAS→low-ARI) ≈ 0.68) demotes an
+over-confident SDD output when the blind coherence signal is in the low-reliability range. It never inflates confidence and
+never changes which tool is chosen — it only makes the reported confidence honest.
 
-## 2. What it is not (boundary clarifications to prevent misreading the claim)
-- **Not** "using AI to tune algorithms beyond all SOTA". Blind tuning beyond SOTA has a ceiling, and hard-tuning against the benchmark target = GT leakage/score-gaming (a red line), **deliberately not done**.
-- **Not** "relying on a stronger LLM to game a higher score" — see the §3 ablation.
-- **It is** "without GT, blind correct selection + safe adaptation + calibration = reaching SOTA-level performance". Reproducing GraphST relies on **running** GraphST = match, not overclaimed as beat.
+## 2. What it IS — and is NOT (honesty boundaries — MANDATORY, never state §1 without these)
+- The **platform label is DECLARED dataset metadata** (`run_agent.py` DATASETS), not blindly inferred at run time
+  (`data_profiler` *can* infer it, but run19 uses the declared label). **"Blind" = ground-truth-free, NOT platform-blind.**
+- The **platform→tool mapping is a HAND-CURATED fixed list** (domain expertise encoded), **NOT a learned/emergent selector.**
+- **PAS's marginal selective value is SMALL:** on DLPFC it mostly reproduces the platform default (graphst); it overrides
+  the default in only 1/12 slices. PAS is a *safe refinement + calibration signal*, not the primary selector.
+- ❌ **NOT** "PAS-argmin blindly selects the best method" — pure PAS-argmin over all tools is *worse* than a fixed default
+  (iSTBench ablation 0.4288 vs 0.5718, p=0.0036). The platform-constrained pool is what makes it work.
+- ❌ **NOT** "beats specialists" — reproducing GraphST by *running* GraphST = **match**; honest lags (CCI-MOSTA, deconv) are shown, not hidden.
+- ❌ **NOT** an emergent/AI-tuned selector, and **NOT** "a bigger LLM games the score" (see §3).
+- `optimization_agent.py` is **OFFLINE-only** (never imported by the live run path); `_PILOT_PLATFORM_PRIOR` is **scout/shadow only** and does NOT drive the live pick.
 
-## 3. opus-4-8 ablation: a negative result that actually strengthens the selling point
-Swapping the orchestration brain sonnet-4-6 → claude-opus-4-8 and rerunning on the two weakest datasets:
-- CCI-MOSTA 0.4638→0.4333 (slight drop); cell_type-hypo 0.8578→0.8637 Acc but macro-F1 0.6385→0.5841 (net flat); **blind tool selection / SVG completely unchanged** — all within run-to-run noise.
-- Conclusion: **metrics are determined by the biological tool + deterministic paper config + PAS blind selection; a stronger LLM cannot move them.**
-- Significance: it proves the product's value **comes not from "stacking a stronger brain to brute-force the score" but from blind methodological discipline** — which precisely rules out the "swap in a bigger model to game the score" inflation that reviewers are most wary of.
+## 3. opus-4-8 ablation: a negative result that strengthens the claim (unchanged)
+Swapping the orchestration brain sonnet-4-6 → opus-4-8 and rerunning the two weakest datasets: CCI-MOSTA 0.4638→0.4333,
+cell_type-hypo Acc 0.8578→0.8637 / macro-F1 0.6385→0.5841 (net flat); **SDD selection / SVG completely unchanged** — all
+within run-to-run noise. **Conclusion:** results are determined by the biological tool + deterministic paper config + the
+platform-pool+PAS pipeline; a stronger LLM cannot move them. This rules out the "swap in a bigger model to game the score"
+inflation reviewers are most wary of — the value is **methodological discipline, not a bigger brain**.
 
-## 4. Honest claim (headline claim)
-> *A blind LLM agent that, with no ground truth and no leaderboard, reliably selects the SOTA-level tool for each spatial-transcriptomics function, safely adapts its configuration with zero downside, and is calibrated about its own confidence — reaching SOTA-level performance across 8 functions.*
+## 4. Honest headline claim
+> *An autonomous LLM multi-agent system that runs 8 spatial-transcriptomics functions end-to-end with no ground truth —
+> determining the platform, running platform-appropriate methods, GT-free selecting coherent results, and reporting
+> calibrated confidence — reaching SOTA-level performance, matching specialists and honestly reverting/abstaining where
+> information does not permit more.*
 
-run19 certificate: 9 benchmarks **5 beat/match · 3 defensible lags · 1 deferred**; blind runs **match SOTA, and beat it where information permits** (SDD DLPFC-12 0.5814>0.557), and **safely revert to default** where they cannot.
+run19 certificate: 9 benchmarks **5 beat-or-match · 3 defensible lags · 1 deferred**; blind runs **match SOTA and beat it
+where information permits** (SDD DLPFC-12 0.5814>0.557), and **abstain/revert honestly** where they cannot.
 
-## 5. The real improvement levers (setting direction for the next step)
-The ceiling of the weak items (deconv/CCI-MOSTA) lies at the **method/biology layer** (marker selection, recall on developmental data), **not in swapping models or in blind tuning**; hard-pushing against the benchmark = the score-gaming red line.
-→ The direction that makes the innovation more convincing = **R3 calibration breadth**: prove blind selection + calibration generalizes across 5+ datasets/functions (the NM money figure), rather than chasing a single-point score.
+## 5. Red lines (unchanged)
+Only real data; never fabricate/示意 numbers. PAS is for SDD only. Honest lags (deconv, CCI) shown, not hidden. GT used
+only at benchmark for scoring (OPT-0), never fed into the blind decision. Hard-tuning against the benchmark target =
+score-gaming = forbidden.

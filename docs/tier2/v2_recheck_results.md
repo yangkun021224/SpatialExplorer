@@ -1,5 +1,12 @@
 # v2 re-check — the 3 datasets whose analysis code changed since the run19 freeze
 
+> ⚠️ **Positioning / selection-mechanism framing CORRECTED 2026-07-08** — canonical = `docs/tier2/innovation_statement.md`.
+> Any "PAS-argmin / data-driven / knowledge-informed **blind tool selection**" wording below is **SUPERSEDED**. Code-verified live SDD pick =
+> hard-coded platform→tool pool (`agents/analyst_agent.py:2606`) + min-PAS **within a ≤2-tool pool** (`agents/orchestrator.py:2384`); the 11/12=oracle
+> result is driven by the **PLATFORM PRIOR, not PAS** (pure PAS-argmin over all tools LOSES to a fixed default: iSTBench 0.4288 < Banksy 0.5718, p=0.0036).
+> **RESULTS in this doc are real; only the mechanism/positioning framing is corrected.** Honest claim = autonomous GT-free SYSTEM + platform-aware selection + PAS refinement + calibrated abstention.
+
+
 After the run19 freeze (`freeze-run19-20260625`, commit fe5d25c) the ONLY metric-affecting code changes were
 `core5/cell_type_adapters.py` (N-seed majority-vote consensus) + `core5/deconvolution_adapters.py` (N-member
 averaging consensus). Verified by `git diff freeze-run19..HEAD` — everything else is English-ization

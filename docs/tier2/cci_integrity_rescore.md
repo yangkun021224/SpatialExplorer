@@ -1,5 +1,12 @@
 # cci_integrity — IPMN HG1 pathway-F1: real SpaCCI re-score (honesty/correctness fix)
 
+> ⚠️ **Positioning / selection-mechanism framing CORRECTED 2026-07-08** — canonical = `docs/tier2/innovation_statement.md`.
+> Any "PAS-argmin / data-driven / knowledge-informed **blind tool selection**" wording below is **SUPERSEDED**. Code-verified live SDD pick =
+> hard-coded platform→tool pool (`agents/analyst_agent.py:2606`) + min-PAS **within a ≤2-tool pool** (`agents/orchestrator.py:2384`); the 11/12=oracle
+> result is driven by the **PLATFORM PRIOR, not PAS** (pure PAS-argmin over all tools LOSES to a fixed default: iSTBench 0.4288 < Banksy 0.5718, p=0.0036).
+> **RESULTS in this doc are real; only the mechanism/positioning framing is corrected.** Honest claim = autonomous GT-free SYSTEM + platform-aware selection + PAS refinement + calibrated abstention.
+
+
 > The headline IPMN HG1 CCI pathway-F1 (≈0.80) was carried from a **stale 2026-06-04 keyword PROXY** (a
 > COMMOT smoke run + pathway-name matching, flagged `not_benchmark_method_output`). This re-scores the
 > **REAL run19 SpaCCI engine output** through the SAME offline KEGG-enrichment scorer. Honesty fix, NOT a

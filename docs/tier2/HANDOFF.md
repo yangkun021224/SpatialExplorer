@@ -1,5 +1,12 @@
 # SpatialExplorer — Handoff Document (single relay entry point · after the 2026-06-26 run19 official benchmark)
 
+> ⚠️ **Positioning / selection-mechanism framing CORRECTED 2026-07-08** — canonical = `docs/tier2/innovation_statement.md`.
+> Any "PAS-argmin / data-driven / knowledge-informed **blind tool selection**" wording below is **SUPERSEDED**. Code-verified live SDD pick =
+> hard-coded platform→tool pool (`agents/analyst_agent.py:2606`) + min-PAS **within a ≤2-tool pool** (`agents/orchestrator.py:2384`); the 11/12=oracle
+> result is driven by the **PLATFORM PRIOR, not PAS** (pure PAS-argmin over all tools LOSES to a fixed default: iSTBench 0.4288 < Banksy 0.5718, p=0.0036).
+> **RESULTS in this doc are real; only the mechanism/positioning framing is corrected.** Honest claim = autonomous GT-free SYSTEM + platform-aware selection + PAS refinement + calibrated abstention.
+
+
 > **A new session only needs to read this one file to pick up the current phase.** Evidence documents are in `docs/tier2/` (9 of them, with a map at the bottom);
 > the authoritative metric verdicts are also in `benchmark_9_datasets.md`; the truth source is `data/datasets/targets/`; the forward plan is in `task_plan.md`.
 
@@ -62,7 +69,7 @@ The product = an autonomous LLM agent that, on **unfamiliar data, with no GT and
 **The real world has no reference; metrics are merely a "certificate" of the agent's capability, not the goal itself.**
 
 **Core innovation = three blind capabilities:**
-1. **Selecting the right tool** (blind selection) — for almost every function the agent blindly selects the SOTA tool on its own.
+1. **Selecting & running the right tool** (GT-free, platform-aware) — the agent runs a platform-appropriate tool per function and validates the result with a GT-free coherence signal (PAS). The platform prior drives the choice; PAS refines within a ≤2-tool pool — NOT a data-driven "blind selector" (see `innovation_statement.md`).
 2. ⭐ **Tailored tuning + self-acceptance** (adaptive optimization) — adjust configuration by data characteristics, self-evaluate blindly, keep only validated improvements, and revert to default when worse (**zero downside risk**).
 3. **Knowing how well it did** (calibration) — blind confidence is calibrated against true quality.
 
@@ -113,7 +120,7 @@ library → `species_match=0` → near-zero recall). Two principled, blind, non-
 the remaining gap is a developmental-data recall bottleneck; tuning the threshold to reach 0.52 = GT tuning (leakage red line), and this metric is the weakest contract anyway. Details in `phase24_p3_clean_run_results.md`.
 
 ## 3. Evidence for the three capabilities (innovation quantified; GT for scoring only, not for decisions)
-- **#1 blind selection**: SDD oracle-recovery rate **95.9%** + beat SOTA 3/6; for each function, blindly selects a SOTA-level tool.
+- **#1 autonomous GT-free selection** (platform pool + PAS refinement, NOT a smart selector): SDD matches the per-slice oracle 11/12; the pick is driven by the platform prior (see `innovation_statement.md` §2 caveats).
 - **#2 self-acceptance**: cell_type/deconv **correctly accept 3/3** (hippocampus +0.42 / retina +0.25 Acc, deconv JSD 0.66→0.48); **SDD reverts to default 12/12 with zero downside** (ceiling locked in).
 - **#3 calibration (the crux)**: trustworthy only after offline calibration against GT across datasets, then frozen. **Two traps caught**: ① pooling confound (SDD emb_sil pooled 0.77→within-slice 0.13; PAS is the within-slice optimum at −0.18) ② cross-dataset Goodhart (cell_type js_align hypo✓ retina✗ rejected; coverage/pred_entropy/recon-residual passed). Details in `phase24_calibration_{signature,unified}.md` + `three_capability_scorecard.md`.
 

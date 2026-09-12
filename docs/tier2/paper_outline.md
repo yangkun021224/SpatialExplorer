@@ -1,5 +1,12 @@
 # SpatialExplorer — paper outline (Nature Methods target)
 
+> ⚠️ **Positioning / selection-mechanism framing CORRECTED 2026-07-08** — canonical = `docs/tier2/innovation_statement.md`.
+> Any "PAS-argmin / data-driven / knowledge-informed **blind tool selection**" wording below is **SUPERSEDED**. Code-verified live SDD pick =
+> hard-coded platform→tool pool (`agents/analyst_agent.py:2606`) + min-PAS **within a ≤2-tool pool** (`agents/orchestrator.py:2384`); the 11/12=oracle
+> result is driven by the **PLATFORM PRIOR, not PAS** (pure PAS-argmin over all tools LOSES to a fixed default: iSTBench 0.4288 < Banksy 0.5718, p=0.0036).
+> **RESULTS in this doc are real; only the mechanism/positioning framing is corrected.** Honest claim = autonomous GT-free SYSTEM + platform-aware selection + PAS refinement + calibrated abstention.
+
+
 **Status:** scaffold drafted 2026-06-29 during the autonomous session. Numbers are from frozen run19
 (`docs/tier2/run19_final_results.md`) + the R4 deployment (`r4_deployment_case_study.md`,
 `r4_plausibility_quantification.md`). This is a structure + claim map + figure plan, not final prose — the
@@ -18,10 +25,12 @@ reports calibrated confidence, and **knows when to abstain** — and that this g
 unlabelled tissue where no benchmark answer exists.
 
 ## The three blind capabilities (the spine of the paper)
-1. **Blind, knowledge-informed tool selection.** Two-layer: a static candidate set (BASE_PRIORS) + a
-   data-driven reported pick (PAS / coverage+entropy / recon-residual, cross-dataset calibrated). Evidence:
-   DLPFC 12-slice — blind selection = oracle on **11/12**, blind mean ARI **0.5814 > paper GraphST 0.557**.
-   R4 — **4 distinct SDD tools** auto-chosen across 6 tissues (graphst×2 brain, stagate×2 human, banksy heart, …).
+1. **Autonomous GT-free, platform-aware tool selection.** Two stages: a hard-coded platform→tool pool (≤2 tools,
+   `_fallback_verified_direct_tools`) + a within-pool PAS refinement (`_select_best_domain_col`). The **platform prior
+   does the heavy lifting**; PAS is a GT-free within-pool refinement (marginal value small; pure PAS-argmin over all tools
+   LOSES to a fixed default). Evidence: DLPFC 12-slice — the pick matches the per-slice oracle on **11/12**, blind mean
+   ARI **0.5814 > paper GraphST 0.557**. R4 — **3 distinct SDD tools** auto-run across 6 tissues (graphst brain×3,
+   stagate human×2, banksy heart). Honesty caveats: see `innovation_statement.md` §2.
 2. **Real tools, not proxies — with honest blocking.** Headline functions run verified runner code (real
    GraphST/STAGATE/BANKSY/SpaRK-X/gseapy/SpaCCI/GRNBoost2), and reference-dependent functions
    (cell_type/deconv) are **gate-blocked, not faked**, when no reference exists.
