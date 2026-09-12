@@ -136,21 +136,18 @@ from dotenv import load_dotenv
 load_dotenv(PROJECT_ROOT / ".env.local", override=True)
 if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
     os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
-os.environ.setdefault("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+os.environ.setdefault("ANTHROPIC_MODEL", "gpt-5.6-sol")
 
 
-# ── API config (single-provider: flashapi Claude Sonnet 4.6) ────
-# Entire pipeline (planner / moderator / analyst / VLM / interpreter /
-# validator) runs on one upstream — claude-sonnet-4-6 via the flashapi
-# proxy. `.env.local` supports either the flat form
-# (ANTHROPIC_AUTH_TOKEN / ANTHROPIC_BASE_URL / ANTHROPIC_MODEL) or the
-# prefixed form (FLASHAPI_*); the prefixed form wins if both are set.
-_FLASHAPI_DEFAULT_BASE = "https://ai.flashapi.top"
-_FLASHAPI_DEFAULT_MODEL = "claude-sonnet-4-6"
+# ── API config (OpenAI-compatible GPT provider) ─────────────────
+# The current adapter still consumes ANTHROPIC_* names internally, but the
+# configured upstream is the OpenAI-compatible ccgoai GPT endpoint.
+_FLASHAPI_DEFAULT_BASE = "https://www.ccgoai.com/v1"
+_FLASHAPI_DEFAULT_MODEL = "gpt-5.6-sol"
 
 
 def _apply_api_config() -> None:
-    """Materialize ANTHROPIC_* env vars from FLASHAPI_* if prefixed keys exist."""
+    """Materialize the configured GPT endpoint for legacy adapter callers."""
     anth_key = (
         os.environ.get("FLASHAPI_ANTHROPIC_AUTH_TOKEN")
         or os.environ.get("FLASHAPI_ANTHROPIC_API_KEY")
@@ -169,7 +166,7 @@ def _apply_api_config() -> None:
 
     state = "set" if anth_key else "(using existing .env.local value)"
     print(
-        f"[api-config] anthropic_base={os.environ['ANTHROPIC_BASE_URL']} "
+        f"[api-config] openai_compatible_base={os.environ['ANTHROPIC_BASE_URL']} "
         f"model={os.environ['ANTHROPIC_MODEL']} key={state}"
     )
 

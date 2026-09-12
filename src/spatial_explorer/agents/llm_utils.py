@@ -11,8 +11,27 @@ import re
 import time
 
 
+def _disable_unavailable_socks_proxy() -> None:
+    """Let httpx use the configured HTTP proxy when socksio is unavailable."""
+    for name in ("ALL_PROXY", "all_proxy"):
+        value = os.getenv(name, "").strip().lower()
+        if not value.startswith(("socks4://", "socks5://", "socks5h://")):
+            continue
+        try:
+            import socksio  # noqa: F401
+        except ImportError:
+            os.environ.pop(name, None)
+
+
 def _get_model() -> str:
-    return os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+    return os.getenv("ANTHROPIC_MODEL", os.getenv("OPENAI_MODEL", "gpt-5.6-sol"))
+
+
+def _litellm_model(model: str | None) -> str | None:
+    """Route the custom OpenAI-compatible model through LiteLLM's OpenAI adapter."""
+    if model and model == "gpt-5.6-sol":
+        return "openai/gpt-5.6-sol"
+    return model
 
 
 _RETRYABLE_KEYWORDS = (
@@ -114,9 +133,18 @@ def _completion_with_retry(
     The provider pool comes from SE_API_<n>_BASE/_KEY (see _load_provider_pool).
     Any api_base/api_key the caller passed in kwargs is overridden per attempt.
     """
+    _disable_unavailable_socks_proxy()
     import litellm
 
     pool = _load_provider_pool(provider_start=provider_start)
+    if "model" in kwargs:
+        kwargs["model"] = _litellm_model(kwargs.get("model"))
+    reasoning_effort = (
+        os.getenv("OPENAI_REASONING_EFFORT")
+        or os.getenv("ANTHROPIC_REASONING_EFFORT")
+    )
+    if reasoning_effort and "reasoning_effort" not in kwargs:
+        kwargs["reasoning_effort"] = reasoning_effort
     # Strip caller-supplied creds; we inject per-provider below.
     kwargs.pop("api_base", None)
     kwargs.pop("api_key", None)
@@ -210,6 +238,12 @@ def llm_call(
         max_tokens=max_tokens,
         temperature=temperature,
     )
+    reasoning_effort = (
+        os.getenv("OPENAI_REASONING_EFFORT")
+        or os.getenv("ANTHROPIC_REASONING_EFFORT")
+    )
+    if reasoning_effort:
+        kwargs["reasoning_effort"] = reasoning_effort
 
     base_url = os.getenv("ANTHROPIC_BASE_URL")
     api_key = os.getenv("ANTHROPIC_API_KEY")

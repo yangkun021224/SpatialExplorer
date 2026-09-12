@@ -1307,7 +1307,8 @@ class Cartographer:
             return res
         # NO post-hoc upscaling — gpt-image-2 renders NATIVE 2K (SE_IMAGE_SIZE). Upscaling was removed so the
         # deployed figures are the model's true native resolution, never a Lanczos-enlarged smaller image.
-        _stamp_conceptual_watermark(out_path)  # deterministic 'not measured data' banner
+        if os.getenv("SE_IMAGE_NATIVE_ONLY", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+            _stamp_conceptual_watermark(out_path)  # deterministic 'not measured data' banner
         if view.key == "overview":  # root copy for back-compat references
             try:
                 import shutil
