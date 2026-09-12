@@ -266,7 +266,17 @@ def profiles_from_registry(
             tool_id=tool_id,
             family=_FAMILY.get(tool_id, f"unassigned:{tool_id}"),
             cost_seconds=float(costs.get(tool_id, default_cost)),
-            platforms=tuple(entry.get("platforms") or ()),
+            # The platform declaration lives under data_feature_match, not at the
+            # top level. Reading `entry["platforms"]` made this filter dead code:
+            # 0 of the 150 registry entries carry that key, 17 carry
+            # `data_feature_match.platform_compatibility`, and an empty tuple means
+            # "declares no restriction" -- so no tool was ever excluded on platform
+            # grounds and "the pool is derived per platform" was not true of the
+            # running code. Top level is still read first in case the registry
+            # ever starts carrying it.
+            platforms=tuple(entry.get("platforms")
+                            or (entry.get("data_feature_match") or {}).get(
+                                "platform_compatibility") or ()),
             min_spots=int(hard.get("min_spots") or 0),
             max_spots=int(hard.get("max_spots") or 10 ** 9),
             # The registry wins if a tool ever starts declaring this; until

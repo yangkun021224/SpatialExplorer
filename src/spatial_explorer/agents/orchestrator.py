@@ -862,6 +862,54 @@ class Orchestrator:
                     domain_context["n_classes_source"] = "blind_silhouette"
             except AttributeError:
                 pass
+
+        # The domain count was the last number in the blind path still set from
+        # outside the four layers: the scout's silhouette rule, audited by none
+        # of them. Measured over 24 tool-by-slice units across two label spaces,
+        # that rule returns 2 almost everywhere (mean ARI 0.309) while the gap
+        # statistic reaches 0.467 -- matching the protocol that is handed the
+        # annotated class count. Recompute it from the sample. The estimator
+        # reads no labels, and the ground-truth branch above is untouched, so a
+        # run that already has a truth column is unaffected.
+        #
+        # Carry the ladder with it: the rungs come from the gap curve's own
+        # standard error, and every tool is run at every rung so the consensus
+        # has granularity diversity to pool. That is where the measured gain is
+        # -- five tools at three rungs reached 0.604 against 0.537 at one rung.
+        if domain_context.get("n_classes_source") in (None, "blind_silhouette"):
+            estimate = None
+            try:
+                from trace_st.granularity import estimate_domain_count_from_h5ad
+
+                if h5ad_path_for_audit:
+                    estimate = estimate_domain_count_from_h5ad(
+                        h5ad_path_for_audit,
+                        platform=str(getattr(platform_context, "platform", "") or ""),
+                    )
+            except ImportError as exc:
+                # Two packages are named trace_st and shadow each other by
+                # sys.path order. A silent pass here would quietly revert the
+                # domain count to the scout's guess with nothing saying so.
+                estimate = None
+                print(f"  [TRACE-ST] domain-count estimator unavailable ({exc}); "
+                      f"falling back to "
+                      f"{domain_context.get('n_classes_source') or 'no estimate'}")
+            except Exception as exc:  # noqa: BLE001 — never let this kill a run
+                estimate = None
+                print(f"  [TRACE-ST] domain-count estimate failed "
+                      f"({type(exc).__name__}: {exc}); keeping "
+                      f"{domain_context.get('n_classes_source') or 'no estimate'}")
+            if estimate is not None and estimate.k_hat > 1:
+                previous = domain_context.get("n_classes")
+                domain_context["n_classes"] = int(estimate.k_hat)
+                domain_context["n_classes_source"] = "gap_statistic"
+                domain_context["n_classes_ladder"] = list(estimate.ladder)
+                domain_context["n_classes_estimate"] = estimate.to_dict()
+                print(f"  [TRACE-ST] domain count from gap statistic: "
+                      f"k={estimate.k_hat} ladder={list(estimate.ladder)} "
+                      f"(was {previous!r} from "
+                      f"{'blind_silhouette' if previous else 'nothing'})")
+
         fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
         vlm_triggered_replans = 0  # P0-1: sub-budget for VLM CONFLICT triggers
 
