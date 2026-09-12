@@ -1370,15 +1370,28 @@ class Cartographer:
                 return result
             result["status"] = "ok"
             result["n_panels"] = len(ok_panels)
+            # A run where every API panel failed still reaches here, because the deterministic
+            # PIL card always succeeds — so "ok" alone hides a total image-API outage. Say the
+            # failures out loud and keep them in the manifest; a silent 1-panel run looked
+            # identical to a healthy 8-panel one until this was added.
+            failed = [p for p in panel_results if p.get("status") != "ok"]
+            result["n_failed_panels"] = len(failed)
+            if failed:
+                first = next((str(p.get("error") or (p.get("rounds") or [{}])[-1].get("error"))
+                              for p in failed), "")
+                print(f"  [Core8] WARNING: {len(failed)}/{len(panel_results)} prediction panel(s) "
+                      f"FAILED ({', '.join(p.get('key', '?') for p in failed)}); first error: "
+                      f"{str(first)[:160]}")
             result["path"] = next((p["path"] for p in ok_panels if p["key"] == "overview"), ok_panels[0]["path"])
             result["embedded_in_notebook"] = _embed_prediction_into_notebook(out_dir, ok_panels, findings)
-            self._write_manifest(out_dir, ok_panels, tissue)
+            self._write_manifest(out_dir, ok_panels, tissue, failed=failed)
         except Exception as e:  # noqa: BLE001
             result["status"] = "fail"
             result["error"] = f"{type(e).__name__}: {str(e)[:160]}"
         return result
 
-    def _write_manifest(self, out_dir: Path, ok_panels: list, tissue: str) -> None:
+    def _write_manifest(self, out_dir: Path, ok_panels: list, tissue: str,
+                        *, failed: list | None = None) -> None:
         try:
             import json
             manifest = {"agent": self.name, "schema_version": VISUALIZATION_SCHEMA_VERSION,
@@ -1386,6 +1399,15 @@ class Cartographer:
                         "panels": [{"key": p["key"], "title": p["title"],
                                     "file": str(Path(p["path"]).relative_to(out_dir)),
                                     "consistent": p.get("consistent")} for p in ok_panels]}
+            # Failures belong in the record too. Without them a manifest listing one panel
+            # is indistinguishable from a run that only ever planned one.
+            if failed:
+                manifest["n_failed_panels"] = len(failed)
+                manifest["failed_panels"] = [
+                    {"key": p.get("key"),
+                     "error": str(p.get("error")
+                                  or (p.get("rounds") or [{}])[-1].get("error") or "")[:300]}
+                    for p in failed]
             (out_dir / "predicted_visualizations" / "manifest.json").write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:

@@ -277,8 +277,11 @@ def generate_image(
     # Hard 2K floor: reject (never upscale) any render whose long edge < SE_IMAGE_MIN_LONG_EDGE.
     # Set to 2048 in .env.local so a wrong-size API degrade (2048x2048 → 1254) is caught, not shipped.
     min_long_edge = int(os.getenv("SE_IMAGE_MIN_LONG_EDGE", "0") or 0)
-    # AZ-group quality tier. AZ keys REQUIRE quality=high for high-res/4K (the gateway won't auto-add it);
-    # without it, 4K (3840x2160) degrades. Set SE_IMAGE_QUALITY=high in .env.local.
+    # Quality tier, and it is gateway-specific — do not hard-code a value here.
+    # The AZ-group keys REQUIRED quality=high for 4K. The ccgoai gateway is the opposite:
+    # measured 2026-09-12, quality=high returns HTTP 503 on every key, while low / medium /
+    # omitted all return a TRUE native 3840x2160 (5.5 / 5.3 / 4.7 MB, no upscaling). So the
+    # tier belongs in .env.local per endpoint; SE_IMAGE_QUALITY unset simply omits the field.
     quality = os.getenv("SE_IMAGE_QUALITY") or None
     if os.getenv("SE_IMAGE_PENDING_AWARE", "0").strip().lower() in ("1", "true", "yes"):
         try:
