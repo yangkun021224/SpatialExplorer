@@ -348,6 +348,9 @@ class AnalysisReport:
     # the sample, not read off an annotation") has to be checkable from the run's
     # own artifacts; until now it existed only as a print in run_log.txt.
     domain_count_provenance: dict | None = None
+    # Per-partition verdicts from the label-free control test, for every column
+    # the run puts forward -- not only the selected one.
+    partition_verdicts: dict | None = None
 
     @property
     def success_rate(self) -> float:
@@ -425,6 +428,8 @@ class AnalysisReport:
             d["core8_evidence_summary"] = self.core8_evidence_summary
         if self.domain_count_provenance is not None:
             d["domain_count_provenance"] = self.domain_count_provenance
+        if self.partition_verdicts is not None:
+            d["partition_verdicts"] = self.partition_verdicts
         return d
 
 
@@ -1571,16 +1576,56 @@ class Orchestrator:
                                     rank_veto_enabled)
                                 if rank_veto_enabled():
                                     import anndata as _ad_v
-                                    _veto = evaluate_chosen_partition(
-                                        _ad_v.read_h5ad(h5ad_path_for_audit), best)
-                                    sr.findings = (sr.findings or "") + findings_token(_veto)
-                                    if _veto:
-                                        print(f"  [Context] rank veto on '{best}': "
+                                    _adv = _ad_v.read_h5ad(h5ad_path_for_audit)
+                                    # The veto used to judge only `best`. Since the
+                                    # consensus became the thing handed downstream, the
+                                    # column that actually leaves the pipeline could go
+                                    # out unexamined -- and when it was finally checked
+                                    # offline on dlpfc151673 it came back FAILED, 1 of 4
+                                    # domains supported, while the run reported only
+                                    # graphst's pass. Judge every partition the run puts
+                                    # forward, and say so for each.
+                                    _to_judge = [best]
+                                    for _extra in ("consensus_domains",):
+                                        if (_extra in getattr(_adv, "obs", {})
+                                                and _extra not in _to_judge):
+                                            _to_judge.append(_extra)
+                                    _verdicts: dict[str, dict] = {}
+                                    for _col in _to_judge:
+                                        _veto = evaluate_chosen_partition(_adv, _col)
+                                        if _col == best:
+                                            sr.findings = ((sr.findings or "")
+                                                           + findings_token(_veto))
+                                        if _veto is None:
+                                            # An absent verdict is not a passing one.
+                                            _verdicts[_col] = {"state": "unjudged"}
+                                            print(f"  [Context] rank veto on '{_col}': "
+                                                  f"UNJUDGED (the input cannot carry the "
+                                                  f"test) -- this is not a pass")
+                                            continue
+                                        _verdicts[_col] = {
+                                            "state": "pass" if _veto["passed"] else "fail",
+                                            "n_supported_domains":
+                                                _veto.get("n_supported_domains"),
+                                            "n_domains": _veto.get("n_domains"),
+                                            "per_item_false_pass_rate":
+                                                _veto.get("per_item_false_pass_rate"),
+                                            "is_primary": _col == best,
+                                        }
+                                        print(f"  [Context] rank veto on '{_col}'"
+                                              f"{' (PRIMARY)' if _col == best else ''}: "
                                               f"{'passed' if _veto['passed'] else 'FAILED'}"
                                               f" ({_veto['n_supported_domains']}/"
                                               f"{_veto['n_domains']} domains individually "
                                               f"supported; false-pass "
                                               f"{_veto['per_item_false_pass_rate']})")
+                                    # Persisted so a reader of result.json can see that the
+                                    # partition they were handed did or did not survive its
+                                    # own controls. It changes no selection: the gating set
+                                    # rank_veto.VETO_GATING_DOMAIN stays empty, because on
+                                    # twelve DLPFC sections the supported-domain axis runs
+                                    # backwards against ARI (rho = -0.427).
+                                    report.partition_verdicts = _verdicts
                             except Exception as _veto_e:
                                 # No verdict is not a passing verdict: write nothing.
                                 print(f"  [Context] rank veto skipped: "
