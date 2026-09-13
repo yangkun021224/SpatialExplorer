@@ -2904,6 +2904,27 @@ class AnalystAgent:
             "        from scipy.cluster.hierarchy import fcluster as _cfcl, linkage as _clink",
             "        from scipy.spatial.distance import squareform as _csq",
             "        _cn = int(adata.n_obs)",
+            # The co-association matrix is dense n x n, and average linkage needs
+            # a condensed copy plus its own working set on top. That is 52 MB at
+            # 3611 spots and 470 MB at 10842, but 40 GB at 100k -- the OOM would
+            # arrive mid-step and take the whole batch with it, after the tools
+            # had already run. Check the arithmetic against what the machine
+            # actually has free and decline in the open instead. No threshold is
+            # chosen here; the number is the allocation the next lines make.
+            "        _cneed = (_cn * _cn * 4) * 3",
+            "        _cfree = None",
+            "        try:",
+            "            with open('/proc/meminfo') as _cmi:",
+            "                for _cln in _cmi:",
+            "                    if _cln.startswith('MemAvailable:'):",
+            "                        _cfree = int(_cln.split()[1]) * 1024",
+            "                        break",
+            "        except OSError:",
+            "            _cfree = None",
+            "        if _cfree is not None and _cneed > _cfree:",
+            "            raise MemoryError(",
+            "                'co-association needs ~%.1f GB for %d observations, %.1f GB available'",
+            "                % (_cneed / 1e9, _cn, _cfree / 1e9))",
             "        _cco = _cnp.zeros((_cn, _cn), dtype=_cnp.float32)",
             "        for _part in _cons_parts:",
             "            _code = _cpd.factorize(_part.fillna('unassigned').astype(str))[0]",

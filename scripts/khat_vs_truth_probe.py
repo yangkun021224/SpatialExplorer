@@ -19,8 +19,14 @@ sys.path.insert(0, str(ROOT / "src"))
 import anndata as ad  # noqa: E402
 from trace_st.granularity import estimate_domain_count_from_h5ad  # noqa: E402
 
+# Ordered most-specific first. The last four were added after the first pass
+# left three sections unscored: ipmn carries 'cell_type' (a cell-type
+# annotation, not a domain one -- scored with that caveat) and starmap carries
+# 'label'. seqfish_plus_deconv carries no reference column at all and stays
+# unscoreable, which the table reports rather than hides.
 TRUTH_COLS = ("original_domain", "layer_guess_reordered", "layer_guess",
-              "ground_truth", "Region", "region", "annotation", "spatialLIBD")
+              "ground_truth", "Region", "region", "annotation", "spatialLIBD",
+              "cell_type", "label", "celltype", "Cell_class")
 
 rows = []
 # Every cache present, deduplicated by section name. The earlier path was

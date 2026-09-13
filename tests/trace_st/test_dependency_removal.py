@@ -272,3 +272,54 @@ def test_provenance_is_recorded_even_when_the_estimator_did_not_run():
     walk(tree, [])
     assert found, "nothing assigns report.domain_count_provenance"
     assert not any(found), "provenance recorded only when the estimator fired"
+
+
+# ── the consensus must decline, not OOM, when it cannot fit ──────────────
+
+
+def _run_consensus_lines(n_obs: int, n_parts: int = 3) -> str:
+    """Execute just the consensus block against a stub adata, capture its print."""
+    import io
+    import contextlib
+
+    import pandas as pd
+
+    code = "\n".join(AnalystAgent._consensus_domain_lines())
+
+    class _Obs(dict):
+        pass
+
+    class _Adata:
+        def __init__(self, n):
+            self.n_obs = n
+            self.obs = _Obs()
+            self.obs_names = pd.RangeIndex(n)
+
+    part = pd.Series(["a"] * n_obs)
+    ns = {
+        "adata": _Adata(n_obs),
+        "_ladder_partitions": [part] * n_parts,
+        "_ladder_centre": 3,
+        "_ladder_ks": [3, 4, 5],
+        "_direct_success_cols": ["graphst_domains"],
+    }
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        exec(compile(code, "<consensus>", "exec"), ns)
+    return buf.getvalue()
+
+
+def test_the_consensus_declines_instead_of_exhausting_memory():
+    """Dense n x n at 200k observations is 160 GB; the OOM would land mid-step,
+    after every tool had already run, and take the whole batch with it."""
+    out = _run_consensus_lines(200_000)
+    assert "CONSENSUS_SKIPPED" in out, out
+    assert "MemoryError" in out and "GB" in out, out
+
+
+def test_the_guard_does_not_fire_at_the_sizes_we_actually_run():
+    """3611 spots needs ~0.16 GB. A guard that also refused these would be a
+    silent regression dressed as safety."""
+    out = _run_consensus_lines(3611)
+    assert "MemoryError" not in out, out
+    assert "CONSENSUS_DOMAINS: from 3 partitions" in out, out
