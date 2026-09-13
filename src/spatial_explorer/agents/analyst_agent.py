@@ -3028,6 +3028,16 @@ class AnalystAgent:
         "        _det_torch.cuda.manual_seed_all(_DET_SEED)\n"
         "    _det_torch.backends.cudnn.deterministic = True\n"
         "    _det_torch.backends.cudnn.benchmark = False\n"
+        # cudnn.deterministic covers convolutions. It does not cover the scatter
+        # and index_add kernels a GNN leans on, whose float accumulation order is
+        # nondeterministic on GPU -- which is why stagate still came back at
+        # ARI 0.9639 against itself with the seed already fixed. warn_only keeps
+        # a kernel with no deterministic implementation from aborting the run;
+        # the warning says which one, so it can be chased rather than hidden.
+        "    try:\n"
+        "        _det_torch.use_deterministic_algorithms(True, warn_only=True)\n"
+        "    except Exception:\n"
+        "        pass\n"
         "except Exception:\n"
         "    pass\n"
         "_det_os.environ.setdefault('PYTHONHASHSEED', str(_DET_SEED))\n"
