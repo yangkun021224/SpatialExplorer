@@ -2865,12 +2865,18 @@ class AnalystAgent:
             ])
             if expected_col:
                 lines.extend([
+                    # A template that kept its restarts hands all of them over.
+                    # One that did not still contributes its single column, so a
+                    # tool without a restart loop is unaffected.
+                    "        _rung_parts = list(globals().get('_restart_partitions') or [])",
+                    "        _restart_partitions = []",
+                    f"        if not _rung_parts and {expected_col!r} in adata.obs.columns:",
+                    f"            _rung_parts = [adata.obs[{expected_col!r}]]",
+                    "        for _rp in _rung_parts:",
+                    "            _ladder_partitions.append("
+                    "_rp.astype(str).reindex(_direct_base_adata.obs_names))",
+                    "        print('LADDER_RUNG_PARTITIONS: ' + str(len(_rung_parts)))",
                     f"        if {expected_col!r} in adata.obs.columns:",
-                    (
-                        f"            _ladder_partitions.append("
-                        f"adata.obs[{expected_col!r}].astype(str).reindex("
-                        f"_direct_base_adata.obs_names))"
-                    ),
                     "            if _rung_k == _ladder_centre:",
                     (
                         f"                _direct_base_adata.obs[{expected_col!r}] = "
@@ -2994,6 +3000,17 @@ class AnalystAgent:
             "              + ' at k=' + str(_ck))",
             "        print(\"PRODUCED_COLUMN: adata.obs['consensus_domains'] (n_categories=\"",
             "              + str(adata.obs['consensus_domains'].nunique()) + ')')",
+            # maxclust returns AT MOST k, not exactly k. complete linkage on this
+            # co-association returned ONE cluster of all 3611 spots and scored a
+            # perfect 1.0000 against itself across runs -- stability bought by not
+            # splitting at all. A degeneracy check on minimum cluster size misses
+            # it, because a single cluster has a large minimum. Count is the test.
+            "        _cn_got = int(adata.obs['consensus_domains'].nunique())",
+            "        if _cn_got != _ck:",
+            "            print('CONSENSUS_DEGENERATE: asked for ' + str(_ck)",
+            "                  + ' clusters, the cut produced ' + str(_cn_got)",
+            "                  + ' -- a partition that did not split is stable for the"
+            " wrong reason')",
             "    except Exception as _cerr:",
             "        print('CONSENSUS_SKIPPED: ' + type(_cerr).__name__ + ': ' + str(_cerr))",
             "else:",
@@ -3231,6 +3248,7 @@ class AnalystAgent:
             "if _sdd_sp is None:\n"
             "    _sdd_seeds = [42]\n"
             "_sdd_best = None\n"
+            "_restart_partitions = []\n"
             "for _seed in (_sdd_seeds or [42]):\n"
             "    try:\n"
             "        _runner_set_seed(_seed)\n"
@@ -3242,6 +3260,15 @@ class AnalystAgent:
             "        _pas = _compute_pas(_labs, _sdd_sp).get('pas') if _sdd_sp is not None else None\n"
             "        _pas = float(_pas) if _pas is not None else 1.0\n"
             "        print('SDD_RESTART: seed=' + str(_seed) + ' pas=' + format(_pas, '.4f') + ' n_dom=' + str(len(set(_labs))))\n"
+            # Keep every restart, not only the PAS-best. Picking one is the step
+            # this architecture argues against, and it was hiding inside the
+            # member. Measured on dlpfc151673: best-of-5 reproduces at ARI 0.7218
+            # across two runs, pooling all five reaches 0.9404 -- the PAS ranking
+            # flips, because the spread across the five restarts (0.0116) is the
+            # same size as one seed's spread across runs, so PAS is ranking noise
+            # at this scale. It costs nothing: these trainings already happen and
+            # four results were being thrown away. See prereg/pool_the_restarts.md.
+            "        _restart_partitions.append(_pd.Series(list(_labs), index=list(_ad.obs_names)))\n"
             "        if _sdd_best is None or _pas < _sdd_best[0]:\n"
             "            _sdd_best = (_pas, list(_labs), list(_ad.obs_names), _seed, _c, _m)\n"
             "    except Exception as _e:\n"

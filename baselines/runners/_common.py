@@ -120,6 +120,13 @@ def set_seed(seed: int) -> None:
         torch.manual_seed(seed)
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(seed)
+        # Seeding the generators is not enough on GPU. GraphST's inline template
+        # pins these per restart and reproduces exactly (ARI 1.0000 across runs);
+        # the runners went through here, which did not, and stagate came back at
+        # 0.898. Called once per restart, so a library that flips benchmark on
+        # while searching for a fast kernel cannot leave later restarts exposed.
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
     except ImportError:
         pass
 

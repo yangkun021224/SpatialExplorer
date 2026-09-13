@@ -60,3 +60,29 @@ def test_the_preamble_cannot_break_a_template_it_wraps():
         code = AnalystAgent._verified_direct_tool_code(tool)
         if code:
             ast.parse(code)
+
+
+# ── the runners went through a set_seed that did not pin cudnn ────────────
+
+
+def test_the_shared_runner_seed_pins_cudnn_too():
+    """graphst pins these inline per restart and reproduces exactly (ARI 1.0000).
+    The runner path went through baselines.runners._common.set_seed, which set the
+    generators and stopped there, and stagate came back at 0.898 across runs.
+
+    Called once per restart, so a library that flips benchmark on while hunting a
+    fast kernel cannot leave the later restarts exposed.
+    """
+    src = (Path(__file__).resolve().parents[2]
+           / "baselines/runners/_common.py").read_text(encoding="utf-8")
+    body = src.split("def set_seed", 1)[1].split("\ndef ", 1)[0]
+    assert "cudnn.deterministic = True" in body, body
+    assert "cudnn.benchmark = False" in body, body
+
+
+def test_set_seed_is_actually_callable_and_idempotent():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from baselines.runners._common import set_seed
+
+    set_seed(0)
+    set_seed(0)  # must not raise on a second call in the same process

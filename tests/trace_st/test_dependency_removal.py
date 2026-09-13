@@ -323,3 +323,17 @@ def test_the_guard_does_not_fire_at_the_sizes_we_actually_run():
     out = _run_consensus_lines(3611)
     assert "MemoryError" not in out, out
     assert "CONSENSUS_DOMAINS: from 3 partitions" in out, out
+
+
+def test_the_consensus_reports_a_cut_that_did_not_split():
+    """maxclust returns AT MOST k, not exactly k.
+
+    complete linkage on this co-association returned ONE cluster of all 3611
+    spots and scored a perfect 1.0000 against itself across runs -- stability
+    bought by not splitting. A minimum-cluster-size check misses that, because a
+    single cluster has a large minimum. The count is the test, and it has to be
+    said out loud rather than left in the column for someone to notice.
+    """
+    code = "\n".join(AnalystAgent._consensus_domain_lines())
+    assert "CONSENSUS_DEGENERATE" in code
+    assert "_cn_got != _ck" in code
