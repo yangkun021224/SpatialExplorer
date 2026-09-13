@@ -74,3 +74,32 @@ def test_the_rung_partition_count_is_logged():
     """Twelve members became sixty; a run that silently pools one is a regression
     nobody would see without this line."""
     assert "LADDER_RUNG_PARTITIONS" in _emit()
+
+
+# ── every template with restarts must pool them, in its own namespace ─────
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("tool", ["graphst", "stagate", "banksy"])
+def test_a_template_with_restarts_pools_them(tool):
+    """A best-of-N left in one member makes "no selection inside the pool" false
+    for that member. graphst is already reproducible per restart, so this is not
+    a stability fix for it -- it is the architecture applied evenly."""
+    code = AnalystAgent._verified_direct_tool_code(tool)
+    assert "RESTART" in code, f"{tool} has no restart loop; this test is stale"
+    assert "_restart_partitions.append" in code, tool
+
+
+@pytest.mark.parametrize("tool", ["graphst", "stagate", "banksy"])
+def test_the_pooling_line_uses_an_alias_its_own_template_defines(tool):
+    """The first graphst patch used `_pd`, which that template never imports --
+    a NameError at runtime, invisible until a real run. Each template brings its
+    own pandas alias, so the check is per template."""
+    code = AnalystAgent._verified_direct_tool_code(tool)
+    line = next(l for l in code.splitlines() if "_restart_partitions.append" in l)
+    alias = line.split("_restart_partitions.append(", 1)[1].split(".Series", 1)[0]
+    assert any(f"import pandas as {alias}" in l or f"import pandas as {alias}," in l
+               for l in code.splitlines()), (
+        f"{tool} appends with {alias!r} but never imports pandas under that name")

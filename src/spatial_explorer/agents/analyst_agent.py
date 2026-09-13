@@ -4096,6 +4096,13 @@ class AnalystAgent:
                 "_gst_base = adata_gst.copy()\n"
                 "_gst_sp = _gst_base.obsm['spatial'] if 'spatial' in _gst_base.obsm else None\n"
                 "_gst_best = None\n"
+                # Same change as the runner-backed tools: the restarts go to the
+                # pool instead of one of them being chosen. graphst is already
+                # reproducible per restart (ARI 1.0000 across runs), so this is
+                # not a stability fix for it -- it is the architecture applied
+                # evenly. Leaving a best-of-5 in one member and not the others
+                # would make "no selection inside the pool" false for that member.
+                "_restart_partitions = []\n"
                 "for _seed in (_gst_seeds or [42]):\n"
                 "    try:\n"
                 "        _random.seed(_seed); np.random.seed(_seed); torch.manual_seed(_seed); torch.cuda.manual_seed_all(_seed)\n"
@@ -4110,6 +4117,7 @@ class AnalystAgent:
                 "        _pas = _compute_pas(_labels, _gst_sp).get('pas') if _gst_sp is not None else None\n"
                 "        _pas = float(_pas) if _pas is not None else 1.0\n"
                 "        print(f'GRAPHST_RESTART: seed={_seed} pas={_pas:.4f} n_dom={len(set(_labels))}')\n"
+                "        _restart_partitions.append(pd.Series(list(_labels), index=list(_ag.obs_names)))\n"
                 "        if _gst_best is None or _pas < _gst_best[0]:\n"
                 "            _gst_best = (_pas, list(_labels), list(_ag.obs_names), _seed)\n"
                 "    except Exception as _gst_e:\n"
