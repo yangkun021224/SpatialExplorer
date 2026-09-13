@@ -17,9 +17,13 @@ echo "[repeat] waiting for the three-seed probe (pid $PROBE_PID)"
 while kill -0 "$PROBE_PID" 2>/dev/null; do sleep 60; done
 echo "[repeat] probe finished; starting the seed-0 repeat at $(date -Is)"
 mkdir -p "$B"
+# --no-predict-visual: a diagnostic needs the labels in adata_cache, not the
+# figures. On seed 0 the analysis finished at 03:34 and the run at 03:46 -- 13
+# of the 55 minutes went to the report and the image API. Deliverable runs keep
+# them; this one does not.
 SPATIAL_EXPLORER_TOOL_SEED=0 "$PY" run_agent.py \
     --dataset dlpfc151673_visium --core8-pipeline --benchmark \
-    --treat-unlabeled --output-dir "$B"
+    --treat-unlabeled --no-predict-visual --output-dir "$B"
 echo "[repeat] run rc=$? at $(date -Is)"
 
 "$PY" scripts/score_blind_run.py --truth-from "$SRC" "$B" 2>&1 | grep -E "_domains|truth:"
