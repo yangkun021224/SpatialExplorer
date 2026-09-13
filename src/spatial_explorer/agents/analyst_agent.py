@@ -64,6 +64,11 @@ class AnalystAgent:
         "adept": "adept_domains",
     }
     _DIRECT_TOOL_MAX_GENERIC = 2
+    # Applies when the pool came from the derivation, which has already spent
+    # its own budget. Five matches select_tool_pool's default so the two do not
+    # disagree; the measured curve is flat from three upward, so this number is
+    # not carrying the result.
+    _DIRECT_TOOL_MAX_DERIVED = 5
 
     def execute_step(
         self,
@@ -2593,9 +2598,42 @@ class AnalystAgent:
     ) -> list[str]:
         selected = cls._selected_direct_tool_ids(step)
         mentioned = cls._mentioned_direct_tool_ids(step, selected)
+        # Two gates used to stand between the derivation and the running code.
+        #
+        # The first was this branch: it returned before `platform_defaults` was
+        # computed, so on every core8 run -- where the plan text names tools --
+        # the derivation never executed. The consensus_verify log carries no
+        # "[TRACE-ST] tool pool derived" line and ran the four names the model
+        # wrote down. Those names are the model's, and the model knows graphst
+        # and stagate from benchmark leaderboards, which is the dependency
+        # tool_pool.py exists to remove, re-entering through another door.
+        #
+        # The second was `_DIRECT_TOOL_MAX_GENERIC = 2` truncating whatever
+        # arrived. The derivation already applies its own budget; a smaller
+        # hardcoded cap outside it makes that budget meaningless. tool_pool's
+        # measured curve by pool size is 0.512, 0.525, 0.5725, 0.5713, 0.5697 --
+        # two to three is +0.047, three to five is -0.003 -- so the cap sat the
+        # live path at the bottom of it.
+        #
+        # Derived first so it cannot be displaced, prose after so nothing the
+        # planner asked for is silently dropped. The cap applies only when the
+        # derivation produced nothing and prose is all there is.
+        platform_defaults = cls._fallback_verified_direct_tools(platform_context)
+        if platform_defaults:
+            # Appending prose unfiltered put graphst back on merfish, a platform
+            # its own publication does not declare -- the leaderboard prior
+            # walking in through the door the derivation had just closed. Prose
+            # may extend the pool within what the declarations admit; it may not
+            # overrule them. `admissible` is the same applicability filter with
+            # the budget lifted, so a tool the filter refused stays refused.
+            admissible = set(cls._derived_tool_pool(platform_context, budget=99))
+            if not admissible:          # derivation unavailable: prose adds nothing
+                admissible = set(platform_defaults)
+            extras = [t for t in (mentioned + selected) if t in admissible]
+            merged = platform_defaults + extras
+            return list(dict.fromkeys(merged))[:cls._DIRECT_TOOL_MAX_DERIVED]
         if mentioned:
             return mentioned[:cls._DIRECT_TOOL_MAX_GENERIC]
-        platform_defaults = cls._fallback_verified_direct_tools(platform_context)
         platform = str(getattr(platform_context, "platform", "") or "").lower()
         if "starmap" in platform:
             merged = platform_defaults + selected
@@ -2662,7 +2700,8 @@ class AnalystAgent:
     @classmethod
     def _derived_tool_pool(cls, platform_context=None,
                            registry_path: str | None = None,
-                           function: str = "spatial_domain_detection") -> list[str]:
+                           function: str = "spatial_domain_detection",
+                           budget: int = 5) -> list[str]:
         """The pool this data admits, from each tool's own declared requirements.
 
         Selection here is by applicability -- the platform a tool supports, the
@@ -2722,7 +2761,7 @@ class AnalystAgent:
         return select_tool_pool(
             profiles, platform=platform, n_obs=n_obs, n_vars=n_vars,
             has_he_image=bool(getattr(platform_context, "has_he_image", False)),
-            has_gpu=False, budget=5, verified_on_this_machine=verified,
+            has_gpu=False, budget=budget, verified_on_this_machine=verified,
         )
 
     @classmethod

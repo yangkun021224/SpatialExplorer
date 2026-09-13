@@ -30,11 +30,20 @@ class _Ctx:
 
 
 class _Step:
-    """Carries what a planner actually produces: prose plus a selected list."""
+    """Carries what a planner actually produces: prose plus a selected list.
 
-    def __init__(self, description="", selected_tools=None):
-        self.description = description
-        self.action = description
+    The prose has to live on `scale_name`/`scale_goal`. An earlier version of
+    this fixture put it on `description`/`action`, which
+    `_mentioned_direct_tool_ids` does not read -- so `mentioned` was always empty
+    and the tests never exercised the early-return gate at all. Restoring that
+    gate as a mutation left all seven green, which is how the gap was found.
+    """
+
+    def __init__(self, prose="", selected_tools=None):
+        self.scale_name = "spatial domain identification"
+        self.scale_goal = prose
+        self.description = prose
+        self.action = prose
         self.selected_tools = list(selected_tools or [])
         self.name = "spatial domain identification"
         self.function = "spatial_domain_identification"
@@ -78,13 +87,27 @@ def test_the_live_pool_can_still_reach_three_partitions(platform):
     assert len(runnable) * 3 >= 3, f"{platform}: {tools} leaves {runnable}"
 
 
-def test_a_tool_the_platform_refuses_is_not_added_by_the_derivation():
-    """Deriving the pool must not smuggle in a tool its own paper excludes."""
-    tools = AnalystAgent._direct_tools_for_step(
-        _Step("Identify spatial domains.", []),
-        platform_context=_Ctx("merfish", n_obs=4000, n_vars=500, has_he_image=False),
-    )
-    derived = AnalystAgent._derived_tool_pool(
-        _Ctx("merfish", n_obs=4000, n_vars=500, has_he_image=False))
-    assert "graphst" not in derived, derived
-    assert "graphst" not in tools, tools
+def test_prose_cannot_reinstate_a_tool_the_platform_refuses():
+    """The first version of this test passed an empty description and proved nothing.
+
+    The live shape is prose that names tools, and merging derived-first then
+    appending prose put graphst back on merfish -- a platform its own publication
+    does not declare. That is the leaderboard prior walking back in, which is the
+    whole thing the derivation exists to stop. Prose may reorder or extend within
+    what the declarations admit; it may not overrule them.
+    """
+    ctx = _Ctx("merfish", n_obs=4000, n_vars=500, has_he_image=False)
+    derived = AnalystAgent._derived_tool_pool(ctx)
+    assert derived and "graphst" not in derived, derived
+    tools = AnalystAgent._direct_tools_for_step(_Step(PLAN_TEXT, ["graphst", "stagate"]), ctx)
+    assert "graphst" not in tools, (
+        f"prose put graphst back on merfish: {tools}")
+    assert "stagate" not in tools, (
+        f"prose put stagate back on merfish: {tools}")
+
+
+def test_prose_can_still_add_a_tool_the_declarations_admit():
+    """Blocking prose entirely would just replace one hardcoded pool with another."""
+    ctx = _Ctx("visium", n_obs=3611, n_vars=33538, has_he_image=True)
+    tools = AnalystAgent._direct_tools_for_step(_Step(PLAN_TEXT, ["banksy"]), ctx)
+    assert "banksy" in tools, tools
