@@ -3001,6 +3001,41 @@ class AnalystAgent:
             "          + str(len(_cons_parts)))",
         ]
 
+    # Only graphst seeded itself. stagate, banksy and novae set no seed at all,
+    # and the cost is not theoretical: stagate returned 0.3102 and 0.5748 on the
+    # same slice, same k, same ladder, in two runs -- a 0.26 swing that makes any
+    # A/B comparison involving it meaningless, the consensus included, since the
+    # consensus pools its partitions. graphst's own template already carries the
+    # reason in a comment: without cudnn.deterministic the same seed thrashes
+    # between 0.467 and 0.683 on 151669.
+    #
+    # Prepended in the one funnel every template leaves through, so a tool added
+    # later cannot quietly arrive unseeded. It sets the global generators only;
+    # a template that seeds itself (graphst does, per restart) still overrides it.
+    _DETERMINISM_PREAMBLE = (
+        "# --- reproducibility preamble (AnalystAgent._verified_direct_tool_code) ---\n"
+        "import os as _det_os, random as _det_random\n"
+        "_DET_SEED = int(_det_os.getenv('SPATIAL_EXPLORER_TOOL_SEED', '0'))\n"
+        "_det_random.seed(_DET_SEED)\n"
+        "try:\n"
+        "    import numpy as _det_np; _det_np.random.seed(_DET_SEED)\n"
+        "except Exception:\n"
+        "    pass\n"
+        "try:\n"
+        "    import torch as _det_torch\n"
+        "    _det_torch.manual_seed(_DET_SEED)\n"
+        "    if _det_torch.cuda.is_available():\n"
+        "        _det_torch.cuda.manual_seed_all(_DET_SEED)\n"
+        "    _det_torch.backends.cudnn.deterministic = True\n"
+        "    _det_torch.backends.cudnn.benchmark = False\n"
+        "except Exception:\n"
+        "    pass\n"
+        "_det_os.environ.setdefault('PYTHONHASHSEED', str(_DET_SEED))\n"
+        "_det_os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')\n"
+        "print(f'TOOL_SEED: {_DET_SEED}')\n"
+        "# --- end reproducibility preamble ---\n"
+    )
+
     @staticmethod
     def _verified_direct_tool_code(
         tool_id: str,
@@ -3010,9 +3045,9 @@ class AnalystAgent:
     ) -> str:
         tid = str(tool_id or "").lower()
         if tid == "graphst":
-            return AnalystAgent._runtime_code_template_override("graphst", "")
-        if tid == "novae":
-            return AnalystAgent._runtime_code_template_override(
+            body = AnalystAgent._runtime_code_template_override("graphst", "")
+        elif tid == "novae":
+            body = AnalystAgent._runtime_code_template_override(
                 "novae",
                 "",
                 platform_context=platform_context,
@@ -3022,11 +3057,13 @@ class AnalystAgent:
                     else None
                 ),
             )
-        if tid == "adept":
-            return AnalystAgent._adept_direct_template()
-        if tid in {"stagate", "banksy"}:
-            return AnalystAgent._baseline_runner_direct_template(tid)
-        return ""
+        elif tid == "adept":
+            body = AnalystAgent._adept_direct_template()
+        elif tid in {"stagate", "banksy"}:
+            body = AnalystAgent._baseline_runner_direct_template(tid)
+        else:
+            return ""
+        return (AnalystAgent._DETERMINISM_PREAMBLE + body) if body else ""
 
     @staticmethod
     def _adept_direct_template() -> str:
