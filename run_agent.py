@@ -2682,7 +2682,29 @@ def _main_body(args, ds, output_dir):
                   f"{_da_err}), continuing without it")
             platform_context = None
     else:
-        print("\n[DataAnalyst] Skipped (Visium platform — already stable)")
+        # The VALIDATION agent is what Visium does not need; the data description
+        # is needed regardless. Leaving platform_context None here meant every
+        # Visium run -- 14 of the 19 benchmark datasets -- reached the analyst
+        # with no platform, no n_obs and no n_vars, so _derived_tool_pool read an
+        # empty platform, returned [] without a word, and the pool fell through
+        # to the hardcoded ["graphst", "stagate"]. The derivation had never once
+        # executed on Visium. PlatformContext's own docstring already says it can
+        # be "built directly from spatial_metadata"; do that.
+        print("\n[DataAnalyst] Skipped (Visium platform — already stable); "
+              "building PlatformContext from the data")
+        try:
+            from spatial_explorer.data_io.platform_context import PlatformContext
+            platform_context = PlatformContext.from_adata(
+                adata, platform=_ds_platform, ground_truth_col=gt_col,
+            )
+            print(f"  [PlatformContext] platform={platform_context.platform} "
+                  f"n_obs={platform_context.n_obs} n_vars={platform_context.n_vars} "
+                  f"has_he_image={platform_context.has_he_image}")
+        except Exception as _pc_err:  # noqa: BLE001 - never block the run
+            platform_context = None
+            print(f"  [PlatformContext] WARNING: could not build "
+                  f"({type(_pc_err).__name__}: {_pc_err}); the tool pool will "
+                  f"fall back to the hardcoded platform defaults")
 
     # ── Phase 4 Task 4.4-c: Morphology summary (H&E VLM) ───────────
     # Best-effort VLM read of adata.uns["spatial"] hires image.

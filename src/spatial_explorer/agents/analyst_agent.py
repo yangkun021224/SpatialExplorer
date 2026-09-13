@@ -2719,10 +2719,19 @@ class AnalystAgent:
         import json
         from pathlib import Path as _Path
 
+        def _decline(why: str) -> list[str]:
+            # Returning [] without a word is how three separate gates stayed
+            # hidden: the dead platform filter, the early return on `mentioned`,
+            # and a Visium run reaching here with platform_context=None. The
+            # caller still falls back; it just can no longer do so in silence.
+            print(f"  [TRACE-ST] tool pool NOT derived ({why}); "
+                  f"falling back to the hardcoded platform defaults")
+            return []
+
         try:
             from trace_st.routing.tool_pool import profiles_from_registry, select_tool_pool
-        except ImportError:
-            return []
+        except ImportError as exc:
+            return _decline(f"trace_st unavailable: {exc}")
 
         # The registry has to travel with the code that reads it. Pointing at
         # another checkout's copy let the two drift: moran_i was added here,
@@ -2737,19 +2746,19 @@ class AnalystAgent:
             here if here.is_file() else fallback)
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return []
+        except (OSError, ValueError) as exc:
+            return _decline(f"registry unreadable at {path}: {type(exc).__name__}")
 
         entries = raw if isinstance(raw, list) else (
             raw.get("tools") if isinstance(raw, dict) else None) or []
         costs = cls._COST_BY_FUNCTION.get(function)
         if costs is None:
-            return []
+            return _decline(f"no measured cost table for function {function!r}")
         verified = set(costs)
         candidates = [e for e in entries
                       if isinstance(e, dict) and e.get("id") in verified]
         if not candidates:
-            return []
+            return _decline(f"no registry entry matches the {len(verified)} costed tools")
 
         profiles = profiles_from_registry({"tools": candidates},
                                           measured_costs=costs)
@@ -2757,7 +2766,10 @@ class AnalystAgent:
         n_obs = int(getattr(platform_context, "n_obs", 0) or 0)
         n_vars = int(getattr(platform_context, "n_vars", 0) or 0)
         if not platform or not n_obs:
-            return []
+            return _decline(
+                f"platform_context is missing what applicability needs "
+                f"(platform={platform!r}, n_obs={n_obs}) -- "
+                f"{'none was built for this run' if platform_context is None else 'it was built incomplete'}")
         return select_tool_pool(
             profiles, platform=platform, n_obs=n_obs, n_vars=n_vars,
             has_he_image=bool(getattr(platform_context, "has_he_image", False)),
