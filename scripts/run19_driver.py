@@ -24,7 +24,10 @@ from pathlib import Path
 
 ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
 PY = "/home/indulge/envs/spatial-explorer/bin/python3"
-OUT = ROOT / "outputs/final_19_benchmark"
+# The output root is overridable so a later frozen run does not overwrite run19's
+# reference directory, whose name is cited across docs/ as the run19 artifacts.
+# The .DONE markers live under it, so a fresh root also starts a fresh queue.
+OUT = Path(os.environ.get("RUN19_OUT") or (ROOT / "outputs/final_19_benchmark"))
 
 HYPO_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
 RETINA_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
