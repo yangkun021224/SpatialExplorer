@@ -1446,6 +1446,33 @@ def _prefer_physical_spatial(adata) -> None:
             return
 
 
+def _apply_deployment_mode(ds: dict) -> dict:
+    """Strip every channel that carries the annotation, not just the scoring hook.
+
+    Nulling `ground_truth_col` alone did NOT make a run blind. Two channels
+    survived it, both plain text in every LLM prompt:
+
+      1. `native_obs_cols` whitelists the annotation, so clean_obs kept the
+         column and _load_data's summary printed
+         "original_domain: 7 categories -- ['Layer1', ...]".
+      2. `paper_summary` says, in English, "7 manually annotated regions:
+         cortical layers L1-L6 + white matter (WM)."
+
+    A blind-condition measurement taken through either of those is not a
+    measurement of the blind condition. Drop the column from obs -- truth then
+    lives only in the source file, which nothing in the run opens -- and fall
+    back to `tissue_context`, which is input metadata a real deployment has too.
+    """
+    gt = ds.get("ground_truth_col")
+    return {
+        **ds,
+        "ground_truth_col": None,
+        "native_obs_cols": [c for c in (ds.get("native_obs_cols") or []) if c != gt],
+        "paper_summary": ds.get("tissue_context") or "",
+        "_withheld_ground_truth_col": gt,
+    }
+
+
 def _load_data(dataset_name: str, clean_obs: bool = True, platform: str | None = None):
     """Load dataset and return (h5ad_path, adata_summary, ground_truth_col).
 
@@ -2529,9 +2556,14 @@ def main():
     # ground_truth_col so the scout blind-estimates K (suggested_n_classes) and the
     # figures/scoring skip GT-based ARI/accuracy — the real unlabeled-sample path.
     if getattr(args, "treat_unlabeled", False) and getattr(args, "dataset", None) in DATASETS:
-        DATASETS[args.dataset] = {**DATASETS[args.dataset], "ground_truth_col": None}
-        print(f"[treat-unlabeled] '{args.dataset}': ground_truth_col forced to None "
-              f"-> blind K estimation, no GT scoring (deployment mode).")
+        DATASETS[args.dataset] = _apply_deployment_mode(DATASETS[args.dataset])
+        print(f"[treat-unlabeled] '{args.dataset}': deployment mode. "
+              f"ground_truth_col="
+              f"{DATASETS[args.dataset]['_withheld_ground_truth_col']!r} nulled AND "
+              f"dropped from obs; paper_summary replaced by tissue_context (the "
+              f"published summary names the annotated class count). K is estimated "
+              f"from the sample; no GT scoring in-run -- score offline against the "
+              f"source file.")
 
     command = getattr(args, "command", None) or "run"
     if command == "run":

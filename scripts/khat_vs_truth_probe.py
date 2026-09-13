@@ -23,7 +23,17 @@ TRUTH_COLS = ("original_domain", "layer_guess_reordered", "layer_guess",
               "ground_truth", "Region", "region", "annotation", "spatialLIBD")
 
 rows = []
-caches = sorted(glob.glob(str(ROOT / "outputs/final_19_benchmark/*/data/adata_cache.h5ad")))
+# Every cache present, deduplicated by section name. The earlier path was
+# outputs/final_19_benchmark/*/ -- those caches had already been cleared, so the
+# probe found nothing, printed a header, and exited in under a second while I
+# reported it as running for hours. Launching a job is not evidence it produced
+# anything; the caller now asserts a nonzero count.
+_seen: dict[str, str] = {}
+for _c in sorted(glob.glob(str(ROOT / "outputs/**/data/adata_cache.h5ad"), recursive=True)):
+    _seen.setdefault(Path(_c).parent.parent.name, _c)
+caches = list(_seen.values())
+if not caches:
+    raise SystemExit("no cached sections found -- nothing to measure")
 print(f"{len(caches)} cached sections found\n")
 print(f"{'section':<32}{'k_hat':>6}{'K_ref':>7}{'dev':>6}{'ladder':>12}{'admis':>7}{'fired':>7}{'sec':>7}")
 for c in caches:

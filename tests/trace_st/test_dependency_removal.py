@@ -225,3 +225,50 @@ def test_each_platform_pool_can_still_reach_three_partitions(platform, n_obs, n_
     pool = AnalystAgent._fallback_verified_direct_tools(ctx)
     runnable = [t for t in pool if AnalystAgent._verified_direct_tool_code(t)]
     assert len(runnable) * 3 >= 3, f"{platform}: pool {pool} leaves {runnable}"
+
+
+# ── the blind claim has to be checkable from the run's own artifacts ──────
+
+
+def test_the_provenance_is_omitted_until_it_is_set():
+    """An empty dict would read as 'recorded, and K came from nowhere'."""
+    from spatial_explorer.agents.orchestrator import AnalysisReport
+
+    r = AnalysisReport(plan_type="x", total_steps=0, completed_steps=0, failed_steps=0)
+    assert "domain_count_provenance" not in r.to_dict()
+    r.domain_count_provenance = {"n_classes": 4, "source": "gap_statistic",
+                                 "ladder": [3, 4, 5], "estimate": None}
+    assert r.to_dict()["domain_count_provenance"]["source"] == "gap_statistic"
+
+
+def test_provenance_is_recorded_even_when_the_estimator_did_not_run():
+    """Recording only on the gap branch would leave the GT runs indistinguishable.
+
+    The point of the field is to separate "K came from the sample" from "K came
+    from the annotation", so the assignment must sit outside every `if` that
+    tests the estimate. Asserted on the syntax tree because the alternative is
+    to boot an orchestrator.
+    """
+    src = Path("src/spatial_explorer/agents/orchestrator.py").read_text()
+    tree = ast.parse(src)
+
+    def guarded_by_estimate(node, chain):
+        for parent in chain:
+            if isinstance(parent, ast.If) and "estimate" in ast.dump(parent.test):
+                return True
+        return False
+
+    found = []
+
+    def walk(node, chain):
+        for child in ast.iter_child_nodes(node):
+            if (isinstance(child, ast.Assign)
+                    and any(isinstance(t, ast.Attribute)
+                            and t.attr == "domain_count_provenance"
+                            for t in child.targets)):
+                found.append(guarded_by_estimate(child, chain))
+            walk(child, chain + [child])
+
+    walk(tree, [])
+    assert found, "nothing assigns report.domain_count_provenance"
+    assert not any(found), "provenance recorded only when the estimator fired"

@@ -344,6 +344,10 @@ class AnalysisReport:
     replan_events: list[dict] = field(default_factory=list)  # Task 4.4-b
     vlm_triggered_replans: int = 0  # P0-1: count of fix steps triggered by VLM CONFLICT
     core8_evidence_summary: dict | None = None
+    # Where the domain count came from. The blind claim ("K was estimated from
+    # the sample, not read off an annotation") has to be checkable from the run's
+    # own artifacts; until now it existed only as a print in run_log.txt.
+    domain_count_provenance: dict | None = None
 
     @property
     def success_rate(self) -> float:
@@ -419,6 +423,8 @@ class AnalysisReport:
             d["scout_report_summary"] = self.scout_report_summary
         if self.core8_evidence_summary is not None:
             d["core8_evidence_summary"] = self.core8_evidence_summary
+        if self.domain_count_provenance is not None:
+            d["domain_count_provenance"] = self.domain_count_provenance
         return d
 
 
@@ -909,6 +915,16 @@ class Orchestrator:
                       f"k={estimate.k_hat} ladder={list(estimate.ladder)} "
                       f"(was {previous!r} from "
                       f"{'blind_silhouette' if previous else 'nothing'})")
+
+        # Recorded on every branch, including the ones where the estimator did
+        # not run, so the artifact distinguishes "K came from the sample" from
+        # "K came from the annotation" without anyone having to trust the log.
+        report.domain_count_provenance = {
+            "n_classes": domain_context.get("n_classes"),
+            "source": domain_context.get("n_classes_source"),
+            "ladder": domain_context.get("n_classes_ladder"),
+            "estimate": domain_context.get("n_classes_estimate"),
+        }
 
         fix_steps_injected = 0  # Task 4.4-b: mid-plan replan counter
         vlm_triggered_replans = 0  # P0-1: sub-budget for VLM CONFLICT triggers
