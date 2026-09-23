@@ -3307,7 +3307,17 @@ class AnalystAgent:
             "    except Exception as _e:\n"
             "        print('SDD_RESTART_FAIL: seed=' + str(_seed) + ' ' + type(_e).__name__ + ': ' + str(_e))\n"
             # otherwise the next adata.copy() is made while this one is still alive
+            # Empty the copy itself, not just the name: a runner can leave it reachable
+            # (see the GraphST template), and then the next copy piles on top.
             "    finally:\n"
+            "        try:\n"
+            "            for _sdd_k in list(_ad.obsm.keys()):\n"
+            "                del _ad.obsm[_sdd_k]\n"
+            "            for _sdd_k in list(_ad.layers.keys()):\n"
+            "                del _ad.layers[_sdd_k]\n"
+            "            _ad.X = None\n"
+            "        except Exception:\n"
+            "            pass\n"
             "        _ad = None\n"
             "        import gc as _sdd_gc\n"
             "        _sdd_gc.collect()\n"
@@ -4160,7 +4170,20 @@ class AnalystAgent:
                 "            _gst_best = (_pas, list(_labels), list(_ag.obs_names), _seed)\n"
                 "    except Exception as _gst_e:\n"
                 "        print(f'GRAPHST_RESTART_FAIL: seed={_seed} {type(_gst_e).__name__}: {_gst_e}')\n"
+                # Something outside the template keeps each restart's GraphST AnnData
+                # reachable (an anndata view cycle through obsm['feat']), so dropping
+                # the name frees nothing: on mosta_e105_cci each restart left its
+                # n x n adj / graph_neigh / distance_matrix and an X copy behind,
+                # ~1.7 GB a restart. Empty the object itself once its labels are out.
                 "    finally:\n"
+                "        try:\n"
+                "            for _gst_k in list(_ag.obsm.keys()):\n"
+                "                del _ag.obsm[_gst_k]\n"
+                "            for _gst_k in list(_ag.layers.keys()):\n"
+                "                del _ag.layers[_gst_k]\n"
+                "            _ag.X = None\n"
+                "        except Exception:\n"
+                "            pass\n"
                 "        _ag = None\n"
                 "        import gc as _gst_gc\n"
                 "        _gst_gc.collect()\n"

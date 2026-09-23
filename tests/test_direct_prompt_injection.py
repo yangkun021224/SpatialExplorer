@@ -578,6 +578,54 @@ def test_baseline_runner_direct_template_seeds_each_restart_with_the_seed_it_run
     assert calls == [("set_seed", 3), ("run", 3), ("set_seed", 5), ("run", 5)]
 
 
+def test_baseline_runner_template_empties_each_restart_copy_even_when_something_holds_it(monkeypatch, tmp_path):
+    """A restart's copy must give its memory back even if a library keeps the object reachable.
+
+    On mosta_e105_cci each GraphST restart's AnnData stayed reachable after the template dropped
+    its name, leaving ~1.7 GB of n x n matrices per restart; the runner template empties its copy
+    the same way. The input AnnData is never the one emptied.
+    """
+    import sys
+    import types
+
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    held = []
+    common = types.ModuleType("baselines.runners._common")
+    common.set_seed = lambda seed: None
+    runner = types.ModuleType("baselines.runners.banksy_runner")
+
+    def fake_run(adata, n_clusters, seed):
+        held.append(adata)                                  # the "something" that keeps it alive
+        adata.obsm["big"] = np.ones((adata.n_obs, adata.n_obs))
+        adata.layers["scratch"] = np.ones(adata.shape)
+        adata.obs["banksy_domains"] = pd.Categorical([str(i % n_clusters) for i in range(adata.n_obs)])
+        return "banksy_domains", "fake-banksy"
+
+    runner.run = fake_run
+    monkeypatch.setitem(sys.modules, "baselines.runners._common", common)
+    monkeypatch.setitem(sys.modules, "baselines.runners.banksy_runner", runner)
+    monkeypatch.setenv("SPATIAL_EXPLORER_GRAPHST_SEEDS", "3,5")
+
+    code = AnalystAgent._verified_direct_code_override(
+        _make_step(tools=["banksy"]),
+        domain_context={"n_classes": 7},
+    )
+    n = 40
+    adata = ad.AnnData(X=np.ones((n, 4)), obsm={"spatial": np.random.default_rng(0).random((n, 2))})
+    ns = {"adata": adata, "output_h5ad_path": str(tmp_path / "out.h5ad")}
+    exec(compile(code, "<banksy_direct_template>", "exec"), ns)
+
+    assert len(held) == 2
+    for copy in held:
+        assert copy is not adata
+        assert len(copy.obsm) == 0 and len(copy.layers) == 0 and copy.X is None
+    assert np.asarray(adata.X).sum() == n * 4
+    assert "banksy_domains" in ns["adata"].obs.columns
+
+
 def test_adept_direct_override_uses_isolated_legacy_pyg_worker():
     step = _make_step(tools=["adept"])
     step.scale_name = "Spatial Domain Detection with ADEPT"
