@@ -1160,7 +1160,10 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
     try:
         import pandas as pd
 
-        from spatial_explorer.core5.cci_adapters import load_spacci_evaluated_rows
+        from spatial_explorer.core5.cci_adapters import (
+            load_spacci_candidate_rows,
+            load_spacci_evaluated_rows,
+        )
         from spatial_explorer.core5.cci_metrics import (
             _extract_lr_genes,
             score_cci_pathway_f1_via_kegg_enrichment,
@@ -1194,15 +1197,21 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
         if not gmt.exists():
             return figs, records
 
-        # The paper enriches the significant pairs against every LR gene the method evaluated, so
-        # scoring needs the method's full tested set. Only SpaCCI keeps one (its raw pvalue_df);
-        # without it there is no paper-aligned number, and no genome-background stand-in either.
+        # The paper enriches the significant pairs against every LR gene the method evaluated on
+        # the dataset: its database restricted to the table's genes, before any expression filter
+        # (prereg cci_evaluated_set_20260923). Only SpaCCI records that set; without it there is
+        # no paper-aligned number, and no stand-in background either.
         if cci_csv.parent.name != "spacci" or not (cci_csv.parent / "spacci_raw_pvalue_df.csv").exists():
             return figs, records
+        candidates = load_spacci_candidate_rows(cci_csv.parent)
+        if candidates is None:
+            return figs, records
         evaluated = load_spacci_evaluated_rows(cci_csv.parent)
+        significant = evaluated[evaluated["significant"].astype(bool)] if "significant" in evaluated else evaluated
+        background = sorted(set(_extract_lr_genes(candidates)) | set(_extract_lr_genes(significant)))
 
         payload = score_cci_pathway_f1_via_kegg_enrichment(
-            cci_rows=evaluated, background_genes=_extract_lr_genes(evaluated),
+            cci_rows=evaluated, background_genes=background,
             pathway_truth_json=truth_json, kegg_gmt=gmt, dataset_id=out_dir.name,
         )
         f1 = float(payload["f1"])
@@ -1217,7 +1226,8 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
                "n_lr_genes": int(payload.get("n_lr_genes", 0)),
                "n_significant_pairs": int(payload.get("n_significant_pairs", 0)),
                "n_evaluated_pairs": int(len(evaluated)),
-               "enrichment_background": payload.get("enrichment_background"),
+               "n_candidate_pairs": int(len(candidates)),
+               "enrichment_background": "method_lr_candidates",
                "n_background_genes": int(payload.get("n_background_genes", 0)),
                "n_enriched_kegg_pathways": int(payload.get("n_enriched_kegg_pathways", 0)),
                "tp": int(payload.get("tp", 0)), "fp": int(payload.get("fp", 0)),

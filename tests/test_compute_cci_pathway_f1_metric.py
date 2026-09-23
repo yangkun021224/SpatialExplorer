@@ -37,8 +37,14 @@ def _synth_truth_s3(truth_dir):
 _UNTESTED_PAD = [(f"Pad{i}l", f"Pad{i}r") for i in range(13)]
 
 
-def _write_spacci_interactions(out_dir, ligands, receptors, *, not_significant=_UNTESTED_PAD, raw=True):
-    """What the SpaCCI adapter leaves behind: the capped common table, the raw tested table, the JSON."""
+# In the database and in the data but filtered out before testing: part of what the method evaluated.
+_CANDIDATE_PAD = [(f"Cand{i}l", f"Cand{i}r") for i in range(13)]
+
+
+def _write_spacci_interactions(out_dir, ligands, receptors, *, not_significant=_UNTESTED_PAD, raw=True,
+                               candidates=True, candidate_pad=_CANDIDATE_PAD):
+    """What the SpaCCI adapter leaves behind: the capped common table, the raw tested table, the JSON,
+    and the candidate set (its database restricted to the table's genes)."""
     d = out_dir / "csv" / "cell_communication_adapter_bridge" / "spacci"
     d.mkdir(parents=True, exist_ok=True)
     pairs = [(lig, rec, 0.001) for lig, rec in zip(ligands, receptors)]
@@ -56,6 +62,11 @@ def _write_spacci_interactions(out_dir, ligands, receptors, *, not_significant=_
     }).to_csv(d / "spacci_raw_pvalue_df.csv", index=False)
     (d / "cci_result.v1.json").write_text(json.dumps({"pvalue_threshold": 0.05, "generic_pvalue_exposed": True}),
                                           encoding="utf-8")
+    if candidates:
+        cand = [(lig, rec) for lig, rec, _ in pairs] + list(candidate_pad)
+        pd.DataFrame({"interaction_name": [f"{lig}_{rec}" for lig, rec in cand],
+                      "ligand": [lig for lig, _ in cand], "receptor": [rec for _, rec in cand]}).to_csv(
+            d / "spacci_lr_candidates.csv", index=False)
     return d
 
 
@@ -135,18 +146,18 @@ def test_ipmn_sample_uses_its_grade_and_counts_unlisted_enriched_pathways(tmp_pa
     assert float(rec["agent_value"]) == pytest.approx(2 / 3, abs=1e-3)
 
 
-def test_enrichment_background_is_the_genes_the_method_evaluated(tmp_path):
-    """Every evaluated gene is significant -> query == background -> nothing can be enriched."""
+def test_enrichment_background_is_the_methods_candidate_set(tmp_path):
+    """Every candidate gene is significant -> query == background -> nothing can be enriched."""
     pytest.importorskip("gseapy")
     out_dir = tmp_path / "mosta_e105_cci"
-    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], not_significant=[])
+    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], not_significant=[], candidate_pad=[])
     truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
     gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
 
     figs, records = compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt)
 
     rec = records[0]
-    assert rec["enrichment_background"] == "evaluated_lr_genes"
+    assert rec["enrichment_background"] == "method_lr_candidates"
     assert rec["n_background_genes"] == 4
     assert rec["n_enriched_kegg_pathways"] == 0
     assert rec["tp"] == 0 and float(rec["agent_value"]) == 0.0
@@ -176,6 +187,36 @@ def test_no_metric_without_the_methods_tested_set(tmp_path):
     pytest.importorskip("gseapy")
     out_dir = tmp_path / "mosta_e105_cci"
     _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], raw=False)
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+    assert compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt) == ([], [])
+
+
+def test_candidates_filtered_out_before_testing_still_widen_the_background(tmp_path):
+    """Same significant pairs, same tested rows; only the candidate set grows -> Notch now enriches.
+
+    Under the tested-rows reading SpaCCI's expression filter left query == background in every run
+    (45/45 genes on MOSTA at Tier-1 scale); the candidate set is what the method evaluated.
+    """
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "mosta_e105_cci"
+    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], not_significant=[])
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+
+    figs, records = compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt)
+
+    rec = records[0]
+    assert rec["n_evaluated_pairs"] == 2 and rec["n_candidate_pairs"] == 15
+    assert rec["n_background_genes"] == 30
+    assert rec["tp"] == 1
+
+
+def test_no_metric_without_the_candidate_set(tmp_path):
+    """A run from before the adapter wrote its candidate set gets no number, not a stand-in one."""
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "mosta_e105_cci"
+    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], candidates=False)
     truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
     gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
     assert compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt) == ([], [])

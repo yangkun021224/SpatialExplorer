@@ -967,6 +967,31 @@ def load_spacci_evaluated_rows(spacci_dir: Path) -> pd.DataFrame:
     )
 
 
+def load_spacci_candidate_rows(spacci_dir: Path) -> pd.DataFrame | None:
+    """The pairs SpaCCI evaluated on the dataset -- its database restricted to the table's genes.
+
+    Written by the adapter as ``spacci_lr_candidates.csv`` (``LR_database(..., percentage = 0)``).
+    Returns ligand / receptor (and *_symbol where the database has them) rows, or None when the
+    run predates the file. See docs/tier2/prereg/cci_evaluated_set_20260923.md.
+    """
+    path = Path(spacci_dir) / "spacci_lr_candidates.csv"
+    if not path.exists():
+        return None
+    info = pd.read_csv(path)
+    if info.empty:
+        return pd.DataFrame(columns=["ligand", "receptor"])
+    names = info["interaction_name"].astype(str) if "interaction_name" in info.columns else None
+    rows = pd.DataFrame(index=info.index)
+    for position, side in enumerate(("ligand", "receptor")):
+        if side in info.columns:
+            rows[side] = info[side].astype(str)
+        elif names is not None:
+            rows[side] = names.map(lambda value, i=position: _split_spacci_interaction_name(value)[i])
+        if f"{side}.symbol" in info.columns:
+            rows[f"{side}_symbol"] = info[f"{side}.symbol"].astype(str)
+    return rows.reset_index(drop=True)
+
+
 def _split_spacci_interaction_name(value: str) -> tuple[str, str]:
     text = str(value).strip()
     for separator in ("-", "_"):
@@ -1181,6 +1206,17 @@ LRDB <- LR_database(
   gene_spot_expression_dataframe = gene_spot_df,
   percentage = percentage
 )
+# Every database pair whose genes are in this table, before the expression filter: the set the
+# method evaluates here, which Benchmarking-CCI's enrichment uses as the background.
+LRDB_all <- tryCatch(
+  LR_database(species = species, database_name = database,
+              gene_spot_expression_dataframe = gene_spot_df, percentage = 0),
+  error = function(e) NULL
+)
+if (!is.null(LRDB_all)) {
+  write.csv(LRDB_all$possible_LR_pairs_info,
+            file.path(dirname(raw_csv), "spacci_lr_candidates.csv"), row.names = FALSE)
+}
 if (nrow(LRDB$possible_LR_pairs_info) == 0) {
   write.csv(data.frame(), raw_csv, row.names = FALSE)
   cat("spacci_rows=0 possible_lr_pairs=0\n")
