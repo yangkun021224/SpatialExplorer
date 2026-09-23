@@ -2637,6 +2637,9 @@ BENCHMARK_ENV = {
     "SPATIAL_EXPLORER_DECONV_SPATIALDECON_TIMEOUT_SECONDS": "3500",
     "SPATIAL_EXPLORER_DECONV_STDECONVOLVE_TIMEOUT_SECONDS": "3500",
     "SPATIAL_EXPLORER_DECONV_SPOTLIGHT_TIMEOUT_SECONDS": "3500",
+    # SpatialBenchmarking's Codes/Deconvolution/RCTD_pipeline.r: run.RCTD(myRCTD, doublet_mode = 'full');
+    # the adapter's 'doublet' allows at most two cell types a spot
+    "SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE": "full",
     "SPATIAL_EXPLORER_CCI_MAX_CELLS": "10000",
     "SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS": "0",   # 0 = full CellChatDB (no LR truncation)
 }
