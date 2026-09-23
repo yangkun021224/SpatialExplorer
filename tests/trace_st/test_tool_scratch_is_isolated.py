@@ -71,3 +71,21 @@ def test_a_tool_that_raises_leaves_the_base_usable_for_the_next_one():
     assert not np.allclose(np.asarray(out.X), 0.0)
     assert "novae_domains" not in out.obs.columns
     assert "banksy_domains" in out.obs.columns
+
+
+def test_a_tools_module_level_copies_do_not_outlive_its_rung():
+    """Template temporaries (GraphST's _ag / adata_gst, the runners' _ad, Novae's model) live at
+    module level; left alone they pile up across rungs and tools (57 GB of 62 on mosta_e105_cci)."""
+    leftovers = "[n for n in ('_ag', '_gst_base', 'adata_gst', '_ad', 'model') if n in globals()]"
+    code = AnalystAgent._compose_verified_direct_tool_sequence([
+        ("graphst", f"assert not {leftovers}, {leftovers}\n"
+                    "_ag = object(); _gst_base = object(); adata_gst = object()\n"
+                    "adata.obs['graphst_domains'] = ['0'] * adata.n_obs\n"),
+        ("banksy", f"assert not {leftovers}, {leftovers}\n"
+                   "_ad = object(); model = object()\n"
+                   "adata.obs['banksy_domains'] = ['1'] * adata.n_obs\n"),
+    ])
+    ns = {"adata": _tiny()}
+    exec(compile(code.replace("adata.write_h5ad(output_h5ad_path)\n", ""), "<composed>", "exec"), ns)
+    assert ns["_direct_errors"] == []
+    assert {"graphst_domains", "banksy_domains"} <= set(ns["adata"].obs.columns)

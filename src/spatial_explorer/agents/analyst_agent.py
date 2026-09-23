@@ -2840,6 +2840,13 @@ class AnalystAgent:
             "_direct_success_cols = []",
             "_direct_errors = []",
             "_direct_base_adata = adata",
+            "def _ladder_trim_heap():",
+            "    # hand freed pages back to the OS; glibc otherwise keeps them for reuse",
+            "    try:",
+            "        import ctypes as _ladder_ct",
+            "        _ladder_ct.CDLL('libc.so.6').malloc_trim(0)",
+            "    except Exception:",
+            "        pass",
             # Each tool runs at every rung of the granularity ladder, not only
             # at the estimated count. The estimator's measured error is about
             # one domain, and pooling the rungs into the consensus is what
@@ -2921,8 +2928,17 @@ class AnalystAgent:
                 "            del _ladder_scratch",
                 "        except NameError:",
                 "            pass",
+                # The tool bodies run at module level, so their own copies
+                # (GraphST's adata_gst / _gst_base / _ag, the runners' _ad,
+                # Novae's model) outlive the rung and pile up across rungs and
+                # tools. On mosta_e105_cci (8494 x 22385, dense X) that reached
+                # 57 GB of 62 by the third tool. Dropping them changes no input,
+                # seed or computation -- only when the memory is returned.
+                f"        for _ladder_tmp in {cls._DIRECT_TOOL_TEMPORARIES!r}:",
+                "            globals().pop(_ladder_tmp, None)",
                 "        import gc as _ladder_gc",
                 "        _ladder_gc.collect()",
+                "        _ladder_trim_heap()",
                 "n_clusters = _ladder_centre",
             ])
 
@@ -2944,6 +2960,9 @@ class AnalystAgent:
         lines.extend(cls._consensus_domain_lines())
         lines.append("adata.write_h5ad(output_h5ad_path)")
         return "\n".join(lines) + "\n"
+
+    # Module-level copies the SDD tool templates create and never need after their block.
+    _DIRECT_TOOL_TEMPORARIES = ("adata_gst", "_gst_base", "_ag", "_ad", "model", "_adept_input_adata")
 
     @classmethod
     def _consensus_domain_lines(cls) -> list[str]:
@@ -3287,6 +3306,11 @@ class AnalystAgent:
             "            _sdd_best = (_pas, list(_labs), list(_ad.obs_names), _seed, _c, _m)\n"
             "    except Exception as _e:\n"
             "        print('SDD_RESTART_FAIL: seed=' + str(_seed) + ' ' + type(_e).__name__ + ': ' + str(_e))\n"
+            # otherwise the next adata.copy() is made while this one is still alive
+            "    finally:\n"
+            "        _ad = None\n"
+            "        import gc as _sdd_gc\n"
+            "        _sdd_gc.collect()\n"
             f"if _sdd_best is None:\n    raise RuntimeError('all {tool_id} restarts failed')\n"
             "_col, _method = _sdd_best[4], _sdd_best[5]\n"
             "adata.obs[_col] = _pd.Series(_sdd_best[1], index=_sdd_best[2]).reindex(adata.obs_names).astype('category')\n"
@@ -4136,6 +4160,10 @@ class AnalystAgent:
                 "            _gst_best = (_pas, list(_labels), list(_ag.obs_names), _seed)\n"
                 "    except Exception as _gst_e:\n"
                 "        print(f'GRAPHST_RESTART_FAIL: seed={_seed} {type(_gst_e).__name__}: {_gst_e}')\n"
+                "    finally:\n"
+                "        _ag = None\n"
+                "        import gc as _gst_gc\n"
+                "        _gst_gc.collect()\n"
                 "if _gst_best is None:\n"
                 "    raise RuntimeError('all GraphST restarts failed')\n"
                 "print(f'GRAPHST_SELECTED: seed={_gst_best[3]} pas={_gst_best[0]:.4f} of {len(_gst_seeds)} restarts (blind PAS-best)')\n"
