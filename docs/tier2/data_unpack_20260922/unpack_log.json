@@ -1,0 +1,318 @@
+[
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hippocampus dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hippocampus dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 85714969,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hippocampus dataset for ST studies/mouse_hyppocampus_slideseqv2.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hippocampus dataset for ST studies/mouse_hyppocampus_slideseqv2",
+    "depth": 1,
+    "files": 2,
+    "bytes": 235403992,
+    "inner": []
+   }
+  ],
+  "seconds": 8.0
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hypothalamus dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hypothalamus dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 59627757,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hypothalamus dataset for ST studies/mHypothalamus.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hypothalamus dataset for ST studies/mHypothalamus",
+    "depth": 1,
+    "files": 4,
+    "bytes": 66909119,
+    "inner": []
+   }
+  ],
+  "seconds": 3.4
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Prefrontal Cortex dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Prefrontal Cortex dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 1437983,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Prefrontal Cortex dataset for ST studies/STARmap_mouse_PFC.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Prefrontal Cortex dataset for ST studies/STARmap_mouse_PFC",
+    "depth": 1,
+    "files": 2,
+    "bytes": 1761978,
+    "inner": []
+   }
+  ],
+  "seconds": 0.2
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Visual Cortex dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Visual Cortex dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 471002,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Visual Cortex dataset for ST studies/STARmap_mouse_visual_cortex.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Visual Cortex dataset for ST studies/STARmap_mouse_visual_cortex",
+    "depth": 1,
+    "files": 2,
+    "bytes": 5159412,
+    "inner": []
+   }
+  ],
+  "seconds": 0.2
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Human Breast Cancer Block A.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Human Breast Cancer Block A",
+  "depth": 0,
+  "files": 1,
+  "bytes": 349783596,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Human Breast Cancer Block A/BC.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Human Breast Cancer Block A/BC",
+    "depth": 1,
+    "files": 22,
+    "bytes": 546856256,
+    "inner": []
+   }
+  ],
+  "seconds": 24.9
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 178986246,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies/Embryo.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies/Embryo",
+    "depth": 1,
+    "files": 5,
+    "bytes": 845676544,
+    "inner": []
+   }
+  ],
+  "seconds": 26.2
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/SeqFish.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/SeqFish",
+  "depth": 0,
+  "files": 4,
+  "bytes": 168276194,
+  "inner": [],
+  "seconds": 5.6
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset1.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset1",
+  "depth": 0,
+  "files": 24,
+  "bytes": 192452069,
+  "inner": [],
+  "seconds": 5.8
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset2.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset2",
+  "depth": 0,
+  "files": 10,
+  "bytes": 73524663,
+  "inner": [],
+  "seconds": 2.1
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset4.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset4",
+  "depth": 0,
+  "files": 6,
+  "bytes": 48827620,
+  "inner": [],
+  "seconds": 1.4
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated Dataset3.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated Dataset3",
+  "depth": 0,
+  "files": 4,
+  "bytes": 61242636,
+  "inner": [],
+  "seconds": 1.7
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/HER2 Positive Breast Tumors.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/HER2 Positive Breast Tumors",
+  "depth": 0,
+  "files": 1,
+  "bytes": 623621445,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/HER2 Positive Breast Tumors/Her2_tumor.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/HER2 Positive Breast Tumors/Her2_tumor",
+    "depth": 1,
+    "files": 126,
+    "bytes": 1028764552,
+    "inner": []
+   }
+  ],
+  "seconds": 45.0
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior",
+  "depth": 0,
+  "files": 1,
+  "bytes": 395688859,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior/mMAMP.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior/mMAMP",
+    "depth": 1,
+    "files": 17,
+    "bytes": 1555014317,
+    "inner": []
+   }
+  ],
+  "seconds": 45.8
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Slide-seqV2.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Slide-seqV2",
+  "depth": 0,
+  "files": 3,
+  "bytes": 304154566,
+  "inner": [],
+  "seconds": 9.3
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/STARmap.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/STARmap",
+  "depth": 0,
+  "files": 7,
+  "bytes": 1498589164,
+  "inner": [],
+  "seconds": 48.2
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/new SDMBench dataset/BaristaSeq datasets.zip",
+  "dest": "data/benchmarks/sdmbench/data/new SDMBench dataset/BaristaSeq datasets",
+  "depth": 0,
+  "files": 3,
+  "bytes": 2581480,
+  "inner": [],
+  "seconds": 0.1
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/new SDMBench dataset/MERFISH datasets.zip",
+  "dest": "data/benchmarks/sdmbench/data/new SDMBench dataset/MERFISH datasets",
+  "depth": 0,
+  "files": 5,
+  "bytes": 19671584,
+  "inner": [],
+  "seconds": 0.6
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/new SDMBench dataset/SMI datasets.zip",
+  "dest": "data/benchmarks/sdmbench/data/new SDMBench dataset/SMI datasets",
+  "depth": 0,
+  "files": 5,
+  "bytes": 98179195,
+  "inner": [],
+  "seconds": 2.7
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/new SDMBench dataset/STARmap datasets.zip",
+  "dest": "data/benchmarks/sdmbench/data/new SDMBench dataset/STARmap datasets",
+  "depth": 0,
+  "files": 0,
+  "bytes": 0,
+  "inner": [],
+  "skipped": "已存在",
+  "seconds": 0.0
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Stereo.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Stereo",
+  "depth": 0,
+  "files": 3,
+  "bytes": 1406656365,
+  "inner": [],
+  "seconds": 45.1
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master.zip",
+  "dest": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master",
+  "depth": 0,
+  "files": 465,
+  "bytes": 316290960,
+  "inner": [],
+  "seconds": 14.8
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/new SDMBench dataset/10x visium datasets.zip",
+  "dest": "data/benchmarks/sdmbench/data/new SDMBench dataset/10x visium datasets",
+  "depth": 0,
+  "files": 12,
+  "bytes": 1332377609,
+  "inner": [],
+  "seconds": 42.0
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Spatial Transcript.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Spatial Transcript",
+  "depth": 0,
+  "files": 4,
+  "bytes": 2094903667,
+  "inner": [],
+  "seconds": 62.8
+ },
+ {
+  "zip": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 25–29/doi_10_5061_dryad_8t8s248__v20181103.zip",
+  "dest": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 25–29/doi_10_5061_dryad_8t8s248__v20181103",
+  "depth": 0,
+  "files": 1,
+  "bytes": 1031419408,
+  "inner": [],
+  "seconds": 25.0
+ },
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/DLPFC dataset for ST studies.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/DLPFC dataset for ST studies",
+  "depth": 0,
+  "files": 1,
+  "bytes": 2138337375,
+  "inner": [
+   {
+    "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/DLPFC dataset for ST studies/DLPFC12.zip",
+    "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/DLPFC dataset for ST studies/DLPFC12",
+    "depth": 1,
+    "files": 244,
+    "bytes": 3076709308,
+    "inner": []
+   }
+  ],
+  "seconds": 134.6
+ },
+ {
+  "zip": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/10X Visium.zip",
+  "dest": "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/10X Visium",
+  "depth": 0,
+  "files": 103,
+  "bytes": 7049546609,
+  "inner": [],
+  "seconds": 165.0
+ }
+]

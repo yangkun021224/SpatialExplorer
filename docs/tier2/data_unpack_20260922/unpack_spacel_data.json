@@ -1,0 +1,11 @@
+[
+ {
+  "zip": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/data.zip",
+  "dest": "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/data",
+  "depth": 0,
+  "files": 43,
+  "bytes": 19573477501,
+  "inner": [],
+  "seconds": 291.3
+ }
+]

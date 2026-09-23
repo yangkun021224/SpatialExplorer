@@ -1,0 +1,5 @@
+benchmark,path,total_dirs,total_files,total_bytes,archive_files_remaining,csv_count,h5_count,h5ad_count,image_count,json_count,md_count,mtx_count,parquet_count,pdf_count,png_count,py_count,r_count,rdata_count,rds_count,tsv_count,txt_count,xlsx_count
+BenchmarkST,data/derived/unpacked_benchmarks/BenchmarkST,492,1480,78273505941,0,473,28,170,58,30,4,0,0,0,38,46,0,0,0,168,241,10
+NAR2025,data/derived/unpacked_benchmarks/NAR2025,52,168,12898173553,0,48,16,32,15,14,0,0,0,0,29,0,0,0,0,13,1,0
+SDMBench,data/derived/unpacked_benchmarks/SDMBench,63,494,2802946180,0,113,0,28,0,12,2,0,0,75,24,1,57,6,1,5,36,7
+__ALL__,data/derived/unpacked_benchmarks,610,2142,93974625674,0,634,44,230,73,56,6,0,0,75,91,47,57,6,1,186,278,17
