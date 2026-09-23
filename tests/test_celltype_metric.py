@@ -57,3 +57,47 @@ def test_missing_gt_returns_empty(tmp_path):
     p = _toy(tmp_path)
     figs, recs = compute_celltype_metric(p, tmp_path, "not_a_col")
     assert recs == []
+
+
+def _bounded_run(tmp_path, own_unassigned: int = 0):
+    """A bounded adapter run: it labelled the first half of the cells, all correctly
+    except ``own_unassigned`` of them it called 'unassigned' itself; the template filled
+    the half it never saw with 'unassigned'."""
+    import anndata as ad
+
+    n = 200
+    rng = np.random.default_rng(1)
+    gt = rng.choice(np.array(["A", "B", "C", "D"]), n)
+    names = [f"cell{i}" for i in range(n)]
+    labelled = gt[: n // 2].copy()
+    labelled[:own_unassigned] = "unassigned"
+    pred_csv = tmp_path / "stamapper_predictions.csv"
+    pd.DataFrame({"cell_id": names[: n // 2], "predicted_celltype": labelled}).to_csv(pred_csv, index=False)
+    obs_pred = np.array(list(labelled) + ["unassigned"] * (n - n // 2))
+    a = ad.AnnData(
+        X=np.ones((n, 3), dtype="float32"),
+        obs=pd.DataFrame({"celltype": gt, "celltype_stamapper_labels": obs_pred}, index=names),
+    )
+    a.uns["cell_type_annotation_adapter"] = {"tool": "stamapper", "output_csv": str(pred_csv)}
+    (tmp_path / "data").mkdir()
+    fp = tmp_path / "data" / "adata_cache.h5ad"
+    a.write_h5ad(fp)
+    return fp
+
+
+def test_cells_the_adapter_never_saw_are_coverage_not_errors(tmp_path):
+    from spatial_explorer.agent_runtime.core8_figures import compute_celltype_metric
+
+    _, recs = compute_celltype_metric(_bounded_run(tmp_path), tmp_path, "celltype")
+    assert recs[0]["agent_value"] == 1.0
+    assert recs[0]["coverage"] == 0.5
+    assert recs[0]["accuracy_all_cells"] == 0.5
+    assert recs[0]["n_evaluated"] == 100
+
+
+def test_the_adapters_own_unassigned_calls_still_count_as_wrong(tmp_path):
+    from spatial_explorer.agent_runtime.core8_figures import compute_celltype_metric
+
+    _, recs = compute_celltype_metric(_bounded_run(tmp_path, own_unassigned=20), tmp_path, "celltype")
+    assert recs[0]["agent_value"] == 0.8
+    assert recs[0]["coverage"] == 0.5

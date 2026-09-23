@@ -538,15 +538,44 @@ def test_explicit_stagate_banksy_step_runs_both_verified_templates():
     assert "n_clusters = 4" in code
 
 
-def test_baseline_runner_direct_template_sets_runner_seed():
+def test_baseline_runner_direct_template_seeds_each_restart_with_the_seed_it_runs(monkeypatch, tmp_path):
+    """Every restart seeds the shared runner RNGs with the seed it then passes to the tool.
+
+    This pinned the literal ``_runner_set_seed(42)`` until the template moved to one run
+    per restart seed; running the template is what shows the pairing still holds.
+    """
+    import sys
+    import types
+
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    calls = []
+    common = types.ModuleType("baselines.runners._common")
+    common.set_seed = lambda seed: calls.append(("set_seed", seed))
+    runner = types.ModuleType("baselines.runners.banksy_runner")
+
+    def fake_run(adata, n_clusters, seed):
+        calls.append(("run", seed))
+        adata.obs["banksy_domains"] = pd.Categorical([str(i % n_clusters) for i in range(adata.n_obs)])
+        return "banksy_domains", "fake-banksy"
+
+    runner.run = fake_run
+    monkeypatch.setitem(sys.modules, "baselines.runners._common", common)
+    monkeypatch.setitem(sys.modules, "baselines.runners.banksy_runner", runner)
+    monkeypatch.setenv("SPATIAL_EXPLORER_GRAPHST_SEEDS", "3,5")
+
     code = AnalystAgent._verified_direct_code_override(
         _make_step(tools=["banksy"]),
         domain_context={"n_classes": 7},
     )
+    n = 40
+    adata = ad.AnnData(X=np.ones((n, 4)), obsm={"spatial": np.random.default_rng(0).random((n, 2))})
+    exec(compile(code, "<banksy_direct_template>", "exec"),
+         {"adata": adata, "output_h5ad_path": str(tmp_path / "out.h5ad")})
 
-    assert "from baselines.runners._common import set_seed as _runner_set_seed" in code
-    assert "_runner_set_seed(42)" in code
-    assert "_run_banksy(adata, n_clusters=n_clusters, seed=42)" in code
+    assert calls == [("set_seed", 3), ("run", 3), ("set_seed", 5), ("run", 5)]
 
 
 def test_adept_direct_override_uses_isolated_legacy_pyg_worker():

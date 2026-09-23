@@ -26,7 +26,7 @@
       "function": "spatial_domain_detection",
       "paper_or_source": "CrossBenchmark target-to-beat summary + Hu/NAR/SDMBench/BenchmarkST target table",
       "selection_reason": "Largest same-scope SDD target group among direct DLPFC paper-comparison targets: 8 target rows across ARI/NMI/PAS/CHAOS.",
-      "target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "target_file": "data/targets/sdd/sdd_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "DLPFC 12 slices"
       },
@@ -160,14 +160,14 @@
       "function": "spatial_domain_detection",
       "paper_or_source": "CrossBenchmark block F / iSTBench multi-slice DLPFC",
       "selection_reason": "Highest-metric-count SDD leaderboard group: 7 target rows across ARI/NMI/PAS/CHAOS/bASW/iLISI/GC.",
-      "target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "target_file": "data/targets/sdd/sdd_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "iSTBench DLPFC_sample1/2/3"
       },
       "local_data_or_evidence": [
-        "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1",
-        "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2",
-        "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3",
+        "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1",
+        "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2",
+        "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3",
         "docs/validation_audits/representative_execution_table_20260602.csv"
       ],
       "target_summary": {
@@ -291,12 +291,12 @@
       "function": "spatial_variable_genes",
       "paper_or_source": "Genome Biology 2025 SVG benchmark supplementary Table S1/S2",
       "selection_reason": "Selected among datasets with maximal per-dataset target rows (28: 14 Kendall + 14 auPRC) and local Agent/SVG outputs already retained.",
-      "target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "target_file": "data/targets/svg/svg_target_to_beat.csv",
       "target_filter": {
         "dataset_id": "01_10x_Visium_mouse_brain"
       },
       "local_data_or_evidence": [
-        "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+        "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
         "outputs/overnight_core8_20260604_2224/svg_full50_sparkx_moran_100/svg_trial_metrics.csv",
         "outputs/overnight_core8_20260604_2224/svg_full50_spanve_100/svg_trial_metrics.csv",
         "outputs/overnight_core8_20260604_2224/svg_full49_nnsvg_100/svg_trial_metrics.csv",
@@ -421,12 +421,12 @@
       "function": "spatial_variable_genes",
       "paper_or_source": "Genome Biology 2025 SVG benchmark supplementary Table S1/S2",
       "selection_reason": "Selected among datasets with maximal per-dataset target rows (28: 14 Kendall + 14 auPRC) and local Agent/SVG outputs already retained.",
-      "target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "target_file": "data/targets/svg/svg_target_to_beat.csv",
       "target_filter": {
         "dataset_id": "02_10x_Visium_Human_Heart_MI"
       },
       "local_data_or_evidence": [
-        "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+        "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
         "outputs/overnight_core8_20260604_2224/svg_full50_sparkx_moran_100/svg_trial_metrics.csv",
         "outputs/overnight_core8_20260604_2224/svg_full50_spanve_100/svg_trial_metrics.csv",
         "outputs/overnight_core8_20260604_2224/svg_full49_nnsvg_100/svg_trial_metrics.csv",
@@ -551,13 +551,13 @@
       "function": "cell_type_annotation",
       "paper_or_source": "STAMapper paper baseline recorded in Cell Type Annotation target table",
       "selection_reason": "Cell Type target table has exactly two paper baseline rows; both are selected.",
-      "target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "target_file": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "MERFISH_hypothalamic"
       },
       "local_data_or_evidence": [
         "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_metrics.csv",
-        "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic.zip"
+        "data/functions/celltype/raw/MERFISH_hypothalamic"
       ],
       "target_summary": {
         "target_row_count": 1,
@@ -668,13 +668,13 @@
       "function": "cell_type_annotation",
       "paper_or_source": "STAMapper paper baseline recorded in Cell Type Annotation target table",
       "selection_reason": "Cell Type target table has exactly two paper baseline rows; both are selected.",
-      "target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "target_file": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "MERFISH_retina"
       },
       "local_data_or_evidence": [
         "outputs/overnight_core8_20260604_2224/cell_type_recommended_v1_all15_metrics.csv",
-        "data/datasets/Cell_Type_Annotation/data/MERFISH_retina.zip"
+        "data/functions/celltype/raw/MERFISH_retina"
       ],
       "target_summary": {
         "target_row_count": 1,
@@ -795,14 +795,14 @@
       "function": "deconvolution",
       "paper_or_source": "Deconvolution benchmark article / STdeconv supplementary workbook 41467_2023_37168_MOESM6_ESM.xlsx",
       "selection_reason": "Deconvolution target table has exactly two maximal figure leaderboards, each 36 rows (18 methods x JSD/RMSE).",
-      "target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "target_file": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "seqFISH+ 10000 genes",
         "source_table_or_figure": "Figure 3A seqFISH+ 10000 genes"
       },
       "local_data_or_evidence": [
-        "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
-        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+        "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+        "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
       ],
       "target_summary": {
         "target_row_count": 36,
@@ -892,14 +892,14 @@
       "function": "deconvolution",
       "paper_or_source": "Deconvolution benchmark article / STdeconv supplementary workbook 41467_2023_37168_MOESM6_ESM.xlsx",
       "selection_reason": "Deconvolution target table has exactly two maximal figure leaderboards, each 36 rows (18 methods x JSD/RMSE).",
-      "target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "target_file": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "MERFISH 100 um",
         "source_table_or_figure": "Figure 3B MERFISH 100 um"
       },
       "local_data_or_evidence": [
-        "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
-        "data/datasets/Deconvolution/data/MERFISH.zip"
+        "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+        "data/functions/deconv/raw/archives/MERFISH.zip"
       ],
       "target_summary": {
         "target_row_count": 36,
@@ -961,15 +961,15 @@
       "function": "cell_communication",
       "paper_or_source": "Spatial CCI benchmark / Benchmarking-CCI CCI_Benchmark_Metrics.xlsx",
       "selection_reason": "Selected by target-row count: DLPFC_S36B has 43 rows; MOSTA_S37B_detail ties for second at 39 rows and was chosen over Xenium_S38B_detail because local MOSTA expression/evidence is currently easier to map.",
-      "target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "target_file": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "DLPFC_S36B"
       },
       "local_data_or_evidence": [
-        "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
-        "data/derived/cell_communication_trials/cci_target_comparison.v1.json",
-        "data/derived/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
-        "data/derived/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json"
+        "data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx",
+        "data/derived/_audits/cell_communication_trials/cci_target_comparison.v1.json",
+        "data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
+        "data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json"
       ],
       "target_summary": {
         "target_row_count": 43,
@@ -1185,13 +1185,13 @@
       "function": "cell_communication",
       "paper_or_source": "Spatial CCI benchmark / Benchmarking-CCI CCI_Benchmark_Metrics.xlsx",
       "selection_reason": "Selected by target-row count: DLPFC_S36B has 43 rows; MOSTA_S37B_detail ties for second at 39 rows and was chosen over Xenium_S38B_detail because local MOSTA expression/evidence is currently easier to map.",
-      "target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "target_file": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
       "target_filter": {
         "dataset_scope": "MOSTA_S37B_detail"
       },
       "local_data_or_evidence": [
-        "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
-        "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+        "data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx",
+        "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
         "outputs/overnight_core8_20260604_2224/cci_commot_table_s3_wide_cells300_lr80_mouse_20260605/cci_native_trial_summary.v1.json",
         "outputs/agent_runtime_representative_top4_20260611/cci_only_paper_aligned_fix2_20260611/postrun/representative_top4_paper_target_gap_report.v1.json",
         "outputs/agent_runtime_representative_top4_20260611/cci_only_paper_aligned_fix2_20260611/postrun/representative_topn_status_report.v1.json",

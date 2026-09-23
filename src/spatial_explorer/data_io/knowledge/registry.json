@@ -36,6 +36,11 @@
       "template": "templates/cosmx_load.py",
       "spec": "specs/cosmx.md",
       "variants": []
+    },
+    "starmap": {
+      "template": "templates/starmap_load.py",
+      "spec": "specs/starmap.md",
+      "variants": []
     }
   }
 }

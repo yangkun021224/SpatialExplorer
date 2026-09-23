@@ -155,7 +155,9 @@ def test_inject_fix_step_happy_path(monkeypatch):
     # Skill tools merged before raw tools (dedup, preserves order)
     assert step.selected_tools[0] == "banksy"
     assert "graphst" in step.selected_tools
-    assert captured["max_tokens"] == 400
+    # d889b35 raised the small budgets: a thinking-enabled upstream spends tokens on
+    # reasoning before it writes the JSON, and 400 truncated the fix step.
+    assert captured["max_tokens"] >= 2000
 
 
 def test_inject_fix_step_name_truncated_to_80_chars(monkeypatch):

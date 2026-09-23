@@ -1058,6 +1058,22 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
         mask = valid_gt_mask(adata.obs[gt_col]).to_numpy()
         pred_s = adata.obs[pred_col].astype("string")
         mask = mask & pred_s.notna().to_numpy() & (pred_s.str.len().fillna(0).to_numpy() > 0)
+        mask_all = mask.copy()
+        # The template fills cells the adapter never saw (a bounded run subsamples) with
+        # 'unassigned'. Scoring those as wrong measures the subsample, not the tool: a
+        # 64k-cell MERFISH run that labelled 9.4k cells read 0.07. Score the cells the
+        # adapter returned -- its own 'unassigned' calls still count as wrong -- and report
+        # the coverage next to it, plus the strict all-cells figure.
+        adapter_info = adata.uns.get("cell_type_annotation_adapter") or {}
+        pred_csv = adapter_info.get("output_csv") if isinstance(adapter_info, dict) else None
+        coverage = None
+        if pred_csv and Path(str(pred_csv)).exists():
+            import pandas as pd
+
+            ran_on_ids = set(pd.read_csv(str(pred_csv), usecols=["cell_id"])["cell_id"].astype(str))
+            ran_on = adata.obs_names.astype(str).isin(ran_on_ids)
+            coverage = float(ran_on.sum()) / float(max(1, adata.n_obs))
+            mask = mask & ran_on
         if int(mask.sum()) < 10:
             return figs, records
         y_true = adata.obs[gt_col].astype(str).to_numpy()[mask]
@@ -1071,14 +1087,26 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
             pass
         acc = float(accuracy_score(y_true, y_pred))
         macro = float(f1_score(y_true, y_pred, average="macro", zero_division=0))
+        acc_all = acc
+        if coverage is not None and int(mask_all.sum()) > int(mask.sum()):
+            y_true_all = adata.obs[gt_col].astype(str).to_numpy()[mask_all]
+            y_pred_all = adata.obs[pred_col].astype(str).to_numpy()[mask_all]
+            try:
+                from spatial_explorer.core5.cell_type_metrics import harmonize_predicted_labels
+                y_pred_all = harmonize_predicted_labels(list(y_pred_all), list(y_true_all))
+            except Exception:
+                pass
+            acc_all = float(accuracy_score(y_true_all, y_pred_all))
         rec = {"function": "cell_type_annotation",
                "metric": "Accuracy",
                "agent_value": round(acc, 4),
                "agent_method": str(pred_col).replace("celltype_", "").replace("_labels", ""),
                "macro_f1": round(macro, 4),
                "n_evaluated": int(mask.sum()),
+               "coverage": round(coverage, 4) if coverage is not None else None,
+               "accuracy_all_cells": round(acc_all, 4),
                "n_classes": int(len(set(y_true.tolist()))),
-               "selection_basis": "predicted vs GT cell-type labels"}
+               "selection_basis": "predicted vs GT cell-type labels, on the cells the adapter labelled"}
         if targets and "Accuracy" in targets:
             tv, tm = targets["Accuracy"]
             rec.update({"target_value": round(float(tv), 4), "best_method": tm,

@@ -559,7 +559,9 @@ def test_core8_functions_have_direct_template_and_summary_contracts():
 
     expected_tokens = {
         "quality_control": "QC_EVIDENCE",
-        "spatial_domain_detection": "domain column evidence",
+        # 74f62aa made the SDD summary report the columns it actually produced
+        # instead of claiming evidence; that phrase is its evidence marker now.
+        "spatial_domain_detection": "domain columns actually produced",
         "spatial_variable_genes": "SVG_EVIDENCE",
         "cell_type_annotation": "CELLTYPE_EVIDENCE",
         "deconvolution": "DECONVOLUTION_ADAPTER_EVIDENCE",

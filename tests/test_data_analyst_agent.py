@@ -304,7 +304,12 @@ class TestDataAnalystAgent:
         assert result_adata is adata  # same object, no modification
         assert agent._agent_invoked is False
 
-    def test_never_raise_with_broken_inputs(self):
+    # These two exercise the never-raise contract. Without a patch they reach
+    # llm_call, which makes a real network request and waits on it (the test
+    # timed out at 200 s); an unavailable LLM is exactly the failure the agent
+    # must survive, so the patch makes llm_call raise instead.
+    @patch("spatial_explorer.agents.llm_utils.llm_call", side_effect=RuntimeError("LLM unavailable in tests"))
+    def test_never_raise_with_broken_inputs(self, _llm):
         """Agent must not crash even with completely broken inputs."""
         adata = _make_bad_adata_nan_coords()
         agent = DataAnalystAgent(
@@ -320,7 +325,8 @@ class TestDataAnalystAgent:
         assert ctx is not None
         assert ctx.validation_status in ("failed", "passed")
 
-    def test_never_raise_with_none_adata(self):
+    @patch("spatial_explorer.agents.llm_utils.llm_call", side_effect=RuntimeError("LLM unavailable in tests"))
+    def test_never_raise_with_none_adata(self, _llm):
         """Agent must handle edge cases gracefully."""
         agent = DataAnalystAgent(
             h5ad_path="/tmp/test.h5ad",

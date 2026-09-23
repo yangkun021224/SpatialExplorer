@@ -14,9 +14,9 @@
 | 3 | 简单流程测试：`scripts/simple_flow_test.py`（预注册 `prereg/simple_flow_test_20260923.md`） | ✅ |
 | A | 工具接入矩阵：`scripts/verify_tool_matrix.py`，每个工具在真实模板路径上跑一次（轻量） | ✅ 见下表 |
 | B | 工具池对齐：矩阵里通过、但不在选择池的候选工具补进 `selection_policy` | 非 SDD 已做；SDD 见决策 2 |
-| C | 每个数据集跑通：`scripts/verify_dataset_matrix.py`，104 个基准 × 默认工具 × 流水线自己的打分钩子 | 进行中 |
-| D | 整体流程：`run_agent --core8-pipeline` 在代表性数据集上端到端 | 待做 |
-| E | 单元测试：路径修复后 68 失败 / 2334 通过（修复前 94 / 2272） | 进行中 |
+| C | 每个数据集跑通：`scripts/verify_dataset_matrix.py`，104 个基准 × 默认工具 × 流水线自己的打分钩子 | ✅ 104/104 跑通并打出分，见下 |
+| D | 整体流程：`run_agent --core8-pipeline` 在代表性数据集上端到端（预注册 `prereg/core8_e2e_20260923.md`） | 进行中 |
+| E | 单元测试：68 个既有失败已修掉约 25 个，余下见问题 10 | 进行中 |
 
 ## A 阶段结果：工具接入矩阵（轻量配置、真实模板路径）
 
@@ -33,9 +33,21 @@ PASS = 适配器产出结果且没有触发兜底。SDD 用 `scripts/matrix_cell
 | 细胞通讯 | ipmn_lg1_cci | 8/9 | spatalk（见问题 6） |
 | 通路富集 | dlpfc151673_visium | 7 | — |
 | 基因调控网络 | dlpfc151673_visium | 8 | — |
-| 空间域识别 | dlpfc151673_visium | 14+（跑完后补） | nicheformer（缺预训练权重）、spado（需反卷积输入）、graphst_with_paste（需 ≥2 张切片）；spatialpca、staligner 进行中 |
+| 空间域识别 | dlpfc151673_visium | 20/24 | nicheformer（缺预训练权重）、spado（需反卷积输入）、graphst_with_paste（需 ≥2 张切片）、spatialpca（单次重启 >30 分钟） |
 
 逐工具明细：`outputs/tool_matrix_20260923/SUMMARY.md`（不入库）。
+
+## C 阶段结果：逐数据集跑通（默认工具、轻量配置、流水线打分钩子）
+
+| 功能 | 数据集 | 默认工具 | 结果（轻量，不可引用） |
+|---|---:|---|---|
+| SVG | 50 | SPARK-X | Kendall 中位数 0.90；与论文 SPARK-X 逐数据集差值中位数 0.000、最大 ±0.004（47/50 覆盖全部基因） |
+| 反卷积 | 32 | SpatialDWLS | PCC 中位数 0.70（论文同方法 0.82）；偏低集中在细胞类型多的数据集（128 / 54 类），轻量配置只取 120 个 spot、600 个参考细胞 |
+| 空间域识别 | 12（DLPFC-12） | GraphST（单次重启） | ARI 0.43–0.68 |
+| 细胞通讯 | 9 | SpaCCI | 通路 F1 0.19–0.91（IPMN 的数不可引用，见问题 1） |
+| 细胞类型 | 1（6.4 万细胞） | STAMapper | 在工具实际标注的细胞上准确率 0.46，覆盖率 15%（轻量抽样） |
+
+明细：`outputs/dataset_matrix_20260923/SUMMARY.md`（不入库）。
 
 ## 这一轮修掉的问题（都在真实路径上复验过）
 
@@ -54,6 +66,8 @@ PASS = 适配器产出结果且没有触发兜底。SDD 用 `scripts/matrix_cell
 | 独立环境里用 rpy2 的 runner | 直接用 `<env>/bin/python` 调时 rpy2 嵌入环境自带 R 4.3，却读系统 R 4.6 的库，mclust 挂死 | `_common.py`：环境自带 R 时设 `R_HOME` 指向它 |
 | **R 端写 CSV 的全部适配器** | 反卷积 dataset4 的 PCC = −0.16（论文 0.87） | 细胞类型名 "NK,NKT and T cells" 含逗号，`write.csv(quote = FALSE)` 让表头多出一列、整体错位。16 处全部改回默认引号；dataset4 复跑 PCC 0.80。守卫测试 `tests/test_r_csv_quoting.py` |
 | 细胞通讯物种 | 小鼠 MOSTA 用了人类 CellPhoneDB：0 条互作，F1 0 | 没有 DataScout 猜测时按基因名推断物种（SpaCCI / CellChat / SpatialDM）；复跑 F1 0.46 |
+| 细胞类型打分钩子 | 6.4 万细胞的轻量运行准确率 0.07 | 模板把没抽到的细胞填成 `unassigned`，钩子当成错误预测；改为只在适配器实际标注的细胞上计分并报告覆盖率（工具自己判的 `unassigned` 仍算错），另给全部细胞的严格准确率 |
+| 工具矩阵 harness | 细胞类型钩子读不到预测列 | 真实流水线每步后有持久化单元写回 ADATA_PATH，worker 补上同样的写回 |
 
 ## 新增的打分钩子（C 阶段需要，流水线跑完后自动调用）
 
@@ -94,3 +108,11 @@ PASS = 适配器产出结果且没有触发兜底。SDD 用 `scripts/matrix_cell
    300 个基因（细胞类型多的数据集明显偏低，如 dataset1 的 128 类）；SDD 只跑一次重启。
 9. **冒烟结果曾经过期**：SVG 检查逻辑修正后 `benchmark_dataset_smoke.json` 没有重新生成（50 条仍是旧的 FAIL），
    C 阶段的 SVG 通道因此拿到 0 个数据集。已重跑（104/104），并让编排脚本在清单为空时直接报错。
+10. **单元测试余下的失败**（E 阶段）：
+    - 约 20 个依赖已清理的历史运行产物（`outputs/overnight_core8_20260604_2224/…`、`docs/validation_audits/…` 等），
+      审计如实报"缺本地证据"。不会为了通过而删证据条目；计划改为"产物缺失时显式跳过并写明原因"。
+    - `docs/leaderboard10_20260609/` 的派生审计产物（执行清单、打分预检等 30 多个 JSON）记录的是数据重组前的路径，
+      需要按构建链重新生成；源清单的目标表与数据路径已改到新位置（27 处）。
+    - 已修：清单路径、CCI 真值表来源（按新位置重新抽取，内容逐项一致）、数据分析智能体测试的网络隔离、
+      tools.json 计数、STARmap 知识库条目（6 月测试就期望它，但条目没进仓库）、若干过时字面量改为断言行为。
+

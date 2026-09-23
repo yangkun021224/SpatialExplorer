@@ -10,6 +10,7 @@ fields + allowed enum values" level so Q1-2 edits don't break CI.
 from __future__ import annotations
 
 import json
+import re
 
 
 _REQUIRED_TOP_LEVEL = {"id", "name", "category"}
@@ -47,7 +48,14 @@ def test_tools_json_description_count_matches_registry(real_tools_json_path):
         data = json.load(f)
     description = data.get("description", "")
     tools = data["tools"]
-    assert f"{len(tools)} Verified Tools" in description
+    # The wording changes ("150 Verified Tools" -> "150 Tools (140 verified + 10 ...)");
+    # what must hold is that the numbers in it add up to the registry.
+    total = re.search(r"(\d+)\s+(?:Verified\s+)?Tools", description)
+    assert total, f"no tool count in description: {description!r}"
+    assert int(total.group(1)) == len(tools)
+    parts = re.search(r"\((\d+)\s+verified\s*\+\s*(\d+)\b", description)
+    if parts:
+        assert int(parts.group(1)) + int(parts.group(2)) == len(tools)
 
 
 def test_every_tool_has_required_top_level_fields(real_tools_json_path):
