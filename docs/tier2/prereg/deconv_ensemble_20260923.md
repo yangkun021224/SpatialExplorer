@@ -67,3 +67,10 @@ Cell2location 车道暂停，待适配器修好后另行补跑。
 - Cell2location：见上一条补充，暂停。
 停掉 STRIDE（默认主题数版）与 RCTD（full 版）两条车道，按上述配置在 `outputs/full_20260923_deconv_{stride,rctd}_sb/` 重跑全部 32 个；
 集成只用这一版。之前各版的结果保留作记录。
+
+## 补充（2026-09-23 20:0x，Cell2location 修好；仍在计算任何集成分数之前）
+
+缺陷定位：适配器给非摊销的空间模型传了小批量 `batch_size`，局部变量停在先验上。改为 `batch_size=None`（与教程、
+基准脚本一致）后，dataset3 真实路径 PCC 0.825 / SSIM 0.754 / RMSE 0.143 / JSD 0.222，论文 0.824 / 0.758 / 0.145 / 0.217。
+Cell2location 重新纳入本实验，在 `outputs/full_20260923_deconv_c2l_sb/` 跑全部 32 个（每个约 41 分钟，GPU，
+与 CPU 上的 STRIDE / RCTD 并行）。退化输出规则保留。
