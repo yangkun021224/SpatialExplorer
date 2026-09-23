@@ -56,3 +56,14 @@ N_cells_per_location=30、detection_alpha=200、参考 batch 2500 / 空间全量
 为此新增一条**不看真值**的纳入标准：某工具的比例矩阵在所有 spot 上的逐列标准差平均值 < 0.01 时视为输出退化，
 不纳入该数据集的集成与挑选。它只看预测本身，不看真值；Cell2location 的全量输出（0.003）会因此被排除。
 Cell2location 车道暂停，待适配器修好后另行补跑。
+
+## 补充（2026-09-23 18:5x，一次核对全部参与工具的基准脚本）
+
+逐个发现配置偏差、逐个重跑太慢，改为把本实验用到的工具与 SpatialBenchmarking `Codes/Deconvolution/` 下的脚本一次核完：
+- STRIDE（`STRIDE_pipeline.sh`）：只给 `--normalize`，其余用 STRIDE 默认值，**全部基因**交给 STRIDE 自己选。
+  → 主题数按源码默认（上一条补充），并且 `--benchmark` 下不再预先截到 5000 个高变基因。
+- RCTD（`RCTD_pipeline.r`）：全部基因、剔除少于 25 个细胞的类型、`doublet_mode = 'full'`。→ 同样不再预先截基因。
+- SpatialDWLS：F 阶段已与论文逐数据集吻合，不动。
+- Cell2location：见上一条补充，暂停。
+停掉 STRIDE（默认主题数版）与 RCTD（full 版）两条车道，按上述配置在 `outputs/full_20260923_deconv_{stride,rctd}_sb/` 重跑全部 32 个；
+集成只用这一版。之前各版的结果保留作记录。

@@ -497,7 +497,16 @@ def run_cell2location_deconvolution_adapter(
         raise ValueError("reference and spatial h5ad have no overlapping genes")
     reference = reference[:, common_genes].copy()
     spatial = spatial[:, common_genes].copy()
-    reference = _select_hvg(reference, max_genes=max_genes)
+    if os.environ.get("SPATIAL_EXPLORER_DECONV_CELL2LOCATION_GENE_FILTER", "hvg").lower() == "cell2location":
+        # SpatialBenchmarking's Cell2location_pipeline.py: sc.pp.filter_genes(min_cells=1), then
+        # cell2location's filter_genes(cell_count_cutoff=5, cell_percentage_cutoff2=0.03, nonz_mean_cutoff=1.12)
+        from cell2location.utils.filtering import filter_genes
+
+        reference = reference[:, np.asarray((_dense_matrix(reference.X) > 0).sum(axis=0)).ravel() >= 1].copy()
+        selected = filter_genes(reference, cell_count_cutoff=5, cell_percentage_cutoff2=0.03, nonz_mean_cutoff=1.12)
+        reference = reference[:, selected].copy()
+    else:
+        reference = _select_hvg(reference, max_genes=max_genes)
     spatial = spatial[:, reference.var_names].copy()
 
     rng = np.random.default_rng(seed)
@@ -1597,6 +1606,8 @@ def run_rctd_deconvolution_adapter(
     seed: int = 13,
 ) -> Path:
     """Run bounded RCTD/spacexr deconvolution and write deconvolution_result.v1."""
+    # SpatialBenchmarking hands this tool every gene and lets it pick its own; 0 = no HVG cap
+    max_genes = int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_MAX_GENES", max_genes))
     import anndata as ad
     from spatial_explorer.bridges.r_bridge import run_rscript
 
@@ -2520,6 +2531,8 @@ def run_stride_deconvolution_adapter(
     ntopics: list[int] | None = None,
 ) -> Path:
     """Run bounded original STRIDE deconvolution and write deconvolution_result.v1."""
+    # SpatialBenchmarking hands this tool every gene and lets it pick its own; 0 = no HVG cap
+    max_genes = int(os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_MAX_GENES", max_genes))
     import anndata as ad
 
     out_dir.mkdir(parents=True, exist_ok=True)

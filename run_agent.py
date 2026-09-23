@@ -2640,6 +2640,18 @@ BENCHMARK_ENV = {
     # SpatialBenchmarking's Codes/Deconvolution/RCTD_pipeline.r: run.RCTD(myRCTD, doublet_mode = 'full');
     # the adapter's 'doublet' allows at most two cell types a spot
     "SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE": "full",
+    # SpatialBenchmarking's STRIDE_pipeline.sh and RCTD_pipeline.r pass every gene; the tools select their own
+    "SPATIAL_EXPLORER_DECONV_STRIDE_MAX_GENES": "0",
+    "SPATIAL_EXPLORER_DECONV_RCTD_MAX_GENES": "0",
+    # SpatialBenchmarking's Codes/Deconvolution/Cell2location_pipeline.py: filter_genes selection,
+    # N_cells_per_location=30, detection_alpha=200, reference batch 2500 / spatial full batch, 1000
+    # posterior samples, GPU (epochs 250 / 30000 come from the fidelity table's Tier-2)
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_GENE_FILTER": "cell2location",
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_N_CELLS_PER_LOCATION": "30",
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_DETECTION_ALPHA": "200",
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_BATCH_SIZE": "2500",
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_POSTERIOR_SAMPLES": "1000",
+    "SPATIAL_EXPLORER_DECONV_CELL2LOCATION_ACCELERATOR": "auto",
     "SPATIAL_EXPLORER_CCI_MAX_CELLS": "10000",
     "SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS": "0",   # 0 = full CellChatDB (no LR truncation)
 }
