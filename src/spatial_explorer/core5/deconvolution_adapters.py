@@ -583,9 +583,14 @@ def run_cell2location_deconvolution_adapter(
         N_cells_per_location=float(os.environ.get("SPATIAL_EXPLORER_DECONV_CELL2LOCATION_N_CELLS_PER_LOCATION", "8")),
         detection_alpha=float(os.environ.get("SPATIAL_EXPLORER_DECONV_CELL2LOCATION_DETECTION_ALPHA", "20")),
     )
+    # The spatial model is not amortised: every location has its own abundance variables, and
+    # cell2location trains them on the full data (batch_size=None, as its tutorial and
+    # SpatialBenchmarking do). Minibatches left them at their prior -- near-constant
+    # proportions across spots (per-type std 0.003 on SB dataset3 vs 0.11-0.24 full-data).
+    spatial_batch = os.environ.get("SPATIAL_EXPLORER_DECONV_CELL2LOCATION_SPATIAL_BATCH_SIZE", "").strip()
     model.train(
         max_epochs=cell2location_epochs,
-        batch_size=min(batch_size, max(1, spatial.n_obs)),
+        batch_size=int(spatial_batch) if spatial_batch else None,
         train_size=1.0,
         accelerator=accelerator,
         enable_progress_bar=False,

@@ -1515,6 +1515,8 @@ def test_run_cell2location_deconvolution_adapter_writes_schema(monkeypatch, tmp_
             )
             return adata
 
+    spatial_train_batches = []
+
     class FakeCell2location:
         @staticmethod
         def setup_anndata(adata):
@@ -1526,6 +1528,7 @@ def test_run_cell2location_deconvolution_adapter_writes_schema(monkeypatch, tmp_
 
         def train(self, max_epochs, **kwargs):
             self.max_epochs = max_epochs
+            spatial_train_batches.append(kwargs.get("batch_size", "missing"))
 
         def export_posterior(self, adata, sample_kwargs=None, **kwargs):
             adata.obsm["q05_cell_abundance_w_sf"] = pd.DataFrame(
@@ -1553,6 +1556,8 @@ def test_run_cell2location_deconvolution_adapter_writes_schema(monkeypatch, tmp_
 
     payload = json.loads(result_path.read_text(encoding="utf-8"))
     matrix = pd.read_csv(payload["output_csv"], index_col=0)
+    # the non-amortised spatial model trains on the full data; minibatches left it at its prior
+    assert spatial_train_batches == [None]
     assert payload["schema_version"] == "deconvolution_result.v1"
     assert payload["tool"] == "cell2location"
     assert payload["mode"] == "cell2location_regression_abundance"
