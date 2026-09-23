@@ -1142,6 +1142,20 @@ def _read_berglund_std_output_matrix(output_prefix: Path, *, spot_names: list[st
     )
 
 
+def _read_berglund_gene_factor_profiles(output_prefix: Path, *, factor_names: list[str]) -> pd.DataFrame:
+    """std-poisson's gene x factor contributions, as factors x genes named like the spot matrix."""
+    for name in ("experiment0000-contributions_gene_type.tsv.gz", "contributions_gene_type.tsv.gz"):
+        path = Path(output_prefix.as_posix() + name)
+        if path.exists():
+            profiles = pd.read_csv(path, sep="\t", index_col=0)
+            if profiles.shape[1] != len(factor_names):
+                raise ValueError(f"{path.name} has {profiles.shape[1]} factors, spot matrix has {len(factor_names)}")
+            profiles.columns = factor_names
+            profiles.index = profiles.index.astype(str)
+            return profiles.T
+    raise FileNotFoundError(f"no std-poisson gene contributions under {output_prefix.parent}")
+
+
 def _run_stride_deconvolve(**kwargs: Any) -> None:
     """Run the local STRIDE package entrypoint.
 
@@ -1274,6 +1288,56 @@ def _write_spotlight_marker_csv(
     path.parent.mkdir(parents=True, exist_ok=True)
     marker_frame.to_csv(path, index=False)
     return path
+
+
+def _name_latent_factors_by_reference(
+    factor_profiles: pd.DataFrame,
+    *,
+    reference_h5ad: Path,
+    label_column: str,
+    max_reference_cells: int = 0,
+    seed: int = 13,
+) -> tuple[dict[str, str], pd.DataFrame]:
+    """Name reference-free latent factors after the best-matching reference cell type.
+
+    ``factor_profiles`` is factors x genes (STdeconvolve beta, std-poisson gene contributions).
+    Each factor is Pearson-correlated with every reference cell type's mean expression profile on
+    the shared genes and takes the best match (STdeconvolve's vignette annotates topics this way,
+    getCorrMtx on beta vs reference profiles). Several factors may map to one type.
+    """
+    import anndata as ad
+
+    reference = ad.read_h5ad(reference_h5ad)
+    if label_column not in reference.obs:
+        raise ValueError(f"reference h5ad missing label column: {label_column}")
+    reference = reference[reference.obs[label_column].notna()]
+    shared = reference.var_names.intersection(pd.Index(factor_profiles.columns.astype(str)))
+    if len(shared) < 3:
+        raise ValueError(f"only {len(shared)} genes shared between factor profiles and reference")
+    reference = reference[:, shared]
+    if max_reference_cells > 0 and reference.n_obs > max_reference_cells:
+        keep = np.sort(np.random.default_rng(seed).choice(reference.n_obs, size=max_reference_cells, replace=False))
+        reference = reference[keep]
+    x = _dense_matrix(reference.X).astype(float)
+    x[~np.isfinite(x)] = 0.0
+    labels = reference.obs[label_column].astype(str).to_numpy()
+    type_profiles = pd.DataFrame(
+        {label: x[labels == label].mean(axis=0) for label in sorted(set(labels))}, index=shared
+    ).T
+    factors = factor_profiles.loc[:, shared].astype(float)
+    corr = pd.DataFrame(
+        np.corrcoef(factors.to_numpy(), type_profiles.to_numpy())[: len(factors), len(factors):],
+        index=factors.index.astype(str),
+        columns=type_profiles.index,
+    ).fillna(-1.0)
+    mapping = {str(factor): str(corr.loc[factor].idxmax()) for factor in corr.index}
+    return mapping, corr
+
+
+def _aggregate_factors_to_cell_types(matrix: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFrame:
+    """Spot x factor proportions -> spot x cell type, summing the factors named after each type."""
+    named = matrix.rename(columns=mapping)
+    return named.T.groupby(level=0).sum().T
 
 
 def _write_reference_profile_csv(
@@ -3358,9 +3422,36 @@ def run_berglund_deconvolution_adapter(
         f"types={n_factors}, iterations={iterations}",
         "uses local std-poisson binary from Berglund et al. source, not retained prediction CSV",
         f"parsed native std-poisson spot-factor matrix: {raw_matrix_path.name}",
-        "Berglund/std-poisson is reference-free factorization here; output columns are latent factors, not named biological cell types",
-        "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",
     ]
+    naming: dict[str, Any] = {}
+    try:
+        gene_profiles = _read_berglund_gene_factor_profiles(output_prefix, factor_names=list(theta.columns))
+        mapping, corr = _name_latent_factors_by_reference(
+            gene_profiles,
+            reference_h5ad=reference_h5ad,
+            label_column=label_column,
+            max_reference_cells=max_reference_cells,
+            seed=seed,
+        )
+    except (FileNotFoundError, OSError, ValueError, KeyError) as exc:
+        warnings.append(
+            "Berglund/std-poisson is reference-free factorization; factors left unnamed "
+            f"(no usable reference for naming: {exc})"
+        )
+    else:
+        corr_csv = out_dir / "berglund_factor_celltype_correlation.v1.csv"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        corr.to_csv(corr_csv)
+        theta = _aggregate_factors_to_cell_types(theta, mapping)
+        naming = {
+            "factor_to_cell_type": mapping,
+            "factor_naming": "pearson(factor gene contributions, reference cell-type mean profile), best match per factor",
+            "factor_celltype_correlation_csv": corr_csv.as_posix(),
+        }
+        warnings.append(
+            "factors named after the best-correlated reference cell type; reference types no factor "
+            "matched are absent (proportion 0), several factors can share one type"
+        )
     source_root = Path(os.environ.get("SPATIAL_EXPLORER_BERGLUND_SOURCE_ROOT", DEFAULT_BERGLUND_SOURCE_ROOT.as_posix()))
     return _write_deconvolution_contract(
         tool="berglund",
@@ -3369,7 +3460,7 @@ def run_berglund_deconvolution_adapter(
         out_dir=out_dir,
         spatial_dataset=spatial_h5ad,
         reference_dataset=reference_h5ad if reference_h5ad else None,
-        label_column=None,
+        label_column=label_column if naming else None,
         n_genes=int(spatial.n_vars),
         warnings=warnings,
         extra_payload={
@@ -3378,9 +3469,10 @@ def run_berglund_deconvolution_adapter(
             "raw_theta": raw_matrix_path.as_posix(),
             "raw_matrix_kind": raw_matrix_path.name,
             "spot_name_map_csv": spot_map_csv.as_posix(),
-            "n_factors": int(theta.shape[1]),
+            "n_factors": int(n_factors),
             "max_reference_cells": int(max_reference_cells),
             "label_column_requested": label_column,
+            **naming,
         },
     )
 
@@ -3459,6 +3551,9 @@ if (nrow(theta) == 0 || ncol(theta) == 0) {
 colnames(theta) <- paste0("topic_", seq_len(ncol(theta)))
 composition <- row_normalize(theta)
 write.csv(composition, inputs$output_csv)
+beta <- as.matrix(bt$beta)
+rownames(beta) <- paste0("topic_", seq_len(nrow(beta)))
+write.csv(beta, inputs$beta_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "stdeconvolve",
@@ -3496,8 +3591,6 @@ def run_stdeconvolve_deconvolution_adapter(
     import anndata as ad
     from spatial_explorer.bridges.r_bridge import run_rscript
 
-    del reference_h5ad, max_reference_cells, label_column
-
     out_dir.mkdir(parents=True, exist_ok=True)
     spatial = ad.read_h5ad(spatial_h5ad)
     spatial = _select_hvg(spatial, max_genes=max_genes)
@@ -3522,6 +3615,7 @@ def run_stdeconvolve_deconvolution_adapter(
         "spatial_h5ad": spatial_h5ad.as_posix(),
         "spatial_expr_csv": spatial_expr_csv.as_posix(),
         "output_csv": output_csv.as_posix(),
+        "beta_csv": (out_dir / "stdeconvolve_topic_beta.v1.csv").resolve().as_posix(),
         "seed": int(seed),
         "min_k": min_k,
         "max_k": max(min_k, max_k),
@@ -3555,6 +3649,32 @@ def run_stdeconvolve_deconvolution_adapter(
     if not output_csv.exists():
         raise ValueError("STdeconvolve adapter output_csv does not exist")
     matrix = pd.read_csv(output_csv, index_col=0)
+    result["warnings"] = list(result.get("warnings") or warnings)
+    beta_csv = out_dir / "stdeconvolve_topic_beta.v1.csv"
+    try:
+        mapping, corr = _name_latent_factors_by_reference(
+            pd.read_csv(beta_csv, index_col=0),
+            reference_h5ad=reference_h5ad,
+            label_column=label_column,
+            max_reference_cells=max_reference_cells,
+            seed=seed,
+        )
+    except (FileNotFoundError, OSError, ValueError, KeyError) as exc:
+        result["warnings"].append(f"topics left unnamed (no usable reference for naming): {exc}")
+    else:
+        corr_csv = out_dir / "stdeconvolve_topic_celltype_correlation.v1.csv"
+        corr.to_csv(corr_csv)
+        matrix = _aggregate_factors_to_cell_types(matrix, mapping)
+        result["topic_to_cell_type"] = mapping
+        result["topic_naming"] = "pearson(topic beta, reference cell-type mean profile), best match per topic"
+        result["topic_celltype_correlation_csv"] = corr_csv.as_posix()
+        result["label_column"] = label_column
+        result["reference_dataset"] = Path(reference_h5ad).as_posix()
+        result["warnings"] = [w for w in result["warnings"] if "not named biological cell types" not in w]
+        result["warnings"].append(
+            "topics named after the best-correlated reference cell type; reference types no topic "
+            "matched are absent (proportion 0), several topics can share one type"
+        )
     normalized = _normalize_with_unassigned(matrix)
     normalized.to_csv(output_csv, index_label="spot_id")
     result["n_spots"] = int(normalized.shape[0])
@@ -3562,7 +3682,6 @@ def run_stdeconvolve_deconvolution_adapter(
     result["n_reference_items"] = int(normalized.shape[1])
     result["cell_type_names"] = [str(col) for col in normalized.columns]
     result["output_csv"] = output_csv.as_posix()
-    result["warnings"] = list(result.get("warnings") or warnings)
     zero_rows = _row_normalize_composition(matrix).sum(axis=1) <= 0
     if bool(zero_rows.any()):
         result["warnings"].append(

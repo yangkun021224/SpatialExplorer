@@ -2033,3 +2033,85 @@ def test_format_tangram_composition_matrix_uses_spot_by_cell_type_orientation():
     assert composition.loc["spot1", "A"] == pytest.approx(0.9375)
     assert composition.loc["spot1", "B"] == pytest.approx(0.0625)
     assert composition.sum(axis=1).tolist() == pytest.approx([1.0, 1.0])
+
+
+def _two_type_reference(path, n_genes):
+    """Type A expresses the first genes, type B the last ones -> unambiguous mean profiles."""
+    half = n_genes // 2
+    a = np.array([[20.0] * half + [1.0] * (n_genes - half)] * 3)
+    b = np.array([[1.0] * half + [20.0] * (n_genes - half)] * 3)
+    ad.AnnData(
+        X=np.vstack([a, b]),
+        obs=pd.DataFrame({"celltype_subset": ["A"] * 3 + ["B"] * 3}, index=[f"cell{i}" for i in range(6)]),
+        var=pd.DataFrame(index=[f"G{i}" for i in range(n_genes)]),
+    ).write_h5ad(path)
+
+
+def test_stdeconvolve_topics_are_named_after_the_best_matching_reference_type(monkeypatch, tmp_path):
+    spatial_path = tmp_path / "spatial.h5ad"
+    ad.AnnData(
+        X=np.random.default_rng(1).poisson(2, size=(6, 6)),
+        obs=pd.DataFrame(index=[f"spot{i}" for i in range(6)]),
+        var=pd.DataFrame(index=[f"G{i}" for i in range(6)]),
+    ).write_h5ad(spatial_path)
+    reference_path = tmp_path / "reference.h5ad"
+    _two_type_reference(reference_path, 6)
+
+    def fake_run_rscript(script, *, inputs, **kwargs):
+        assert "bt$beta" in script
+        pd.DataFrame([[0.2, 0.8], [0.0, 0.0], [0.55, 0.45]], index=["spot0", "spot1", "spot2"],
+                     columns=["topic_1", "topic_2"]).to_csv(inputs["output_csv"])
+        # topic_1 looks like type B, topic_2 like type A
+        pd.DataFrame([[0.01, 0.01, 0.02, 0.3, 0.3, 0.36], [0.3, 0.33, 0.3, 0.02, 0.02, 0.03]],
+                     index=["topic_1", "topic_2"], columns=[f"G{i}" for i in range(6)]).to_csv(inputs["beta_csv"])
+        return {"status": "ok", "stdout": "", "stderr": "", "result": {
+            "schema_version": "deconvolution_result.v1", "tool": "stdeconvolve",
+            "output_csv": inputs["output_csv"], "warnings": inputs["warnings"]}}
+
+    import spatial_explorer.bridges.r_bridge as r_bridge
+
+    monkeypatch.setattr(r_bridge, "run_rscript", fake_run_rscript)
+    payload = json.loads(run_stdeconvolve_deconvolution_adapter(
+        spatial_h5ad=spatial_path, reference_h5ad=reference_path, out_dir=tmp_path / "std",
+        max_spots=3, max_genes=6).read_text(encoding="utf-8"))
+    matrix = pd.read_csv(payload["output_csv"], index_col=0)
+
+    assert payload["topic_to_cell_type"] == {"topic_1": "B", "topic_2": "A"}
+    assert {"A", "B"} <= set(payload["cell_type_names"])
+    assert matrix.loc["spot0", "A"] == pytest.approx(0.8) and matrix.loc["spot0", "B"] == pytest.approx(0.2)
+    assert matrix.loc["spot1", "unassigned"] == pytest.approx(1.0)
+    assert not any("not named biological cell types" in w for w in payload["warnings"])
+
+
+def test_berglund_factors_are_named_after_the_best_matching_reference_type(monkeypatch, tmp_path):
+    spatial_path = tmp_path / "spatial.h5ad"
+    rng = np.random.default_rng(23)
+    spatial = ad.AnnData(
+        X=rng.poisson(3, size=(6, 6)),
+        obs=pd.DataFrame(index=[f"spot{i}" for i in range(6)]),
+        var=pd.DataFrame(index=[f"G{i}" for i in range(6)]),
+    )
+    spatial.obsm["spatial"] = np.column_stack([np.arange(6), np.zeros(6)])
+    spatial.write_h5ad(spatial_path)
+    reference_path = tmp_path / "reference.h5ad"
+    _two_type_reference(reference_path, 6)
+
+    def fake_std_poisson(**kwargs):
+        prefix = Path(kwargs["output_prefix"]).as_posix()
+        pd.DataFrame([[0.2, 0.8], [0.0, 0.0], [0.6, 0.4], [1.0, 0.0]], index=["0x0", "1x0", "2x0", "3x0"],
+                     columns=["Factor 1", "Factor 2"]).to_csv(prefix + "experiment0000-expected-mix.tsv.gz", sep="\t")
+        # Factor 1 looks like type B, Factor 2 like type A
+        pd.DataFrame({"Factor 1": [1, 2, 1, 90, 80, 95], "Factor 2": [85, 90, 80, 2, 1, 3]},
+                     index=[f"G{i}" for i in range(6)]).to_csv(
+            prefix + "experiment0000-contributions_gene_type.tsv.gz", sep="\t")
+
+    monkeypatch.setattr("spatial_explorer.core5.deconvolution_adapters._run_berglund_std_poisson", fake_std_poisson)
+    payload = json.loads(run_berglund_deconvolution_adapter(
+        spatial_h5ad=spatial_path, reference_h5ad=reference_path, out_dir=tmp_path / "berglund",
+        max_spots=4, max_genes=6, n_factors=2, iterations=2).read_text(encoding="utf-8"))
+    matrix = pd.read_csv(payload["output_csv"], index_col=0)
+
+    assert payload["factor_to_cell_type"] == {"berglund_factor_0": "B", "berglund_factor_1": "A"}
+    assert payload["label_column"] == "celltype_subset"
+    assert matrix.iloc[0]["A"] == pytest.approx(0.8) and matrix.iloc[0]["B"] == pytest.approx(0.2)
+    assert matrix.iloc[3]["B"] == pytest.approx(1.0)
