@@ -109,12 +109,13 @@ def _svg_entries() -> dict[str, dict[str, object]]:
             "platform": _svg_platform(stem),
             "ground_truth_col": None,
             "ground_truth": {"kind": "var", "key": "spatial_var",
-                             "note": "基因级 0/1；阳性 500 或 1000 个，对应 n_vars 525 / 1050"},
+                             "note": "基因级 21 级空间方差（0, 0.05 … 1.0，分类型存储）；按论文 spatial_var>0 记阳性，"
+                                     "500 或 1000 个，对应 n_vars 525 / 1050；Kendall 直接用级别"},
             "tissue_type": "simulated",
             "tissue_context": f"SVG benchmark simulated dataset {stem} (Li & Pinello 2025)",
             "paper_summary": (
                 "Li & Pinello, Genome Biology 2025 SVG benchmark. Simulated from a real "
-                f"{_svg_platform(stem)} dataset; gene-level truth var['spatial_var'] (0/1). "
+                f"{_svg_platform(stem)} dataset; gene-level truth var['spatial_var'] (21 levels, 0-1; >0 is an SVG). "
                 "Metrics Kendall (Table S1) and auPRC (Table S2) over 14 methods."
             ),
             "native_obs_cols": [],

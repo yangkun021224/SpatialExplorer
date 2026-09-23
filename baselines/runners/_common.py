@@ -39,6 +39,14 @@ from typing import Any, Callable
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+# rpy2 finds R through `R RHOME` on PATH. Under `conda run -n <env>` that is the env's
+# own R, the one rpy2 was built against; run as <env>/bin/python directly, PATH still
+# holds the system R 4.6, the embedded R 4.3 loads 4.6 packages ("undefined symbol
+# R_ParentEnv") and the mclust call hangs. Point R_HOME at the env's R when it has one.
+_ENV_R_HOME = Path(sys.prefix) / "lib" / "R"
+if (_ENV_R_HOME / "bin" / "R").exists():
+    os.environ.setdefault("R_HOME", str(_ENV_R_HOME))
+
 
 _REPO = Path(__file__).resolve().parent.parent.parent  # SpatialExplorer_Standalone root
 sys.path.insert(0, str(_REPO))

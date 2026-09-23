@@ -123,7 +123,14 @@ def main() -> int:
                          "read no labels. The truth column is still opened, but "
                          "ONLY after every decision, for scoring -- exactly as "
                          "before. Recorded as n_clusters_source.")
+    ap.add_argument("--restart-seeds", default=None,
+                    help="Comma-separated restart seeds; default is the pipeline's "
+                         "0,1,2,3,4. A smaller set is for 'does it run' checks only "
+                         "and is recorded in restart_seeds, so such a cell cannot "
+                         "pass for a full measurement.")
     args = ap.parse_args()
+    seeds = (tuple(int(s) for s in args.restart_seeds.split(",") if s.strip())
+             if args.restart_seeds else RESTART_SEEDS)
     if not _has_runner(args.tool):
         print(f"no runner at baselines/runners/{args.tool}_runner.py", file=sys.stderr)
         return 2
@@ -132,7 +139,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     cell: dict = {
         "dataset": args.dataset, "tool": args.tool, "rep": args.rep,
-        "restart_seeds": list(RESTART_SEEDS),
+        "restart_seeds": list(seeds),
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "status": "running", "error": None,
     }
@@ -227,7 +234,7 @@ def main() -> int:
     per_seed: list[dict] = []
     obs_names = list(map(str, adata.obs_names))
 
-    for seed in RESTART_SEEDS:
+    for seed in seeds:
         rec: dict = {"seed": seed}
         t0 = time.time()
         try:
@@ -310,7 +317,7 @@ def main() -> int:
     # a biased subset, not a smaller sample. Calling that "ok" is how the driver
     # would skip it forever and how the pool would silently be the wrong width.
     # It gets its own status so a later run picks it up.
-    cell["status"] = "ok" if len(ok) == len(RESTART_SEEDS) else "partial"
+    cell["status"] = "ok" if len(ok) == len(seeds) else "partial"
     return finish(0)
 
 

@@ -49,7 +49,65 @@ def test_template_compiles_and_no_hardcoded_human_species():
 
 
 def test_template_interpolates_species_guess_literal():
-    assert "'mouse'" in _build_cci_template("mouse")
-    # None -> empty literal so env-or-fallback path is taken, no None leaking into code
+    assert "_cci_species_default = 'mouse'" in _build_cci_template("mouse")
+    # None -> empty literal so the env-or-gene-name fallback runs; no None leaks into code
     none_code = _build_cci_template(None)
-    assert "or ''" in none_code and "None" not in none_code.split("_spacci_eff_sp")[1].split("\\n")[0]
+    assert "_cci_species_default = ''" in none_code
+    assert "None" not in none_code.split("_cci_species_default = ")[1].split("\n")[0]
+
+
+def _run_spacci_template(monkeypatch, tmp_path, genes, species_guess):
+    import json
+
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    import spatial_explorer.core5.cci_adapters as cci_adapters
+
+    n = 6
+    adata = ad.AnnData(
+        X=np.ones((n, len(genes))),
+        obs=pd.DataFrame({"cell_type": ["a", "a", "b", "b", "c", "c"]}, index=[f"s{i}" for i in range(n)]),
+        var=pd.DataFrame(index=genes),
+        obsm={"spatial": np.column_stack([np.arange(n), np.arange(n)])},
+    )
+    h5ad_path = tmp_path / "in.h5ad"
+    adata.write_h5ad(h5ad_path)
+    expr_csv = tmp_path / "expr.csv"
+    expr_csv.write_text("x,y,cell,cell_type," + ",".join(genes[:2]) + "\n0,0,c1,a,1,2\n1,0,c2,b,3,4\n", encoding="utf-8")
+    captured = {}
+
+    def fake_run_spacci_cci_adapter(**kwargs):
+        captured["species"], captured["database"] = kwargs["species"], kwargs["database"]
+        out_dir = kwargs["out_dir"]
+        out_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = out_dir / "spacci_global_result.v1.csv"
+        pd.DataFrame({"ligand": [genes[0]], "receptor": [genes[1]], "score": [1.0]}).to_csv(csv_path, index=False)
+        result_path = out_dir / "cci_result.v1.json"
+        result_path.write_text(json.dumps({"schema_version": "cell_communication_result.v1", "tool": "spacci",
+                                           "output_csv": str(csv_path), "warnings": []}), encoding="utf-8")
+        return result_path
+
+    monkeypatch.setattr(cci_adapters, "run_spacci_cci_adapter", fake_run_spacci_cci_adapter)
+    monkeypatch.setenv("SPATIAL_EXPLORER_CCI_EXPRESSION_CSV", str(expr_csv))
+    monkeypatch.setenv("SPATIAL_EXPLORER_CCI_TOOL", "spacci")
+    monkeypatch.delenv("SPATIAL_EXPLORER_CCI_SPACCI_SPECIES", raising=False)
+    code = _build_cci_template(species_guess)
+    exec(compile(code, "<cci_spacci_species>", "exec"), {"adata": adata, "ADATA_PATH": str(h5ad_path)})
+    return captured
+
+
+_MOUSE_GENES = ["Tgfb1", "Tgfbr1", "Cd34", "Kit", "Flt3", "Cebpa", "Runx1", "Tal1", "Klf1", "Epor",
+                "Hbb", "Pf4", "Lyz2", "Csf1r", "Irf8", "Cd19", "Pax5", "Cd3e", "Gzmb", "Nkg7", "Ms4a1"]
+
+
+def test_no_scout_guess_reads_mouse_off_the_gene_names(monkeypatch, tmp_path):
+    # MOSTA reached the template with no guess and ran the human CellPhoneDB: 0 interactions.
+    assert _run_spacci_template(monkeypatch, tmp_path, _MOUSE_GENES, None) == {
+        "species": "Mouse", "database": "CellChat"}
+
+
+def test_scout_guess_still_wins_over_the_gene_names(monkeypatch, tmp_path):
+    assert _run_spacci_template(monkeypatch, tmp_path, _MOUSE_GENES, "human") == {
+        "species": "Human", "database": "CellPhoneDB"}

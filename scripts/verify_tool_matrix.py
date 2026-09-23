@@ -74,7 +74,9 @@ RESOURCE_ENV = {
                       "SPATIAL_EXPLORER_DECONV_LABEL_COLUMN": "@reference_label_column"},
     "cell_type_annotation": {"SPATIAL_EXPLORER_CELLTYPE_REFERENCE_H5AD": "@reference_h5ad",
                              "SPATIAL_EXPLORER_CELLTYPE_LABEL_COLUMN": "@reference_label_column"},
-    "cell_communication": {"SPATIAL_EXPLORER_CCI_EXPRESSION_CSV": "data/functions/cci/raw/IPMN_LG1_exprsn_df.csv"},
+    # run_agent 从不设置 CCI_EXPRESSION_CSV：模板从当前 adata 导出表达矩阵（带基准的 cell_type 列）。
+    # 这里同样不设，只有登记条目自带 cci_expression_csv 时才用它。
+    "cell_communication": {"SPATIAL_EXPLORER_CCI_EXPRESSION_CSV": "@cci_expression_csv"},
     "quality_control": {"SPATIAL_EXPLORER_CELLBENDER_RAW_H5": DLPFC_RAW_H5},
 }
 TIMEOUT_DEFAULT = 900
@@ -147,9 +149,11 @@ def _run_template(template: str, cache: Path, adata) -> tuple[str, dict]:
     return buf.getvalue(), ns
 
 
-def worker(function: str, tool: str, run_root: Path, fidelity: str = "none") -> int:
+def worker(function: str, tool: str, run_root: Path, fidelity: str = "none", dataset: str | None = None) -> int:
     t0 = time.time()
-    spec_f = FUNCTIONS[function]
+    spec_f = dict(FUNCTIONS[function])
+    if dataset:
+        spec_f["dataset"] = dataset
     result: dict = {"function": function, "tool": tool, "dataset": spec_f["dataset"]}
     log_path = run_root / "template_stdout.log"
     try:
@@ -169,6 +173,12 @@ def worker(function: str, tool: str, run_root: Path, fidelity: str = "none") -> 
             stdout += "=== SVG (prerequisite) ===\n" + out_svg
         out, ns = _run_template(spec_f["template"], cache, adata)
         stdout += out
+        # 与 AnalystAgent 每步之后追加的持久化单元相同：把内核里的 adata 写回 ADATA_PATH。
+        # 流水线的打分钩子（如细胞类型准确率）从这个缓存里读预测列，不写回就读不到。
+        try:
+            ns.get("adata", adata).write_h5ad(cache)
+        except Exception as exc:  # noqa: BLE001 — 写回失败要记下，但不改变工具本身的判定
+            stdout += f"\nPERSIST_FAILED: {type(exc).__name__}: {exc}\n"
         log_path.write_text(stdout, encoding="utf-8")
         bridge = run_root / "csv" / spec_f["bridge"]
         produced = sorted(p.name for p in bridge.iterdir() if p.is_dir()) if bridge.is_dir() else []
@@ -185,8 +195,9 @@ def worker(function: str, tool: str, run_root: Path, fidelity: str = "none") -> 
         result.update(status="FAIL", reason=f"{type(exc).__name__}: {exc}"[:600],
                       traceback=traceback.format_exc()[-3000:])
     result["elapsed_s"] = round(time.time() - t0, 1)
-    with contextlib.suppress(Exception):
-        (run_root / "data" / "adata_cache.h5ad").unlink()          # 省磁盘：缓存可由登记表重建
+    if not dataset:   # 逐数据集模式保留缓存：打分钩子要从里面读真值和预测，打完分由编排脚本删除
+        with contextlib.suppress(Exception):
+            (run_root / "data" / "adata_cache.h5ad").unlink()      # 省磁盘：缓存可由登记表重建
     (run_root / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str),
                                           encoding="utf-8")
     return 0
@@ -201,18 +212,45 @@ def prepare_sdd_cache(dataset: str) -> Path:
     return run_dir
 
 
-def run_sdd_tool(tool: str, timeout: int) -> dict:
-    dataset = FUNCTIONS["spatial_domain_detection"]["dataset"]
+# SDD tools that live in their own conda env (scripts/build_tool_env_matrix.py,
+# ISOLATED_ENV_TOOLS): the matrix runs matrix_cell.py under that env's python, as
+# the production pipeline does, instead of the analysis env where they may be
+# missing or on the wrong torch build.
+SDD_TOOL_ENV = {
+    "deepst": "modern_pyg", "sedr": "modern_pyg", "staligner": "modern_pyg",
+    "ccst": "legacy_pyg", "const": "legacy_pyg", "spaceflow": "legacy_pyg",
+    "adept": "legacy_pyg", "spacel": "legacy_pyg",
+    "mender": "mender_env", "nicheformer": "nicheformer_env", "cellcharter": "cellcharter_env",
+}
+CONDA_ENVS = Path(os.environ.get("SPATIAL_EXPLORER_CONDA_ENVS", str(Path.home() / "miniforge3" / "envs")))
+
+
+def _sdd_python(tool: str) -> str:
+    env = SDD_TOOL_ENV.get(tool)
+    if env:
+        py = CONDA_ENVS / env / "bin" / "python"
+        if py.is_file():
+            return str(py)
+    return PY
+
+
+def run_sdd_tool(tool: str, timeout: int, fidelity: str = "none", dataset: str | None = None,
+                 out: Path | None = None) -> dict:
+    dataset = dataset or FUNCTIONS["spatial_domain_detection"]["dataset"]
     run_dir = prepare_sdd_cache(dataset)
-    out = OUT / "spatial_domain_detection" / tool
+    out = out or OUT / "spatial_domain_detection" / tool
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     result = {"function": "spatial_domain_detection", "tool": tool, "dataset": dataset}
     if not (REPO / "baselines" / "runners" / f"{tool}_runner.py").is_file():
         result.update(status="NO_RUNNER", reason=f"baselines/runners/{tool}_runner.py 不存在", elapsed_s=0.0)
     else:
-        cmd = [PY, "scripts/matrix_cell.py", "--dataset", dataset, "--tool", tool, "--rep", "0",
+        python = _sdd_python(tool)
+        cmd = [python, "scripts/matrix_cell.py", "--dataset", dataset, "--tool", tool, "--rep", "0",
                "--out", str(out), "--run-dir", str(run_dir.relative_to(REPO))]
+        if fidelity == "none":
+            cmd += ["--restart-seeds", "0"]   # 接入检查只需一次重启；正式测量仍是 0–4
+        result["python"] = python
         rc, log = _spawn(cmd, out / "stdout.log", timeout)
         cell = out / "cell.json"
         info = json.loads(cell.read_text(encoding="utf-8")) if cell.exists() else {}
@@ -243,30 +281,38 @@ def _spawn(cmd: list[str], log: Path, timeout: int) -> tuple[object, str]:
     return rc, log.read_text(encoding="utf-8", errors="replace")
 
 
-def run_function(function: str, tools: list[str], timeout: int, fidelity: str = "none") -> list[dict]:
+def run_function(function: str, tools: list[str], timeout: int, fidelity: str = "none",
+                 dataset: str | None = None) -> list[dict]:
+    """dataset=None：矩阵模式，产出在 OUT/<功能>/<工具>/；给定 dataset：逐数据集模式，
+    产出在 OUT/<功能>/<数据集>/（每个数据集只跑一个工具）。"""
     results = []
     for tool in tools:
+        leaf = dataset or tool
         if function == "spatial_domain_detection":
-            r = run_sdd_tool(tool, timeout)
+            r = run_sdd_tool(tool, timeout, fidelity, dataset, OUT / function / leaf)
         else:
-            run_root = OUT / function / tool
+            run_root = OUT / function / leaf
             if run_root.exists():
                 shutil.rmtree(run_root)
             run_root.mkdir(parents=True)
-            rc, log = _spawn([PY, "-W", "ignore", __file__, "--worker", "--function", function, "--tool", tool,
-                              "--run-root", str(run_root), "--fidelity", fidelity], run_root / "worker.log", timeout)
+            cmd = [PY, "-W", "ignore", __file__, "--worker", "--function", function, "--tool", tool,
+                   "--run-root", str(run_root), "--fidelity", fidelity]
+            if dataset:
+                cmd += ["--dataset", dataset]
+            rc, log = _spawn(cmd, run_root / "worker.log", timeout)
             res_path = run_root / "result.json"
             if rc == "TIMEOUT":
-                r = {"function": function, "tool": tool, "status": "TIMEOUT", "reason": f">{timeout}s",
-                     "elapsed_s": timeout}
+                r = {"function": function, "tool": tool, "dataset": dataset or FUNCTIONS[function]["dataset"],
+                     "status": "TIMEOUT", "reason": f">{timeout}s", "elapsed_s": timeout}
                 res_path.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
             elif res_path.exists():
                 r = json.loads(res_path.read_text(encoding="utf-8"))
             else:
-                r = {"function": function, "tool": tool, "status": "FAIL", "reason": log[-600:]}
+                r = {"function": function, "tool": tool, "dataset": dataset or FUNCTIONS[function]["dataset"],
+                     "status": "FAIL", "reason": log[-600:]}
                 res_path.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
         results.append(r)
-        print(f"  {r['status']:9s} {function:26s} {tool:38s} {r.get('elapsed_s', '')}s  "
+        print(f"  {r['status']:9s} {function:26s} {leaf:38s} {r.get('elapsed_s', '')}s  "
               f"{(r.get('reason') or '')[:110]}", flush=True)
     return results
 
@@ -302,9 +348,14 @@ def main() -> int:
     ap.add_argument("--worker", action="store_true")
     ap.add_argument("--tool", default=None)
     ap.add_argument("--run-root", default=None)
+    ap.add_argument("--dataset", default=None, help="覆盖该功能的默认数据集（run_agent.DATASETS 的键）")
+    ap.add_argument("--out-root", default=None, help="产出根目录，缺省 outputs/tool_matrix_20260923")
     ap.add_argument("--fidelity", default="none", choices=["none", "deploy"],
                     help="none=模板冒烟默认值（轻量，默认）；deploy=部署路径保真解析（小数据会套论文配置）")
     a = ap.parse_args()
+    if a.out_root:
+        global OUT
+        OUT = Path(a.out_root) if Path(a.out_root).is_absolute() else REPO / a.out_root
     if a.summary:
         summarize()
         return 0
@@ -312,11 +363,11 @@ def main() -> int:
     if function not in FUNCTIONS:
         ap.error(f"--function 取值：{sorted(set(FUNCTIONS) | set(ALIASES))}")
     if a.worker:
-        return worker(function, a.tool, Path(a.run_root), a.fidelity)
+        return worker(function, a.tool, Path(a.run_root), a.fidelity, a.dataset)
     tools = a.tools.split(",") if a.tools else registered_tools(function)
     timeout = a.timeout or FUNCTIONS[function].get("timeout", TIMEOUT_DEFAULT)
-    print(f"[matrix] {function}: {len(tools)} 个工具，数据集 {FUNCTIONS[function]['dataset']}，单工具超时 {timeout}s")
-    results = run_function(function, tools, timeout, a.fidelity)
+    print(f"[matrix] {function}: {len(tools)} 个工具，数据集 {a.dataset or FUNCTIONS[function]['dataset']}，单工具超时 {timeout}s")
+    results = run_function(function, tools, timeout, a.fidelity, a.dataset)
     n_pass = sum(r["status"] == "PASS" for r in results)
     print(f"[matrix] {function}: {n_pass}/{len(results)} PASS")
     summarize()

@@ -1252,6 +1252,133 @@ def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[lis
     return figs, records
 
 
+# SVG tool id -> the method name svg_metrics.SCORE_COLUMNS keys each tool's own statistic by.
+_SVG_BENCHMARK_METHOD = {
+    "sparkx": "SPARK-X", "spark": "SPARK", "nnsvg": "nnSVG", "spanve": "Spanve",
+    "spatialde": "SpatialDE", "spatialde2": "SpatialDE2", "somde": "SOMDE",
+    "moran_i": "MoranI", "scgco": "scGCO", "gpcounts": "GPcounts",
+}
+
+
+def _read_backed_var_uns(adata_path) -> tuple:
+    import anndata as ad
+
+    backed = ad.read_h5ad(str(adata_path), backed="r")
+    try:
+        return backed.var.copy(), dict(backed.uns), backed.obs_names.astype(str).copy()
+    finally:
+        backed.file.close()
+
+
+def compute_svg_simulation_metric(adata_path, out_dir, targets=None) -> tuple[list[str], list[dict]]:
+    """SVG simulation metric = the benchmark's own Kendall and auPRC (Li & Pinello 2025, Tables S1/S2).
+
+    Runs only when the cached AnnData carries the simulation truth ``var['spatial_var']``
+    (21 levels, > 0 is an SVG); real tissue has none, and its track is
+    compute_svg_downstream_metric. Each tool is scored on its own statistic
+    (svg_metrics.SCORE_COLUMNS) over the genes it ranked, and that count is reported so
+    a bounded run cannot pass for a full one. Honesty-gated; never raises.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import pandas as pd
+
+        from spatial_explorer.core5.svg_metrics import compute_svg_aupr, compute_svg_kendall
+
+        var, _, _ = _read_backed_var_uns(adata_path)
+        if "spatial_var" not in var.columns:
+            return figs, records
+        truth = var[[c for c in ("gene", "spatial_var") if c in var.columns]].copy()
+        truth.index = truth.index.astype(str)
+        bridge = Path(out_dir) / "csv" / "svg_adapter_bridge"
+        if not bridge.is_dir():
+            return figs, records
+        for tool_dir in sorted(p for p in bridge.iterdir() if p.is_dir()):
+            method = _SVG_BENCHMARK_METHOD.get(tool_dir.name)
+            table_csv = tool_dir / f"{tool_dir.name}.csv"
+            if method is None or not table_csv.exists():
+                continue
+            table = pd.read_csv(table_csv)
+            if "feature_name" not in table.columns:
+                continue
+            table = table.drop(columns=[c for c in ("gene", "spatial_var") if c in table.columns])
+            table["feature_name"] = table["feature_name"].astype(str)
+            df = table.merge(truth, left_on="feature_name", right_index=True, how="inner")
+            if len(df) < 10:
+                continue
+            values = {"Kendall": compute_svg_kendall(df, method), "auPRC": compute_svg_aupr(df, method)}
+            for metric, value in values.items():
+                rec = {"function": "spatial_variable_genes",
+                       "metric": metric,
+                       "agent_value": round(float(value), 4),
+                       "agent_method": tool_dir.name,
+                       "n_genes_scored": int(len(df)),
+                       "n_genes_total": int(len(truth)),
+                       "selection_basis": "tool's own statistic vs var['spatial_var'] "
+                                          "(Li & Pinello 2025 simulation track)"}
+                if targets and metric in targets:
+                    tv, tm = targets[metric]
+                    rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                                "delta": round(float(value) - float(tv), 4)})
+                else:
+                    rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+                records.append(rec)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
+def compute_spatialbenchmarking_deconv_metric(adata_path, out_dir, targets=None) -> tuple[list[str], list[dict]]:
+    """Deconvolution metric on SpatialBenchmarking simulated spots (Li et al. 2022, Figure 4).
+
+    Runs only when the cached AnnData carries the benchmark's ``uns['density']`` cell counts
+    (one row per spot, in obs order). Scored with the benchmark's own compare_results
+    (PCC / SSIM / RMSE / JSD, mean over cell types) on the spots the tool returned, and that
+    count is reported. Skipped when the density rows no longer line up with the spots (e.g.
+    a QC step dropped spots after loading). Honesty-gated; never raises.
+    """
+    figs: list[str] = []
+    records: list[dict] = []
+    try:
+        import pandas as pd
+
+        from spatial_explorer.core5.deconvolution_metrics import score_spatialbenchmarking_prediction
+
+        _, uns, obs_names = _read_backed_var_uns(adata_path)
+        density = uns.get("density")
+        if not isinstance(density, pd.DataFrame) or len(density) != len(obs_names):
+            return figs, records
+        density = density.copy()
+        density.index = obs_names
+        bridge = Path(out_dir) / "csv" / "deconvolution_adapter_bridge"
+        cands = sorted(bridge.glob("*/deconvolution_result.v1.csv")) if bridge.is_dir() else []
+        for pred_csv in cands:
+            scores = score_spatialbenchmarking_prediction(density, pd.read_csv(pred_csv, index_col=0))
+            for metric in ("PCC", "SSIM", "RMSE", "JSD"):
+                value = scores[metric]
+                rec = {"function": "deconvolution",
+                       "metric": metric,
+                       "agent_value": round(float(value), 4),
+                       "agent_method": pred_csv.parent.name,
+                       "lower_is_better": metric in ("RMSE", "JSD"),
+                       "n_spots_scored": scores["n_spots_scored"],
+                       "n_spots_total": scores["n_spots_total"],
+                       "n_cell_types": scores["n_cell_types"],
+                       "cell_types_not_predicted": scores["cell_types_not_predicted"],
+                       "selection_basis": "SpatialBenchmarking compare_results vs uns['density']"}
+                if targets and metric in targets:
+                    tv, tm = targets[metric]
+                    rec.update({"target_value": round(float(tv), 4), "best_method": tm,
+                                "delta": round(float(value) - float(tv), 4)})
+                else:
+                    rec.update({"target_value": "(n/a)", "best_method": "(n/a)", "delta": None})
+                records.append(rec)
+    except Exception:
+        return figs, records
+    return figs, records
+
+
 # ── notebook injection ───────────────────────────────────────────────
 
 def _md_cell(text: str) -> dict:
@@ -1905,6 +2032,19 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             try:
                 _dec_figs, _dec_metrics = compute_deconv_metric(out_dir, targets)
                 metrics = (metrics or []) + (_dec_metrics or [])
+            except Exception:
+                pass
+            # Simulation benchmarks carry their truth inside the AnnData: SVG gene-level
+            # var['spatial_var'] (Li & Pinello 2025) and SpatialBenchmarking uns['density']
+            # (Li et al. 2022). Each hook returns [] when its truth is absent.
+            try:
+                _svgsim_figs, _svgsim_metrics = compute_svg_simulation_metric(adata_cache, out_dir, targets)
+                metrics = (metrics or []) + (_svgsim_metrics or [])
+            except Exception:
+                pass
+            try:
+                _sb_figs, _sb_metrics = compute_spatialbenchmarking_deconv_metric(adata_cache, out_dir, targets)
+                metrics = (metrics or []) + (_sb_metrics or [])
             except Exception:
                 pass
             result["benchmark_metrics"] = metrics

@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import anndata as ad
+import pytest
 import numpy as np
 import pandas as pd
 
@@ -765,6 +766,59 @@ def test_run_scripro_adapter_writes_bounded_reference_stage_schema(monkeypatch, 
     assert validation["tool"] == "scripro"
     assert validation["n_edges"] == 2
     assert validation["n_regulators"] == 2
+
+
+_HEMATO_GENES = ["GATA1", "SPI1", "CD34", "MPO", "ELANE", "KIT", "FLT3", "CEBPA", "RUNX1", "TAL1",
+                 "KLF1", "EPOR", "HBB", "ITGA2B", "PF4", "LYZ", "CSF1R", "IRF8", "CD19", "PAX5",
+                 "CD3E", "GZMB", "NKG7", "MS4A1", "CD14"]
+
+
+# The casing heuristic needs >= 20 alphabetic gene names; real matrices carry thousands.
+@pytest.mark.parametrize(
+    "genes,expected",
+    [(_HEMATO_GENES, "hg38"), ([g[0] + g[1:].lower() for g in _HEMATO_GENES], "mm10")],
+)
+def test_run_scripro_adapter_auto_species_follows_the_gene_names(monkeypatch, tmp_path, genes, expected):
+    h5ad_path = tmp_path / "input.h5ad"
+    scripro_python = tmp_path / "scripro_env" / "bin" / "python"
+    scripro_python.parent.mkdir(parents=True)
+    scripro_python.write_text("#!/usr/bin/env python\n", encoding="utf-8")
+    scripro_source = tmp_path / "SCRIPro-main"
+    scripro_source.mkdir()
+    scripro_refs = tmp_path / "SCRIPro_references"
+    scripro_refs.mkdir()
+    for name in ("TF_target_RP.h5", "mm10_scripro.h5", "hg38_scripro.h5"):
+        (scripro_refs / name).write_bytes(b"placeholder")
+    ad.AnnData(
+        X=np.random.default_rng(13).poisson(lam=3, size=(30, len(genes))).astype(float),
+        obs=pd.DataFrame(index=[f"cell{i}" for i in range(30)]),
+        var=pd.DataFrame(index=genes),
+    ).write_h5ad(h5ad_path)
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen["species"] = command[4]
+
+        class Completed:
+            returncode = 1
+            stdout = ""
+            stderr = "stopped by test"
+
+        return Completed()
+
+    import spatial_explorer.core5.grn_adapters as grn_adapters
+
+    monkeypatch.setattr(grn_adapters.subprocess, "run", fake_run)
+    with pytest.raises(RuntimeError):
+        run_scripro_adapter(
+            h5ad_path=h5ad_path,
+            out_dir=tmp_path / "scripro",
+            species="auto",
+            scripro_python=scripro_python,
+            scripro_source_dir=scripro_source,
+            scripro_reference_dir=scripro_refs,
+        )
+    assert seen["species"] == expected
 
 
 def test_run_blocked_grn_adapter_writes_scripro_resource_contract(tmp_path):

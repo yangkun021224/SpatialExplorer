@@ -65,6 +65,7 @@ RUNNER_SUPPORTED_TOOLS = {
         "spatialde",
         "somde",
         "scgco",
+        "spatialde2",
     ],
     "cell_type_annotation": [
         "stamapper",
@@ -116,6 +117,7 @@ RUNNER_SUPPORTED_TOOLS = {
         "fgsea",
         "aucell",
         "gsva",
+        "decoupler_activity",
     ],
     "gene_regulatory_network": [
         "arboreto_grnboost2",
@@ -125,6 +127,7 @@ RUNNER_SUPPORTED_TOOLS = {
         "dictys",
         "scripro",
         "scenicplus",
+        "scing",
     ],
 }
 
@@ -137,6 +140,7 @@ REGISTRY_TOOL_ID = {
     "spatialdwls": "",
     "spacci": "",
     "spatalk": "",
+    "decoupler_activity": "decoupler",
 }
 
 RUNTIME_TOOL_ID = RUNTIME_TOOL_ID_ALIASES
@@ -187,6 +191,9 @@ BASE_PRIORS = {
         "spatialde": 4.3,
         "somde": 3.7,
         "scgco": 3.5,
+        # Added 2026-09-23 once its adapter passed the tool matrix; below every existing
+        # prior so the default selection does not move.
+        "spatialde2": 3.3,
     },
     "cell_type_annotation": {
         "stamapper": 7.0,
@@ -238,6 +245,7 @@ BASE_PRIORS = {
         "fgsea": 5.7,
         "aucell": 5.2,
         "gsva": 4.8,
+        "decoupler_activity": 4.5,  # 2026-09-23, below the existing priors (see spatialde2)
     },
     "gene_regulatory_network": {
         "arboreto_grnboost2": 7.0,
@@ -247,6 +255,7 @@ BASE_PRIORS = {
         "dictys": 5.0,
         "scripro": 4.5,
         "scenicplus": 4.0,
+        "scing": 3.8,  # 2026-09-23, below the existing priors (see spatialde2)
     },
 }
 

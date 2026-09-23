@@ -112,33 +112,10 @@ def run_svg() -> dict:
 
 
 # ── 反卷积：官方 BLAST_CelltypeDeconvolution.ipynb 的 compare_results ──────────
-def str_remove_spe(s: str) -> str:
-    return "".join(c if c.isalnum() else "_" for c in str(s))
-
-
-def _ssim(im1, im2, M=1):
-    im1, im2 = im1 / im1.max(), im2 / im2.max()
-    mu1, mu2 = im1.mean(), im2.mean()
-    s1, s2 = np.sqrt(((im1 - mu1) ** 2).mean()), np.sqrt(((im2 - mu2) ** 2).mean())
-    s12 = ((im1 - mu1) * (im2 - mu2)).mean()
-    C1, C2 = (0.01 * M) ** 2, (0.03 * M) ** 2
-    C3 = C2 / 2
-    return ((2 * mu1 * mu2 + C1) / (mu1 ** 2 + mu2 ** 2 + C1)) * ((2 * s1 * s2 + C2) / (s1 ** 2 + s2 ** 2 + C2)) \
-        * ((s12 + C3) / (s1 * s2 + C3))
-
-
-def deconv_official_metrics(gd: pd.DataFrame, pred: pd.DataFrame) -> pd.DataFrame:
-    from scipy.spatial.distance import jensenshannon
-    from scipy.stats import pearsonr
-    from sklearn.metrics import mean_squared_error
-
-    rows = {}
-    for c in gd.columns:
-        g = gd[c].to_numpy(dtype=float)
-        p = np.nan_to_num(np.clip(pred[c].to_numpy(dtype=float), 0, 1))
-        rows[c] = {"PCC": pearsonr(g, p)[0], "SSIM": _ssim(g, p),
-                   "RMSE": mean_squared_error(g, p) ** 0.5, "JSD": jensenshannon(g, p)}
-    return pd.DataFrame(rows).T
+from spatial_explorer.core5.deconvolution_metrics import (  # noqa: E402 — 官方打分已移入库
+    spatialbenchmarking_compare_results as deconv_official_metrics,
+    spatialbenchmarking_label as str_remove_spe,
+)
 
 
 PAPER_DECONV_COLUMN = {"tangram": "Tangram", "spatialdwls": "SpatialDWLS"}

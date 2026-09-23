@@ -10,35 +10,87 @@
 |---|---|---|
 | 0 | 数据路径修复：代码里的旧路径改到新布局；SDD 各基准登记表改到重新解包的位置 | ✅ |
 | 1 | 基准数据集登记：`function_benchmark_registry.py`，90 条（细胞通讯 7 / 反卷积 32 / SVG 50 / 细胞类型 1） | ✅ |
-| 2 | 数据集冒烟：`scripts/smoke_benchmark_datasets.py`，104/104 经 `_load_data` 读入、真值与参考对上 | ✅ |
-| 3 | 简单流程测试：`scripts/simple_flow_test.py`（预注册 `prereg/simple_flow_test_20260923.md`） | ✅ 4 个功能链路都通，发现 4 个问题，见下 |
-| A | 工具接入矩阵：79 个工具 × 8 个功能，轻量、真实适配器路径 | 进行中 |
-| B | 工具池对齐：适配器 / 工具池登记 / 模板分支 / tools.json 四处一致 | 待做 |
-| C | 每个数据集跑通：104 个基准数据集 × 默认工具（轻量）+ 打分钩子 | 待做 |
+| 2 | 数据集冒烟：`scripts/smoke_benchmark_datasets.py`，104/104 经 `_load_data` 读入、真值与参考对上 | ✅（见问题 9：清单曾过期，已重跑） |
+| 3 | 简单流程测试：`scripts/simple_flow_test.py`（预注册 `prereg/simple_flow_test_20260923.md`） | ✅ |
+| A | 工具接入矩阵：`scripts/verify_tool_matrix.py`，每个工具在真实模板路径上跑一次（轻量） | ✅ 见下表 |
+| B | 工具池对齐：矩阵里通过、但不在选择池的候选工具补进 `selection_policy` | 非 SDD 已做；SDD 见决策 2 |
+| C | 每个数据集跑通：`scripts/verify_dataset_matrix.py`，104 个基准 × 默认工具 × 流水线自己的打分钩子 | 进行中 |
 | D | 整体流程：`run_agent --core8-pipeline` 在代表性数据集上端到端 | 待做 |
 | E | 单元测试：路径修复后 68 失败 / 2334 通过（修复前 94 / 2272） | 进行中 |
+
+## A 阶段结果：工具接入矩阵（轻量配置、真实模板路径）
+
+每个工具用该功能的一个小型冻结基准，按智能体直接模板的方式执行（环境变量选工具），
+PASS = 适配器产出结果且没有触发兜底。SDD 用 `scripts/matrix_cell.py`（与 SDD 评测同一路径），
+独立 conda 环境里的工具用该环境的解释器，接入检查只跑一次重启。
+
+| 功能 | 数据集 | 通过 | 未通过 |
+|---|---|---:|---|
+| 质控 | dlpfc151673_visium | 6/6 | — |
+| SVG | svg_06（小鼠嗅球） | 9 | gpcounts 超时（>2400 s） |
+| 反卷积 | deconv_sb_dataset14 | 16/16 | — |
+| 细胞类型注释 | celltype_merfish_hypothalamic | 12/12 | — |
+| 细胞通讯 | ipmn_lg1_cci | 8/9 | spatalk（见问题 6） |
+| 通路富集 | dlpfc151673_visium | 7 | — |
+| 基因调控网络 | dlpfc151673_visium | 8 | — |
+| 空间域识别 | dlpfc151673_visium | 14+（跑完后补） | nicheformer（缺预训练权重）、spado（需反卷积输入）、graphst_with_paste（需 ≥2 张切片）；spatialpca、staligner 进行中 |
+
+逐工具明细：`outputs/tool_matrix_20260923/SUMMARY.md`（不入库）。
+
+## 这一轮修掉的问题（都在真实路径上复验过）
+
+| 工具 / 模块 | 现象 | 原因与修正 |
+|---|---|---|
+| Berglund（反卷积） | 可执行文件不存在 → 兜底 | `scripts/build_berglund_std.sh` 从 vendored 源码构建，Boost 用本机包缓存里的 conda-forge boost-cpp（系统 Boost 只有头文件），非系统库打包进 `install/lib`；适配器默认指向它 |
+| nnSVG | docker 守护进程未运行 → 兜底 | 本机 R 能加载 nnSVG 时直接用 Rscript（不启动 dockerd：它会改 iptables，违反网络规则） |
+| scGCO | `No module named scGCO_source` | vendored 源码目录加进 `sys.path` |
+| SpatialDWLS | 二次规划无解 | 参考与 spot 都先做文库大小归一化（与 Giotto 相同） |
+| RCTD（反卷积 / 注释） | 4 核时 PSOCK worker 间歇性崩溃，主进程报错或挂死 | 默认单核（3 次 4 核运行 2 次失败；单核在有界配置下反而更快，33 s vs 42 s） |
+| CellBender | `KeyError: 'output_csv'` | QC 模板兼容 CellBender 的 `metrics_csv` |
+| BayesSpace / PRECAST / SpatialPCA | 每次重启都失败 | runner 调的是系统 R 4.6，库却是 r_spatial 的 R 4.3 构建（符号不兼容）→ 改用 r_spatial 自己的 Rscript |
+| CellOracle | 分析环境没有 celloracle | 导入失败时在 celloracle_env 的解释器里重跑同一函数 |
+| CellOracle / SCRIPro | 人类数据用了小鼠资源，TF 重叠为 0 | 按基因名推断物种（DataScout 同一启发式）：人类用 hg38 base GRN / SCRIPro `hg38` |
+| STAligner | `ndarray has no attribute toarray` | 调 `Cal_Spatial_Net` 前把稠密 X 转成 CSR |
+| 独立环境里用 rpy2 的 runner | 直接用 `<env>/bin/python` 调时 rpy2 嵌入环境自带 R 4.3，却读系统 R 4.6 的库，mclust 挂死 | `_common.py`：环境自带 R 时设 `R_HOME` 指向它 |
+| **R 端写 CSV 的全部适配器** | 反卷积 dataset4 的 PCC = −0.16（论文 0.87） | 细胞类型名 "NK,NKT and T cells" 含逗号，`write.csv(quote = FALSE)` 让表头多出一列、整体错位。16 处全部改回默认引号；dataset4 复跑 PCC 0.80。守卫测试 `tests/test_r_csv_quoting.py` |
+| 细胞通讯物种 | 小鼠 MOSTA 用了人类 CellPhoneDB：0 条互作，F1 0 | 没有 DataScout 猜测时按基因名推断物种（SpaCCI / CellChat / SpatialDM）；复跑 F1 0.46 |
+
+## 新增的打分钩子（C 阶段需要，流水线跑完后自动调用）
+
+`core8_figures.enrich_outputs_with_figures` 原先对两类模拟基准没有钩子：
+
+- `compute_svg_simulation_metric`：`var['spatial_var']`（21 级，>0 为阳性）+ 各工具自己的统计量，
+  官方 Kendall（逐基础基因再平均）与 auPRC。与 `simple_flow_test` 的独立实现逐位一致
+  （svg_06 SPARK-X：Kendall 0.9549、auPRC 0.9943）。
+- `compute_spatialbenchmarking_deconv_metric`：`uns['density']` + 官方 `compare_results`
+  （PCC / SSIM / RMSE / JSD，按细胞类型平均）。官方打分移进 `deconvolution_metrics.py`，
+  与原实现数值一致。
+
+## 决策记录
+
+1. 评测类运行一律经 `run_agent --benchmark` 的环境设置与保真解析、按 `analyst_agent` 直接模板的参数调用适配器
+   （教训：第一轮绕过保真层，Tangram 只跑了 20 轮）。当前阶段只跑轻量配置（用户要求）。
+2. **SDD 工具池不扩**：`prereg/pool_expansion.md` 记载 2026-09-16 用户已叫停 SDD 扩池
+   （"保持与既定 SDD 契约一致的口径"，对外口径只有 `SDD_DLPFC12_FINAL.md`）。
+   本轮只让 runner 能跑（矩阵验证），**不动** `_TOOL_COST_SECONDS` 与推导池，0.4502 仍可复现。
+   这与"已有工具接入工具池"的新要求有张力，是否重开 SDD 扩池需要用户决定。
+3. 非 SDD 功能：矩阵通过的候选（SVG spatialde2、GRN scing、通路 decoupler_activity）加入
+   `RUNNER_SUPPORTED_TOOLS`，先验低于各功能现有最低值——默认选择不变，只是可被选中。
+4. 不启动 docker 守护进程、不排查本机回环 socket（网络规则）；依赖 PSOCK 的 R 并行一律改为单核。
 
 ## 已发现、待处理的问题
 
 1. **细胞通讯打分器对 IPMN 恒给精确率 1.0**：`score_pathway_f1` 只在真值表列出的通路里数误报，
-   Table S1（IPMN）18 条全是阳性 → 误报永远为 0。SpaCCI LG1 算出 F1 0.91，论文 0.57。
-   **修好前 IPMN 的 CCI 数字不可引用**；DLPFC / MOSTA / Xenium 的真值表有阴性，但表外预测同样不计。
-2. **RCTD 用于 MERFISH 下丘脑**：查询数据是归一化非整数值（非计数），按论文质控阈值
-   找不到差异基因、R 端报错。部署配置（阈值为 0）能跑。智能体对该数据默认用 STAMapper。
-3. **Moran's I 与论文差距大**（Kendall 0.48 vs 0.75）；SVG 适配器会整组删掉 `mt-` 基础基因（9/50），
-   基准评测时少 189 个基因。SPARK-X 与论文吻合（0.955 vs 0.951），打分器已验证。
-4. **反卷积 Tangram**：走真实路径（1000 轮）PCC 0.846，论文 0.898；只用 20 轮时 0.316。
-
-## 已做的修正
-
-- `fidelity_resolver.py` 补三条 `--benchmark` 漏放开的上限：`CELLTYPE_MAX_REFERENCE_CELLS`、
-  `RCTD_MAX_SPATIAL_CELLS`、`CCI_SPACCI_MAX_INTERACTIONS`（相关 15 个测试通过）。
-- `core8_figures._CCI_TISSUE_TRUTH` 补 IPMN（S1）与 Xenium 5K（S4，键名 `xenium5k`）。
-- `run_agent.py`：登记表自带参考数据的数据集，未给 `--reference-h5ad` 时回退到登记值。
-- README 更正：SVG 真值是 21 级不是 0/1；反卷积 dataset16 用 `celltype_final` 无需对齐。
-
-## 决策记录
-
-- 评测类运行一律经 `run_agent --benchmark` 的环境设置与保真解析、按 `analyst_agent` 直接模板的参数调用适配器
-  （教训：第一轮绕过保真层，Tangram 只跑了 20 轮）。
-- 当前阶段只跑轻量配置（用户要求）。
+   Table S1（IPMN）18 条全是阳性 → 误报永远为 0。**修好前 IPMN 的 CCI 数字不可引用**。
+2. **RCTD 用于 MERFISH 下丘脑**：查询数据是归一化非整数值，按论文质控阈值找不到差异基因。部署配置能跑。
+3. **SVG 适配器整组删掉 `mt-` 基础基因**：svg_06 的 1050 个基因只打分 861 个（9 个基础基因 × 21 级）。
+4. **反卷积 Tangram**：真实路径（1000 轮）PCC 0.846，论文 0.898。
+5. **Berglund / STdeconvolve 输出的是无名隐因子**，不能直接对细胞类型真值打分，需要用参考谱给因子命名。
+   另外 Berglund 的迭代数（10）和因子数（3）没有保真条目（原版默认 2000 / 20）。
+6. **SpaTalk 很慢**：160 个细胞、5 种类型的最小有界配置下 `dec_cci_all` 每个细胞类型对约 3–4 分钟，
+   一次约 1 小时以上；置换次数从 1000 降到 100 **不变快**，瓶颈在逐配对计算。超时后流水线正常回退。
+7. **SpatialPCA / BASS / BayesSpace 耗时长**（单次重启 10–30 分钟），GPcounts 超过 40 分钟。
+8. **轻量配置下的分数不可引用**：SVG 只对排过序的基因打分；反卷积默认只取 120 个 spot、600 个参考细胞、
+   300 个基因（细胞类型多的数据集明显偏低，如 dataset1 的 128 类）；SDD 只跑一次重启。
+9. **冒烟结果曾经过期**：SVG 检查逻辑修正后 `benchmark_dataset_smoke.json` 没有重新生成（50 条仍是旧的 FAIL），
+   C 阶段的 SVG 通道因此拿到 0 个数据集。已重跑（104/104），并让编排脚本在清单为空时直接报错。

@@ -221,6 +221,9 @@ def run(adata, n_clusters: int, seed: int):
         return _run_istbench_multislice(adata, n_clusters, seed)
 
     ensure_log_normalized(adata)
+    # Cal_Spatial_Net calls adata.X.toarray(); a dense X (e.g. after normalisation) has no such method.
+    if not sp.issparse(adata.X):
+        adata.X = sp.csr_matrix(adata.X)
 
     STAligner.Cal_Spatial_Net(adata, rad_cutoff=150)
     mean_deg = float(adata.uns["Spatial_Net"].shape[0]) / float(adata.n_obs) \

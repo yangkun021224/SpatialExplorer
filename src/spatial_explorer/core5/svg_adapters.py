@@ -437,7 +437,7 @@ out <- nnSVG(expr_mat, spatial_coords = coords_mat, n_threads = threads)
 out_df <- as.data.frame(out)
 out_df$feature_name <- rownames(out_df)
 out_df <- out_df[, c("feature_name", setdiff(colnames(out_df), "feature_name"))]
-write.csv(out_df, file = output_csv, quote = FALSE, row.names = FALSE)
+write.csv(out_df, file = output_csv, row.names = FALSE)
 '''.lstrip(),
         encoding="utf-8",
     )
@@ -550,7 +550,7 @@ out <- sparkx(as.matrix(counts), as.matrix(coords), numCores = threads, option =
 out_df <- as.data.frame(out$res_mtest)
 out_df$feature_name <- rownames(out_df)
 out_df <- out_df[, c("feature_name", setdiff(colnames(out_df), "feature_name"))]
-write.csv(out_df, file = output_csv, quote = FALSE, row.names = FALSE)
+write.csv(out_df, file = output_csv, row.names = FALSE)
 '''.lstrip(),
         encoding="utf-8",
     )
@@ -648,7 +648,7 @@ spark <- spark.test(spark, check_positive = TRUE, verbose = FALSE)
 out_df <- as.data.frame(spark@res_mtest)
 out_df$feature_name <- rownames(out_df)
 out_df <- out_df[, c("feature_name", setdiff(colnames(out_df), "feature_name"))]
-write.csv(out_df, file = output_csv, quote = FALSE, row.names = FALSE)
+write.csv(out_df, file = output_csv, row.names = FALSE)
 '''.lstrip(),
         encoding="utf-8",
     )

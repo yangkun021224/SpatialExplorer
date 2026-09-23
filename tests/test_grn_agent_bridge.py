@@ -400,7 +400,8 @@ def test_grn_template_routes_scripro_to_executable_adapter(monkeypatch, tmp_path
 
     out = ns["adata"]
     assert captured["tool_called"] == "scripro"
-    assert captured["species"] == "mm10"
+    # The template leaves species to the adapter, which reads it off the gene names.
+    assert captured["species"] == "auto"
     assert out.uns["gene_regulatory_network_adapter"]["tool"] == "scripro"
     assert out.uns["gene_regulatory_network_adapter"]["n_edges"] == 2
     assert out.uns["gene_regulatory_network"]["regulator"] == ["TF1", "TF2"]

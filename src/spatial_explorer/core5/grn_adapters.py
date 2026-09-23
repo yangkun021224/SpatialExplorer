@@ -51,6 +51,9 @@ DEFAULT_CELLORACLE_BASE_GRN_DIR = tool_source(
 DEFAULT_CELLORACLE_BASE_GRN = (
     DEFAULT_CELLORACLE_BASE_GRN_DIR / "mm9_TFinfo_dataframe_gimmemotifsv5_fpr1_threshold_10_20210630.parquet"
 )
+DEFAULT_CELLORACLE_HUMAN_BASE_GRN = (
+    DEFAULT_CELLORACLE_BASE_GRN_DIR / "hg38_TFinfo_dataframe_gimmemotifsv5_fpr1_threshold_10_20210630.parquet"
+)
 DEFAULT_SCING_SOURCE_DIR = tool_source("GRN/SCING-main/SCING-main/src")
 DEFAULT_SCRIPRO_SOURCE_DIR = tool_source("GRN/SCRIPro-main/SCRIPro-main")
 GRN_DATASET_DIR = REPO_ROOT / "data/functions/grn"
@@ -243,6 +246,65 @@ def _import_celloracle() -> Any:
     import celloracle
 
     return celloracle
+
+
+# CellOracle lives in its own env (its pins do not fit the analysis env). When the
+# current interpreter cannot import it, run_celloracle_adapter re-runs itself there.
+DEFAULT_CELLORACLE_PYTHON = Path("/home/indulge/envs/celloracle_env/bin/python")
+_CELLORACLE_CHILD_FLAG = "SPATIAL_EXPLORER_CELLORACLE_CHILD"
+_CELLORACLE_PATH_ARGS = ("h5ad_path", "out_dir", "base_grn_path")
+
+
+def _run_celloracle_in_own_env(kwargs: dict[str, Any]) -> Path:
+    python_path = Path(
+        os.environ.get("SPATIAL_EXPLORER_CELLORACLE_PYTHON", DEFAULT_CELLORACLE_PYTHON.as_posix())
+    )
+    if not python_path.exists():
+        raise ModuleNotFoundError(
+            f"celloracle is not importable here and its env interpreter is missing: {python_path}"
+        )
+    out_dir = Path(kwargs["out_dir"]).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        key: (Path(value).resolve().as_posix() if key in _CELLORACLE_PATH_ARGS and value is not None else value)
+        for key, value in kwargs.items()
+    }
+    kwargs_path = out_dir / "celloracle_child_kwargs.json"
+    kwargs_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    code = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "from spatial_explorer.core5.grn_adapters import _CELLORACLE_PATH_ARGS, run_celloracle_adapter\n"
+        "kw = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+        "for key in _CELLORACLE_PATH_ARGS:\n"
+        "    if kw.get(key) is not None:\n"
+        "        kw[key] = Path(kw[key])\n"
+        "print(run_celloracle_adapter(**kw))\n"
+    )
+    env = dict(os.environ)
+    env[_CELLORACLE_CHILD_FLAG] = "1"
+    src = (REPO_ROOT / "src").as_posix()
+    env["PYTHONPATH"] = src + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    completed = subprocess.run(
+        [python_path.as_posix(), "-c", code, kwargs_path.as_posix()],
+        cwd=REPO_ROOT.as_posix(),
+        env=env,
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=int(os.environ.get("SPATIAL_EXPLORER_CELLORACLE_TIMEOUT_SECONDS", "3600")),
+    )
+    (out_dir / "celloracle_stdout.txt").write_text(completed.stdout, encoding="utf-8")
+    (out_dir / "celloracle_stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"CellOracle run in {python_path} failed with exit={completed.returncode}: "
+            f"{completed.stderr[-1200:]}"
+        )
+    result_path = out_dir / "grn_result.v1.json"
+    if not result_path.exists():
+        raise RuntimeError(f"CellOracle child exited 0 but wrote no {result_path.name}")
+    return result_path
 
 
 def _import_scing_builder(scing_source_dir: Path | None = None) -> Any:
@@ -911,6 +973,21 @@ def run_blocked_grn_adapter(
     )
 
 
+def _guess_species_from_genes(var_names: Any) -> str:
+    """'human' / 'mouse' / ... from gene-name casing (the data profiler's heuristic)."""
+    from spatial_explorer.data_scout.data_profiler import _guess_species
+
+    return _guess_species([str(v) for v in var_names])[0]
+
+
+def _default_celloracle_base_grn_for(var_names: Any) -> Path:
+    # The mouse promoter base GRN shares no TF symbols with human data (DLPFC: TFs=0),
+    # so a human expression matrix gets the hg38 base GRN; anything else keeps mm9.
+    if _guess_species_from_genes(var_names) == "human" and DEFAULT_CELLORACLE_HUMAN_BASE_GRN.exists():
+        return DEFAULT_CELLORACLE_HUMAN_BASE_GRN
+    return DEFAULT_CELLORACLE_BASE_GRN
+
+
 def _resolve_celloracle_base_grn_path(base_grn_path: Path | None) -> Path:
     if base_grn_path is not None:
         resolved = Path(base_grn_path)
@@ -1480,11 +1557,20 @@ def run_celloracle_adapter(
     regulator-target edges. In-silico perturbation and prior-truth validation
     are intentionally out of scope for this bounded Agent route.
     """
+    call_kwargs = dict(locals())
+    try:
+        celloracle = _import_celloracle()
+    except ModuleNotFoundError:
+        if os.environ.get(_CELLORACLE_CHILD_FLAG):
+            raise
+        return _run_celloracle_in_own_env(call_kwargs)
+
     import anndata as ad
 
-    celloracle = _import_celloracle()
     out_dir.mkdir(parents=True, exist_ok=True)
     adata = ad.read_h5ad(h5ad_path)
+    if base_grn_path is None:
+        base_grn_path = _default_celloracle_base_grn_for(adata.var_names)
     base_grn_path = _resolve_celloracle_base_grn_path(base_grn_path)
     base_grn = pd.read_parquet(base_grn_path)
     adata, count_source = _apply_celloracle_count_source(adata, count_layer=count_layer, use_raw=use_raw)
@@ -1935,9 +2021,18 @@ def run_scripro_adapter(
     metacell, ISD, multiome, or paper benchmark workflow.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
-    species = species.strip().lower()
+    species = (species or "auto").strip().lower()
+    if species == "auto":
+        import anndata as ad
+
+        backed = ad.read_h5ad(h5ad_path, backed="r")
+        try:
+            genes = list(backed.var_names)
+        finally:
+            backed.file.close()
+        species = "hg38" if _guess_species_from_genes(genes) == "human" else "mm10"
     if species not in {"mm10", "hg38"}:
-        raise ValueError("SCRIPro species must be 'mm10' or 'hg38'")
+        raise ValueError("SCRIPro species must be 'mm10', 'hg38' or 'auto'")
 
     python_path = _resolve_scripro_python(scripro_python)
     if not python_path.exists():

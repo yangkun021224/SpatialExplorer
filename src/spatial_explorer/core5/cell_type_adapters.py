@@ -659,7 +659,7 @@ pred_df <- data.frame(
   predicted_celltype = as.character(pred$labels),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "singler",
@@ -744,7 +744,7 @@ pred_df <- data.frame(
   predicted_celltype = as.character(pred$labels),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "celldex",
@@ -871,7 +871,7 @@ pred_df <- data.frame(
   predicted_celltype = as.character(pred$predicted.id),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "seurat",
@@ -1096,8 +1096,8 @@ if (nrow(mapped) == 0) {
   stop("CellTrek produced no finite mapped coordinates")
 }
 pred <- mapped[, c("cell_id", "predicted_celltype"), drop = FALSE]
-write.csv(pred, inputs$output_csv, row.names = FALSE, quote = FALSE)
-write.csv(mapped, inputs$mapped_coordinates_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred, inputs$output_csv, row.names = FALSE)
+write.csv(mapped, inputs$mapped_coordinates_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "celltrek",
@@ -1336,7 +1336,7 @@ pred_df <- data.frame(
   sctype_score = as.numeric(best_score),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "sctype",
@@ -1513,7 +1513,7 @@ pred_df <- data.frame(
   predicted_celltype = as.character(pred),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "spatialanno",
@@ -1860,7 +1860,7 @@ pred_df <- data.frame(
   predicted_celltype = as.character(results$first_type),
   stringsAsFactors = FALSE
 )
-write.csv(pred_df, inputs$output_csv, row.names = FALSE, quote = FALSE)
+write.csv(pred_df, inputs$output_csv, row.names = FALSE)
 out <- list(
   schema_version = "cell_type_annotation_result.v1",
   tool = "rctd",
@@ -1970,7 +1970,11 @@ def run_rctd_adapter(
         "reference_labels_csv": reference_labels_csv.as_posix(),
         "coords_csv": coords_csv.as_posix(),
         "output_csv": output_csv.as_posix(),
-        "max_cores": int(os.environ.get("SPATIAL_EXPLORER_RCTD_MAX_CORES", "4")),
+        # One core by default: RCTD's PSOCK workers die intermittently on this machine (2 of 3
+        # four-core runs on SpatialBenchmarking dataset14 lost a worker at startup; the master
+        # then errors or hangs until the caller's timeout). Sequential mode opens no sockets
+        # and was faster on the bounded run (33 s vs 42 s). Override with the env var.
+        "max_cores": int(os.environ.get("SPATIAL_EXPLORER_RCTD_MAX_CORES", "1")),
         "cell_min_instance": cell_min_instance,
         "counts_min": int(os.environ.get("SPATIAL_EXPLORER_RCTD_COUNTS_MIN", "0")),
         "gene_cutoff": float(os.environ.get("SPATIAL_EXPLORER_RCTD_GENE_CUTOFF", "0")),

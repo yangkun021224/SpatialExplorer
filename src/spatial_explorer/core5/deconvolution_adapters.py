@@ -1499,7 +1499,7 @@ if (inputs$doublet_mode == "full") {
 } else {
   stop("RCTD results do not contain weights or results_df")
 }
-write.csv(composition, inputs$output_csv, quote = FALSE)
+write.csv(composition, inputs$output_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "rctd",
@@ -1622,7 +1622,11 @@ def run_rctd_deconvolution_adapter(
         "coords_csv": coords_csv.as_posix(),
         "output_csv": output_csv.as_posix(),
         "doublet_mode": doublet_mode,
-        "max_cores": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_MAX_CORES", "4")),
+        # One core by default: RCTD's PSOCK workers die intermittently on this machine (2 of 3
+        # four-core runs on SpatialBenchmarking dataset14 lost a worker at startup; the master
+        # then errors or hangs until the caller's timeout). Sequential mode opens no sockets
+        # and was faster on the bounded run (33 s vs 42 s). Override with the env var.
+        "max_cores": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_MAX_CORES", "1")),
         "cell_min_instance": cell_min_instance,
         "counts_min": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_COUNTS_MIN", "0")),
         "gene_cutoff": float(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_GENE_CUTOFF", "0")),
@@ -1736,7 +1740,7 @@ composition <- row_normalize(as.matrix(card_obj@Proportion_CARD))
 if (nrow(composition) == 0 || ncol(composition) == 0) {
   stop("CARD returned an empty proportion matrix")
 }
-write.csv(composition, inputs$output_csv, quote = FALSE)
+write.csv(composition, inputs$output_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "card",
@@ -1969,7 +1973,7 @@ composition <- row_normalize(t(as.matrix(dwls_raw)))
 if (nrow(composition) == 0 || ncol(composition) == 0) {
   stop("Giotto DWLS returned an empty deconvolution matrix")
 }
-write.csv(composition, inputs$output_csv, quote = FALSE)
+write.csv(composition, inputs$output_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "spatialdwls",
@@ -2280,7 +2284,7 @@ if (nrow(composition) == 0 || ncol(composition) == 0) {
   stop("SpatialDecon returned an empty deconvolution matrix")
 }
 composition <- row_normalize(composition)
-write.csv(composition, inputs$output_csv, quote = FALSE)
+write.csv(composition, inputs$output_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "spatialdecon",
@@ -3454,7 +3458,7 @@ if (nrow(theta) == 0 || ncol(theta) == 0) {
 }
 colnames(theta) <- paste0("topic_", seq_len(ncol(theta)))
 composition <- row_normalize(theta)
-write.csv(composition, inputs$output_csv, quote = FALSE)
+write.csv(composition, inputs$output_csv)
 out <- list(
   schema_version = "deconvolution_result.v1",
   tool = "stdeconvolve",
