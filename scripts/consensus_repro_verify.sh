@@ -7,7 +7,7 @@ set -u
 cd /mnt/f/Resource/SpatialExplorer_Standalone || exit 1
 PY=$HOME/envs/spatial-explorer/bin/python
 ROOT=$PWD/outputs/consensus_repro_20260913
-SRC=$PWD/data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
+SRC=$PWD/data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
 
 for R in a b; do
   OUT="$ROOT/run$R/dlpfc151673_visium"

@@ -17,11 +17,11 @@ Why the tangram variant (NOT data4DestVI/ST_10000.h5ad):
                              intersects genes BY NAME, so it needs the tangram pair.
 
 Deconvolution reference (pass at runtime, no rebuild needed):
-  --reference-h5ad data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad
+  --reference-h5ad data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad
   --reference-label-column celltype
 
 GT proportions for offline JSD/RMSE scoring (71 spots x 6 cell types):
-  data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv
+  data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC_ST = ROOT / "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad"
-OUT_H5AD = ROOT / "data/datasets/Deconvolution/seqfish_plus_prepared/seqfish_plus_spatial.h5ad"
+SRC_ST = ROOT / "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad"
+OUT_H5AD = ROOT / "data/functions/deconv/raw/seqfish_prepared/seqfish_plus_spatial.h5ad"
 
 
 def main() -> int:

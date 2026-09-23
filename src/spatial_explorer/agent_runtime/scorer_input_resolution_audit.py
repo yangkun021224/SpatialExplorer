@@ -230,11 +230,11 @@ def _explicit_resource(
 def _candidate_for_cell_type(leaderboard_id: str, *, repo_root: Path) -> ScorerInputCandidateResource:
     if leaderboard_id == "celltype_merfish_hypothalamic":
         path = (
-            "data/derived/cell_type_annotation_trials/truth/"
+            "data/derived/_audits/cell_type_annotation_trials/truth/"
             "MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
         )
     elif leaderboard_id == "celltype_merfish_retina":
-        path = "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+        path = "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
     else:
         path = ""
     schema_ok = bool(path) and _csv_has_columns(path, {"cell_id", "celltype"}, repo_root=repo_root)
@@ -244,7 +244,7 @@ def _candidate_for_cell_type(leaderboard_id: str, *, repo_root: Path) -> ScorerI
         exists=bool(path) and _path_exists(path, repo_root=repo_root),
         schema_status="dispatch_ready" if schema_ok else "missing_or_invalid",
         evidence_level="retained_bounded_truth_export",
-        source="data/derived/cell_type_annotation_trials/truth",
+        source="data/derived/_audits/cell_type_annotation_trials/truth",
         detail="Cell Type scorer dispatch requires cell_id,celltype truth CSV.",
     )
 
@@ -256,7 +256,7 @@ def _candidate_for_deconvolution(
 ) -> ScorerInputCandidateResource:
     if leaderboard_id == "deconv_seqfish_figure3a":
         path = (
-            "data/derived/deconvolution_trials/"
+            "data/derived/_audits/deconvolution_trials/"
             "seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
         )
         schema_ok = _csv_has_columns(
@@ -270,7 +270,7 @@ def _candidate_for_deconvolution(
             exists=_path_exists(path, repo_root=repo_root),
             schema_status="dispatch_ready" if schema_ok else "missing_or_invalid",
             evidence_level="supplemental_spatialdwls_seqfish_truth",
-            source="data/derived/deconvolution_trials/deconvolution_gt_audit.v1.json",
+            source="data/derived/_audits/deconvolution_trials/deconvolution_gt_audit.v1.json",
             detail=(
                 "Supplemental seqFISH+ composition truth is dispatch-ready for JSD/RMSE, "
                 "but it is not the missing paper-exact Out_cell_ratio_1x.csv."
@@ -282,14 +282,14 @@ def _candidate_for_deconvolution(
         exists=False,
         schema_status="missing",
         evidence_level="missing_paper_exact_truth",
-        source="data/derived/deconvolution_trials/deconvolution_gt_audit.v1.json",
+        source="data/derived/_audits/deconvolution_trials/deconvolution_gt_audit.v1.json",
         detail="No dispatch-ready truth CSV candidate is recorded for this deconvolution scope.",
     )
 
 
 def _candidate_for_cci(leaderboard_id: str, *, repo_root: Path) -> ScorerInputCandidateResource:
     if leaderboard_id == "cci_dlpfc_s36b":
-        path = "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+        path = "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
         schema_ok = _json_has_schema(
             path,
             "cell_communication_pathway_truth.v1",
@@ -301,11 +301,11 @@ def _candidate_for_cci(leaderboard_id: str, *, repo_root: Path) -> ScorerInputCa
             exists=_path_exists(path, repo_root=repo_root),
             schema_status="dispatch_ready" if schema_ok else "missing_or_invalid",
             evidence_level="paper_aligned_dlpfc_pathway_truth",
-            source="data/derived/cell_communication_trials/cci_dlpfc_s36b_*_summary_20260605.v1.json",
+            source="data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_*_summary_20260605.v1.json",
             detail="DLPFC S36B retained claim-ready summaries use Table S2 pathway truth.",
         )
     if leaderboard_id == "cci_mosta_s37b_detail":
-        path = "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+        path = "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
         schema_ok = _json_has_schema(
             path,
             "cell_communication_pathway_truth.v1",
@@ -317,7 +317,7 @@ def _candidate_for_cci(leaderboard_id: str, *, repo_root: Path) -> ScorerInputCa
             exists=_path_exists(path, repo_root=repo_root),
             schema_status="dispatch_ready" if schema_ok else "missing_or_invalid",
             evidence_level="truth_only_method_protocol_pending",
-            source="data/derived/cell_communication_trials/cci_paper_aligned_trial_plan.v1.json",
+            source="data/derived/_audits/cell_communication_trials/cci_paper_aligned_trial_plan.v1.json",
             detail="MOSTA Table S3 truth exists, but the selected detail leaderboard still needs paper-aligned method/scoring review.",
         )
     return _resource(

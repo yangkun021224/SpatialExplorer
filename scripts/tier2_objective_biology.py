@@ -69,7 +69,7 @@ def fmt_sota(sid):
 def main():
     rows_out = []
     for sid, blk in D.items():
-        SRC = glob.glob(str(REPO / f"data/datasets/SDD/iSTBench/**/{sid}.h5ad"), recursive=True)[0]
+        SRC = glob.glob(str(REPO / f"data/benchmarks/istbench/data/**/{sid}.h5ad"), recursive=True)[0]
         a = sc.read_h5ad(SRC); a.var_names_make_unique()
         sc.pp.filter_genes(a, min_cells=50)  # match the study preprocessing (cell order preserved)
         log = a.copy(); sc.pp.normalize_total(log, target_sum=1e4); sc.pp.log1p(log)

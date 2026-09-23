@@ -20,8 +20,8 @@ import h5py
 
 SCHEMA_VERSION = "deconvolution_supplement_resource_audit.v1"
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SUPPLEMENT_ROOT = ROOT / "data/datasets/Deconvolution/补充数据集"
-DEFAULT_OUT_ROOT = ROOT / "data/derived/deconvolution_supplement_audit_20260610"
+DEFAULT_SUPPLEMENT_ROOT = ROOT / "data/functions/deconv/raw/supplementary"
+DEFAULT_OUT_ROOT = ROOT / "data/derived/_audits/deconvolution_supplement_audit_20260610"
 DEFAULT_OUT_JSON = DEFAULT_OUT_ROOT / "deconvolution_supplement_resource_audit.v1.json"
 DEFAULT_OUT_MD = DEFAULT_OUT_ROOT / "DECONVOLUTION_SUPPLEMENT_RESOURCE_AUDIT.md"
 
@@ -117,7 +117,7 @@ def build_audit(root: Path = DEFAULT_SUPPLEMENT_ROOT) -> dict[str, Any]:
             ),
         },
         "resource_interpretation": [
-            "Target metric CSV/JSON files under data/datasets/targets/deconvolution are paper baseline values only.",
+            "Target metric CSV/JSON files under data/targets/deconvolution are paper baseline values only.",
             "Supplement files here are data resources; only seqFISH+ has a directly usable local spot-level GT table today.",
             "MERFISH has raw single-cell material locally, so the blocker should be treated as reconstruction/validation work rather than absent source data.",
             "No formal 10-leaderboard run or benchmark scoring is performed by this audit.",

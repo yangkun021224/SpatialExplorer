@@ -17,7 +17,7 @@ DEFAULT_CONTRACT_JSON = Path(
     "outputs/overnight_agent_tool_integration_20260605/"
     "agent_function_cci_cellnest_bounded_20260606/agent_function_result_contract.v1.json"
 )
-DEFAULT_OUT_JSON = Path("data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json")
+DEFAULT_OUT_JSON = Path("data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json")
 DEFAULT_OUT_MD = Path("docs/CELLNEST_BOUNDED_METRIC_EVIDENCE_20260606.md")
 
 REQUIRED_CCI_COLUMNS = {

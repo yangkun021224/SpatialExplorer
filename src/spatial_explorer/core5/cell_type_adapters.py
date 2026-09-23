@@ -1933,6 +1933,12 @@ def run_rctd_adapter(
         keep = np.sort(rng.choice(spatial.n_obs, size=max_spatial_cells, replace=False))
         spatial = spatial[keep, :].copy()
 
+    # Same floor guard as the deconvolution RCTD adapter: RCTD aborts when the smallest reference
+    # type is below CELL_MIN_INSTANCE (paper default 25); lower the floor instead of dropping types.
+    requested_min_instance = int(os.environ.get("SPATIAL_EXPLORER_RCTD_CELL_MIN_INSTANCE", "1"))
+    smallest_type = int(reference.obs[label_column].astype(str).value_counts().min())
+    cell_min_instance = max(1, min(requested_min_instance, smallest_type))
+
     work_dir = Path(tempfile.mkdtemp(prefix="rctd_adapter_", dir=out_dir.resolve().as_posix()))
     reference_expr_csv = _adata_to_expression_csv(reference, work_dir / "reference_expr.csv")
     spatial_expr_csv = _adata_to_expression_csv(spatial, work_dir / "spatial_expr.csv")
@@ -1950,6 +1956,11 @@ def run_rctd_adapter(
         f"max_spatial_cells={max_spatial_cells}, max_genes={max_genes}, "
         "prediction uses RCTD results_df first_type as dominant label"
     ]
+    if cell_min_instance < requested_min_instance:
+        warnings.append(
+            f"RCTD CELL_MIN_INSTANCE lowered {requested_min_instance}->{cell_min_instance}: the smallest "
+            f"reference cell type has {smallest_type} cells (RCTD aborts below the floor)"
+        )
     payload = {
         "reference_h5ad": reference_h5ad.as_posix(),
         "spatial_h5ad": spatial_h5ad.as_posix(),
@@ -1960,7 +1971,7 @@ def run_rctd_adapter(
         "coords_csv": coords_csv.as_posix(),
         "output_csv": output_csv.as_posix(),
         "max_cores": int(os.environ.get("SPATIAL_EXPLORER_RCTD_MAX_CORES", "4")),
-        "cell_min_instance": int(os.environ.get("SPATIAL_EXPLORER_RCTD_CELL_MIN_INSTANCE", "1")),
+        "cell_min_instance": cell_min_instance,
         "counts_min": int(os.environ.get("SPATIAL_EXPLORER_RCTD_COUNTS_MIN", "0")),
         "gene_cutoff": float(os.environ.get("SPATIAL_EXPLORER_RCTD_GENE_CUTOFF", "0")),
         "fc_cutoff": float(os.environ.get("SPATIAL_EXPLORER_RCTD_FC_CUTOFF", "0")),

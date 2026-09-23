@@ -17,7 +17,7 @@ from typing import Any
 SCHEMA_VERSION = "stdeconv_benchmark_main_zip_audit.v1"
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ZIP = Path("/mnt/f/STdeconv_benchmark-main.zip")
-DEFAULT_AUDIT_ROOT = ROOT / "data/derived/stdeconv_benchmark_main_zip_audit_20260610"
+DEFAULT_AUDIT_ROOT = ROOT / "data/derived/_audits/stdeconv_benchmark_main_zip_audit_20260610"
 DEFAULT_OUT_JSON = DEFAULT_AUDIT_ROOT / "stdeconv_benchmark_main_zip_audit.v1.json"
 DEFAULT_OUT_MD = DEFAULT_AUDIT_ROOT / "STDECONV_BENCHMARK_MAIN_ZIP_AUDIT.md"
 

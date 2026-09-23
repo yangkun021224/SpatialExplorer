@@ -24,7 +24,7 @@ import pandas as pd
 from scipy.spatial.distance import jensenshannon
 
 REPO = Path(__file__).resolve().parent.parent
-SB = REPO / "data/datasets/Deconvolution/SpatialBenchmarking/SimualtedSpatalData"
+SB = REPO / "data/functions/deconv/raw/SpatialBenchmarking/SimualtedSpatalData"
 OUT = REPO / "outputs/deconv_consensus"
 PAPER_EPOCHS = 200
 

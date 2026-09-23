@@ -55,9 +55,9 @@ _DATASET_PLATFORM = {
 # ─── dataset config (h5ad_path + layer_map_tsv if any) ───────────────
 _DATASETS = {
     "dlpfc": {
-        "h5ad_path": "data/datasets/visium/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/benchmarks/nar2025/code/NAR2025_Benchmark/Benchmark_ST_analysis-master/Dataset/DLPFC/151673/151673_filtered_feature_bc_matrix.h5",
         "ground_truth_col": "ground_truth_layer",
-        "layer_map_tsv": "data/datasets/visium/dlpfc_151673/barcode_level_layer_map.tsv",
+        "layer_map_tsv": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master/HumanPilot-master/10X/barcode_level_layer_map.tsv",
         "layer_map_sample_id": 151673,
     },
     **{
@@ -67,7 +67,7 @@ _DATASETS = {
                 f"{sid}_filtered_feature_bc_matrix.h5"
             ),
             "ground_truth_col": "ground_truth_layer",
-            "layer_map_tsv": "data/datasets/visium/dlpfc_cohort/barcode_level_layer_map.tsv",
+            "layer_map_tsv": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master/HumanPilot-master/10X/barcode_level_layer_map.tsv",
             "layer_map_sample_id": int(sid),
         }
         for sid in _DLPFC_SIDS
@@ -93,7 +93,7 @@ _DATASETS = {
         "cell_type_csv_label_col": "Annotation",
     },
     "mosta_e9.5": {
-        "data_path": "data/datasets/stereo_seq/mosta/E9.5_E1S1.MOSTA.h5ad",
+        "data_path": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 13–21/E9.5_E1S1.MOSTA.h5ad",
         "platform": "stereo_seq",
         "ground_truth_col": "annotation",
     },

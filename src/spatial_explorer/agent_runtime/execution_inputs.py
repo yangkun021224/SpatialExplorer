@@ -172,7 +172,7 @@ def _cell_type_inputs(item: dict[str, Any], root: Path) -> dict[str, ExecutionIn
     leaderboard_id = str(item.get("leaderboard_id") or "")
     scope = str((item.get("target_filter") or {}).get("dataset_scope") or "")
     base = Path("data/derived/cell_type_annotation_trial_assets") / scope
-    truth_base = Path("data/derived/cell_type_annotation_trials/truth")
+    truth_base = Path("data/derived/_audits/cell_type_annotation_trials/truth")
     if scope == "MERFISH_hypothalamic":
         spatial = base / "spatial/MERFISH_hypothalamic_1.h5ad"
         reference = base / "scRNA/hypothalamic_sc.h5ad"
@@ -216,7 +216,7 @@ def _cci_inputs(item: dict[str, Any], root: Path) -> dict[str, ExecutionInput]:
     truth = ""
     if "DLPFC" in scope:
         expression = _first_existing(
-            [Path("data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv")],
+            [Path("data/functions/cci/raw/DLPFC_151507_exprsn_df.csv")],
             root,
         )
         h5ad = _first_existing(
@@ -224,12 +224,12 @@ def _cci_inputs(item: dict[str, Any], root: Path) -> dict[str, ExecutionInput]:
             root,
         )
         truth = _first_existing(
-            [Path("data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json")],
+            [Path("data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json")],
             root,
         )
     elif "MOSTA" in scope:
         expression = _first_existing(
-            [Path("data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv")],
+            [Path("data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv")],
             root,
         )
         h5ad = _first_existing(
@@ -237,7 +237,7 @@ def _cci_inputs(item: dict[str, Any], root: Path) -> dict[str, ExecutionInput]:
             root,
         )
         truth = _first_existing(
-            [Path("data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json")],
+            [Path("data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json")],
             root,
         )
     return {
@@ -314,22 +314,22 @@ def _deconvolution_inputs(item: dict[str, Any], root: Path) -> dict[str, Executi
     if "seqFISH+" in scope or "seqfish" in leaderboard_id.lower():
         spatial = _first_existing(
             [
-                Path("data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad"),
-                Path("data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4DestVI/ST_10000.h5ad"),
+                Path("data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad"),
+                Path("data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4DestVI/ST_10000.h5ad"),
             ],
             root,
         )
         reference = _first_existing(
             [
-                Path("data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad"),
-                Path("data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4DestVI/scRNA.h5ad"),
+                Path("data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad"),
+                Path("data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4DestVI/scRNA.h5ad"),
             ],
             root,
         )
         row_alignment_csv = _first_existing(
             [
                 Path(
-                    "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv"
+                    "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv"
                 )
             ],
             root,
@@ -370,7 +370,7 @@ def _deconvolution_inputs(item: dict[str, Any], root: Path) -> dict[str, Executi
                 path=_first_existing(
                     [
                         Path(
-                            "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
+                            "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
                         )
                     ],
                     root,

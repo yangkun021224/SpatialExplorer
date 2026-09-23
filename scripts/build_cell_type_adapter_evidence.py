@@ -55,7 +55,7 @@ def build_cell_type_adapter_evidence(*, batch_jsons: list[Path], out_json: Path,
         "selected_dataset_count": len(selected_datasets),
         "selected_datasets": selected_datasets,
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+        "canonical_target_table": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
         "notes": [
             "These metrics summarize retained bounded and budget-ladder adapter runs.",
             "Do not mix these local execution metrics with paper baseline target-to-beat rows.",

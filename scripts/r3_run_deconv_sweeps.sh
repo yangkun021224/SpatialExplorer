@@ -7,7 +7,7 @@ set -u
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src
 PY=${SPATIAL_EXPLORER_PYTHON:-/home/indulge/envs/spatial-explorer/bin/python3}
-SB=data/datasets/Deconvolution/SpatialBenchmarking/SimualtedSpatalData
+SB=data/functions/deconv/raw/SpatialBenchmarking/SimualtedSpatalData
 DATASETS="${*:-dataset10 dataset11 dataset12 dataset13 dataset14}"
 
 for ds in $DATASETS; do

@@ -25,8 +25,8 @@ from pathlib import Path
 ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
 PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 OUT = ROOT / "outputs/full_run_2"
-HYPO_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
-RETINA_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
+HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
+RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
 
 QUEUE: list[tuple[str, list[str]]] = [
     ("starmap_benchmarkst",

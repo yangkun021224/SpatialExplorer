@@ -22,7 +22,7 @@ dataset_defaults:
       sample_3: 7  # 151673-151676
     paper_K_uniform: 7  # what STAGATE/GraphST/BayesSpace reported
     na_policy_canonical: drop_before_ari  # all papers drop NA-layer spots before ARI computation
-    gt_file: data/datasets/visium/dlpfc_cohort/barcode_level_layer_map.tsv
+    gt_file: data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master/HumanPilot-master/10X/barcode_level_layer_map.tsv
 
   Xenium_Janesick:
     raw_source: 10x Genomics datasets portal (Janesick 2023)

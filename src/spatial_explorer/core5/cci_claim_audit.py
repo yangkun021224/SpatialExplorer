@@ -222,7 +222,7 @@ def render_cci_claim_readiness_markdown(audit: dict[str, Any]) -> str:
 
 
 def _load_truth_tables(root: Path) -> list[dict[str, Any]]:
-    truth_root = root / "data/derived/cell_communication_trials"
+    truth_root = root / "data/derived/_audits/cell_communication_trials"
     rows = []
     for path in sorted(truth_root.glob("table_s*_pathway_truth.v1.json")):
         payload = _read_json(path)
@@ -239,7 +239,7 @@ def _load_truth_tables(root: Path) -> list[dict[str, Any]]:
 
 
 def _load_target_summary(root: Path) -> dict[str, Any]:
-    path = root / "data/datasets/targets/cell_communication/cell_communication_target_to_beat.json"
+    path = root / "data/targets/cell_communication/cell_communication_target_to_beat.json"
     if not path.exists():
         return {}
     payload = _read_json(path)
@@ -289,7 +289,7 @@ def _collect_native_runs(root: Path, outputs_root: Path) -> list[dict[str, Any]]
 
 
 def _collect_proxy_runs(root: Path) -> list[dict[str, Any]]:
-    proxy_root = root / "data/derived/cell_communication_trials"
+    proxy_root = root / "data/derived/_audits/cell_communication_trials"
     runs = []
     for metrics_path in sorted(proxy_root.rglob("*proxy_pathway_f1.v1.json")):
         metrics = _read_json(metrics_path)

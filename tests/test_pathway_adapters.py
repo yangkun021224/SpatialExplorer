@@ -40,7 +40,7 @@ def test_run_gseapy_dual_pathway_trial_writes_contract(tmp_path):
     assert payload["evidence_level"] == "bounded_bridge_smoke"
     assert payload["benchmark_scope"] == "biological_pathway_recovery_validation_not_direct_leaderboard"
     assert payload["not_full_paper_leaderboard"] is True
-    assert payload["canonical_target_table"] == "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv"
+    assert payload["canonical_target_table"] == "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv"
     assert payload["n_ranked_genes"] == 8
     assert payload["n_prerank_pathways"] >= 1
     assert payload["n_ora_pathways"] >= 1
@@ -80,7 +80,7 @@ def test_run_fgsea_pathway_trial_writes_contract(monkeypatch, tmp_path):
                 "evidence_level": "bounded_bridge_smoke",
                 "benchmark_scope": "biological_pathway_recovery_validation_not_direct_leaderboard",
                 "not_full_paper_leaderboard": True,
-                "canonical_target_table": "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
+                "canonical_target_table": "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
                 "tool": "fgsea_prerank",
                 "input_svg_csv": inputs["svg_csv"],
                 "gene_sets": inputs["gmt_path"],
@@ -260,7 +260,7 @@ def test_run_clusterprofiler_gsea_pathway_trial_writes_contract(monkeypatch, tmp
                 "evidence_level": "bounded_bridge_smoke",
                 "benchmark_scope": "biological_pathway_recovery_validation_not_direct_leaderboard",
                 "not_full_paper_leaderboard": True,
-                "canonical_target_table": "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
+                "canonical_target_table": "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
                 "tool": "clusterprofiler_gsea",
                 "input_svg_csv": inputs["svg_csv"],
                 "gene_sets": inputs["gmt_path"],
@@ -388,7 +388,7 @@ def test_run_aucell_pathway_trial_writes_contract(monkeypatch, tmp_path):
                 "evidence_level": "bounded_bridge_smoke",
                 "benchmark_scope": "biological_pathway_activity_interpretation_not_direct_leaderboard",
                 "not_full_paper_leaderboard": True,
-                "canonical_target_table": "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
+                "canonical_target_table": "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
                 "tool": "aucell",
                 "input_svg_csv": inputs["svg_csv"],
                 "gene_sets": inputs["gmt_path"],
@@ -454,7 +454,7 @@ def test_run_gsva_pathway_trial_writes_contract(monkeypatch, tmp_path):
                 "evidence_level": "bounded_bridge_smoke",
                 "benchmark_scope": "biological_pathway_activity_interpretation_not_direct_leaderboard",
                 "not_full_paper_leaderboard": True,
-                "canonical_target_table": "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
+                "canonical_target_table": "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
                 "tool": "gsva_ssgsea",
                 "method": inputs["method"],
                 "input_svg_csv": inputs["svg_csv"],

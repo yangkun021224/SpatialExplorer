@@ -210,7 +210,7 @@ DATASETS = {
     # cell_type_annotation + deconvolution (which need a reference scRNA).
     # Prepared h5ad already has obsm['spatial'] (built from spatial_x/y) and a
     # 3000-spot subsample; GT = bin_annotation (8 tissue regions). Reference:
-    # data/datasets/Deconvolution/补充数据集/斑马鱼胚胎/zf10_scRNA.h5ad (celltype_new).
+    # data/functions/deconv/raw/supplementary/斑马鱼胚胎/zf10_scRNA.h5ad (celltype_new).
     "zf10_embryo": {
         "h5ad_path": "data/derived/zf10_embryo_prepared.h5ad",
         "loader_kind": "h5ad_direct",
@@ -236,7 +236,7 @@ DATASETS = {
     # deconvolution gate as blocked (correct); validates gating+exec+report on
     # Visium.
     "dlpfc151673_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151673",
@@ -385,7 +385,7 @@ DATASETS = {
     # counts -> exercises QC normalisation + the full-capability Visium tool path.
     # No matched scRNA reference -> cell_type/deconvolution gate as blocked.
     "dlpfc151508_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1/original_data/151508.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151508 (Br5292)",
@@ -407,7 +407,7 @@ DATASETS = {
     # vs Run A (151508, Br5292). Full 7 cortical layers, 33538-gene whole-
     # transcriptome, raw counts. No matched scRNA reference -> cell_type/deconv blocked.
     "dlpfc151676_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151676.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151676 (Br8100)",
@@ -446,7 +446,7 @@ DATASETS = {
     # Different platform + tissue from DLPFC-Visium; real data = BenchmarkST's exact
     # dataset; leaderboard target STAGATE ~0.31-0.51. GT=label (7 regions: CC/HPC/L1-L6).
     "starmap_benchmarkst": {
-        "h5ad_path": "data/datasets/SDD/BenchmarkST/BenchmarkST/BenchmarkST-main/ADEPT/dataset/STARmap/STARmap_20180505_BY3_1k.h5ad",
+        "h5ad_path": "data/benchmarks/benchmarkst/code/BenchmarkST/BenchmarkST-main/ADEPT/dataset/STARmap/STARmap_20180505_BY3_1k.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "starmap",
         "tissue_context": "Mouse brain visual cortex (STARmap, BenchmarkST STARmap_20180505_BY3_1k), 1020-gene imaging panel",
@@ -464,7 +464,7 @@ DATASETS = {
     # The SVG benchmark's real-data track clusters on top SVG genes -> ARI vs the
     # pathologist regions (compute_svg_downstream_metric). Sample F1 = 691 spots.
     "her2st_f1": {
-        "h5ad_path": "data/datasets/SVG/her2st_prepared/her2st_F1.h5ad",
+        "h5ad_path": "data/functions/svg/raw/prepared/her2st_F1.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human HER2+ breast tumor (her2st, Andersson 2021), sample F1, array-based ST",
@@ -480,7 +480,7 @@ DATASETS = {
     },
     # ── ORA-fix confirmation (pathway-enrichment deep fix) — FRESH ──
     "dlpfc151507_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1/original_data/151507.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151507 (Br5292)",
@@ -498,7 +498,7 @@ DATASETS = {
     },
     # ── 2026-06-21 DLPFC-12 completion: the 6 remaining slices (full 12-slice benchmark mean) ──
     "dlpfc151509_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1/original_data/151509.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151509 (Br5292)",
@@ -513,7 +513,7 @@ DATASETS = {
         ],
     },
     "dlpfc151670_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2/original_data/151670.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151670 (Br5595)",
@@ -528,7 +528,7 @@ DATASETS = {
         ],
     },
     "dlpfc151671_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2/original_data/151671.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151671 (Br5595)",
@@ -543,7 +543,7 @@ DATASETS = {
         ],
     },
     "dlpfc151672_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2/original_data/151672.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151672 (Br5595)",
@@ -558,7 +558,7 @@ DATASETS = {
         ],
     },
     "dlpfc151674_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151674.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151674 (Br8100)",
@@ -573,7 +573,7 @@ DATASETS = {
         ],
     },
     "dlpfc151675_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151675.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151675 (Br8100)",
@@ -589,7 +589,7 @@ DATASETS = {
     },
     # ── 2026-06-18 verification batch (13 acceptance fixes) — 3 FRESH, never-run ──
     "dlpfc151669_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2/original_data/151669.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151669 (Br5595)",
@@ -606,7 +606,7 @@ DATASETS = {
         ],
     },
     "dlpfc151510_visium": {
-        "h5ad_path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad",
+        "h5ad_path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1/original_data/151510.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human dorsolateral prefrontal cortex (DLPFC), 10x Visium, slice 151510 (Br5292)",
@@ -651,7 +651,7 @@ DATASETS = {
         ] + _BASE_QC_COLS,
     },
     "dlpfc": {
-        "h5ad_path": "data/datasets/visium/dlpfc_151673/151673_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/benchmarks/nar2025/code/NAR2025_Benchmark/Benchmark_ST_analysis-master/Dataset/DLPFC/151673/151673_filtered_feature_bc_matrix.h5",
         "tissue_context": (
             "Human dorsolateral prefrontal cortex (DLPFC), "
             "containing cortical layers 1-6 and white matter"
@@ -664,7 +664,7 @@ DATASETS = {
         ),
         "ground_truth_col": "ground_truth_layer",
         "native_obs_cols": _BASE_QC_COLS + ["ground_truth_layer"],
-        "layer_map_tsv": "data/datasets/visium/dlpfc_151673/barcode_level_layer_map.tsv",
+        "layer_map_tsv": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master/HumanPilot-master/10X/barcode_level_layer_map.tsv",
         "layer_map_sample_id": 151673,
     },
     # ── LIBD DLPFC HumanPilot 12-slice cohort (Maynard 2021) ──────
@@ -705,7 +705,7 @@ DATASETS = {
         )
     },
     "breast_cancer": {
-        "h5ad_path": "data/datasets/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/breast_cancer/V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5",
         "tissue_context": "Human invasive ductal carcinoma (IDC), ER+/PR-/HER2 2+",
         "tissue_type": "breast",
         "paper_summary": (
@@ -716,7 +716,7 @@ DATASETS = {
         "native_obs_cols": _BASE_QC_COLS,
     },
     "mouse_brain_anterior": {
-        "h5ad_path": "data/datasets/mouse_brain_anterior/V1_Mouse_Brain_Sagittal_Anterior_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/mouse_brain_anterior/V1_Mouse_Brain_Sagittal_Anterior_filtered_feature_bc_matrix.h5",
         "tissue_context": "Mouse brain sagittal section (anterior), including cortex, striatum, and olfactory bulb",
         "tissue_type": "brain",
         "paper_summary": (
@@ -728,7 +728,7 @@ DATASETS = {
         "native_obs_cols": _BASE_QC_COLS,
     },
     "mouse_brain_posterior": {
-        "h5ad_path": "data/datasets/mouse_brain_posterior/V1_Mouse_Brain_Sagittal_Posterior_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/mouse_brain_posterior/V1_Mouse_Brain_Sagittal_Posterior_filtered_feature_bc_matrix.h5",
         "tissue_context": "Mouse brain sagittal section (posterior), including cerebellum, midbrain, and hippocampus",
         "tissue_type": "brain",
         "paper_summary": (
@@ -740,7 +740,7 @@ DATASETS = {
         "native_obs_cols": _BASE_QC_COLS,
     },
     "human_heart": {
-        "h5ad_path": "data/datasets/human_heart/V1_Human_Heart_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/human_heart/V1_Human_Heart_filtered_feature_bc_matrix.h5",
         "tissue_context": (
             "Human heart (Visium), cardiac muscle tissue with cardiomyocytes, "
             "vasculature, fibroblasts, and potential immune infiltrate"
@@ -759,7 +759,7 @@ DATASETS = {
         "native_obs_cols": _BASE_QC_COLS,
     },
     "human_lymph_node": {
-        "h5ad_path": "data/datasets/human_lymph_node/V1_Human_Lymph_Node_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/human_lymph_node/V1_Human_Lymph_Node_filtered_feature_bc_matrix.h5",
         "tissue_context": (
             "Human lymph node (Visium), immune tissue with B-cell follicles, "
             "germinal centers, T-cell zones, and medullary sinuses"
@@ -781,7 +781,7 @@ DATASETS = {
     # R4 deployment (real no-GT): adult mouse brain coronal (Visium). Textbook anatomy =
     # checkable biological plausibility for the no-GT validation. Run with --treat-unlabeled.
     "mouse_brain_coronal": {
-        "h5ad_path": "data/datasets/mouse_brain_coronal/V1_Adult_Mouse_Brain_filtered_feature_bc_matrix.h5",
+        "h5ad_path": "data/functions/sdd/raw/mouse_brain_coronal/V1_Adult_Mouse_Brain_filtered_feature_bc_matrix.h5",
         "tissue_context": (
             "Adult mouse brain coronal section (10x Visium): neocortical layers, hippocampus "
             "(CA1/CA3/dentate gyrus), thalamic nuclei, and white-matter fiber tracts"
@@ -868,7 +868,7 @@ DATASETS = {
     },
     "merfish_hypothalamic": {
         "h5ad_path": None,
-        "data_path": "data/datasets/merfish/moffitt_hypothalamic_preoptic",
+        "data_path": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 25–29/doi_10_5061_dryad_8t8s248__v20181103",
         "platform": "merfish",
         "tissue_context": "Mouse hypothalamic preoptic region (MERFISH, ~162 genes)",
         "tissue_type": "brain",
@@ -894,8 +894,12 @@ DATASETS = {
         # 20k random subsample of the 64k MERFISH hypothalamic query (built by the
         # autonomous run): the full 64k chokes the SDD/GraphST graph-construction step;
         # 20k keeps all 9 cell types and a valid cell-type Accuracy benchmark.
-        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/spatial/MERFISH_hypothalamic_1_20k.h5ad",
+        "h5ad_path": "data/functions/celltype/raw/MERFISH_hypothalamic/spatial/MERFISH_hypothalamic_1_20k.h5ad",
         "loader_kind": "h5ad_direct",
+        # matched reference (same as celltype_merfish_hypothalamic_full); lets --core8-pipeline
+        # wire it when --reference-h5ad is not given
+        "reference_h5ad": "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad",
+        "reference_label_column": "celltype",
         "platform": "merfish",
         "tissue_context": "Mouse hypothalamic preoptic (MERFISH, STAMapper cell-type benchmark, 160-gene panel)",
         "tissue_type": "brain",
@@ -912,7 +916,7 @@ DATASETS = {
     # median accuracy 0.90. Query DV1.h5ad (10.8k cells, 500-gene panel, GT
     # celltype 7 ontology classes), reference mouse_LD_P60.h5ad (celltype, 11).
     "celltype_merfish_retina": {
-        "h5ad_path": "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/spatial/DV1.h5ad",
+        "h5ad_path": "data/functions/celltype/raw/MERFISH_retina/spatial/DV1.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "merfish",
         "tissue_context": "Mouse retina (MERFISH, STAMapper cell-type benchmark, 500-gene panel)",
@@ -983,7 +987,7 @@ DATASETS = {
         "native_obs_cols": ["annotation"],
     },
     "mosta_e9.5": {
-        "h5ad_path": "data/datasets/stereo_seq/mosta_e9.5/E9.5_E1S1.MOSTA.h5ad",
+        "h5ad_path": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 13–21/E9.5_E1S1.MOSTA.h5ad",
         "platform": "stereo_seq",
         "tissue_context": "Mouse embryo E9.5 sagittal section E1S1 (Stereo-seq, MOSTA)",
         "tissue_type": "embryo",
@@ -1069,10 +1073,10 @@ DATASETS = {
     # Target to beat: SpatialDWLS JSD↓ 0.064 (RCTD 0.01 / DestVI 0.07). Mouse cortex.
     # Offline scoring (after the run produces a proportions CSV):
     #   spatial_explorer.core5.deconvolution_metrics.score_deconvolution_composition
-    #   truth = data/derived/deconvolution_trials/
+    #   truth = data/derived/_audits/deconvolution_trials/
     #           seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv (71 spots × 6)
     "seqfish_plus_deconv": {
-        "h5ad_path": "data/datasets/Deconvolution/seqfish_plus_prepared/seqfish_plus_spatial.h5ad",
+        "h5ad_path": "data/functions/deconv/raw/seqfish_prepared/seqfish_plus_spatial.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "seqfish",
         "tissue_context": "Mouse cortex (seqFISH+, STdeconv deconvolution benchmark, 10000-gene panel)",
@@ -1095,7 +1099,7 @@ DATASETS = {
     # no --species flag exists or is needed. Target to beat: F1 0.52 (target row
     # MOSTA_Fig4C). Offline pathway-F1 scoring (after the run produces a pathway CSV):
     #   spatial_explorer.core5.cci_metrics.score_pathway_f1
-    #   truth = data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json (mmu, mouse)
+    #   truth = data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json (mmu, mouse)
     "mosta_e105_cci": {
         "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
         "loader_kind": "h5ad_direct",
@@ -1119,10 +1123,10 @@ DATASETS = {
     # auto-resolves human from gene casing (SAMD11/NOC2L… uppercase). Target to beat:
     # pathway-F1 0.82 (HG1; SpaCCI IPMN ~0.757). Offline pathway-F1 scoring:
     #   spatial_explorer.core5.cci_metrics.score_pathway_f1
-    #   truth = data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json
+    #   truth = data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json
     #           (Table S1 "IPMN Associated Cancer", 18 curated human hsa pathways)
     "ipmn_hg1_cci": {
-        "h5ad_path": "data/datasets/Cell_Communication/prepared/IPMN_HG1.h5ad",
+        "h5ad_path": "data/functions/cci/raw/prepared/IPMN_HG1.h5ad",
         "loader_kind": "h5ad_direct",
         "platform": "visium",
         "tissue_context": "Human pancreas IPMN high-grade (10x Visium, sample HG1, Benchmarking-CCI)",
@@ -1241,6 +1245,15 @@ DATASETS.update(build_istbench_datasets())
 DATASETS.update(build_sdmbench_datasets())
 DATASETS.update(build_mender_validation_datasets())
 
+# 冻结基准：细胞通讯 / 反卷积 / SVG / 细胞类型注释（2026-09-23）。重名直接报错，不静默覆盖。
+from spatial_explorer.function_benchmark_registry import build_function_benchmark_datasets
+
+_FUNCTION_BENCHMARK_DATASETS = build_function_benchmark_datasets()
+_clash = sorted(set(_FUNCTION_BENCHMARK_DATASETS) & set(DATASETS))
+if _clash:
+    raise RuntimeError(f"function benchmark dataset keys already registered: {_clash}")
+DATASETS.update(_FUNCTION_BENCHMARK_DATASETS)
+
 
 def _resolve_tissue_type(ds):
     """Return a stable tissue tag for planner/orchestrator prompts."""
@@ -1258,7 +1271,7 @@ def _sdd_targets_for_dataset(dataset_name: str | None):
 
     Used post-hoc (scoring only, never tool selection) to annotate the SDD
     ARI/NMI figure + report with a "to beat" reference. Source:
-    data/datasets/targets/sdd/sdd_target_to_beat.csv. Returns a dict
+    data/targets/sdd/sdd_target_to_beat.csv. Returns a dict
     ``{"ARI": (value, best_method), "NMI": (value, best_method)}`` or None.
     """
     name = (dataset_name or "").lower()
@@ -2805,6 +2818,17 @@ def _main_body(args, ds, output_dir):
         # reference scRNA + label column from env vars. --reference-h5ad sets
         # both the gating (resources, below) AND these execution env vars, so
         # those functions gate 'ready' AND actually run against the reference.
+        # Benchmark datasets that ship their own reference (deconvolution SB32, cell-type
+        # full hypothalamus) fall back to the registry value when --reference-h5ad is absent;
+        # an explicit flag always wins.
+        _registry_ref = DATASETS[args.dataset].get("reference_h5ad")
+        if _registry_ref and not getattr(args, "reference_h5ad", None):
+            args.reference_h5ad = str(_resolve_data_path(args.dataset, _registry_ref))
+            if getattr(args, "reference_label_column", "celltype") == "celltype":
+                args.reference_label_column = DATASETS[args.dataset].get(
+                    "reference_label_column", "celltype"
+                )
+            print(f"  [Core8] reference from dataset registry: {args.reference_h5ad}")
         if getattr(args, "reference_h5ad", None):
             _ref_label = getattr(args, "reference_label_column", None) or "celltype"
             os.environ["SPATIAL_EXPLORER_CELLTYPE_REFERENCE_H5AD"] = str(args.reference_h5ad)

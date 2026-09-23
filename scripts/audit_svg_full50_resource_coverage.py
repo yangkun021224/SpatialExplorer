@@ -15,17 +15,13 @@ from typing import Any, Iterable
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET_CSV = ROOT / "data" / "datasets" / "targets" / "svg" / "svg_target_to_beat.csv"
-SIMULATION_ZIP = ROOT / "data" / "datasets" / "SVG" / "SVG_Benchmarking_data" / "simulation_data.zip"
+TARGET_CSV = ROOT / "data/targets/svg/svg_target_to_beat.csv"
+SIMULATION_ZIP = ROOT / "data/functions/svg/raw/archives/simulation_data.zip"
 SNAKEMAKE_OUTPUTS_TAR = (
     ROOT
-    / "data"
-    / "datasets"
-    / "SVG"
-    / "SVG_Benchmarking_data"
-    / "02_snakemake_simulate_data.tar.gz"
+    / "data/functions/svg/raw/archives/02_snakemake_simulate_data.tar.gz"
 )
-DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "svg_full50_resource_coverage_20260604"
+DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "_audits" / "svg_full50_resource_coverage_20260604"
 DEFAULT_DOC_OUT = ROOT / "docs" / "SVG_FULL50_RESOURCE_COVERAGE_20260604.md"
 SELECTED_FIVE = [
     "01_10x_Visium_mouse_brain",

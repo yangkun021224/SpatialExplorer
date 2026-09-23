@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ASSET_ROOT = ROOT / "data/derived/cell_type_annotation_trial_assets"
-DEFAULT_OUT = ROOT / "data/derived/cell_type_annotation_trials/cell_type_annotation_trial_manifest.json"
+DEFAULT_OUT = ROOT / "data/derived/_audits/cell_type_annotation_trials/cell_type_annotation_trial_manifest.json"
 
 
 @dataclass(frozen=True)

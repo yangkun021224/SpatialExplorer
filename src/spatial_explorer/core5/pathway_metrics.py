@@ -67,7 +67,7 @@ def score_known_pathway_recovery(
         "evidence_level": "biological_recovery_validation",
         "benchmark_scope": "known_pathway_theme_recovery_not_direct_leaderboard",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
+        "canonical_target_table": "data/targets/pathway_enrichment/pathway_enrichment_target_to_beat.csv",
         "pathway_csv": pathway_csv.as_posix(),
         "top_k": int(top_k),
         "term_column": term_col,

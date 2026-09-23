@@ -11,7 +11,7 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "data" / "derived" / "core5_trials"
+OUT_DIR = ROOT / "data" / "derived" / "_audits" / "core5_trials"
 JSON_OUT = OUT_DIR / "core5_trial_manifest.json"
 CSV_OUT = OUT_DIR / "core5_trial_manifest.csv"
 MD_OUT = ROOT / "docs" / "CORE5_TRIAL_MANIFEST.md"
@@ -60,7 +60,7 @@ TRIAL_SPECS: list[TrialSpec] = [
             _p("data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad")
         ],
         benchmark_source="SpotSweeper Nature Methods 2025 plus local QC stability validation",
-        benchmark_paths=[_p("data/datasets/QC/QC_FINAL_CLEAN.md")],
+        benchmark_paths=[_p("data/functions/qc/paper/QC_FINAL_CLEAN.md")],
         candidate_tools=["scanpy", "scrublet", "spotsweeper", "spatialqc", "giotto"],
         available_now_tools=["scanpy", "scrublet", "giotto"],
         pending_tools=["spotsweeper", "spatialqc"],
@@ -81,13 +81,13 @@ TRIAL_SPECS: list[TrialSpec] = [
         priority="P0",
         dataset_id="SVG_Benchmarking_simulation_data",
         dataset_paths=[
-            _p("data/datasets/SVG/SVG_Benchmarking_data/simulation_data.zip"),
-            _p("data/datasets/SVG/SVG_Benchmarking_data/02_snakemake_simulate_data.tar.gz"),
+            _p("data/functions/svg/raw/archives/simulation_data.zip"),
+            _p("data/functions/svg/raw/archives/02_snakemake_simulate_data.tar.gz"),
         ],
         benchmark_source="Genome Biology 2025 SVG Benchmarking",
         benchmark_paths=[
-            _p("data/datasets/SVG/13059_2025_3731_MOESM2_ESM.xlsx"),
-            _p("data/datasets/SVG/SVG_Benchmarking-main/SVG_Benchmarking-main/README.md"),
+            _p("data/functions/svg/baseline/13059_2025_3731_MOESM2_ESM.xlsx"),
+            _p("data/functions/svg/tools/SVG_Benchmarking-main/SVG_Benchmarking-main/README.md"),
         ],
         candidate_tools=[
             "nnsvg",
@@ -123,15 +123,15 @@ TRIAL_SPECS: list[TrialSpec] = [
         priority="P0",
         dataset_id="STdeconv_seqFISH_MERFISH_simulated",
         dataset_paths=[
-            _p("data/datasets/Deconvolution/data/seqFISH+.zip"),
-            _p("data/datasets/Deconvolution/data/MERFISH.zip"),
-            _p("data/datasets/Deconvolution/data/methods.zip"),
-            _p("data/datasets/Deconvolution/data/evaluation & visualization.zip"),
+            _p("data/functions/deconv/raw/archives/seqFISH+.zip"),
+            _p("data/functions/deconv/raw/archives/MERFISH.zip"),
+            _p("data/functions/deconv/raw/archives/methods.zip"),
+            _p("data/functions/deconv/raw/archives/evaluation & visualization.zip"),
         ],
         benchmark_source="Li et al. Nature Communications 2023 ST deconvolution benchmark",
         benchmark_paths=[
-            _p("data/datasets/Deconvolution/DECONV_CLEAN_FINAL.md"),
-            _p("data/datasets/Deconvolution/41467_2023_37168_MOESM6_ESM.xlsx"),
+            _p("data/functions/deconv/paper/DECONV_CLEAN_FINAL.md"),
+            _p("data/functions/deconv/baseline/41467_2023_37168_MOESM6_ESM.xlsx"),
         ],
         candidate_tools=[
             "card",
@@ -165,15 +165,15 @@ TRIAL_SPECS: list[TrialSpec] = [
         priority="P0",
         dataset_id="CCI_IPMN_LG_HG_PDAC",
         dataset_paths=[
-            _p("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv"),
-            _p("data/datasets/Cell_Communication/data/IPMN_HG1_exprsn_df.csv"),
-            _p("data/datasets/Cell_Communication/data/IPMN_PDAC3_exprsn_df.csv"),
+            _p("data/functions/cci/raw/IPMN_LG1_exprsn_df.csv"),
+            _p("data/functions/cci/raw/IPMN_HG1_exprsn_df.csv"),
+            _p("data/functions/cci/raw/IPMN_PDAC3_exprsn_df.csv"),
         ],
         benchmark_source="Ku et al. Genome Biology 2026 Benchmarking-CCI",
         benchmark_paths=[
-            _p("data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx"),
-            _p("data/datasets/Cell_Communication/CCI_FINAL_CLEAN.md"),
-            _p("data/datasets/Cell_Communication/paper_information/13059_2026_4063_MOESM2_ESM.xlsx"),
+            _p("data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx"),
+            _p("data/functions/cci/CCI_FINAL_CLEAN.md"),
+            _p("data/functions/cci/paper/13059_2026_4063_MOESM2_ESM.xlsx"),
         ],
         candidate_tools=["spacci", "cellnest", "commot", "cellphonedb", "cellchat", "spatalk", "scotia", "spatialdm"],
         available_now_tools=["commot", "cellnest", "cellphonedb", "cellchat", "spatialdm"],
@@ -199,7 +199,7 @@ TRIAL_SPECS: list[TrialSpec] = [
             _p("data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"),
         ],
         benchmark_source="Pathway enrichment local validation from SVG/SDD outputs plus PaaSc/SPathDB references",
-        benchmark_paths=[_p("data/datasets/Pathway/PATHWAY_FINAL_CLEAN.md")],
+        benchmark_paths=[_p("data/functions/pathway/paper/PATHWAY_FINAL_CLEAN.md")],
         candidate_tools=["gseapy", "fgsea", "gsva", "clusterprofiler", "decoupler", "paasc", "aucell"],
         available_now_tools=["gseapy", "fgsea", "gsva", "clusterprofiler", "decoupler"],
         pending_tools=["paasc", "aucell"],

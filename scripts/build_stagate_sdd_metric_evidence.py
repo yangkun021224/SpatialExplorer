@@ -16,7 +16,7 @@ from spatial_explorer.ground_truth import compute_ari_nmi, compute_pas
 SCHEMA_VERSION = "stagate_sdd_metric_evidence.v1"
 DEFAULT_H5AD = Path("outputs/core8_real_chained_wt4_20260605_173404_rerun/data/adata_cache.h5ad")
 DEFAULT_AGENT_EVIDENCE = Path("outputs/core8_real_chained_wt4_20260605_173404_rerun")
-DEFAULT_OUT_JSON = Path("data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json")
+DEFAULT_OUT_JSON = Path("data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json")
 DEFAULT_OUT_MD = Path("docs/STAGATE_SDD_METRIC_EVIDENCE_20260606.md")
 
 

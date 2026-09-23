@@ -60,7 +60,7 @@ def build_svg_selection_evidence(*, result_paths: list[Path], out_dir: Path) -> 
         "selected_dataset_count": len(selected_datasets),
         "selected_datasets": selected_datasets,
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/svg/svg_target_to_beat.csv",
+        "canonical_target_table": "data/targets/svg/svg_target_to_beat.csv",
         "notes": [
             "These metrics summarize retained executable adapter runs on the selected five SVG contract datasets.",
             "Do not mix these adapter execution metrics with the full SVG paper supplementary leaderboard targets.",

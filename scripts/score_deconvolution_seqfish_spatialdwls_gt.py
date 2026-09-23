@@ -18,31 +18,31 @@ import pandas as pd
 
 SCHEMA_VERSION = "deconvolution_seqfish_spatialdwls_gt_metrics.v1"
 DEFAULT_GT_ZIP = Path(
-    "data/datasets/Deconvolution/补充数据集/spatialDWLS_dataset-main.zip"
+    "data/functions/deconv/raw/supplementary/spatialDWLS_dataset-main.zip"
 )
 DEFAULT_GT_MEMBER = (
     "spatialDWLS_dataset-main/datasets/simulate_data_seqFISH_plus/"
     "groudtruth_cell_percentage.txt"
 )
 DEFAULT_LOCATION_CSV = Path(
-    "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/seqFISH+/"
+    "data/functions/deconv/raw/supplementary/seqFISH+/datasets/seqFISH+/"
     "Out_rect_locations.csv"
 )
 DEFAULT_PREDICTION_DIR = Path(
-    "data/datasets/Deconvolution/STdeconv_benchmark-main/STdeconv_benchmark-main/"
+    "data/functions/deconv/tools/STdeconv_benchmark-main/STdeconv_benchmark-main/"
     "methods/seqFISH_10000_result"
 )
 DEFAULT_OUT_CSV = Path(
-    "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.csv"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.csv"
 )
 DEFAULT_OUT_JSON = Path(
-    "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
 )
 DEFAULT_OUT_TRUTH_CSV = Path(
-    "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv"
 )
 DEFAULT_OUT_ALIGNMENT_CSV = Path(
-    "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv"
 )
 
 
@@ -169,7 +169,7 @@ def score_seqfish_spatialdwls_gt(
         },
         "metric_definition": {
             "source": (
-                "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+                "data/functions/deconv/tools/STdeconv_benchmark-main/"
                 "STdeconv_benchmark-main/evaluation & visualization/metrics.R"
             ),
             "JSD_median": "per-spot Jensen-Shannon divergence with log2, median over spots",

@@ -19,7 +19,7 @@ CCI_MULTISLICE_CONTRACT_PATH = (
 )
 
 DLPFC_S36B_SLICE_IDS = ["151507", "151508", "151509", "151510"]
-CCI_DATA_DIR = Path("data/datasets/Cell_Communication/data")
+CCI_DATA_DIR = Path("data/functions/cci/raw")
 CCI_PREPARED_ROOT = Path("data/derived/agent_runtime_prepared_inputs/cci")
 
 

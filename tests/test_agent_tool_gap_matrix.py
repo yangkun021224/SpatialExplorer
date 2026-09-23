@@ -46,7 +46,7 @@ def test_agent_tool_gap_matrix_tracks_agent_metric_and_route_gaps(tmp_path):
         },
     )
     _write_json(
-        tmp_path / "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+        tmp_path / "data/derived/_audits/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
         {
             "schema_version": "svg_expansion_evidence.v1",
             "by_method": {"sparkx": {"mean_aupr": 0.99}},
@@ -54,7 +54,7 @@ def test_agent_tool_gap_matrix_tracks_agent_metric_and_route_gaps(tmp_path):
         },
     )
     _write_json(
-        tmp_path / "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json",
+        tmp_path / "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json",
         {
             "schema_version": "cell_communication_claim_readiness_audit.v1",
             "tool_summary": [{"tool": "SpaCCI"}, {"tool": "CellPhoneDB"}],
@@ -692,7 +692,7 @@ def test_agent_tool_gap_matrix_normalizes_spacci_contract_tool_name(tmp_path):
         },
     )
     _write_json(
-        tmp_path / "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json",
+        tmp_path / "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json",
         {
             "schema_version": "cell_communication_claim_readiness_audit.v1",
             "tool_summary": [{"tool": "SpaCCI"}],
@@ -783,7 +783,7 @@ def test_agent_tool_gap_matrix_counts_cellnest_bounded_route_schema_metric_evide
         },
     )
     _write_json(
-        tmp_path / "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json",
+        tmp_path / "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json",
         {
             "schema_version": "cellnest_bounded_metric_evidence.v1",
             "tool": "cellnest",
@@ -803,7 +803,7 @@ def test_agent_tool_gap_matrix_counts_cellnest_bounded_route_schema_metric_evide
     assert rows[("cell_communication", "cellnest")]["metric_evidence_available"] is True
     assert rows[("cell_communication", "cellnest")]["status"] == "agent_connected_with_metric_evidence"
     assert rows[("cell_communication", "cellnest")]["metric_evidence"] == [
-        "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
+        "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
     ]
     assert "bounded metric/contract evidence" in rows[("cell_communication", "cellnest")]["reason"]
     assert "not a paper-aligned leaderboard claim" in rows[("cell_communication", "cellnest")]["reason"]
@@ -856,7 +856,7 @@ def test_agent_tool_gap_matrix_counts_explicit_stagate_sdd_metric_evidence(tmp_p
         },
     )
     _write_json(
-        tmp_path / "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json",
+        tmp_path / "data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json",
         {
             "schema_version": "stagate_sdd_metric_evidence.v1",
             "function": "spatial_domain_detection",
@@ -883,7 +883,7 @@ def test_agent_tool_gap_matrix_counts_explicit_stagate_sdd_metric_evidence(tmp_p
     assert row["agent_connected"] is True
     assert row["metric_evidence_available"] is True
     assert row["status"] == "agent_connected_with_metric_evidence"
-    assert row["metric_evidence"] == ["data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json"]
+    assert row["metric_evidence"] == ["data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json"]
     assert "bounded metric/contract evidence" in row["reason"]
     assert "not a paper-aligned leaderboard claim" in row["reason"]
 
@@ -935,7 +935,7 @@ def test_agent_tool_gap_matrix_counts_stdeconvolve_agent_contract_with_topic_cav
         },
     )
     _write_json(
-        tmp_path / "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        tmp_path / "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
         {
             "schema_version": "deconvolution_adapter_evidence.v1",
             "tools": [{"tool": "STdeconvolve"}],
@@ -978,7 +978,7 @@ def test_agent_tool_gap_matrix_counts_retained_deconvolution_prediction_contract
         },
     )
     _write_json(
-        tmp_path / "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        tmp_path / "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
         {
             "schema_version": "deconvolution_adapter_evidence.v1",
             "tools": [{"tool": "SpiceMix"}],
@@ -1017,7 +1017,7 @@ def test_agent_tool_gap_matrix_counts_seqfish_spatialdwls_gt_metrics(tmp_path):
         },
     )
     _write_json(
-        tmp_path / "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+        tmp_path / "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
         {
             "schema_version": "deconvolution_seqfish_spatialdwls_gt_metrics.v1",
             "results": [
@@ -1038,7 +1038,7 @@ def test_agent_tool_gap_matrix_counts_seqfish_spatialdwls_gt_metrics(tmp_path):
     assert row["agent_connected"] is True
     assert row["metric_evidence_available"] is True
     assert row["metric_evidence"] == [
-        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+        "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
     ]
 
 
@@ -1227,7 +1227,7 @@ def test_agent_tool_gap_matrix_counts_svg_single_function_agent_contract(tmp_pat
         },
     )
     _write_json(
-        tmp_path / "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+        tmp_path / "data/derived/_audits/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
         {
             "schema_version": "svg_expansion_evidence.v1",
             "by_method": {"spark": {"mean_aupr": 0.4}},
@@ -1259,7 +1259,7 @@ def test_agent_tool_gap_matrix_counts_commot_lr_coexpression_metric_evidence(tmp
     )
     _write_json(
         tmp_path
-        / "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json",
+        / "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json",
         {
             "schema_version": "commot_lr_coexpression_metric_evidence.v1",
             "tool": "commot_lr_coexpression",
@@ -1280,7 +1280,7 @@ def test_agent_tool_gap_matrix_counts_commot_lr_coexpression_metric_evidence(tmp
     assert row["metric_evidence_available"] is True
     assert row["status"] == "agent_connected_with_metric_evidence"
     assert row["metric_evidence"] == [
-        "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
+        "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
     ]
 
 
@@ -1302,7 +1302,7 @@ def test_agent_tool_gap_matrix_counts_deconvolution_single_function_agent_contra
         },
     )
     _write_json(
-        tmp_path / "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        tmp_path / "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
         {
             "schema_version": "deconvolution_adapter_evidence.v1",
             "tools": [{"tool": "CARD", "n_spots": 10, "n_cell_types": 2}],
@@ -1335,7 +1335,7 @@ def test_agent_tool_gap_matrix_counts_spatialdecon_agent_contract(tmp_path):
         },
     )
     _write_json(
-        tmp_path / "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+        tmp_path / "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
         {
             "schema_version": "deconvolution_adapter_evidence.v1",
             "tools": [{"tool": "SpatialDecon", "n_spots": 10, "n_cell_types": 2}],

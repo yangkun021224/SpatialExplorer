@@ -975,12 +975,12 @@ def test_real_cci_pathway_truth_tables_are_extracted_from_resource_workbook():
 
     for filename, (sheet_name, pathway_count, positive_count) in expected.items():
         payload = json.loads(
-            (Path("data/derived/cell_communication_trials") / filename).read_text(
+            (Path("data/derived/_audits/cell_communication_trials") / filename).read_text(
                 encoding="utf-8"
             )
         )
         assert payload["source_xlsx"] == (
-            "data/datasets/Cell_Communication/paper_information/"
+            "data/functions/cci/paper/"
             "13059_2026_4063_MOESM2_ESM.xlsx"
         )
         assert payload["sheet_name"] == sheet_name

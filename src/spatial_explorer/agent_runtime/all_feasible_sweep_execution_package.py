@@ -40,7 +40,7 @@ SDD_INPUT_CONTRACT = (
     "docs/leaderboard10_20260609/agent_runtime_sdd_multislice_input_contract.v1.json"
 )
 CCI_METHOD_CONFIG_JSON = (
-    "data/derived/cell_communication_trials/"
+    "data/derived/_audits/cell_communication_trials/"
     "cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json"
 )
 MOSTA_PAPER_ALIGNED_CCI_RUNTIME_TOOLS = {
@@ -61,19 +61,19 @@ MOSTA_PAPER_ALIGNED_CCI_TOOL_IDS = {
 
 DECONV_RETAINED_PREDICTION_CSV_BY_TOOL = {
     "berglund": (
-        "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+        "data/functions/deconv/tools/STdeconv_benchmark-main/"
         "STdeconv_benchmark-main/methods/seqFISH_10000_result/Berglund.csv"
     ),
     "dstg": (
-        "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+        "data/functions/deconv/tools/STdeconv_benchmark-main/"
         "STdeconv_benchmark-main/methods/seqFISH_10000_result/DSTG.csv"
     ),
     "sd2": (
-        "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+        "data/functions/deconv/tools/STdeconv_benchmark-main/"
         "STdeconv_benchmark-main/methods/seqFISH_10000_result/SD2.csv"
     ),
     "spicemix": (
-        "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+        "data/functions/deconv/tools/STdeconv_benchmark-main/"
         "STdeconv_benchmark-main/methods/seqFISH_10000_result/SpiceMix.csv"
     ),
 }

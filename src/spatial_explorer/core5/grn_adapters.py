@@ -53,9 +53,9 @@ DEFAULT_CELLORACLE_BASE_GRN = (
 )
 DEFAULT_SCING_SOURCE_DIR = tool_source("GRN/SCING-main/SCING-main/src")
 DEFAULT_SCRIPRO_SOURCE_DIR = tool_source("GRN/SCRIPro-main/SCRIPro-main")
-GRN_DATASET_DIR = REPO_ROOT / "data/datasets/GRN"
-GRN_RUNTIME_RESOURCE_DIR = GRN_DATASET_DIR / "runtime_resources"
-GRN_TEST_INPUT_DIR = GRN_DATASET_DIR / "test_inputs"
+GRN_DATASET_DIR = REPO_ROOT / "data/functions/grn"
+GRN_RUNTIME_RESOURCE_DIR = GRN_DATASET_DIR / "tools" / "runtime_resources"
+GRN_TEST_INPUT_DIR = GRN_DATASET_DIR / "raw" / "test_inputs"
 DEFAULT_SCRIPRO_REFERENCE_DIR = GRN_RUNTIME_RESOURCE_DIR / "SCRIPro_references"
 DEFAULT_DICTYS_INPUT_DIR = GRN_TEST_INPUT_DIR / "dictys_inputs"
 DEFAULT_SCENICPLUS_RESOURCE_DIR = GRN_RUNTIME_RESOURCE_DIR / "scenicplus_resources"
@@ -716,7 +716,7 @@ def _write_blocked_grn_contract(
         "evidence_level": "agent_route_blocked_contract",
         "benchmark_scope": f"{tool}_agent_route_resource_or_input_blocker",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": tool,
         "dataset": h5ad_path.as_posix(),
         "n_obs": n_obs,
@@ -1185,7 +1185,7 @@ def run_arboreto_grnboost2_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_grnboost2_edges_no_motif_or_prior_network_truth",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "arboreto_grnboost2",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -1312,7 +1312,7 @@ def run_genie3_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_genie3_edges_no_motif_or_prior_network_truth",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "genie3",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -1414,7 +1414,7 @@ def run_pyscenic_grnboost2_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_pyscenic_grnboost2_grn_stage_no_ctx_motif_or_aucell",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "pyscenic_grnboost2",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -1571,7 +1571,7 @@ def run_celloracle_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_celloracle_links_no_perturbation_or_prior_truth",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "celloracle",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -1687,7 +1687,7 @@ def run_scing_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_scing_gradient_boosting_edges_no_consensus_or_prior_truth",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "scing",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -1878,7 +1878,7 @@ def run_dictys_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_dictys_network_reconstruct_stage_no_full_chromatin_pipeline",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "dictys",
         "dataset": h5ad_path.as_posix(),
         "n_obs": int(adata.n_obs),
@@ -2020,7 +2020,7 @@ def run_scripro_adapter(
         "evidence_level": "interpretation_contract",
         "benchmark_scope": "bounded_scripro_rna_lisa_reference_stage_no_full_metacell_isd_workflow",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "scripro",
         "dataset": Path(h5ad_path).as_posix(),
         "n_obs": metadata.get("n_obs"),
@@ -2225,7 +2225,7 @@ def run_scenicplus_adapter(
             "motif_pruned_eregulon",
         ],
         "blocked_by_resources": False,
-        "canonical_target_table": "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+        "canonical_target_table": "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         "tool": "scenicplus",
         "dataset": Path(h5ad_path).as_posix(),
         "n_obs": metadata.get("n_obs"),
@@ -2312,7 +2312,7 @@ def validate_grn_result(result_path: Path) -> dict[str, Any]:
         "not_full_paper_leaderboard": bool(payload.get("not_full_paper_leaderboard", True)),
         "canonical_target_table": payload.get(
             "canonical_target_table",
-            "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
+            "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv",
         ),
         "result_json": result_path.as_posix(),
         "output_csv": edge_path.as_posix(),

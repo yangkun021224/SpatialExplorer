@@ -93,3 +93,7 @@ config/literature_sources.json
 # Local Claude Code session config + worktrees (per-user, not for publication)
 .claude/settings.local.json
 .claude/worktrees/
+
+# Local-only backups / git worktrees (the pruned docs are in git history anyway)
+.docs_backup/
+.worktrees/

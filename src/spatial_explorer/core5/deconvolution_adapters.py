@@ -13,18 +13,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.unpacked_paths import resolve_unpacked_rel
 from spatial_explorer.resources import tool_source
 
 
 DECONVOLUTION_RESULT_SCHEMA_VERSION = "deconvolution_result.v1"
-DEFAULT_BC_SPATIAL_H5AD = Path(
-    "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
-    "data/visium_human_breast_cancer/human_bc_spatial_CID4290.h5ad"
-)
-DEFAULT_BC_SCRNA_H5AD = Path(
-    "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
-    "data/visium_human_breast_cancer/human_bc_scrna.h5ad"
-)
+DEFAULT_BC_SPATIAL_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
+    "data/visium_human_breast_cancer/human_bc_spatial_CID4290.h5ad"))
+DEFAULT_BC_SCRNA_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
+    "data/visium_human_breast_cancer/human_bc_scrna.h5ad"))
 DEFAULT_STRIDE_SOURCE_ROOT = tool_source("deconvolution/STRIDE-main/STRIDE-main/src")
 DEFAULT_STEREOSCOPE_SOURCE_ROOT = tool_source(
     "deconvolution/stereoscope-master/stereoscope-master"
@@ -1569,6 +1566,14 @@ def run_rctd_deconvolution_adapter(
         keep = np.sort(rng.choice(spatial.n_obs, size=max_spots, replace=False))
         spatial = spatial[keep, :].copy()
 
+    # RCTD aborts ("need a minimum of CELL_MIN_INSTANCE cells for each cell type") when the
+    # reference's smallest type is below the paper default of 25 (e.g. SpatialBenchmarking
+    # dataset14: 943 reference cells). Lower the floor to the smallest type instead of
+    # dropping that type, and say so in the result warnings.
+    requested_min_instance = int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_CELL_MIN_INSTANCE", "1"))
+    smallest_type = int(reference.obs[label_column].astype(str).value_counts().min())
+    cell_min_instance = max(1, min(requested_min_instance, smallest_type))
+
     work_dir = Path(tempfile.mkdtemp(prefix="rctd_deconv_adapter_", dir=out_dir.resolve().as_posix()))
     reference_expr_csv = _adata_to_expression_csv(reference, work_dir / "reference_expr.csv")
     spatial_expr_csv = _adata_to_expression_csv(spatial, work_dir / "spatial_expr.csv")
@@ -1589,6 +1594,11 @@ def run_rctd_deconvolution_adapter(
         "output matrix is normalized spot-by-cell-type proportions",
         "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",
     ]
+    if cell_min_instance < requested_min_instance:
+        warnings.append(
+            f"RCTD CELL_MIN_INSTANCE lowered {requested_min_instance}->{cell_min_instance}: the smallest "
+            f"reference cell type has {smallest_type} cells (RCTD aborts below the floor)"
+        )
     payload = {
         "reference_h5ad": reference_h5ad.as_posix(),
         "spatial_h5ad": spatial_h5ad.as_posix(),
@@ -1600,7 +1610,7 @@ def run_rctd_deconvolution_adapter(
         "output_csv": output_csv.as_posix(),
         "doublet_mode": doublet_mode,
         "max_cores": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_MAX_CORES", "4")),
-        "cell_min_instance": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_CELL_MIN_INSTANCE", "1")),
+        "cell_min_instance": cell_min_instance,
         "counts_min": int(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_COUNTS_MIN", "0")),
         "gene_cutoff": float(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_GENE_CUTOFF", "0")),
         "fc_cutoff": float(os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_FC_CUTOFF", "0")),

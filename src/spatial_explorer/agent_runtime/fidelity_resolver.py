@@ -106,10 +106,20 @@ _PAPER_CONFIG: tuple[_Entry, ...] = (
     _Entry("RCTD_GENE_CUTOFF_REG", 0.0002, 1, 50_000, "cell_type RCTD gene_cutoff_reg paper"),
     _Entry("RCTD_FC_CUTOFF_REG", 0.75, 1, 50_000, "cell_type RCTD fc_cutoff_reg paper"),
     _Entry("RCTD_CELL_MIN_INSTANCE", 25, 1, 50_000, "cell_type RCTD CELL_MIN_INSTANCE paper"),
+    # cell_type caps the --benchmark path missed (found by the 2026-09-23 simple flow test,
+    # docs/tier2/prereg/simple_flow_test_20260923.md): with the paper CELL_MIN_INSTANCE=25 a
+    # 5000-cell reference subsample leaves minority types (e.g. hypothalamic Ependymal 69 cells
+    # in the full reference -> ~11) below 25 and RCTD aborts; the 500-cell query cap scored
+    # 500 of a 64,373-cell query. Same principle as the STAMapper entries above.
+    _Entry("CELLTYPE_MAX_REFERENCE_CELLS", 100_000, 1, 50_000, "cell_type reference cap 5000->full (RCTD needs >=25/type)"),
+    _Entry("RCTD_MAX_SPATIAL_CELLS", 100_000, 1, 50_000, "cell_type RCTD query cap 500->full"),
     # CCI caps (lift per-tool caps so SpaCCI recovers its auto nboot, COMMOT sees full graph)
     _Entry("CCI_MAX_CELLS", 10_000, 1, 50_000, "lift CCI cell cap"),
     _Entry("CCI_SPACCI_MAX_CELLS", 10_000, 1, 50_000, "SpaCCI cap (recovers nboot)"),
     _Entry("CCI_NATIVE_MAX_CELLS", 10_000, 1, 50_000, "COMMOT-native cap"),
+    # SpaCCI keeps only the top-N interactions when N > 0; the paper scores every significant
+    # interaction. 0 = no truncation (found by the 2026-09-23 simple flow test).
+    _Entry("CCI_SPACCI_MAX_INTERACTIONS", 0, 1, 50_000, "SpaCCI interactions top-50 -> all significant"),
     _Entry("CCI_MAX_LR_PAIRS", 0, 1, 50_000, "full ligand-receptor DB"),
     # OPT-19 fix-blocker: lift the CCI EXPORT (derive) caps too — the lifted SpaCCI cap above
     # was moot because the CSV handed to SpaCCI was still clamped here to 500 cells / 2000 genes.

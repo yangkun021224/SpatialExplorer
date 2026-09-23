@@ -316,7 +316,7 @@ def _deconvolution_zip_audit(
     repo_root: Path,
 ) -> dict[str, Any]:
     if audit_root is None:
-        audit_root = Path("data/derived/deconvolution_zip_audit_20260610")
+        audit_root = Path("data/derived/_audits/deconvolution_zip_audit_20260610")
     audit_root = audit_root if audit_root.is_absolute() else repo_root / audit_root
     key_hits = audit_root / "key_file_hits.txt"
     text_hits = audit_root / "key_text_hits.txt"
@@ -351,7 +351,7 @@ def _stdeconv_benchmark_main_zip_audit(
 ) -> dict[str, Any]:
     if audit_path is None:
         audit_path = Path(
-            "data/derived/stdeconv_benchmark_main_zip_audit_20260610/"
+            "data/derived/_audits/stdeconv_benchmark_main_zip_audit_20260610/"
             "stdeconv_benchmark_main_zip_audit.v1.json"
         )
     audit_path = audit_path if audit_path.is_absolute() else repo_root / audit_path
@@ -393,7 +393,7 @@ def _deconvolution_supplement_audit(
 ) -> dict[str, Any]:
     if audit_path is None:
         audit_path = Path(
-            "data/derived/deconvolution_supplement_audit_20260610/"
+            "data/derived/_audits/deconvolution_supplement_audit_20260610/"
             "deconvolution_supplement_resource_audit.v1.json"
         )
     audit_path = audit_path if audit_path.is_absolute() else repo_root / audit_path

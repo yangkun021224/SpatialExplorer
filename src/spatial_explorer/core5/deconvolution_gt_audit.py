@@ -14,44 +14,44 @@ SEQFISH_TRUTH = "Out_cell_ratio_1x.csv"
 SEQFISH_LOCATION_1X = "Out_rect_locations_1x.csv"
 MERFISH_20_TRUTH = "simMERFISH_20.RDS"
 GOOGLE_DRIVE_EXAMPLE_URL = "https://drive.google.com/file/d/1rbUEt0q2BnPOAKLFQnwVmOB9kgVuQ6Ly/view"
-SEQFISH_SPATIALDWLS_GT_ZIP = Path("补充数据集/spatialDWLS_dataset-main.zip")
+SEQFISH_SPATIALDWLS_GT_ZIP = Path("raw/supplementary/spatialDWLS_dataset-main.zip")
 SEQFISH_SPATIALDWLS_GT_MEMBER = (
     "spatialDWLS_dataset-main/datasets/simulate_data_seqFISH_plus/"
     "groudtruth_cell_percentage.txt"
 )
-SEQFISH_LOCATION_CSV = Path("补充数据集/seqFISH+/datasets/seqFISH+/Out_rect_locations.csv")
+SEQFISH_LOCATION_CSV = Path("raw/supplementary/seqFISH+/datasets/seqFISH+/Out_rect_locations.csv")
 SEQFISH_SPATIALDWLS_METRICS_JSON = Path(
-    "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
 )
 DECONVOLUTION_SUPPLEMENT_AUDIT_JSON = Path(
-    "data/derived/deconvolution_supplement_audit_20260610/"
+    "data/derived/_audits/deconvolution_supplement_audit_20260610/"
     "deconvolution_supplement_resource_audit.v1.json"
 )
 
 
 def audit_deconvolution_gt_resources(root: Path, extra_roots: list[Path] | None = None) -> dict[str, Any]:
     root = Path(root)
-    deconv_root = root / "data/datasets/Deconvolution"
+    deconv_root = root / "data/functions/deconv"
     methods_dir = (
         deconv_root
-        / "STdeconv_benchmark-main/STdeconv_benchmark-main/methods/seqFISH_10000_result"
+        / "tools/STdeconv_benchmark-main/STdeconv_benchmark-main/methods/seqFISH_10000_result"
     )
     eval_script = (
         deconv_root
-        / "STdeconv_benchmark-main/STdeconv_benchmark-main/evaluation & visualization/JSD_RMSE_calculation.R"
+        / "tools/STdeconv_benchmark-main/STdeconv_benchmark-main/evaluation & visualization/JSD_RMSE_calculation.R"
     )
-    readme = deconv_root / "STdeconv_benchmark-main/STdeconv_benchmark-main/STdeconv_benchmark_README.md"
-    source_xlsx = deconv_root / "41467_2023_37168_MOESM6_ESM.xlsx"
+    readme = deconv_root / "tools/STdeconv_benchmark-main/STdeconv_benchmark-main/STdeconv_benchmark_README.md"
+    source_xlsx = deconv_root / "baseline/41467_2023_37168_MOESM6_ESM.xlsx"
     if not source_xlsx.exists():
-        source_xlsx = deconv_root / "paper_information/41467_2023_37168_MOESM6_ESM.xlsx"
-    paper_metrics_json = root / "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json"
+        source_xlsx = deconv_root / "paper/41467_2023_37168_MOESM6_ESM.xlsx"
+    paper_metrics_json = root / "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json"
     seqfish_spatialdwls_metrics_json = root / SEQFISH_SPATIALDWLS_METRICS_JSON
     supplement_audit_json = root / DECONVOLUTION_SUPPLEMENT_AUDIT_JSON
 
     prediction_files = sorted(methods_dir.glob("*.csv")) if methods_dir.exists() else []
     required_truth_names = {SEQFISH_TRUTH, SEQFISH_LOCATION_1X, MERFISH_20_TRUTH}
     local_truth_matches = _find_named_files(deconv_root, required_truth_names)
-    zip_truth_matches = _find_named_files_in_zips(deconv_root / "data", required_truth_names)
+    zip_truth_matches = _find_named_files_in_zips(deconv_root / "raw" / "archives", required_truth_names)
     external_scans = _scan_external_roots(extra_roots or [], required_truth_names)
     supplemental_seqfish = _supplemental_seqfish_gt_summary(
         root=root,
@@ -144,7 +144,7 @@ def audit_deconvolution_gt_resources(root: Path, extra_roots: list[Path] | None 
             "zip_truth_matches": zip_truth_matches.get(MERFISH_20_TRUTH, []),
             "supplemental_dryad_raw_resource": supplemental_merfish,
             "available_count_location_files": _find_named_files_in_zips(
-                deconv_root / "data",
+                deconv_root / "raw" / "archives",
                 {"simMERFISH_20_st_count.csv", "simMERFISH_20_st_location.csv"},
             ),
         },
@@ -152,7 +152,7 @@ def audit_deconvolution_gt_resources(root: Path, extra_roots: list[Path] | None 
             {
                 "description": "Official example dataset linked by the STdeconv benchmark README; expected to contain the missing 1x seqFISH+ GT composition resources if the full example package is provided.",
                 "url": download_url,
-                "place_under": "data/datasets/Deconvolution/STdeconv_benchmark-main/STdeconv_benchmark-main/methods/",
+                "place_under": "data/functions/deconv/tools/STdeconv_benchmark-main/STdeconv_benchmark-main/methods/",
             }
         ],
         "external_resource_scans": external_scans,

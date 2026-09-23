@@ -44,7 +44,7 @@ def test_leaderboard10_integrity_audit_detects_deconv_merfish_gap_after_zip_unpa
         manifest=_load(MANIFEST),
         execution_manifest=_load(EXECUTION),
         repo_root=Path("."),
-        deconvolution_zip_audit_root=Path("data/derived/deconvolution_zip_audit_20260610"),
+        deconvolution_zip_audit_root=Path("data/derived/_audits/deconvolution_zip_audit_20260610"),
     )
     by_id = {item["leaderboard_id"]: item for item in payload["leaderboards"]}
 

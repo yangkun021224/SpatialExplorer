@@ -33,7 +33,7 @@ def test_function_task_contract_serializes_canonical_fields():
         leaderboard_id="sdd_demo",
         function="svg_detection",
         dataset_filter={"dataset_id": "demo"},
-        target_file="data/datasets/targets/sdd/sdd_target_to_beat.csv",
+        target_file="data/targets/sdd/sdd_target_to_beat.csv",
         metrics=[_metric()],
         required_artifacts=[_artifact()],
         candidate_tools=[

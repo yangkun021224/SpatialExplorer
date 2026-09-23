@@ -17,14 +17,14 @@ DEFAULT_PATHS = {
     "qc_h5ad": "data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad",
     "qc_raw_h5": "data/derived/unpacked_benchmarks/BenchmarkST/012_BenchmarkST_DLPFC_dataset_for_ST_studies_660b5bdd43/DLPFC12__extracted_1b9e953ff4/DLPFC12/151673/151673_raw_feature_bc_matrix.h5",
     "sdd_mvc_h5ad": "outputs/contract_direct_sdd_smoke_benchmarkst_mvc_rerun_20260602/data/adata_cache.h5ad",
-    "svg_mouse_brain_h5ad": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+    "svg_mouse_brain_h5ad": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
     "celltype_spatial_h5ad": "data/derived/cell_type_annotation_trial_assets/MERFISH_retina/spatial/DV1.h5ad",
     "celltype_reference_h5ad": "data/derived/cell_type_annotation_trial_assets/MERFISH_retina/scRNA/mouse_LD_P60.h5ad",
-    "celltype_truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv",
+    "celltype_truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv",
     "deconv_spatial_h5ad": "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/visium_human_breast_cancer/human_bc_spatial_CID4290.h5ad",
     "deconv_reference_h5ad": "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/data/visium_human_breast_cancer/human_bc_scrna.h5ad",
     "cci_h5ad": "outputs/overnight_agent_tool_integration_20260605/agent_function_cci_cellnest_bounded_20260606/data/cellnest_context.h5ad",
-    "cci_expression_csv": "data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv",
+    "cci_expression_csv": "data/functions/cci/raw/IPMN_LG1_exprsn_df.csv",
     "pathway_svg_csv": "outputs/svg_contract_trial_20260603_execute/moran_i_01_mouse_brain/moran_i.csv",
 }
 

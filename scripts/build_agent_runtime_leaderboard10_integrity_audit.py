@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIR = ROOT / "docs/leaderboard10_20260609"
 DEFAULT_MANIFEST = DEFAULT_DIR / "leaderboard10_manifest.v1.json"
 DEFAULT_EXECUTION_MANIFEST = DEFAULT_DIR / "agent_runtime_execution_manifest.v1.json"
-DEFAULT_ZIP_AUDIT_ROOT = ROOT / "data/derived/deconvolution_zip_audit_20260610"
+DEFAULT_ZIP_AUDIT_ROOT = ROOT / "data/derived/_audits/deconvolution_zip_audit_20260610"
 DEFAULT_STDECONV_BENCHMARK_MAIN_ZIP_AUDIT = (
     ROOT
-    / "data/derived/stdeconv_benchmark_main_zip_audit_20260610/"
+    / "data/derived/_audits/stdeconv_benchmark_main_zip_audit_20260610/"
     "stdeconv_benchmark_main_zip_audit.v1.json"
 )
 DEFAULT_OUT_JSON = DEFAULT_DIR / "agent_runtime_leaderboard10_integrity_audit.v1.json"

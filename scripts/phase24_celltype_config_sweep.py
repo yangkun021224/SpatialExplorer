@@ -19,7 +19,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 REPO = Path(__file__).resolve().parent.parent
-CTA = REPO / "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic"
+CTA = REPO / "data/functions/celltype/raw/MERFISH_hypothalamic"
 REF, QUERY, LABEL = CTA / "scRNA/hypothalamic_sc.h5ad", CTA / "spatial/MERFISH_hypothalamic_1_20k.h5ad", "celltype"
 OUTBASE = REPO / "outputs/opt_agent_celltype_sweep_hypo"
 REPORT = REPO / "docs/tier2/optimization_agent_celltype_sweep.md"

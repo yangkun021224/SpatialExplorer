@@ -13,7 +13,7 @@ from .deconvolution_metrics import _read_composition_csv
 
 SCHEMA_VERSION = "deconvolution_gt_candidate_validation.v1"
 DEFAULT_SEQFISH_RESULT_DIR = Path(
-    "data/datasets/Deconvolution/STdeconv_benchmark-main/STdeconv_benchmark-main/"
+    "data/functions/deconv/tools/STdeconv_benchmark-main/STdeconv_benchmark-main/"
     "methods/seqFISH_10000_result"
 )
 
@@ -67,9 +67,9 @@ def validate_deconvolution_gt_candidate(
         "schema_version": SCHEMA_VERSION,
         "scope": "exact_Out_cell_ratio_1x_candidate_gate",
         "current_supplemental_seqfish_rescoring": {
-            "available": (root / "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json").exists(),
+            "available": (root / "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json").exists(),
             "audit_doc": "docs/DECONVOLUTION_GT_AUDIT.md",
-            "metrics_json": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+            "metrics_json": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
             "note": (
                 "This validator gates an exact Out_cell_ratio_1x.csv candidate. "
                 "Supplemental spatialDWLS seqFISH+ rescoring is tracked separately."

@@ -45,7 +45,7 @@ def test_grn_resource_layout_manifest_records_scenicplus_rankings_and_contract()
     assert rankings["tool"] == "scenicplus"
     assert rankings["mount_group"] == "scenicplus_resources"
     assert rankings["path_status"]["path"].endswith(
-        "data/datasets/GRN/runtime_resources/scenicplus_resources/"
+        "data/functions/grn/tools/runtime_resources/scenicplus_resources/"
         "hg38_screen_v10_clust.regions_vs_motifs.rankings.feather"
     )
 

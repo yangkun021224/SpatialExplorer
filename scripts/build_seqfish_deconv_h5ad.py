@@ -16,8 +16,8 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-SRC = Path("data/datasets/Deconvolution/_seqfish_blind_build")
-OUT = Path("data/datasets/Deconvolution/seqfish_blind")
+SRC = Path("data/functions/deconv/raw/seqfish_source_txt")
+OUT = Path("data/functions/deconv/raw/seqfish_blind")
 
 
 def _coords_from_spot_ids(spot_ids: list[str]) -> np.ndarray:

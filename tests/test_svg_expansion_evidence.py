@@ -130,7 +130,7 @@ def test_write_svg_expansion_evidence_outputs_json_csv_and_md(tmp_path):
         "benchmark_scope": "test_scope",
         "not_full_paper_leaderboard": True,
         "full_paper_dataset_count": 50,
-        "canonical_target_table": "data/datasets/targets/svg/svg_target_to_beat.csv",
+        "canonical_target_table": "data/targets/svg/svg_target_to_beat.csv",
         "summary": {
             "n_results": 1,
             "n_completed": 1,

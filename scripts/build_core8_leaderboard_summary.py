@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-TARGET_ROOT = Path("data/datasets/targets")
+TARGET_ROOT = Path("data/targets")
 FUNCTION_TARGET_CSVS = [
     TARGET_ROOT / "cell_communication/cell_communication_target_to_beat.csv",
     TARGET_ROOT / "cell_type_annotation/cell_type_annotation_target_to_beat.csv",

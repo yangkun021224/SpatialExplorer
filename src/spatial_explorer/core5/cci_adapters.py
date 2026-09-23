@@ -17,7 +17,7 @@ from spatial_explorer.resources import tool_source
 
 
 CCI_RESULT_SCHEMA_VERSION = "cell_communication_result.v1"
-DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv")
+DEFAULT_CCI_CSV = Path("data/functions/cci/raw/IPMN_LG1_exprsn_df.csv")
 
 
 _CCI_GT_TOKENS = (

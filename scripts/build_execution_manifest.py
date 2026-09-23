@@ -2,7 +2,7 @@
 """Build the execution manifest used for dataset adaptation planning.
 
 Inputs:
-- data/derived/benchmark_index/dataset_index.csv
+- data/derived/_audits/benchmark_index/dataset_index.csv
 - docs/validation_audits/dataset_readiness_matrix_20260531.csv
 
 Outputs are deliberately derived planning tables. They do not move data,
@@ -21,8 +21,8 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX_DIR = ROOT / "data" / "derived" / "benchmark_index"
-OUT = ROOT / "data" / "derived" / "execution_manifest"
+INDEX_DIR = ROOT / "data" / "derived" / "_audits" / "benchmark_index"
+OUT = ROOT / "data" / "derived" / "_audits" / "execution_manifest"
 READINESS = ROOT / "docs" / "validation_audits" / "dataset_readiness_matrix_20260531.csv"
 
 
@@ -225,7 +225,7 @@ def sdmbench_current_path(dataset_raw: str) -> str:
 
 
 def benchmarkst_current_path(dataset_raw: str) -> str:
-    base = "data/datasets/BenchmarkST/BenchmarkST_dataset"
+    base = "data/benchmarks/benchmarkst/data/BenchmarkST_dataset"
     family = benchmarkst_readiness_family(dataset_raw)
     mapping = {
         "DLPFC": "DLPFC dataset for ST studies.zip",
@@ -244,7 +244,7 @@ def benchmarkst_current_path(dataset_raw: str) -> str:
 
 
 def nar2025_current_path(platform_family: str) -> str:
-    base = "data/datasets/NAR2025_Benchmark/NAR2025_Benchmark_dataset"
+    base = "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset"
     mapping = {
         "10x_visium": "10X Visium.zip",
         "starmap": "STARmap.zip",
@@ -263,7 +263,7 @@ def current_data_path(benchmark: str, dataset_raw: str, platform_family: str) ->
     if benchmark == "BenchmarkST":
         return benchmarkst_current_path(dataset_raw)
     if benchmark == "iSTBench":
-        return f"data/datasets/iSTBench/iSTBench_dataset/Data/{dataset_raw}"
+        return f"data/benchmarks/istbench/data/iSTBench_dataset/Data/{dataset_raw}"
     if benchmark == "NAR2025":
         return nar2025_current_path(platform_family)
     return ""

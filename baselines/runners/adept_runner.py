@@ -67,17 +67,44 @@ def run(adata, n_clusters: int, seed: int):
     )
     adata_p.obs["Ground Truth"] = "0"  # placeholder so ADEPT's internal ARI call doesn't KeyError early
     try:
+        # device_id must be the STRING GAAE expects, not an int. Its line is
+        #     device = torch.device('cuda:' + device_id if cuda_available else 'cpu')
+        # which concatenates, so an int raises TypeError whenever a GPU is
+        # present -- and GAAE has no "-1 means CPU" convention, that was this
+        # caller's invention. The vendored default is '0'; use it, and let the
+        # expression's own `else 'cpu'` handle a machine without a GPU.
         GAAE.train_ADEPT(
-            adata_p, n_epochs=n_epochs, num_cluster=n_clusters, device_id=-1,
+            adata_p, n_epochs=n_epochs, num_cluster=n_clusters, device_id="0",
         )
     except Exception as e:
-        # Expected: ADEPT's internal rpy2 mclust fails; embedding already in obsm['ade'].
-        print(f"[ADEPT] internal mclust bypassed ({type(e).__name__}); "
-              f"using embedding for our own mclust", file=sys.stderr)
+        # The expected failure is ADEPT's internal rpy2 mclust, which happens
+        # AFTER the embedding is written to obsm['ade']. This except clause used
+        # to swallow every exception with that explanation, so a failure that
+        # happened BEFORE the embedding existed was reported downstream as
+        # "ADEPT produced no embedding" with the real cause discarded. Keep the
+        # exception so the message below can name it.
+        train_error = e
+        print(f"[ADEPT] train_ADEPT raised {type(e).__name__}; "
+              f"checking whether the embedding was written before it did",
+              file=sys.stderr)
+    else:
+        train_error = None
 
     emb_key = next((k for k in ("ade", "ADEPT", "STAGATE", "test") if k in adata_p.obsm), None)
     if emb_key is None:
-        raise RuntimeError(f"ADEPT produced no embedding; obsm keys = {list(adata_p.obsm)}")
+        if train_error is not None:
+            raise RuntimeError(
+                f"ADEPT produced no embedding (obsm keys = {list(adata_p.obsm)}); "
+                f"train_ADEPT failed first with "
+                f"{type(train_error).__name__}: {train_error}"
+            ) from train_error
+        raise RuntimeError(
+            f"ADEPT produced no embedding and train_ADEPT did not raise; "
+            f"obsm keys = {list(adata_p.obsm)}")
+    if train_error is not None:
+        print(f"[ADEPT] embedding '{emb_key}' present despite "
+              f"{type(train_error).__name__}; proceeding with our own mclust",
+              file=sys.stderr)
     emb = np.asarray(adata_p.obsm[emb_key], dtype=np.float64)
     adata_out = adata_p
 

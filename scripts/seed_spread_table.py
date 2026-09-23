@@ -25,7 +25,7 @@ _spec = importlib.util.spec_from_file_location("sbr", ROOT / "scripts/score_blin
 _sbr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_sbr)
 
-SRC = str(ROOT / "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3"
+SRC = str(ROOT / "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3"
                  "/original_data/151673.h5ad")
 
 # Differences reported this session, with where each came from. They are checked

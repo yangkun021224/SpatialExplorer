@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
 PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 OUT = ROOT / "outputs/full_run_2"
-SEQFISH_REF = "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad"
+SEQFISH_REF = "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad"
 
 # (key, dataset_args) — serial, cheapest first; the two CCI mouse/human runs validate OPT-14/19.
 QUEUE: list[tuple[str, list[str]]] = [

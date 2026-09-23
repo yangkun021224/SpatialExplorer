@@ -14,7 +14,7 @@ def _write_json(path: Path, payload: dict) -> None:
 
 def test_cci_target_comparison_summarizes_claim_ready_dlpfc_gaps(tmp_path):
     root = tmp_path
-    trial_root = root / "data/derived/cell_communication_trials"
+    trial_root = root / "data/derived/_audits/cell_communication_trials"
     _write_json(
         trial_root / "cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
         {
@@ -98,7 +98,7 @@ def test_cci_target_comparison_summarizes_claim_ready_dlpfc_gaps(tmp_path):
 
 
 def test_cci_target_comparison_script_writes_json_and_markdown(tmp_path):
-    trial_root = tmp_path / "data/derived/cell_communication_trials"
+    trial_root = tmp_path / "data/derived/_audits/cell_communication_trials"
     _write_json(
         trial_root / "cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
         {

@@ -29,10 +29,10 @@ SPACCI_CSV = (
     REPO
     / "outputs/final_19_benchmark/ipmn_hg1_cci/csv/cell_communication_adapter_bridge/spacci/spacci_global_result.v1.csv"
 )
-TRUTH = REPO / "data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json"
+TRUTH = REPO / "data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json"
 PROXY = (
     REPO
-    / "data/derived/cell_communication_trials/proxy_pathway_predictions_20260604_core8_smoke/table_s1_proxy_pathway_f1.v1.json"
+    / "data/derived/_audits/cell_communication_trials/proxy_pathway_predictions_20260604_core8_smoke/table_s1_proxy_pathway_f1.v1.json"
 )
 
 

@@ -11,11 +11,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIRS = [
-    ROOT / "data/datasets/Cell_Type_Annotation",
-    ROOT / "data/datasets/GRN",
+    ROOT / "data/functions/celltype",
+    ROOT / "data/functions/grn",
 ]
-DEFAULT_OUT_CSV = ROOT / "data/datasets/function_resource_collection_manifest.csv"
-DEFAULT_OUT_MD = ROOT / "data/datasets/FUNCTION_RESOURCE_COLLECTION_AUDIT.md"
+DEFAULT_OUT_CSV = ROOT / "data/_records/function_resource_collection_manifest.csv"
+DEFAULT_OUT_MD = ROOT / "data/_records/FUNCTION_RESOURCE_COLLECTION_AUDIT.md"
 
 
 def _file_kind(path: Path) -> str:

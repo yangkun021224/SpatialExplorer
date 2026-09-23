@@ -20,7 +20,7 @@ from scipy.spatial.distance import jensenshannon
 
 REPO = Path(__file__).resolve().parent.parent
 RUN19 = REPO / "outputs/final_19_benchmark"
-CTA = REPO / "data/datasets/Cell_Type_Annotation/data"
+CTA = REPO / "data/functions/celltype/raw"
 OUT = REPO / "outputs/r3_calibration"
 
 # cell_type: run19 dataset dir -> reference scRNA (label vocabulary/prevalence anchor)

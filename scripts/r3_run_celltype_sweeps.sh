@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src
 PY=${SPATIAL_EXPLORER_PYTHON:-/home/indulge/envs/spatial-explorer/bin/python3}
-CTA=data/datasets/Cell_Type_Annotation/data
+CTA=data/functions/celltype/raw
 DERIV=data/derived/cell_type_annotation_trial_assets
 
 sweep () { "$PY" scripts/r3_celltype_sweep.py --name "$1" --ref "$2" --query "$3" --label celltype; }

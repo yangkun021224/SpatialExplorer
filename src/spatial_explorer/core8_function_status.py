@@ -52,44 +52,44 @@ def build_core8_function_status_matrix(root: Path) -> dict[str, Any]:
     contract = _read_json(contract_path, default={}) if contract_path is not None else {}
     arbitration = _read_json(arbitration_path, default={}) if arbitration_path is not None else {}
     svg_evidence = _read_json(
-        root / "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
+        root / "data/derived/_audits/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
         default={},
     )
     svg_expansion_evidence = _read_json(
-        root / "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+        root / "data/derived/_audits/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
         default={},
     )
     svg_stereo_seq_control_evidence = _read_json(
         root
-        / "data/derived/svg_stereo_seq_control_evidence_20260604/svg_stereo_seq_control_evidence.v1.json",
+        / "data/derived/_audits/svg_stereo_seq_control_evidence_20260604/svg_stereo_seq_control_evidence.v1.json",
         default={},
     )
     cell_type_evidence = _read_json(
-        root / "data/derived/cell_type_annotation_trials/cell_type_adapter_evidence.v1.json",
+        root / "data/derived/_audits/cell_type_annotation_trials/cell_type_adapter_evidence.v1.json",
         default={},
     )
     deconv_gt_audit = _read_json(
-        root / "data/derived/deconvolution_trials/deconvolution_gt_audit.v1.json",
+        root / "data/derived/_audits/deconvolution_trials/deconvolution_gt_audit.v1.json",
         default={},
     )
     deconv_paper_metrics = _read_json(
-        root / "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+        root / "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
         default={},
     )
     stagate_metric_evidence = _read_json(
-        root / "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json",
+        root / "data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json",
         default={},
     )
     cci_claim_audit = _read_json(
-        root / "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json",
+        root / "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json",
         default={},
     )
     cci_lr_metric_evidence = _read_json(
-        root / "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json",
+        root / "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json",
         default={},
     )
     cellnest_metric_evidence = _read_json(
-        root / "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json",
+        root / "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json",
         default={},
     )
     overnight_summary = _read_json(_latest_overnight_summary_path(root), default={})
@@ -312,7 +312,7 @@ def _function_row(
             )
             evidence_artifacts.extend(
                 [
-                    "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json",
+                    "data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json",
                     "docs/STAGATE_SDD_METRIC_EVIDENCE_20260606.md",
                 ]
             )
@@ -381,7 +381,7 @@ def _function_row(
                     "mean_kendall_completed"
                 )
             best_summary["platform_policy_json"] = (
-                "data/derived/svg_platform_policy_20260605/svg_platform_policy.v1.json"
+                "data/derived/_audits/svg_platform_policy_20260605/svg_platform_policy.v1.json"
             )
             best_summary["default_broad_tool"] = "sparkx"
             best_summary["stereo_seq_kendall_tool"] = "moran_i"
@@ -402,7 +402,7 @@ def _function_row(
                         "outputs/overnight_core8_20260604_2224/svg_full50_spanve_100/svg_trial_metrics.csv",
                         overnight_spatialde.get("metrics_json"),
                         overnight_spatialde_partial.get("summary_json"),
-                        "data/derived/svg_platform_policy_20260605/svg_platform_policy.v1.json",
+                        "data/derived/_audits/svg_platform_policy_20260605/svg_platform_policy.v1.json",
                         "docs/SVG_PLATFORM_AWARE_POLICY_20260605.md",
                         "docs/OVERNIGHT_CORE8_SUMMARY_20260605.md",
                         "docs/SVG_FULL50_RESOURCE_COVERAGE_20260604.md",
@@ -425,9 +425,9 @@ def _function_row(
             evidence_artifacts = [
                 "docs/SVG_FULL50_RESOURCE_COVERAGE_20260604.md",
                 "docs/SVG_EXPANSION_EVIDENCE_20260604.md",
-                "data/derived/svg_full50_resource_coverage_20260604/svg_full50_resource_coverage.json",
-                "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
-                "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
+                "data/derived/_audits/svg_full50_resource_coverage_20260604/svg_full50_resource_coverage.json",
+                "data/derived/_audits/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+                "data/derived/_audits/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
             ]
             if stereo_control_by_method:
                 best_summary = dict(best_summary)
@@ -442,7 +442,7 @@ def _function_row(
                 evidence_artifacts.extend(
                     [
                         "docs/SVG_STEREO_SEQ_CONTROL_EVIDENCE_20260604.md",
-                        "data/derived/svg_stereo_seq_control_evidence_20260604/svg_stereo_seq_control_evidence.v1.json",
+                        "data/derived/_audits/svg_stereo_seq_control_evidence_20260604/svg_stereo_seq_control_evidence.v1.json",
                     ]
                 )
                 next_gap = (
@@ -687,9 +687,9 @@ def _function_row(
         status = "paper_baseline_available_recompute_blocked"
         artifacts = [
             "docs/DECONVOLUTION_GT_AUDIT.md",
-            "data/derived/deconvolution_trials/deconvolution_gt_audit.v1.json",
-            "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
-            "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+            "data/derived/_audits/deconvolution_trials/deconvolution_gt_audit.v1.json",
+            "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json",
+            "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
         ]
         if str(overnight_deconv.get("status", "")).startswith("bounded_adapter_contract_completed"):
             status = "bounded_adapter_contract_available_metrics_blocked"
@@ -792,9 +792,9 @@ def _function_row(
             status = "bounded_seqfish_metric_available_merfish_blocked"
             for path in (
                 supplemental_seqfish.get("metrics_json"),
-                "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.csv",
-                "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-                "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+                "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.csv",
+                "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+                "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             ):
                 if path:
                     artifacts.append(path)
@@ -1042,12 +1042,12 @@ def _function_row(
                 }
             if cci_lr_metric_valid:
                 evidence_artifacts.append(
-                    "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
+                    "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
                 )
                 evidence_artifacts.append("docs/COMMOT_LR_COEXPRESSION_METRIC_EVIDENCE_20260606.md")
             if cellnest_metric_valid:
                 evidence_artifacts.append(
-                    "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
+                    "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
                 )
                 evidence_artifacts.append("docs/CELLNEST_BOUNDED_METRIC_EVIDENCE_20260606.md")
             base.update(
@@ -1154,7 +1154,7 @@ def _function_row(
                     + [
                         path
                         for path in (
-                            "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+                            "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json"
                             if cci_claim_audit
                             else None,
                             "docs/CCI_CLAIM_READINESS_AUDIT.md" if cci_claim_audit else None,

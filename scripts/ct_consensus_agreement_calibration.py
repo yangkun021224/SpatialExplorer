@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
-CTA = REPO / "data/datasets/Cell_Type_Annotation/data"
+CTA = REPO / "data/functions/celltype/raw"
 OUT = REPO / "outputs/ct_consensus"
 
 DATASETS = {

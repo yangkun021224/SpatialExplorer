@@ -27,13 +27,13 @@ def test_heavy_grn_probe_records_scripro_reference_targets():
     }
 
     assert resources["hg38_scripro.h5"]["target_path"].endswith(
-        "data/datasets/GRN/runtime_resources/SCRIPro_references/hg38_scripro.h5"
+        "data/functions/grn/tools/runtime_resources/SCRIPro_references/hg38_scripro.h5"
     )
     assert resources["TF_target_RP.h5"]["target_path"].endswith(
-        "data/datasets/GRN/runtime_resources/SCRIPro_references/TF_target_RP.h5"
+        "data/functions/grn/tools/runtime_resources/SCRIPro_references/TF_target_RP.h5"
     )
     assert resources["mm10_scripro.h5"]["target_path"].endswith(
-        "data/datasets/GRN/runtime_resources/SCRIPro_references/mm10_scripro.h5"
+        "data/functions/grn/tools/runtime_resources/SCRIPro_references/mm10_scripro.h5"
     )
     assert isinstance(resources["hg38_scripro.h5"]["manual_download_required"], bool)
     assert "references_ready" in payload["tools"]["scripro"]

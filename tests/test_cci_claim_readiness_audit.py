@@ -14,7 +14,7 @@ def _write_json(path: Path, payload: dict) -> None:
 
 def test_cci_claim_readiness_audit_summarizes_non_claim_ready_runs(tmp_path):
     root = tmp_path
-    truth = root / "data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json"
+    truth = root / "data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json"
     _write_json(
         truth,
         {
@@ -113,7 +113,7 @@ def test_cci_claim_readiness_audit_summarizes_non_claim_ready_runs(tmp_path):
 
 def test_cci_claim_readiness_audit_script_writes_json_and_markdown(tmp_path):
     root = tmp_path
-    truth = root / "data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json"
+    truth = root / "data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json"
     _write_json(
         truth,
         {
@@ -183,7 +183,7 @@ def test_cci_claim_readiness_audit_script_writes_json_and_markdown(tmp_path):
 
 def test_cci_claim_readiness_audit_markdown_uses_claim_ready_next_actions(tmp_path):
     root = tmp_path
-    truth = root / "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+    truth = root / "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
     _write_json(
         truth,
         {

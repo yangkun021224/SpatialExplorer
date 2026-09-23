@@ -10,7 +10,7 @@ from spatial_explorer.core5.deconvolution_metrics import summarize_deconvolution
 
 
 DEFAULT_RESULT_DIR = Path(
-    "data/datasets/Deconvolution/STdeconv_benchmark-main/STdeconv_benchmark-main/"
+    "data/functions/deconv/tools/STdeconv_benchmark-main/STdeconv_benchmark-main/"
     "methods/seqFISH_10000_result"
 )
 
@@ -21,7 +21,7 @@ def main() -> None:
     parser.add_argument(
         "--out-json",
         type=Path,
-        default=Path("data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json"),
+        default=Path("data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json"),
     )
     args = parser.parse_args()
 

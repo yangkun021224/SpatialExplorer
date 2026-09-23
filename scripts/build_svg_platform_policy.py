@@ -36,6 +36,7 @@ DEFAULT_SELECTION_EVIDENCE = (
     ROOT
     / "data"
     / "derived"
+    / "_audits"
     / "svg_selection_evidence_20260603"
     / "svg_selection_evidence.v1.json"
 )
@@ -43,6 +44,7 @@ DEFAULT_STEREO_100 = (
     ROOT
     / "data"
     / "derived"
+    / "_audits"
     / "svg_stereo_seq_control_evidence_20260604"
     / "svg_stereo_seq_control_evidence.v1.json"
 )
@@ -64,6 +66,7 @@ DEFAULT_OUT_JSON = (
     ROOT
     / "data"
     / "derived"
+    / "_audits"
     / "svg_platform_policy_20260605"
     / "svg_platform_policy.v1.json"
 )

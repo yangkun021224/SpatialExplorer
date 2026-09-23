@@ -1094,7 +1094,13 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
 # tissue -> tissue-specific KEGG silver standard (Benchmarking-CCI Tables S1-S4; the standard is
 # tissue-specific per paper line 456, so only datasets with a matching table are scored).
 _CCI_TISSUE_TRUTH = {"mosta": "table_s3_pathway_truth.v1.json",   # MOSTA mouse embryo
-                     "dlpfc": "table_s2_pathway_truth.v1.json"}   # DLPFC human cortex
+                     "dlpfc": "table_s2_pathway_truth.v1.json",   # DLPFC human cortex
+                     # Table S1 sheet title "IPMN Associated Cancer" (LG1 / HG1 / PDAC3, Fig 3B)
+                     "ipmn": "table_s1_pathway_truth.v1.json",
+                     # Table S4 citations are all non-small-cell lung cancer -> Xenium 5K lung.
+                     # Keyed "xenium5k", not "xenium": the legacy breast-cancer Xenium sets are a
+                     # different tissue and must not borrow the lung standard.
+                     "xenium5k": "table_s4_pathway_truth.v1.json"}
 
 
 def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg_gmt=None) -> tuple[list[str], list[dict]]:
@@ -1125,7 +1131,7 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
         if truth_file is None:
             return figs, records  # no faithful tissue silver standard -> no fabricated metric
 
-        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/cell_communication_trials")
+        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/_audits/cell_communication_trials")
         truth_json = truth_root / truth_file
         if not truth_json.exists():
             return figs, records
@@ -1204,7 +1210,7 @@ def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[lis
         entry = next((v for k, v in _DECONV_TRUTH.items() if k in name), None)
         if entry is None:
             return figs, records  # no composition silver standard for this dataset
-        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/deconvolution_trials")
+        truth_root = Path(truth_dir) if truth_dir else Path("data/derived/_audits/deconvolution_trials")
         truth_json = truth_root / entry[0]
         align_csv = truth_root / entry[1]
         if not truth_json.exists():

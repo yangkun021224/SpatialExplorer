@@ -13,8 +13,8 @@ MANIFEST = ROOT / "leaderboard10_manifest.v1.json"
 EXECUTION = ROOT / "agent_runtime_execution_manifest.v1.json"
 PREPARED = ROOT / "agent_runtime_cci_prepared_h5ad_manifest.v1.json"
 MAPPING_PREVIEW = ROOT / "agent_runtime_scorer_input_manifest_mapping_preview.v1.json"
-TARGET_CSV = Path("data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv")
-CCI_DATA_DIR = Path("data/datasets/Cell_Communication/data")
+TARGET_CSV = Path("data/targets/cell_communication/cell_communication_target_to_beat.csv")
+CCI_DATA_DIR = Path("data/functions/cci/raw")
 SCRIPT = Path("scripts/build_agent_runtime_cci_scope_resolution_audit.py")
 
 

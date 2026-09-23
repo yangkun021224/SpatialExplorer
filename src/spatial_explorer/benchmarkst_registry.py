@@ -11,49 +11,23 @@ import re
 from pathlib import Path
 
 
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-_HER2_ROOT = (
-    PROJECT_ROOT
-    / "data"
-    / "derived"
-    / "unpacked_benchmarks"
-    / "BenchmarkST"
-    / "013_BenchmarkST_HER2_Positive_Breast_Tumors_46e7309b8d"
-    / "Her2_tumor__extracted_12169cfefb"
-    / "Her2_tumor"
-)
+# 2026-09-22 重新解包到 data/benchmarks/benchmarkst/data/BenchmarkST_dataset/（压缩包同名目录），
+# 各数据集的对应关系见 data/targets/sdd_dataset_manifest.csv。
+_BST_DATA = PROJECT_ROOT / "data" / "benchmarks" / "benchmarkst" / "data" / "BenchmarkST_dataset"
 
-_MHYPO_ROOT = (
-    PROJECT_ROOT
-    / "data"
-    / "derived"
-    / "unpacked_benchmarks"
-    / "BenchmarkST"
-    / "018_BenchmarkST_Mouse_Hypothalamus_dataset_for_ST_studies_444ad7e743"
-    / "mHypothalamus__extracted_b08d938410"
-    / "mHypothalamus"
-)
+_HER2_ROOT = _BST_DATA / "HER2 Positive Breast Tumors" / "Her2_tumor" / "Her2_tumor"
 
-_MPFC_ROOT = (
-    PROJECT_ROOT
-    / "data"
-    / "derived"
-    / "unpacked_benchmarks"
-    / "BenchmarkST"
-    / "019_BenchmarkST_Mouse_Prefrontal_Cortex_dataset_for_ST_studies_2383bf1471"
-    / "STARmap_mouse_PFC__extracted_560794fef8"
-    / "STARmap_mouse_PFC"
-)
+_MHYPO_ROOT = _BST_DATA / "Mouse Hypothalamus dataset for ST studies" / "mHypothalamus" / "mHypothalamus"
+
+_MPFC_ROOT = _BST_DATA / "Mouse Prefrontal Cortex dataset for ST studies" / "STARmap_mouse_PFC" / "STARmap_mouse_PFC"
 
 _MVC_H5AD = (
-    PROJECT_ROOT
-    / "data"
-    / "derived"
-    / "unpacked_benchmarks"
-    / "BenchmarkST"
-    / "020_BenchmarkST_Mouse_Visual_Cortex_dataset_for_ST_studies_b448d715ae"
-    / "STARmap_mouse_visual_cortex__extracted_8a70833d6d"
+    _BST_DATA
+    / "Mouse Visual Cortex dataset for ST studies"
+    / "STARmap_mouse_visual_cortex"
     / "STARmap_mouse_visual_cortex"
     / "STARmap_20180505_BY3_1k.h5ad"
 )
@@ -121,7 +95,7 @@ def build_benchmarkst_datasets() -> dict[str, dict[str, object]]:
     datasets: dict[str, dict[str, object]] = {}
 
     her2_source = (
-        "data/datasets/BenchmarkST/BenchmarkST_dataset/"
+        "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/"
         "HER2 Positive Breast Tumors.zip"
     )
     her2_sections = ("A1", "B1", "C1", "D1", "E1", "F1", "G2", "H1")
@@ -162,7 +136,7 @@ def build_benchmarkst_datasets() -> dict[str, dict[str, object]]:
         datasets[spec["dataset_key"]] = spec
 
     mhypo_source = (
-        "data/datasets/BenchmarkST/BenchmarkST_dataset/"
+        "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/"
         "Mouse Hypothalamus dataset for ST studies.zip"
     )
     for section in ("-0.04", "-0.09", "-0.14", "-0.19", "-0.24"):
@@ -198,7 +172,7 @@ def build_benchmarkst_datasets() -> dict[str, dict[str, object]]:
         datasets[key] = spec
 
     mpfc_source = (
-        "data/datasets/BenchmarkST/BenchmarkST_dataset/"
+        "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/"
         "Mouse Prefrontal Cortex dataset for ST studies.zip"
     )
     mpfc_sections = {
@@ -238,7 +212,7 @@ def build_benchmarkst_datasets() -> dict[str, dict[str, object]]:
         datasets[key] = spec
 
     mvc_source = (
-        "data/datasets/BenchmarkST/BenchmarkST_dataset/"
+        "data/benchmarks/benchmarkst/data/BenchmarkST_dataset/"
         "Mouse Visual Cortex dataset for ST studies.zip"
     )
     mvc_key = "benchmarkst_mvc"

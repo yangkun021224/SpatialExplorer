@@ -33,7 +33,7 @@ FP = ["CellCount", "GeneCount", "mean_PAS", "mean_CHAOS"]   # BLIND fingerprint 
 
 
 def load() -> pd.DataFrame:
-    f = glob.glob(str(REPO / "data/datasets/SDD/iSTBench/**/intergration_re_all.csv"), recursive=True)[0]
+    f = glob.glob(str(REPO / "data/benchmarks/istbench/data/**/intergration_re_all.csv"), recursive=True)[0]
     df = pd.read_csv(f)
     # per-dataset blind fingerprint aggregates (no GT): mean PAS / CHAOS across methods
     agg = df.groupby("datasets").agg(mean_PAS=("PAS", "mean"), mean_CHAOS=("CHAOS", "mean"),

@@ -28,7 +28,7 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE_INVENTORY = ROOT / "data" / "derived" / "benchmark_index" / "archive_inventory.csv"
+ARCHIVE_INVENTORY = ROOT / "data" / "derived" / "_audits" / "benchmark_index" / "archive_inventory.csv"
 OUT = ROOT / "data" / "derived" / "unpacked_benchmarks"
 REPORT_DIR = OUT / "_reports"
 

@@ -11,11 +11,11 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SIMULATION_ZIP = ROOT / "data" / "datasets" / "SVG" / "SVG_Benchmarking_data" / "simulation_data.zip"
+SIMULATION_ZIP = ROOT / "data/functions/svg/raw/archives/simulation_data.zip"
 SNAKEMAKE_OUTPUTS_TAR = (
-    ROOT / "data" / "datasets" / "SVG" / "SVG_Benchmarking_data" / "02_snakemake_simulate_data.tar.gz"
+    ROOT / "data/functions/svg/raw/archives/02_snakemake_simulate_data.tar.gz"
 )
-OUT_PATH = ROOT / "data" / "derived" / "core5_trials" / "svg_trial_manifest.json"
+OUT_PATH = ROOT / "data" / "derived" / "_audits" / "core5_trials" / "svg_trial_manifest.json"
 
 SELECTED_DATASETS = [
     "01_10x_Visium_mouse_brain",

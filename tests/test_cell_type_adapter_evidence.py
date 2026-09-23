@@ -42,7 +42,7 @@ def test_build_cell_type_adapter_evidence(tmp_path):
     assert payload["not_full_paper_leaderboard"] is True
     assert (
         payload["canonical_target_table"]
-        == "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv"
+        == "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv"
     )
     assert payload["tool_summary"]["scanvi"]["mean_accuracy"] == 0.8
     rows = list(csv.DictReader(out_csv.open(encoding="utf-8")))

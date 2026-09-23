@@ -6,17 +6,17 @@ artifacts into a code-facing registry draft, but it does not modify the agent,
 loaders, baseline runners, or source datasets.
 
 Inputs:
-- data/derived/execution_manifest/dataset_manifest.csv
-- data/derived/dataset_locator/dataset_locator.csv
-- data/derived/adapter_probe/probe_summary.csv
-- data/derived/crossbenchmark/target_to_beat_summary.csv
+- data/derived/_audits/execution_manifest/dataset_manifest.csv
+- data/derived/_audits/dataset_locator/dataset_locator.csv
+- data/derived/_audits/adapter_probe/probe_summary.csv
+- data/derived/_audits/crossbenchmark/target_to_beat_summary.csv
 - four clean metric workbooks under data/datasets/
 
 Outputs:
-- data/derived/registry_audit/four_benchmark_registry_draft.csv
-- data/derived/registry_audit/registry_status_summary.csv
-- data/derived/registry_audit/workbook_manifest.csv
-- data/derived/registry_audit/registry_gap_report.md
+- data/derived/_audits/registry_audit/four_benchmark_registry_draft.csv
+- data/derived/_audits/registry_audit/registry_status_summary.csv
+- data/derived/_audits/registry_audit/workbook_manifest.csv
+- data/derived/_audits/registry_audit/registry_gap_report.md
 """
 
 from __future__ import annotations
@@ -33,19 +33,19 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "derived" / "registry_audit"
+OUT = ROOT / "data" / "derived" / "_audits" / "registry_audit"
 
-MANIFEST = ROOT / "data" / "derived" / "execution_manifest" / "dataset_manifest.csv"
-LOCATOR = ROOT / "data" / "derived" / "dataset_locator" / "dataset_locator.csv"
-ADAPTER_PROBE = ROOT / "data" / "derived" / "adapter_probe" / "probe_summary.csv"
-TARGET_SUMMARY = ROOT / "data" / "derived" / "crossbenchmark" / "target_to_beat_summary.csv"
+MANIFEST = ROOT / "data" / "derived" / "_audits" / "execution_manifest" / "dataset_manifest.csv"
+LOCATOR = ROOT / "data" / "derived" / "_audits" / "dataset_locator" / "dataset_locator.csv"
+ADAPTER_PROBE = ROOT / "data" / "derived" / "_audits" / "adapter_probe" / "probe_summary.csv"
+TARGET_SUMMARY = ROOT / "data" / "derived" / "_audits" / "crossbenchmark" / "target_to_beat_summary.csv"
 
 WORKBOOKS = {
-    "SDMBench": ROOT / "data" / "datasets" / "SDMBench" / "SDMBench_ALL_metrics_clean.xlsx",
-    "BenchmarkST": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST_ALL_metrics_clean.xlsx",
-    "iSTBench": ROOT / "data" / "datasets" / "iSTBench" / "iSTBench_ALL_metrics_clean.xlsx",
-    "NAR2025": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025_metrics.xlsx",
-    "CrossBenchmark": ROOT / "data" / "datasets" / "CrossBenchmark_comparison_map.xlsx",
+    "SDMBench": ROOT / "data/benchmarks/sdmbench/metrics/SDMBench_ALL_metrics_clean.xlsx",
+    "BenchmarkST": ROOT / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx",
+    "iSTBench": ROOT / "data/benchmarks/istbench/metrics/iSTBench_ALL_metrics_clean.xlsx",
+    "NAR2025": ROOT / "data/benchmarks/nar2025/metrics/NAR2025_metrics.xlsx",
+    "CrossBenchmark": ROOT / "data/benchmarks/CrossBenchmark_comparison_map.xlsx",
 }
 
 RETired_KEYS = {
@@ -677,9 +677,9 @@ def render_report(
         "",
         "## Output Files",
         "",
-        "- `data/derived/registry_audit/four_benchmark_registry_draft.csv`",
-        "- `data/derived/registry_audit/registry_status_summary.csv`",
-        "- `data/derived/registry_audit/workbook_manifest.csv`",
+        "- `data/derived/_audits/registry_audit/four_benchmark_registry_draft.csv`",
+        "- `data/derived/_audits/registry_audit/registry_status_summary.csv`",
+        "- `data/derived/_audits/registry_audit/workbook_manifest.csv`",
     ])
     return "\n".join(lines) + "\n"
 

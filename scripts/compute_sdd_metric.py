@@ -20,7 +20,7 @@ import numpy as np
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
 # Paper target-to-beat for iSTBench DLPFC (CrossBenchmark block F, multi-slice).
-# Source: data/datasets/targets/sdd/sdd_target_to_beat.csv
+# Source: data/targets/sdd/sdd_target_to_beat.csv
 ISTBENCH_TARGETS = {
     "ARI": (0.5184, "BANKSY"),
     "NMI": (0.605433, "STAligner"),

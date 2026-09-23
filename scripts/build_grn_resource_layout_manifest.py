@@ -21,11 +21,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_JSON = ROOT / "docs/grn_resource_layout_manifest.v1.json"
 DEFAULT_OUT_MD = ROOT / "docs/GRN_RESOURCE_LAYOUT.md"
 
-GRN_DATASET_DIR = ROOT / "data/datasets/GRN"
-GRN_SOURCE_ARCHIVE_DIR = GRN_DATASET_DIR / "source_archives"
-GRN_RUNTIME_RESOURCE_DIR = GRN_DATASET_DIR / "runtime_resources"
-GRN_TEST_INPUT_DIR = GRN_DATASET_DIR / "test_inputs"
-GRN_DATASET_DOCS_DIR = GRN_DATASET_DIR / "docs"
+GRN_DATASET_DIR = ROOT / "data/functions/grn"
+GRN_SOURCE_ARCHIVE_DIR = GRN_DATASET_DIR / "tools" / "source_archives"
+GRN_RUNTIME_RESOURCE_DIR = GRN_DATASET_DIR / "tools" / "runtime_resources"
+GRN_TEST_INPUT_DIR = GRN_DATASET_DIR / "raw" / "test_inputs"
+GRN_DATASET_DOCS_DIR = GRN_DATASET_DIR / "paper"
 GRN_DERIVED_SOURCE_DIR = ROOT / "vendor/core5_tools/GRN"
 GRN_OUTPUT_PREFIX = ROOT / "outputs"
 
@@ -173,28 +173,28 @@ HISTORICAL_BLOCKED_GRN_CONTRACTS = [
 DOCKER_MOUNTS = [
     {
         "group": "scripro_references",
-        "host_path": "data/datasets/GRN/runtime_resources/SCRIPro_references",
+        "host_path": "data/functions/grn/tools/runtime_resources/SCRIPro_references",
         "container_path": "/opt/spatialexplorer/resources/grn/scripro_references",
         "mode": "ro",
         "reason": "large SCRIPro/LISA reference h5 files; mount, do not bake into image",
     },
     {
         "group": "dictys_inputs",
-        "host_path": "data/datasets/GRN/test_inputs/dictys_inputs",
+        "host_path": "data/functions/grn/raw/test_inputs/dictys_inputs",
         "container_path": "/opt/spatialexplorer/resources/grn/dictys_inputs",
         "mode": "ro",
         "reason": "official Dictys tutorial/input bundle used by bounded and future chromatin-aware routes",
     },
     {
         "group": "scenicplus_inputs",
-        "host_path": "data/datasets/GRN/test_inputs/scenicplus_inputs",
+        "host_path": "data/functions/grn/raw/test_inputs/scenicplus_inputs",
         "container_path": "/opt/spatialexplorer/resources/grn/scenicplus_inputs",
         "mode": "ro",
         "reason": "10x multiome input files for SCENIC+ validation",
     },
     {
         "group": "scenicplus_resources",
-        "host_path": "data/datasets/GRN/runtime_resources/scenicplus_resources",
+        "host_path": "data/functions/grn/tools/runtime_resources/scenicplus_resources",
         "container_path": "/opt/spatialexplorer/resources/grn/scenicplus_resources",
         "mode": "ro",
         "reason": "large cisTarget feather databases and motif resources; mount, do not bake into image",
@@ -209,19 +209,19 @@ DOCKER_MOUNTS = [
 ]
 
 COMPATIBILITY_ALIASES = [
-    ("data/datasets/GRN/SCRIPro_references", "runtime_resources/SCRIPro_references"),
-    ("data/datasets/GRN/scenicplus_resources", "runtime_resources/scenicplus_resources"),
-    ("data/datasets/GRN/dictys_inputs", "test_inputs/dictys_inputs"),
-    ("data/datasets/GRN/scenicplus_inputs", "test_inputs/scenicplus_inputs"),
-    ("data/datasets/GRN/GRN_FINAL_CLEAN.md", "docs/GRN_FINAL_CLEAN.md"),
-    ("data/datasets/GRN/arboreto-master.zip", "source_archives/arboreto-master.zip"),
-    ("data/datasets/GRN/pySCENIC-master.zip", "source_archives/pySCENIC-master.zip"),
-    ("data/datasets/GRN/GENIE3-master.zip", "source_archives/GENIE3-master.zip"),
-    ("data/datasets/GRN/CellOracle-master.zip", "source_archives/CellOracle-master.zip"),
-    ("data/datasets/GRN/SCING-main.zip", "source_archives/SCING-main.zip"),
-    ("data/datasets/GRN/dictys-master.zip", "source_archives/dictys-master.zip"),
-    ("data/datasets/GRN/SCRIPro-main.zip", "source_archives/SCRIPro-main.zip"),
-    ("data/datasets/GRN/scenicplus-main.zip", "source_archives/scenicplus-main.zip"),
+    ("data/functions/grn/tools/runtime_resources/SCRIPro_references", "runtime_resources/SCRIPro_references"),
+    ("data/functions/grn/tools/runtime_resources/scenicplus_resources", "runtime_resources/scenicplus_resources"),
+    ("data/functions/grn/raw/test_inputs/dictys_inputs", "test_inputs/dictys_inputs"),
+    ("data/functions/grn/raw/test_inputs/scenicplus_inputs", "test_inputs/scenicplus_inputs"),
+    ("data/functions/grn/paper/GRN_FINAL_CLEAN.md", "docs/GRN_FINAL_CLEAN.md"),
+    ("data/functions/grn/tools/source_archives/arboreto-master.zip", "source_archives/arboreto-master.zip"),
+    ("data/functions/grn/tools/source_archives/pySCENIC-master.zip", "source_archives/pySCENIC-master.zip"),
+    ("data/functions/grn/tools/source_archives/GENIE3-master.zip", "source_archives/GENIE3-master.zip"),
+    ("data/functions/grn/tools/source_archives/CellOracle-master.zip", "source_archives/CellOracle-master.zip"),
+    ("data/functions/grn/tools/source_archives/SCING-main.zip", "source_archives/SCING-main.zip"),
+    ("data/functions/grn/tools/source_archives/dictys-master.zip", "source_archives/dictys-master.zip"),
+    ("data/functions/grn/tools/source_archives/SCRIPro-main.zip", "source_archives/SCRIPro-main.zip"),
+    ("data/functions/grn/tools/source_archives/scenicplus-main.zip", "source_archives/scenicplus-main.zip"),
 ]
 
 
@@ -631,7 +631,7 @@ def render_markdown(manifest: dict[str, Any]) -> str:
         "",
         "## Source Archives",
         "",
-        "Source archives now live in `data/datasets/GRN/source_archives/`. Root-level archive names are compatibility symlinks only. Source archives are not runtime Docker mounts.",
+        "Source archives now live in `data/functions/grn/tools/source_archives/`. Root-level archive names are compatibility symlinks only. Source archives are not runtime Docker mounts.",
         "",
         "| Tool | Archive | Derived source | Archive status | Derived status |",
         "|---|---|---|---|---|",

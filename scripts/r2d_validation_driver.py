@@ -33,7 +33,7 @@ from spatial_explorer.core5.cci_metrics import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-TRUTH_S3 = ROOT / "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+TRUTH_S3 = ROOT / "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
 KEGG_GMT = ROOT / "vendor/core5_tools/pathway/GSEApy-master/GSEApy-master/tests/extdata/enrichr.KEGG_2016.gmt"
 MOSTA_CCI = ROOT / "outputs/full_run_2/mosta_e105_cci/csv/cell_communication_adapter_bridge/spacci/spacci_global_result.v1.csv"
 PAPER_SPACCI_MOSTA_F1 = 0.52  # Fig4C (S37B detail: 0.523)

@@ -13,7 +13,7 @@ SDD_MULTISLICE_INPUT_CONTRACT_SCHEMA_VERSION = (
     "agent_runtime_sdd_multislice_input_contract.v1"
 )
 
-ISTBENCH_DLPFC_ROOT = Path("data/datasets/SDD/iSTBench/iSTBench_dataset/Data")
+ISTBENCH_DLPFC_ROOT = Path("data/benchmarks/istbench/data/iSTBench_dataset/Data")
 SDD_MULTISLICE_CONTRACT_PATH = (
     "docs/leaderboard10_20260609/"
     "agent_runtime_sdd_multislice_input_contract.v1.json"

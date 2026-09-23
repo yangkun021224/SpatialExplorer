@@ -85,7 +85,7 @@ def test_run_arboreto_grnboost2_adapter_writes_schema(monkeypatch, tmp_path):
     assert payload["not_full_paper_leaderboard"] is True
     assert (
         payload["canonical_target_table"]
-        == "data/datasets/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv"
+        == "data/targets/gene_regulatory_network/gene_regulatory_network_target_to_beat.csv"
     )
     assert payload["tool"] == "arboreto_grnboost2"
     assert payload["n_tfs_used"] == 2

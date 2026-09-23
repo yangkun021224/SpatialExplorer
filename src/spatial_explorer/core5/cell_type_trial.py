@@ -55,7 +55,7 @@ def _build_trial_command(
         "--spatial-h5ad",
         trial["spatial_h5ad"],
         "--truth-csv",
-        (REPO_ROOT / "data/derived/cell_type_annotation_trials/truth" / f"{trial['dataset']}_{Path(trial['spatial_h5ad']).stem}_truth.csv").as_posix(),
+        (REPO_ROOT / "data/derived/_audits/cell_type_annotation_trials/truth" / f"{trial['dataset']}_{Path(trial['spatial_h5ad']).stem}_truth.csv").as_posix(),
         "--out-dir",
         out_dir.as_posix(),
         "--label-column",

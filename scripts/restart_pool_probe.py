@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 CACHE = (ROOT / "outputs/seed_variance_20260913/seed0/dlpfc151673_visium"
               "/data/adata_cache.h5ad")
-TRUTH = (ROOT / "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3"
+TRUTH = (ROOT / "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3"
               "/original_data/151673.h5ad")
 K = 7          # this section's ladder centre in the bench harness
 TOOL = "stagate"

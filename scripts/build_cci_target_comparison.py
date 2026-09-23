@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument(
         "--out-json",
         type=Path,
-        default=Path("data/derived/cell_communication_trials/cci_target_comparison.v1.json"),
+        default=Path("data/derived/_audits/cell_communication_trials/cci_target_comparison.v1.json"),
     )
     parser.add_argument(
         "--out-md",

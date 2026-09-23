@@ -21,14 +21,14 @@ OUT = REPO / "outputs/evolution_campaign/E2_crosssuite"
 
 
 def matrix_from_benchmarkst() -> pd.DataFrame:
-    p = REPO / "data/datasets/SDD/BenchmarkST/BenchmarkST_ALL_metrics_clean.xlsx"
+    p = REPO / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx"
     df = pd.read_excel(p, sheet_name="ARI")
     df = df.rename(columns={df.columns[0]: "dataset"}).set_index("dataset")
     return df.apply(pd.to_numeric, errors="coerce")
 
 
 def matrix_from_nar2025() -> pd.DataFrame:
-    p = REPO / "data/datasets/SDD/NAR2025_Benchmark/NAR2025_metrics.xlsx"
+    p = REPO / "data/benchmarks/nar2025/metrics/NAR2025_metrics.xlsx"
     # The real method-name header is on sheet row index 2 (rows 0-1 are a title + blank); header=1
     # leaked the header row in as an all-NaN data row (inflating the count 30->31) and lost the method
     # names as "Unnamed". header=2 fixes both. Sheet title states "30 datasets x 14 methods".
@@ -42,7 +42,7 @@ def matrix_from_nar2025() -> pd.DataFrame:
 
 
 def matrix_from_istbench() -> pd.DataFrame:
-    f = glob.glob(str(REPO / "data/datasets/SDD/iSTBench/**/intergration_re_all.csv"), recursive=True)[0]
+    f = glob.glob(str(REPO / "data/benchmarks/istbench/data/**/intergration_re_all.csv"), recursive=True)[0]
     df = pd.read_csv(f)
     return df.pivot_table(index="datasets", columns="model", values="ARI")
 

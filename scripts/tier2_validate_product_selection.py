@@ -28,7 +28,7 @@ def main():
     rows = []
     for sid in sorted(D):
         blk = D[sid]; K = int(blk["K"])
-        src = glob.glob(str(REPO / f"data/datasets/SDD/iSTBench/**/{sid}.h5ad"), recursive=True)[0]
+        src = glob.glob(str(REPO / f"data/benchmarks/istbench/data/**/{sid}.h5ad"), recursive=True)[0]
         a = sc.read_h5ad(src); a.var_names_make_unique()
         sc.pp.filter_genes(a, min_cells=50)
         log = a.copy(); sc.pp.normalize_total(log, target_sum=1e4); sc.pp.log1p(log)

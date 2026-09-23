@@ -26,9 +26,9 @@ PROJECT_PYTHON = Path(
 )
 
 SCRIPRO_SOURCE = ROOT / "vendor/core5_tools/GRN/SCRIPro-main/SCRIPro-main"
-GRN_DATASET_ROOT = ROOT / "data/datasets/GRN"
-GRN_RUNTIME_RESOURCES = GRN_DATASET_ROOT / "runtime_resources"
-GRN_TEST_INPUTS = GRN_DATASET_ROOT / "test_inputs"
+GRN_DATASET_ROOT = ROOT / "data/functions/grn"
+GRN_RUNTIME_RESOURCES = GRN_DATASET_ROOT / "tools" / "runtime_resources"
+GRN_TEST_INPUTS = GRN_DATASET_ROOT / "raw" / "test_inputs"
 
 SCRIPRO_REFS = GRN_RUNTIME_RESOURCES / "SCRIPro_references"
 SCRIPRO_PYTHON = Path(

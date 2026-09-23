@@ -679,10 +679,17 @@ def test_multi_direct_tool_sequence_isolates_tool_adata_mutations():
     ])
 
     assert "_direct_base_adata = adata" in code
-    assert "adata = _direct_base_adata.copy()" in code
+    # The ladder wrapper names the per-tool scratch before binding it, so the
+    # copy is now spelled across two lines. The contract -- each tool runs on a
+    # fresh copy of the base -- is unchanged, and is verified by execution in
+    # tests/trace_st/test_tool_scratch_is_isolated.py rather than by substring.
+    assert "_ladder_scratch = _direct_base_adata.copy()" in code
+    assert "adata = _ladder_scratch" in code
     assert "_direct_base_adata.obs['novae_domains']" in code
     assert "_direct_base_adata.obs['banksy_domains']" in code
-    assert "finally:\n    adata = _direct_base_adata" in code
+    # Same story as the copy above: the ladder wrapper sits inside the per-tool
+    # try, so the restore is one level deeper than it used to be.
+    assert "finally:\n        adata = _direct_base_adata" in code
 
 
 def test_graphst_sdd_template_not_used_for_non_sdd_steps():

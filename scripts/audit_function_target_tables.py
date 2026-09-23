@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 
-TARGET_ROOT = Path("data/datasets/targets")
+TARGET_ROOT = Path("data/targets")
 FUNCTION_FILES = {
     "cell_communication": TARGET_ROOT / "cell_communication/cell_communication_target_to_beat.csv",
     "cell_type_annotation": TARGET_ROOT

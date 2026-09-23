@@ -21,13 +21,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "data" / "datasets"
-OUT = ROOT / "data" / "derived" / "crossbenchmark"
+OUT = ROOT / "data" / "derived" / "_audits" / "crossbenchmark"
 
-SDM_XLSX = DATASETS / "SDMBench" / "SDMBench_ALL_metrics_clean.xlsx"
-BST_XLSX = DATASETS / "BenchmarkST" / "BenchmarkST_ALL_metrics_clean.xlsx"
-IST_XLSX = DATASETS / "iSTBench" / "iSTBench_ALL_metrics_clean.xlsx"
-NAR_XLSX = DATASETS / "NAR2025_Benchmark" / "NAR2025_metrics.xlsx"
-CROSSMAP_XLSX = DATASETS / "CrossBenchmark_comparison_map.xlsx"
+SDM_XLSX = ROOT / "data/benchmarks/sdmbench/metrics/SDMBench_ALL_metrics_clean.xlsx"
+BST_XLSX = ROOT / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx"
+IST_XLSX = ROOT / "data/benchmarks/istbench/metrics/iSTBench_ALL_metrics_clean.xlsx"
+NAR_XLSX = ROOT / "data/benchmarks/nar2025/metrics/NAR2025_metrics.xlsx"
+CROSSMAP_XLSX = ROOT / "data/benchmarks/CrossBenchmark_comparison_map.xlsx"
 
 
 def rel(path: Path) -> str:
@@ -115,7 +115,7 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "CrossBenchmark",
             "comparison_map",
-            "data/datasets/CrossBenchmark_comparison_map.xlsx",
+            "data/benchmarks/CrossBenchmark_comparison_map.xlsx",
             note="Frozen human-readable comparability map; do not regenerate unless source metric workbooks change.",
         ),
         artifact_row(
@@ -133,28 +133,28 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "SDMBench",
             "metrics_workbook",
-            "data/datasets/SDMBench/SDMBench_ALL_metrics_clean.xlsx",
+            "data/benchmarks/sdmbench/metrics/SDMBench_ALL_metrics_clean.xlsx",
             note="Primary clean metrics workbook: raw source-data means, ranks, robustness, multislice.",
         ),
         artifact_row(
             "SDMBench",
             "paper_pdf",
-            "data/datasets/SDMBench/SDMBench.pdf",
+            "data/benchmarks/sdmbench/papers/SDMBench.pdf",
         ),
         artifact_row(
             "SDMBench",
             "supplement_pdf",
-            "data/datasets/SDMBench/SDMBench补充文档.pdf",
+            "data/benchmarks/sdmbench/papers/SDMBench补充文档.pdf",
         ),
         artifact_row(
             "SDMBench",
             "official_code",
-            "data/datasets/SDMBench/SDMBench/SDMBench-main",
+            "data/benchmarks/sdmbench/code/SDMBench/SDMBench-main",
         ),
         artifact_row(
             "SDMBench",
             "dataset_archives",
-            "data/datasets/SDMBench/new SDMBench dataset",
+            "data/benchmarks/sdmbench/data/new SDMBench dataset",
             note="Current downloaded dataset archives/h5ad files; keep untouched until archive inventory is generated.",
         ),
         artifact_row(
@@ -165,28 +165,28 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "BenchmarkST",
             "metrics_workbook",
-            "data/datasets/BenchmarkST/BenchmarkST_ALL_metrics_clean.xlsx",
+            "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx",
             note="Primary clean metrics workbook: ARI/NMI/AMI/HOM/ASW/CHAOS/PAS matrices.",
         ),
         artifact_row(
             "BenchmarkST",
             "paper_pdf",
-            "data/datasets/BenchmarkST/BenchmarkST.pdf",
+            "data/benchmarks/benchmarkst/papers/BenchmarkST.pdf",
         ),
         artifact_row(
             "BenchmarkST",
             "supplement_pdf",
-            "data/datasets/BenchmarkST/BenchmarkST补充文档.pdf",
+            "data/benchmarks/benchmarkst/papers/BenchmarkST补充文档.pdf",
         ),
         artifact_row(
             "BenchmarkST",
             "official_code",
-            "data/datasets/BenchmarkST/BenchmarkST/BenchmarkST-main",
+            "data/benchmarks/benchmarkst/code/BenchmarkST/BenchmarkST-main",
         ),
         artifact_row(
             "BenchmarkST",
             "dataset_archives",
-            "data/datasets/BenchmarkST/BenchmarkST_dataset",
+            "data/benchmarks/benchmarkst/data/BenchmarkST_dataset",
         ),
         artifact_row(
             "iSTBench",
@@ -196,23 +196,23 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "iSTBench",
             "metrics_workbook",
-            "data/datasets/iSTBench/iSTBench_ALL_metrics_clean.xlsx",
+            "data/benchmarks/istbench/metrics/iSTBench_ALL_metrics_clean.xlsx",
             note="Primary clean metrics workbook: integration, clustering, alignment, slice representation, scalability.",
         ),
         artifact_row(
             "iSTBench",
             "paper_pdf",
-            "data/datasets/iSTBench/iSTBench.pdf",
+            "data/benchmarks/istbench/papers/iSTBench.pdf",
         ),
         artifact_row(
             "iSTBench",
             "supplement_pdf",
-            "data/datasets/iSTBench/Additional file 1 Supplementary Notes Notes S1–S5 and Table S1.pdf",
+            "data/benchmarks/istbench/papers/Additional file 1 Supplementary Notes Notes S1–S5 and Table S1.pdf",
         ),
         artifact_row(
             "iSTBench",
             "supplement_pdf",
-            "data/datasets/iSTBench/Additional file 2 Supplementary Figures (Figs. S1–S26). (download PDF ).pdf",
+            "data/benchmarks/istbench/papers/Additional file 2 Supplementary Figures (Figs. S1–S26). (download PDF ).pdf",
         ),
         artifact_row(
             "iSTBench",
@@ -222,7 +222,7 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "iSTBench",
             "dataset_archives",
-            "data/datasets/iSTBench/iSTBench_dataset",
+            "data/benchmarks/istbench/data/iSTBench_dataset",
         ),
         artifact_row(
             "NAR2025",
@@ -232,33 +232,33 @@ def build_source_manifest() -> list[dict[str, Any]]:
         artifact_row(
             "NAR2025",
             "metrics_workbook",
-            "data/datasets/NAR2025_Benchmark/NAR2025_metrics.xlsx",
+            "data/benchmarks/nar2025/metrics/NAR2025_metrics.xlsx",
             note="Primary clean ARI workbook; evidence tier is figure_verified.",
         ),
         artifact_row(
             "NAR2025",
             "paper_pdf",
-            "data/datasets/NAR2025_Benchmark/NAR2025_Benchmark.pdf",
+            "data/benchmarks/nar2025/papers/NAR2025_Benchmark.pdf",
         ),
         artifact_row(
             "NAR2025",
             "supplement_table",
-            "data/datasets/NAR2025_Benchmark/Supplementary Tables.xlsx",
+            "data/benchmarks/nar2025/metrics/Supplementary Tables.xlsx",
         ),
         artifact_row(
             "NAR2025",
             "supplement_figures",
-            "data/datasets/NAR2025_Benchmark/NAR2025 Supplementary Figures.pdf",
+            "data/benchmarks/nar2025/papers/NAR2025 Supplementary Figures.pdf",
         ),
         artifact_row(
             "NAR2025",
             "official_code",
-            "data/datasets/NAR2025_Benchmark/NAR2025_Benchmark/Benchmark_ST_analysis-master",
+            "data/benchmarks/nar2025/code/NAR2025_Benchmark/Benchmark_ST_analysis-master",
         ),
         artifact_row(
             "NAR2025",
             "dataset_archives",
-            "data/datasets/NAR2025_Benchmark/NAR2025_Benchmark_dataset",
+            "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset",
         ),
     ]
     return rows

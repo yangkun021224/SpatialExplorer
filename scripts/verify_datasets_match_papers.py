@@ -100,7 +100,7 @@ PATHS = {
         "verified": "data_paper_verified/xenium/janesick_breast_rep2",
     },
     "mosta_e9.5": {
-        "orig": "data/datasets/stereo_seq/mosta_e9.5/E9.5_E1S1.MOSTA.h5ad",
+        "orig": "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 13–21/E9.5_E1S1.MOSTA.h5ad",
         "verified": "data_paper_verified/stereo_seq/mosta_e9.5/E9.5_E1S1.MOSTA.h5ad",
     },
     "mosta_e14.5": {

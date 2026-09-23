@@ -26,9 +26,9 @@ ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
 PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 OUT = ROOT / "outputs/full_run_4"
 
-HYPO_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
-RETINA_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
-SEQFISH_REF = "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad"
+HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
+RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
+SEQFISH_REF = "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad"
 
 # (key, dataset_args) — serial, light -> heavy; the two big-reference cell_type runs last.
 QUEUE: list[tuple[str, list[str]]] = [

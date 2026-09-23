@@ -26,9 +26,9 @@ from build_dataset_locator import GT_NAME_HINTS, hdf5_schema, rel, text
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "derived" / "adapter_probe"
-LOCATOR = ROOT / "data" / "derived" / "dataset_locator" / "dataset_locator.csv"
-REPS = ROOT / "data" / "derived" / "dataset_locator" / "representative_locator.csv"
+OUT = ROOT / "data" / "derived" / "_audits" / "adapter_probe"
+LOCATOR = ROOT / "data" / "derived" / "_audits" / "dataset_locator" / "dataset_locator.csv"
+REPS = ROOT / "data" / "derived" / "_audits" / "dataset_locator" / "representative_locator.csv"
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:

@@ -18,9 +18,9 @@ DEFAULT_CCI_CSV = Path(
     "outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression/csv/"
     "cell_communication_adapter_bridge/commot_lr_coexpression/cci_result.v1.csv"
 )
-DEFAULT_TRUTH_JSON = Path("data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json")
-DEFAULT_OUT_DIR = Path("data/derived/cell_communication_trials/commot_lr_coexpression_metric_20260606")
-DEFAULT_OUT_JSON = Path("data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json")
+DEFAULT_TRUTH_JSON = Path("data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json")
+DEFAULT_OUT_DIR = Path("data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_20260606")
+DEFAULT_OUT_JSON = Path("data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json")
 DEFAULT_OUT_MD = Path("docs/COMMOT_LR_COEXPRESSION_METRIC_EVIDENCE_20260606.md")
 
 

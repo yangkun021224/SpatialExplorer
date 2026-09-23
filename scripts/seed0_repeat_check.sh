@@ -11,7 +11,7 @@ PY=$HOME/envs/spatial-explorer/bin/python
 PROBE_PID=${1:?probe pid required}
 A=$PWD/outputs/seed_variance_20260913/seed0/dlpfc151673_visium
 B=$PWD/outputs/seed_variance_20260913/seed0_repeat/dlpfc151673_visium
-SRC=$PWD/data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
+SRC=$PWD/data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
 
 echo "[repeat] waiting for the three-seed probe (pid $PROBE_PID)"
 while kill -0 "$PROBE_PID" 2>/dev/null; do sleep 60; done

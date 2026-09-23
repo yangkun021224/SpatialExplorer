@@ -90,7 +90,7 @@ def test_build_core_function_tool_selection_report_is_contract_compatible(tmp_pa
 
 
 def test_real_core_function_tool_selection_report_v2_is_consumable():
-    report = "data/derived/core_function_tool_selection_report_20260603/tool_selection_report_core_functions.v2.json"
+    report = "data/derived/_audits/core_function_tool_selection_report_20260603/tool_selection_report_core_functions.v2.json"
     contract = ToolSelectionContract.from_path(report)
     recs = contract.to_scout_recommendations()
 

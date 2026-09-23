@@ -13,8 +13,8 @@ from spatial_explorer.agent_runtime.cci_input_preparation import (
 def test_cci_input_preparation_report_probes_csv_schema_without_conversion():
     report = build_cci_input_preparation_report(
         [
-            Path("data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv"),
-            Path("data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv"),
+            Path("data/functions/cci/raw/DLPFC_151507_exprsn_df.csv"),
+            Path("data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv"),
         ],
         sample_rows=3,
     ).to_dict()
@@ -30,8 +30,8 @@ def test_cci_input_preparation_report_probes_csv_schema_without_conversion():
 def test_cci_input_preparation_identifies_coordinate_and_metadata_columns():
     report = build_cci_input_preparation_report(
         [
-            Path("data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv"),
-            Path("data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv"),
+            Path("data/functions/cci/raw/DLPFC_151507_exprsn_df.csv"),
+            Path("data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv"),
         ],
         sample_rows=3,
     ).to_dict()

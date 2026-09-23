@@ -17,11 +17,11 @@ DEFAULT_OUT = (
     ROOT / "docs/leaderboard10_20260609/agent_runtime_cci_input_preparation_report.v1.json"
 )
 DEFAULT_CSVS = [
-    ROOT / "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
-    ROOT / "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
-    ROOT / "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
-    ROOT / "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
-    ROOT / "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+    ROOT / "data/functions/cci/raw/DLPFC_151507_exprsn_df.csv",
+    ROOT / "data/functions/cci/raw/DLPFC_151508_exprsn_df.csv",
+    ROOT / "data/functions/cci/raw/DLPFC_151509_exprsn_df.csv",
+    ROOT / "data/functions/cci/raw/DLPFC_151510_exprsn_df.csv",
+    ROOT / "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
 ]
 
 

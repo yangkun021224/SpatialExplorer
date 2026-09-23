@@ -40,11 +40,11 @@ DEFAULT_CCI_MULTISLICE_RUNNER_PLAN = (
     "docs/leaderboard10_20260609/agent_runtime_cci_multislice_runner_plan.v1.json"
 )
 MOSTA_SPACCI_METHOD_CONFIG = (
-    "data/derived/cell_communication_trials/"
+    "data/derived/_audits/cell_communication_trials/"
     "cci_mosta_s37b_spacci_paper_aligned_method_config_20260611.v1.json"
 )
 MOSTA_TOP4_METHOD_CONFIG = (
-    "data/derived/cell_communication_trials/"
+    "data/derived/_audits/cell_communication_trials/"
     "cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json"
 )
 MOSTA_PAPER_ALIGNED_CCI_TOOLS = {"spacci", "commot", "cellphonedb", "spatalk", "spatialdm"}

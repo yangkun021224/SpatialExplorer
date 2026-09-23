@@ -17,10 +17,11 @@ DEFAULT_COVERAGE_JSON = (
     ROOT
     / "data"
     / "derived"
+    / "_audits"
     / "svg_full50_resource_coverage_20260604"
     / "svg_full50_resource_coverage.json"
 )
-DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "svg_stereo_seq_control_evidence_20260604"
+DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "_audits" / "svg_stereo_seq_control_evidence_20260604"
 DEFAULT_DOC_OUT = ROOT / "docs" / "SVG_STEREO_SEQ_CONTROL_EVIDENCE_20260604.md"
 
 
@@ -160,7 +161,7 @@ def build_svg_stereo_seq_control_evidence(
         "evidence_scope": "stereo_seq_low_kendall_controls_100genes",
         "benchmark_scope": "four_stereo_seq_svg_paper_datasets",
         "not_full_paper_leaderboard": True,
-        "canonical_target_table": "data/datasets/targets/svg/svg_target_to_beat.csv",
+        "canonical_target_table": "data/targets/svg/svg_target_to_beat.csv",
         "coverage_context": _rel(coverage_json),
         "source_results": [_rel(path) for path in result_jsons],
         "notes": [

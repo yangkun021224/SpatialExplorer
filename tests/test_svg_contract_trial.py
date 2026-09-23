@@ -796,7 +796,7 @@ def test_svg_tool_selection_report_uses_sparkx_for_standard_broad_discovery():
     assert report["candidates"][0]["tool_id"] == "sparkx"
     assert report["candidates"][1]["tool_id"] == "moran_i"
     assert report["selection_policy"]["policy_json"] == (
-        "data/derived/svg_platform_policy_20260605/svg_platform_policy.v1.json"
+        "data/derived/_audits/svg_platform_policy_20260605/svg_platform_policy.v1.json"
     )
     assert "platform-aware policy default for broad discovery" in " ".join(report["candidates"][0]["reason"])
 

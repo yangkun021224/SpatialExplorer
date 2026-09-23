@@ -9,4 +9,4 @@ echo "[pool] start $(date -Is)"
 "$PY" run_agent.py --dataset dlpfc151673_visium --core8-pipeline --benchmark \
       --treat-unlabeled --output-dir "/mnt/f/Resource/SpatialExplorer_Standalone/outputs/pool_fixed_20260913/dlpfc151673_visium"
 echo "[pool] run exited rc=$? at $(date -Is)"
-"$PY" scripts/score_blind_run.py --truth-from "/mnt/f/Resource/SpatialExplorer_Standalone/data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad" "/mnt/f/Resource/SpatialExplorer_Standalone/outputs/pool_fixed_20260913/dlpfc151673_visium"
+"$PY" scripts/score_blind_run.py --truth-from "/mnt/f/Resource/SpatialExplorer_Standalone/data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad" "/mnt/f/Resource/SpatialExplorer_Standalone/outputs/pool_fixed_20260913/dlpfc151673_visium"

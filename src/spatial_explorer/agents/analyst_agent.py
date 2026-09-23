@@ -2618,22 +2618,22 @@ class AnalystAgent:
         # Derived first so it cannot be displaced, prose after so nothing the
         # planner asked for is silently dropped. The cap applies only when the
         # derivation produced nothing and prose is all there is.
-        platform_defaults = cls._fallback_verified_direct_tools(platform_context)
-        if platform_defaults:
-            # Appending prose unfiltered put graphst back on merfish, a platform
-            # its own publication does not declare -- the leaderboard prior
-            # walking in through the door the derivation had just closed. Prose
-            # may extend the pool within what the declarations admit; it may not
-            # overrule them. `admissible` is the same applicability filter with
-            # the budget lifted, so a tool the filter refused stays refused.
+        # Only a real derivation earns the right to filter the plan text. When
+        # the declarations cannot be read, _fallback_verified_direct_tools hands
+        # back a HARDCODED pair, and using that as the admissible set let it
+        # suppress tools the planner named outright -- a step asking for novae
+        # came back as graphst+stagate. The old behaviour is restored for that
+        # case: with no grounds to refuse, prose passes through.
+        derived = cls._derived_tool_pool(platform_context)
+        if derived:
+            print(f"  [TRACE-ST] tool pool derived from declared requirements: "
+                  f"{derived}")
             admissible = set(cls._derived_tool_pool(platform_context, budget=99))
-            if not admissible:          # derivation unavailable: prose adds nothing
-                admissible = set(platform_defaults)
             extras = [t for t in (mentioned + selected) if t in admissible]
-            merged = platform_defaults + extras
-            return list(dict.fromkeys(merged))[:cls._DIRECT_TOOL_MAX_DERIVED]
+            return list(dict.fromkeys(derived + extras))[:cls._DIRECT_TOOL_MAX_DERIVED]
         if mentioned:
             return mentioned[:cls._DIRECT_TOOL_MAX_GENERIC]
+        platform_defaults = cls._fallback_verified_direct_tools(platform_context)
         platform = str(getattr(platform_context, "platform", "") or "").lower()
         if "starmap" in platform:
             merged = platform_defaults + selected

@@ -146,7 +146,7 @@ def build_svg_tool_selection_report(
         "objective": objective,
         "selection_policy": {
             "schema_version": "svg_platform_policy.v1",
-            "policy_json": "data/derived/svg_platform_policy_20260605/svg_platform_policy.v1.json",
+            "policy_json": "data/derived/_audits/svg_platform_policy_20260605/svg_platform_policy.v1.json",
             "default_broad_tool": "sparkx",
             "stereo_seq_kendall_tool": "moran_i",
             "small_or_smoke_tool": "moran_i",

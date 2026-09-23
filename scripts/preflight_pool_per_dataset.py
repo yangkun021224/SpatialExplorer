@@ -57,6 +57,12 @@ def _shape_and_image(h5ad_path: str) -> tuple[int, int, bool]:
 
 class _Step:
     """Mirrors what the planner emits: tool names in scale_goal, plus a selection."""
+    # _verified_direct_code_override refuses anything whose skill_category is not
+    # this, and without it the emitter returned None for every dataset -- so the
+    # ladder/consensus check below reported NO CONSENSUS for all nineteen,
+    # including twelve slices measured producing 48 partitions each. A check that
+    # fails for everything is exactly as useless as one that passes everything.
+    skill_category = "spatial_domain_detection"
     scale_name = "spatial domain identification"
     scale_goal = "Identify spatial domains using graphst, banksy, stagate and spagcn."
     selected_tools = ["graphst", "banksy", "stagate", "spagcn"]
@@ -65,7 +71,34 @@ class _Step:
     function = "spatial_domain_identification"
 
 
+def _self_check() -> str | None:
+    """Does the ladder/consensus check work at all?
+
+    Verified against a configuration already measured in a live run: Visium at
+    DLPFC's shape derives four tools and every run20 DLPFC slice printed
+    `CONSENSUS_DOMAINS: from 48 partitions`. If the emitter comes back without a
+    ladder HERE, the checker is broken, not the pipeline, and this script must
+    say so instead of condemning nineteen datasets.
+    """
+    ctx = PlatformContext(platform="visium", n_obs=4221, n_vars=33538,
+                          resolution_um=0.0, has_he_image=False)
+    with contextlib.redirect_stdout(io.StringIO()):
+        code = AnalystAgent._verified_direct_code_override(
+            _Step(), domain_context={"n_classes": 7}, platform_context=ctx) or ""
+    if not code:
+        return "emitter returned nothing for a known-good Visium step"
+    missing = [n for n in ("_ladder_ks", "consensus_domains") if n not in code]
+    if missing:
+        return f"known-good Visium step emitted no {missing}"
+    return None
+
+
 def main() -> int:
+    broken = _self_check()
+    if broken:
+        print(f"PREFLIGHT IS BROKEN, NOT THE PIPELINE: {broken}")
+        print("Refusing to report per-dataset verdicts from a check that cannot pass.")
+        return 3
     print(f"{'dataset':<32}{'platform':<12}{'runnable pool':<44}{'parts':>6}")
     failures: list[tuple[str, int]] = []
     for key, _ in _driver.QUEUE:
@@ -88,16 +121,36 @@ def main() -> int:
         with contextlib.redirect_stdout(io.StringIO()):
             pool = AnalystAgent._direct_tools_for_step(_Step(), platform_context=ctx)
         runnable = [t for t in pool if AnalystAgent._verified_direct_tool_code(t)]
-        parts = len(runnable) * RUNGS
-        flag = "" if parts >= MIN_PARTITIONS else "  <-- CONSENSUS WOULD BE SKIPPED"
-        print(f"{key:<32}{ctx.platform:<12}{str(runnable):<44}{parts:>6}{flag}")
+        # `len(runnable) * RUNGS` is what the architecture INTENDS, not what the
+        # code does: run20 cleared starmap_benchmarkst this way (1 tool x 3 rungs
+        # = 3 partitions) and the run then emitted the bare single-tool template
+        # -- no ladder, no consensus, the pre-merge architecture. The first
+        # version of this script made the same class of mistake with a fabricated
+        # context. So ask the emitter, and believe only what comes back.
+        with contextlib.redirect_stdout(io.StringIO()):
+            emitted = AnalystAgent._verified_direct_code_override(
+                _Step(), domain_context={"n_classes": 7},
+                platform_context=ctx) or ""
+        has_ladder = "_ladder_ks" in emitted
+        has_consensus = "consensus_domains" in emitted
+        parts = len(runnable) * (RUNGS if has_ladder else 1)
+        problems = []
+        if not has_ladder:
+            problems.append("NO LADDER")
+        if not has_consensus:
+            problems.append("NO CONSENSUS")
         if parts < MIN_PARTITIONS:
-            failures.append((key, parts))
+            problems.append("BELOW THRESHOLD")
+        flag = ("  <-- " + ", ".join(problems)) if problems else ""
+        print(f"{key:<32}{ctx.platform:<12}{str(runnable):<44}{parts:>6}{flag}")
+        if problems:
+            failures.append((key, ", ".join(problems)))
     print()
     if failures:
         print(f"REFUSING TO FREEZE: {failures}")
         return 1
-    print(f"all {len(_driver.QUEUE)} datasets reach at least {MIN_PARTITIONS} partitions")
+    print(f"all {len(_driver.QUEUE)} datasets emit the ladder and the consensus, "
+          f"and reach at least {MIN_PARTITIONS} partitions")
     return 0
 
 

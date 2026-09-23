@@ -31,7 +31,7 @@ QUEUE = ["istbench_merfish_s7", "istbench_merfish_s8", "istbench_merfish_s9"]
 
 
 def istbench_pool_on_merfish() -> dict:
-    f = glob.glob(str(REPO / "data/datasets/SDD/iSTBench/**/intergration_re_all.csv"), recursive=True)[0]
+    f = glob.glob(str(REPO / "data/benchmarks/istbench/data/**/intergration_re_all.csv"), recursive=True)[0]
     M = pd.read_csv(f).pivot_table(index="datasets", columns="model", values="ARI")
     pool = [c for c in M.columns if c.lower() in ("banksy", "graphst")]
     mer = [d for d in M.index if "MERFISH_Brain" in str(d)]
@@ -44,7 +44,7 @@ def istbench_pool_on_merfish() -> dict:
 
 
 def benchmarkst_pool_on_dlpfc() -> dict:
-    p = REPO / "data/datasets/SDD/BenchmarkST/BenchmarkST_ALL_metrics_clean.xlsx"
+    p = REPO / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx"
     df = pd.read_excel(p, sheet_name="ARI")
     first_col = str(df.columns[0])
     df = df.rename(columns={first_col: "dataset"}).set_index("dataset").apply(pd.to_numeric, errors="coerce")

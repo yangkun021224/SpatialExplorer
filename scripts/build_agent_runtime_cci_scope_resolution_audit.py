@@ -22,9 +22,9 @@ DEFAULT_MAPPING_PREVIEW = (
 )
 DEFAULT_TARGET_CSV = (
     ROOT
-    / "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv"
+    / "data/targets/cell_communication/cell_communication_target_to_beat.csv"
 )
-DEFAULT_CCI_DATA_DIR = ROOT / "data/datasets/Cell_Communication/data"
+DEFAULT_CCI_DATA_DIR = ROOT / "data/functions/cci/raw"
 DEFAULT_OUT = DEFAULT_DIR / "agent_runtime_cci_scope_resolution_audit.v1.json"
 
 

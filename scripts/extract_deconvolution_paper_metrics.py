@@ -14,12 +14,12 @@ def main() -> None:
     parser.add_argument(
         "--xlsx",
         type=Path,
-        default=Path("data/datasets/Deconvolution/41467_2023_37168_MOESM6_ESM.xlsx"),
+        default=Path("data/functions/deconv/baseline/41467_2023_37168_MOESM6_ESM.xlsx"),
     )
     parser.add_argument(
         "--out-json",
         type=Path,
-        default=Path("data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json"),
+        default=Path("data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json"),
     )
     args = parser.parse_args()
 

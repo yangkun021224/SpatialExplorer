@@ -39,7 +39,7 @@ def test_core8_function_status_matrix_distinguishes_smoke_from_benchmark_evidenc
     assert rows["spatial_domain_detection"]["best_metric_summary"]["stagate_bounded_metric"]["nmi"] == 0.071
     assert rows["spatial_domain_detection"]["best_metric_summary"]["stagate_bounded_metric"]["pas"] == 0.35
     assert rows["spatial_domain_detection"]["best_metric_summary"]["stagate_bounded_metric_claim_ready"] is False
-    assert "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json" in rows["spatial_domain_detection"]["evidence_artifacts"]
+    assert "data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json" in rows["spatial_domain_detection"]["evidence_artifacts"]
 
     assert rows["spatial_variable_genes"]["benchmark_status"] == "bounded_full50_benchmark_available"
     assert rows["spatial_variable_genes"]["best_current_tool"] == "sparkx"
@@ -134,9 +134,9 @@ def test_core8_function_status_matrix_distinguishes_smoke_from_benchmark_evidenc
     assert "supplemental spatialDWLS seqFISH+ spot-level GT" in rows["deconvolution"]["blocking_reason"]
     assert "MERFISH remains blocked" in rows["deconvolution"]["blocking_reason"]
     assert "docs/DECONVOLUTION_GT_AUDIT.md" in rows["deconvolution"]["evidence_artifacts"]
-    assert "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json" in rows["deconvolution"]["evidence_artifacts"]
+    assert "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json" in rows["deconvolution"]["evidence_artifacts"]
     assert (
-        "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+        "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
         in rows["deconvolution"]["evidence_artifacts"]
     )
     assert (
@@ -231,7 +231,7 @@ def test_core8_function_status_matrix_distinguishes_smoke_from_benchmark_evidenc
         is False
     )
     assert (
-        "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
+        "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
         in rows["cell_communication"]["evidence_artifacts"]
     )
     assert (
@@ -387,7 +387,7 @@ def test_core8_function_status_matrix_prefers_current_cci_claim_audit(tmp_path):
         ),
         encoding="utf-8",
     )
-    audit_path = tmp_path / "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+    audit_path = tmp_path / "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json"
     audit_path.parent.mkdir(parents=True)
     audit_path.write_text(
         json.dumps(
@@ -413,7 +413,7 @@ def test_core8_function_status_matrix_prefers_current_cci_claim_audit(tmp_path):
         ),
         encoding="utf-8",
     )
-    lr_metric = tmp_path / "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
+    lr_metric = tmp_path / "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
     lr_metric.write_text(
         json.dumps(
             {

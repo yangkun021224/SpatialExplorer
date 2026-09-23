@@ -29,8 +29,8 @@ PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 OUT = ROOT / "outputs/full_run_1"
 MAX_PAR = 1  # SERIAL — 2-parallel GraphST collided on one GPU (CUDA illegal-access, #R1-3); serial avoids it
 
-HYPO_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
-RETINA_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
+HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
+RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
 
 DLPFC = [f"dlpfc{n}_visium" for n in
          (151507, 151508, 151509, 151510, 151669, 151670, 151671, 151672,

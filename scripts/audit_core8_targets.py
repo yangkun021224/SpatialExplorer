@@ -16,7 +16,7 @@ from typing import Any
 import pandas as pd
 
 
-TARGET_ROOT = Path("data/datasets/targets")
+TARGET_ROOT = Path("data/targets")
 
 FUNCTION_SUBFILES = {
     "spatial_domain_detection": TARGET_ROOT / "sdd/sdd_target_to_beat.csv",
@@ -223,7 +223,7 @@ def check_global(rows: list[dict[str, str]], checks: list[Check]) -> None:
     )
 
     matches: list[str] = []
-    for search_root in [Path("data/datasets/Deconvolution"), Path("data/derived/deconvolution_trials")]:
+    for search_root in [Path("data/functions/deconv"), Path("data/derived/_audits/deconvolution_trials")]:
         if search_root.exists():
             matches.extend(path.as_posix() for path in search_root.rglob("Out_cell_ratio_1x.csv"))
     checks.append(
@@ -239,13 +239,13 @@ def audit_sdd(audits: dict[str, RowAudit]) -> list[Check]:
     checks: list[Check] = []
     sdd_rows = [audit.row for audit in audits.values() if audit.row["function"] == "spatial_domain_detection"]
 
-    cross_rows = read_csv(Path("data/derived/crossbenchmark/target_to_beat_summary.csv"))
+    cross_rows = read_csv(Path("data/derived/_audits/crossbenchmark/target_to_beat_summary.csv"))
     cross_map = {
         (row["block_id"], row["benchmark"], row["metric"], row["dataset_scope"]): row for row in cross_rows
     }
     cross_count = 0
     for row in sdd_rows:
-        if row["source_file"] != "data/derived/crossbenchmark/target_to_beat_summary.csv":
+        if row["source_file"] != "data/derived/_audits/crossbenchmark/target_to_beat_summary.csv":
             continue
         audit = audits[row["target_id"]]
         cross_count += 1
@@ -322,7 +322,7 @@ def audit_sdd(audits: dict[str, RowAudit]) -> list[Check]:
 
 def audit_svg(audits: dict[str, RowAudit]) -> list[Check]:
     checks: list[Check] = []
-    xlsx = Path("data/datasets/SVG/13059_2025_3731_MOESM2_ESM.xlsx")
+    xlsx = Path("data/functions/svg/baseline/13059_2025_3731_MOESM2_ESM.xlsx")
     tables = {
         "Kendall": ("Table S1", "Kendall"),
         "auPRC": ("Table S2", "auPRC"),
@@ -396,11 +396,11 @@ def audit_svg(audits: dict[str, RowAudit]) -> list[Check]:
 def audit_deconvolution(audits: dict[str, RowAudit]) -> list[Check]:
     checks: list[Check] = []
     source_json = json.loads(
-        Path("data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json").read_text(
+        Path("data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json").read_text(
             encoding="utf-8"
         )
     )
-    xlsx = Path("data/datasets/Deconvolution/41467_2023_37168_MOESM6_ESM.xlsx")
+    xlsx = Path("data/functions/deconv/baseline/41467_2023_37168_MOESM6_ESM.xlsx")
     excel_map = {
         "figure_3a_seqfish": read_excel(xlsx, sheet_name="Figure 3A").set_index("Unnamed: 0"),
         "figure_3b_merfish": read_excel(xlsx, sheet_name="Figure 3B").set_index("Unnamed: 0"),
@@ -444,7 +444,7 @@ def audit_deconvolution(audits: dict[str, RowAudit]) -> list[Check]:
 def audit_cell_communication(audits: dict[str, RowAudit]) -> list[Check]:
     checks: list[Check] = []
     source_json = json.loads(
-        Path("data/derived/cell_communication_trials/cell_communication_baselines.v1.json").read_text(
+        Path("data/derived/_audits/cell_communication_trials/cell_communication_baselines.v1.json").read_text(
             encoding="utf-8"
         )
     )
@@ -518,7 +518,7 @@ def parse_metric_cell(value: Any) -> float | None:
 
 def audit_cell_type(audits: dict[str, RowAudit]) -> list[Check]:
     checks: list[Check] = []
-    xlsx = Path("data/datasets/Cell_Type_Annotation/CellType_Annotation_Metrics.xlsx")
+    xlsx = Path("data/functions/celltype/baseline/CellType_Annotation_Metrics.xlsx")
     workbook = {
         sheet: read_excel(xlsx, sheet_name=sheet) for sheet in ["MERFISH_hypothalamic", "MERFISH_retina"]
     }

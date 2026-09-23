@@ -28,7 +28,7 @@ OUT = REPO / "outputs/evolution_campaign/E3_calibration"
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    f = glob.glob(str(REPO / "data/datasets/SDD/iSTBench/**/intergration_re_all.csv"), recursive=True)[0]
+    f = glob.glob(str(REPO / "data/benchmarks/istbench/data/**/intergration_re_all.csv"), recursive=True)[0]
     df = pd.read_csv(f)
     df = df.dropna(subset=["ARI", "PAS", "CHAOS"]).copy()
     n = len(df)

@@ -9,8 +9,8 @@ from typing import Any
 
 SCHEMA_VERSION = "cell_communication_target_comparison.v1"
 DEFAULT_SUMMARY_PATHS = (
-    Path("data/derived/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json"),
-    Path("data/derived/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json"),
+    Path("data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json"),
+    Path("data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json"),
 )
 
 

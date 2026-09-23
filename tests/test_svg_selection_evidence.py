@@ -25,7 +25,7 @@ def test_build_svg_selection_evidence_promotes_sparkx(tmp_path):
     assert evidence["benchmark_scope"] == "selected_five_svg_contract_datasets"
     assert evidence["selected_dataset_count"] == 2
     assert evidence["not_full_paper_leaderboard"] is True
-    assert evidence["canonical_target_table"] == "data/datasets/targets/svg/svg_target_to_beat.csv"
+    assert evidence["canonical_target_table"] == "data/targets/svg/svg_target_to_beat.csv"
     assert evidence["methods"]["sparkx"]["n_completed"] == 2
     assert evidence["methods"]["sparkx"]["mean_aupr"] == 0.995
     candidates = {candidate["tool_id"]: candidate for candidate in report["candidates"]}

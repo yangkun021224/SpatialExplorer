@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
 PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 OUT = ROOT / "outputs/full_run_1"
-SEQFISH_REF = "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad"
+SEQFISH_REF = "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad"
 
 # (key, dataset_args) — serial, smallest/fastest first, MOSTA (8494 cells) last
 QUEUE: list[tuple[str, list[str]]] = [

@@ -19,8 +19,32 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
-TRUTH_COLS = ("original_domain", "layer_guess_reordered", "layer_guess",
-              "ground_truth", "Region", "region", "annotation", "spatialLIBD")
+# A spatial-domain partition scored against a DOMAIN annotation answers the
+# question the tool was asked. Scored against a CELL-TYPE annotation it answers a
+# different one -- domains are regions of tissue, cell types are what the cells
+# are, and the two agree only where a region happens to be dominated by one type.
+# Six of the nineteen queued datasets carry only a cell-type column, so they are
+# scoreable but not comparable with the DLPFC slices. Keeping them in one list
+# would have averaged the two questions together in a single column of the final
+# table; they are separated here and the kind travels with every score.
+DOMAIN_TRUTH_COLS = ("original_domain", "layer_guess_reordered", "layer_guess",
+                     "ground_truth", "Region", "region", "annotation",
+                     "spatialLIBD", "label")
+CELLTYPE_TRUTH_COLS = ("cell_type", "celltype", "majorclass", "subclass",
+                       "Cell_class")
+TRUTH_COLS = DOMAIN_TRUTH_COLS + CELLTYPE_TRUTH_COLS
+
+
+def truth_kind(col: str | None) -> str | None:
+    """Which question a score against *col* answers."""
+    if col is None:
+        return None
+    base = col.split(" ")[0]
+    if base in DOMAIN_TRUTH_COLS:
+        return "domain"
+    if base in CELLTYPE_TRUTH_COLS:
+        return "cell_type"
+    return "unknown"
 
 
 def _read_obs_column(f: h5py.File, name: str) -> pd.Series:
@@ -39,7 +63,22 @@ def _read_obs_column(f: h5py.File, name: str) -> pd.Series:
 
 
 def _index(f: h5py.File) -> pd.Index:
-    idx = f["obs"]["_index"][:]
+    """anndata records the index column's real name in obs.attrs['_index'].
+
+    Reading the literal key "_index" works for files whose index was unnamed and
+    raises KeyError otherwise -- ipmn_hg1_cci names its index 'cell', so scoring
+    it died with `object '_index' doesn't exist` after the run had already
+    produced a perfectly good consensus. The attribute is the only reliable
+    source; the literal key stays as the fallback for files that lack it.
+    """
+    obs = f["obs"]
+    key = obs.attrs.get("_index", "_index")
+    key = key.decode() if isinstance(key, bytes) else str(key)
+    if key not in obs:
+        key = "_index" if "_index" in obs else sorted(obs.keys())[0]
+    node = obs[key]
+    idx = node["categories"][:][node["codes"][:]] if isinstance(node, h5py.Group) \
+        else node[:]
     return pd.Index([v.decode() if isinstance(v, bytes) else str(v) for v in idx])
 
 
@@ -116,8 +155,16 @@ def score(section_dir: Path, truth_h5ad: str | None = None,
         for line in log.read_text(errors="ignore").splitlines():
             if "gap statistic" in line and "ladder=" in line:
                 ladder = line.strip()
-    return dict(section=section_dir.name, truth_col=truth_col, rows=rows,
-                selected=selected, k_source=k_source, ladder_line=ladder)
+    return dict(section=section_dir.name, truth_col=truth_col,
+                truth_kind=truth_kind(truth_col), rows=rows,
+                selected=selected, k_source=k_source, ladder_line=ladder,
+                # The aligned truth and the scored mask, so a caller that wants to
+                # score a partition this script did not compute (an offline
+                # re-weighted consensus, say) masks it exactly the same way
+                # instead of re-deriving the join and drifting from these numbers.
+                truth_values=truth.astype(str).values,
+                obs_index=list(obs_index),
+                scored_mask=keep.to_numpy())
 
 
 if __name__ == "__main__":

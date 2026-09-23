@@ -2249,8 +2249,8 @@
         "Expression-only h5ad input is insufficient for a canonical Dictys GRN route",
         "Do not substitute coexpression, GRNBoost, or import smoke under the Dictys name"
       ],
-      "code_template": "# Dictys must run through the heavy GRN Docker/conda route with matched chromatin-aware inputs.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/datasets/GRN/test_inputs/dictys_inputs/.\nraise RuntimeError('Dictys requires matched scRNA-seq plus scATAC/chromatin inputs; use the heavy GRN Agent contract route')",
-      "input_format": "Matched scRNA-seq plus scATAC/chromatin or trajectory-compatible multiomic inputs under data/datasets/GRN/test_inputs/dictys_inputs/",
+      "code_template": "# Dictys must run through the heavy GRN Docker/conda route with matched chromatin-aware inputs.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/functions/grn/raw/test_inputs/dictys_inputs/.\nraise RuntimeError('Dictys requires matched scRNA-seq plus scATAC/chromatin inputs; use the heavy GRN Agent contract route')",
+      "input_format": "Matched scRNA-seq plus scATAC/chromatin or trajectory-compatible multiomic inputs under data/functions/grn/raw/test_inputs/dictys_inputs/",
       "output_format": "Real Dictys network table converted to grn_result.v1.json and grn_edges.v1.csv",
       "alternatives": [
         "pyscenic",
@@ -3964,7 +3964,7 @@
         "Import bridge alone is not full eGRN evidence",
         "Do not substitute pySCENIC GRNBoost2, coexpression, or import smoke under the SCENIC+ name"
       ],
-      "code_template": "# SCENIC+ must run through the heavy GRN Docker/conda route with multiome inputs and cisTarget resources.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md, data/datasets/GRN/test_inputs/scenicplus_inputs/, and data/datasets/GRN/runtime_resources/scenicplus_resources/.\nfrom spatial_explorer.bridges.python_tools.scenicplus_bridge import run\nresult = run(adata_h5ad_path)",
+      "code_template": "# SCENIC+ must run through the heavy GRN Docker/conda route with multiome inputs and cisTarget resources.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md, data/functions/grn/raw/test_inputs/scenicplus_inputs/, and data/functions/grn/tools/runtime_resources/scenicplus_resources/.\nfrom spatial_explorer.bridges.python_tools.scenicplus_bridge import run\nresult = run(adata_h5ad_path)",
       "input_format": "Matched or linked scRNA/scATAC input plus species-matched cisTarget resources",
       "output_format": "Real SCENIC+ eGRN modules/edges converted to grn_result.v1.json and grn_edges.v1.csv",
       "alternatives": [],
@@ -4003,8 +4003,8 @@
         "SCRIPro requires lisa2 plus hg38/mm10 SCRIPro h5 references and TF_target_RP.h5",
         "Do not substitute coexpression, GRNBoost, or import smoke under the SCRIPro name"
       ],
-      "code_template": "# SCRIPro must run through the heavy GRN Docker/conda route with lisa2 references.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/datasets/GRN/runtime_resources/SCRIPro_references/.\nraise RuntimeError('SCRIPro requires lisa2 and SCRIPro runtime references; use the heavy GRN Agent contract route')",
-      "input_format": "scRNA feature matrix or multiome input plus SCRIPro/lisa reference files under data/datasets/GRN/runtime_resources/SCRIPro_references/",
+      "code_template": "# SCRIPro must run through the heavy GRN Docker/conda route with lisa2 references.\n# See docs/HEAVY_GRN_DOCKER_REPRODUCIBILITY.md and data/functions/grn/tools/runtime_resources/SCRIPro_references/.\nraise RuntimeError('SCRIPro requires lisa2 and SCRIPro runtime references; use the heavy GRN Agent contract route')",
+      "input_format": "scRNA feature matrix or multiome input plus SCRIPro/lisa reference files under data/functions/grn/tools/runtime_resources/SCRIPro_references/",
       "output_format": "Real SCRIPro TF-target output converted to grn_result.v1.json and grn_edges.v1.csv",
       "alternatives": [
         "scenicplus",

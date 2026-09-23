@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import re
 
-
 def _slug(text: str) -> str:
     return re.sub(r"[^0-9A-Za-z]+", "_", text).strip("_").lower()
 
@@ -49,13 +48,14 @@ def build_sdmbench_datasets() -> dict[str, dict[str, object]]:
     """Return dataset specs for SDMBench Data ID 1-34."""
     datasets: dict[str, dict[str, object]] = {}
 
-    unpacked = "data/derived/unpacked_benchmarks/SDMBench"
-    dlpfc_root = f"{unpacked}/001_SDMBench_10x_visium_datasets_43f813eb44"
-    baristaseq_root = f"{unpacked}/002_SDMBench_BaristaSeq_datasets_7801008a8c"
-    merfish_root = f"{unpacked}/003_SDMBench_MERFISH_datasets_df7f6eb202"
-    starmap_root = f"{unpacked}/005_SDMBench_STARmap_datasets_68e73ac2b6"
-    mosta_root = "data/datasets/SDMBench/old SDMBench dataset/SDMBench 13\u201321"
-    new_dataset_root = "data/datasets/SDMBench/new SDMBench dataset"
+    # 2026-09-22 重新解包到 data/benchmarks/sdmbench/data/ 下（压缩包同名目录），
+    # 各文件的对应关系见 data/targets/sdd_dataset_manifest.csv。
+    mosta_root = "data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 13\u201321"
+    new_dataset_root = "data/benchmarks/sdmbench/data/new SDMBench dataset"
+    dlpfc_root = f"{new_dataset_root}/10x visium datasets"
+    baristaseq_root = f"{new_dataset_root}/BaristaSeq datasets"
+    merfish_root = f"{new_dataset_root}/MERFISH datasets"
+    starmap_root = f"{new_dataset_root}/STARmap datasets"
 
     def add(**kwargs) -> None:
         key, spec = _entry(**kwargs)

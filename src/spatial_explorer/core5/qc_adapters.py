@@ -13,12 +13,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.unpacked_paths import resolve_unpacked_rel
 from spatial_explorer.resources import tool_source
 
 
-DEFAULT_DLPFC_H5AD = Path(
-    "data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"
-)
+DEFAULT_DLPFC_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"))
 
 DEFAULT_CELLBENDER_SOURCE = tool_source("qc/CellBender-main/CellBender-main")
 DEFAULT_R46_TOOLFIX_LIB = Path("/home/indulge/envs/spatialexplorer_r46_toolfix_minlib")
@@ -41,7 +40,7 @@ class QCTrialResult:
     evidence_level: str = "bounded_bridge_smoke"
     benchmark_scope: str = "no_doublet_ground_truth_available"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -62,7 +61,7 @@ class QCDownstreamStabilityResult:
     benchmark_scope: str = "qc_downstream_proxy_metric_no_doublet_ground_truth"
     not_full_paper_leaderboard: bool = True
     not_direct_sdd_tool_output: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -82,7 +81,7 @@ class QCSoupXResult:
     evidence_level: str = "bounded_ambient_rna_bridge"
     benchmark_scope: str = "fixed_contamination_fraction_no_ambient_ground_truth"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -101,7 +100,7 @@ class QCCellBenderResult:
     evidence_level: str = "bounded_raw_10x_remove_background"
     benchmark_scope: str = "raw_10x_h5_route_no_ambient_ground_truth"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -120,7 +119,7 @@ class QCDropletUtilsResult:
     evidence_level: str = "bounded_emptydrops_bridge"
     benchmark_scope: str = "emptydrops_route_no_empty_droplet_ground_truth"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -139,7 +138,7 @@ class QCScDblFinderResult:
     evidence_level: str = "bounded_scdblfinder_bridge"
     benchmark_scope: str = "doublet_route_no_doublet_ground_truth"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -158,7 +157,7 @@ class QCSingleCellTKResult:
     evidence_level: str = "bounded_singlecelltk_per_cell_qc_bridge"
     benchmark_scope: str = "per_cell_qc_route_no_qc_ground_truth"
     not_full_paper_leaderboard: bool = True
-    canonical_target_table: str = "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    canonical_target_table: str = "data/targets/quality_control/quality_control_target_to_beat.csv"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inspect representative benchmark assets without bulk extraction.
 
-This script reads data/derived/execution_manifest/representative_run_plan.csv
+This script reads data/derived/_audits/execution_manifest/representative_run_plan.csv
 and performs lightweight checks:
 - archives: member counts, extension counts, top-level layout, candidate files
 - direct/unpacked h5ad: HDF5/AnnData-like schema via h5py only
@@ -25,8 +25,8 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / "data" / "derived" / "execution_manifest" / "representative_run_plan.csv"
-OUT = ROOT / "data" / "derived" / "asset_inspection"
+PLAN = ROOT / "data" / "derived" / "_audits" / "execution_manifest" / "representative_run_plan.csv"
+OUT = ROOT / "data" / "derived" / "_audits" / "asset_inspection"
 
 FILE_EXTS = [
     ".h5ad",

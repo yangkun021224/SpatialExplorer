@@ -204,22 +204,22 @@ def test_execution_manifest_declares_scorer_inputs_for_all_active_leaderboards()
             "truth_csv": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/benchmark_outputs/MoranI/02_10x_Visium_Human_Heart_MI.csv"
         },
         "celltype_merfish_hypothalamic": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
         },
         "celltype_merfish_retina": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
         },
         "deconv_seqfish_figure3a": {
-            "truth_csv": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-            "row_alignment_csv": "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+            "truth_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+            "row_alignment_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             "prediction_row_id_column": "rect_index",
             "truth_row_id_column": "spatialdwls_spot_id",
         },
         "cci_dlpfc_s36b": {
-            "truth_json": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
         },
         "cci_mosta_s37b_detail": {
-            "truth_json": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
         },
     }
 
@@ -281,7 +281,7 @@ def test_execution_manifest_passes_paper_aligned_args_for_all_mosta_cci_top4():
 
 def test_mosta_cci_top4_method_config_uses_mouse_compatible_spacci_database():
     config_path = Path(
-        "data/derived/cell_communication_trials/"
+        "data/derived/_audits/cell_communication_trials/"
         "cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json"
     )
     payload = json.loads(config_path.read_text(encoding="utf-8"))

@@ -112,7 +112,7 @@ def test_planner_contract_prompt_preview_uses_real_report_summary():
 
 def test_planner_uses_core_function_contract_v2_for_non_sdd_candidates():
     contract = ToolSelectionContract.from_path(
-        Path("data/derived/core_function_tool_selection_report_20260603/tool_selection_report_core_functions.v2.json")
+        Path("data/derived/_audits/core_function_tool_selection_report_20260603/tool_selection_report_core_functions.v2.json")
     )
     planner = PlannerAgent(
         skill_manager=_SkillManager(),

@@ -22,7 +22,7 @@ def main() -> None:
     parser.add_argument(
         "--out-json",
         type=Path,
-        default=Path("data/derived/deconvolution_trials/deconvolution_gt_audit.v1.json"),
+        default=Path("data/derived/_audits/deconvolution_trials/deconvolution_gt_audit.v1.json"),
     )
     parser.add_argument(
         "--out-md",

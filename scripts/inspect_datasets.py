@@ -438,7 +438,7 @@ def main() -> None:
     parts.append(
         "| `mosta_e9.5` | stereo_seq | 5,913 bins × 25,568 genes | "
         "`annotation` (12 organs) | "
-        "`data/datasets/stereo_seq/mosta_e9.5/E9.5_E1S1.MOSTA.h5ad` |"
+        "`data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 13–21/E9.5_E1S1.MOSTA.h5ad` |"
     )
     parts.append(
         "| `mosta_e14.5` | stereo_seq | 102,519 bins × 28,463 genes | "

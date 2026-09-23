@@ -13,7 +13,7 @@ provenance, leaving X = pure genes, matching the MOSTA prepared h5ad layout
 (obs: x/y/cell/cell_type; obsm['spatial']; X float32 gene matrix).
 
 Source CSV (Benchmarking-CCI / Genome Biology 13059_2026_4063):
-  data/datasets/Cell_Communication/data/IPMN_HG1_exprsn_df.csv
+  data/functions/cci/raw/IPMN_HG1_exprsn_df.csv
     col 0 (Unnamed: 0) = Visium barcode (== ``cell``)
     x, y                = spatial pixel coords
     cell                = barcode id
@@ -22,7 +22,7 @@ Source CSV (Benchmarking-CCI / Genome Biology 13059_2026_4063):
     <19730 gene columns>= raw counts
 
 GT for pathway-F1 scoring (HUMAN, IPMN-associated-cancer curated truth):
-  data/derived/cell_communication_trials/table_s1_pathway_truth.v1.json
+  data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json
 """
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC_CSV = ROOT / "data/datasets/Cell_Communication/data/IPMN_HG1_exprsn_df.csv"
-OUT_H5AD = ROOT / "data/datasets/Cell_Communication/prepared/IPMN_HG1.h5ad"
+SRC_CSV = ROOT / "data/functions/cci/raw/IPMN_HG1_exprsn_df.csv"
+OUT_H5AD = ROOT / "data/functions/cci/raw/prepared/IPMN_HG1.h5ad"
 
 # Same metadata exclusion set as cci_input_preparation.METADATA_COLUMNS.
 _META_COLUMNS = {"unnamed: 0", "x", "y", "cell", "cell_type"}
@@ -45,8 +45,17 @@ def _is_fraction_column(name: str) -> bool:
     return name.endswith(".cell")
 
 
-def main() -> int:
-    frame = pd.read_csv(SRC_CSV)
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Build an IPMN CCI h5ad (default: HG1).")
+    ap.add_argument("--sample", default="HG1", choices=["LG1", "HG1", "PDAC3"],
+                    help="IPMN sample; the three Fig 3B single samples share one CSV layout")
+    args = ap.parse_args(argv)
+    src_csv = ROOT / f"data/functions/cci/raw/IPMN_{args.sample}_exprsn_df.csv"
+    out_h5ad = ROOT / f"data/functions/cci/raw/prepared/IPMN_{args.sample}.h5ad"
+
+    frame = pd.read_csv(src_csv)
     columns = [str(column) for column in frame.columns]
 
     # First column is the unnamed barcode index; alias it to `cell` if needed.
@@ -84,12 +93,12 @@ def main() -> int:
     )
     adata.obsm["spatial"] = obs[["x", "y"]].to_numpy(dtype=np.float32)
     adata.uns["cci_celltype_fraction_columns"] = list(fraction_columns)
-    adata.uns["source_csv"] = SRC_CSV.relative_to(ROOT).as_posix()
+    adata.uns["source_csv"] = src_csv.relative_to(ROOT).as_posix()
 
-    OUT_H5AD.parent.mkdir(parents=True, exist_ok=True)
-    adata.write_h5ad(OUT_H5AD)
+    out_h5ad.parent.mkdir(parents=True, exist_ok=True)
+    adata.write_h5ad(out_h5ad)
 
-    print(f"wrote {OUT_H5AD.relative_to(ROOT)}")
+    print(f"wrote {out_h5ad.relative_to(ROOT)}")
     print(f"  shape = ({adata.n_obs}, {adata.n_vars})  (genes only; fractions in obs)")
     print(f"  cell_type ({adata.obs['cell_type'].nunique()}): "
           f"{adata.obs['cell_type'].value_counts().to_dict()}")

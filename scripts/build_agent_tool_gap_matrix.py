@@ -14,7 +14,7 @@ from typing import Any
 SCHEMA_VERSION = "agent_tool_gap_matrix.v1"
 
 SEQFISH_SPATIALDWLS_METRICS_JSON = Path(
-    "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
+    "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json"
 )
 
 RETAINED_SEQFISH_DECONVOLUTION_NOTE = (
@@ -520,8 +520,8 @@ def _collect_metric_tools(root: Path) -> tuple[dict[str, set[str]], dict[tuple[s
 
 def _collect_svg_metrics(root: Path, by_function: dict[str, set[str]], examples: dict[tuple[str, str], set[str]]) -> None:
     for path in [
-        root / "data/derived/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
-        root / "data/derived/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
+        root / "data/derived/_audits/svg_expansion_evidence_20260604/svg_expansion_evidence.v1.json",
+        root / "data/derived/_audits/svg_selection_evidence_20260603/svg_selection_evidence.v1.json",
     ]:
         payload = _read_json_or_none(path)
         if not isinstance(payload, dict):
@@ -571,7 +571,7 @@ def _collect_cell_type_metrics(root: Path, by_function: dict[str, set[str]], exa
 
 
 def _collect_deconvolution_metrics(root: Path, by_function: dict[str, set[str]], examples: dict[tuple[str, str], set[str]]) -> None:
-    evidence = root / "data/derived/deconvolution_trials/deconvolution_adapter_evidence.v1.json"
+    evidence = root / "data/derived/_audits/deconvolution_trials/deconvolution_adapter_evidence.v1.json"
     payload = _read_json_or_none(evidence)
     if isinstance(payload, dict):
         for row in payload.get("tools") or []:
@@ -606,7 +606,7 @@ def _collect_deconvolution_metrics(root: Path, by_function: dict[str, set[str]],
 
 
 def _collect_cci_metrics(root: Path, by_function: dict[str, set[str]], examples: dict[tuple[str, str], set[str]]) -> None:
-    path = root / "data/derived/cell_communication_trials/cci_claim_readiness_audit.v1.json"
+    path = root / "data/derived/_audits/cell_communication_trials/cci_claim_readiness_audit.v1.json"
     payload = _read_json_or_none(path)
     if isinstance(payload, dict):
         for row in payload.get("tool_summary") or []:
@@ -616,7 +616,7 @@ def _collect_cci_metrics(root: Path, by_function: dict[str, set[str]], examples:
                     by_function["cell_communication"].add(tool)
                     examples[("cell_communication", tool)].add(_relative(root, path))
 
-    lr_path = root / "data/derived/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
+    lr_path = root / "data/derived/_audits/cell_communication_trials/commot_lr_coexpression_metric_evidence.v1.json"
     lr_payload = _read_json_or_none(lr_path)
     if isinstance(lr_payload, dict):
         if (
@@ -627,7 +627,7 @@ def _collect_cci_metrics(root: Path, by_function: dict[str, set[str]], examples:
             by_function["cell_communication"].add("commot_lr_coexpression")
             examples[("cell_communication", "commot_lr_coexpression")].add(_relative(root, lr_path))
 
-    cellnest_path = root / "data/derived/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
+    cellnest_path = root / "data/derived/_audits/cell_communication_trials/cellnest_bounded_metric_evidence.v1.json"
     cellnest_payload = _read_json_or_none(cellnest_path)
     if isinstance(cellnest_payload, dict):
         if (
@@ -693,7 +693,7 @@ def _collect_qc_metrics(root: Path, by_function: dict[str, set[str]], examples: 
 
 
 def _collect_sdd_metrics(root: Path, by_function: dict[str, set[str]], examples: dict[tuple[str, str], set[str]]) -> None:
-    stagate_path = root / "data/derived/sdd_trials/stagate_sdd_metric_evidence.v1.json"
+    stagate_path = root / "data/derived/_audits/sdd_trials/stagate_sdd_metric_evidence.v1.json"
     stagate_payload = _read_json_or_none(stagate_path)
     if (
         isinstance(stagate_payload, dict)

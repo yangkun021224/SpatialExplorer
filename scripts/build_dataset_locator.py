@@ -26,10 +26,10 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "derived" / "dataset_locator"
+OUT = ROOT / "data" / "derived" / "_audits" / "dataset_locator"
 
-MANIFEST = ROOT / "data" / "derived" / "execution_manifest" / "dataset_manifest.csv"
-REPRESENTATIVES = ROOT / "data" / "derived" / "execution_manifest" / "representative_run_plan.csv"
+MANIFEST = ROOT / "data" / "derived" / "_audits" / "execution_manifest" / "dataset_manifest.csv"
+REPRESENTATIVES = ROOT / "data" / "derived" / "_audits" / "execution_manifest" / "representative_run_plan.csv"
 UNPACKED_REPORTS = ROOT / "data" / "derived" / "unpacked_benchmarks" / "_reports"
 ARCHIVE_MANIFEST = UNPACKED_REPORTS / "archive_extraction_manifest.csv"
 FILE_INDEX = UNPACKED_REPORTS / "file_index.csv"

@@ -11,21 +11,16 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from spatial_explorer.unpacked_paths import resolve_unpacked_rel
 from spatial_explorer.resources import bundled_resource
 
 
-DEFAULT_DLPFC_H5AD = Path(
-    "data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"
-)
-DEFAULT_BC_SPATIAL_H5AD = Path(
-    "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
-    "data/visium_human_breast_cancer/human_bc_spatial_CID4290.h5ad"
-)
-DEFAULT_BC_SCRNA_H5AD = Path(
-    "data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
-    "data/visium_human_breast_cancer/human_bc_scrna.h5ad"
-)
-DEFAULT_CCI_CSV = Path("data/datasets/Cell_Communication/data/IPMN_LG1_exprsn_df.csv")
+DEFAULT_DLPFC_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"))
+DEFAULT_BC_SPATIAL_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
+    "data/visium_human_breast_cancer/human_bc_spatial_CID4290.h5ad"))
+DEFAULT_BC_SCRNA_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/BenchmarkST/021_BenchmarkST_data_cd7895abe0/"
+    "data/visium_human_breast_cancer/human_bc_scrna.h5ad"))
+DEFAULT_CCI_CSV = Path("data/functions/cci/raw/IPMN_LG1_exprsn_df.csv")
 DEFAULT_GMT = bundled_resource(
     "pathway",
     "h.all.v7.0.symbols.gmt",

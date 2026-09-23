@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-DEFAULT_MANIFEST = Path("data/datasets/dataset_collection_manifest.csv")
-DEFAULT_EXTRA_MANIFEST = Path("data/datasets/function_resource_collection_manifest.csv")
+DEFAULT_MANIFEST = Path("data/_records/dataset_collection_manifest.csv")
+DEFAULT_EXTRA_MANIFEST = Path("data/_records/function_resource_collection_manifest.csv")
 DEFAULT_OUT = Path("vendor/core5_tools")
 CORE5_FUNCTIONS = {
     "svg",

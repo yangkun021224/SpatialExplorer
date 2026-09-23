@@ -7,7 +7,7 @@ sample can be registered in run_agent DATASETS as a plain h5ad_direct dataset an
 through --core8-pipeline -> SVG real-data downstream clustering ARI (benchmark #4).
 
 Usage:  python scripts/build_her2st_h5ad.py [SAMPLE]   (default F1; largest are F1/H1/E1)
-Output: data/datasets/SVG/her2st_prepared/her2st_<SAMPLE>.h5ad
+Output: data/functions/svg/raw/prepared/her2st_<SAMPLE>.h5ad
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-ZIP = "data/datasets/SVG/SVG_Benchmarking_data/her2st-master.zip"
-OUT_DIR = "data/datasets/SVG/her2st_prepared"
+ZIP = "data/functions/svg/raw/archives/her2st-master.zip"
+OUT_DIR = "data/functions/svg/raw/prepared"
 
 
 def build(sample: str = "F1") -> str | None:

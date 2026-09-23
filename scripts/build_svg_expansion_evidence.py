@@ -17,10 +17,11 @@ DEFAULT_COVERAGE_JSON = (
     ROOT
     / "data"
     / "derived"
+    / "_audits"
     / "svg_full50_resource_coverage_20260604"
     / "svg_full50_resource_coverage.json"
 )
-DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "svg_expansion_evidence_20260604"
+DEFAULT_OUT_DIR = ROOT / "data" / "derived" / "_audits" / "svg_expansion_evidence_20260604"
 DEFAULT_DOC_OUT = ROOT / "docs" / "SVG_EXPANSION_EVIDENCE_20260604.md"
 
 
@@ -155,7 +156,7 @@ def build_svg_expansion_evidence(
         "benchmark_scope": "svg_selected_five_plus_missing_platforms_expansion",
         "not_full_paper_leaderboard": True,
         "full_paper_dataset_count": 50,
-        "canonical_target_table": "data/datasets/targets/svg/svg_target_to_beat.csv",
+        "canonical_target_table": "data/targets/svg/svg_target_to_beat.csv",
         "coverage_context": _rel(coverage_json) if coverage_json else None,
         "source_results": [_rel(path) for path in result_jsons],
         "notes": [
@@ -280,7 +281,7 @@ def _write_markdown(path: Path, payload: dict[str, Any], out_dir: Path) -> None:
             "",
             "- The SPARK-X expansion used `max_genes=100`; it is adapter-contract evidence, not the paper's full method configuration.",
             "- Current completed coverage is useful for platform breadth, not enough for a full 50-dataset SVG leaderboard.",
-            "- The target-to-beat table remains `data/datasets/targets/svg/svg_target_to_beat.csv`.",
+            "- The target-to-beat table remains `data/targets/svg/svg_target_to_beat.csv`.",
         ]
     )
     path.parent.mkdir(parents=True, exist_ok=True)

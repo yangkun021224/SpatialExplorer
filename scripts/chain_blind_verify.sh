@@ -7,7 +7,7 @@ ROOT=/mnt/f/Resource/SpatialExplorer_Standalone
 PY=$HOME/envs/spatial-explorer/bin/python
 PROBE_PID=${1:?probe pid required}
 OUT=$ROOT/outputs/blind_verify_20260912/dlpfc151673_visium
-SRC=$ROOT/data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
+SRC=$ROOT/data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3/original_data/151673.h5ad
 
 echo "[chain] waiting on probe pid $PROBE_PID ..."
 while kill -0 "$PROBE_PID" 2>/dev/null; do sleep 30; done

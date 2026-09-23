@@ -26,42 +26,42 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "derived" / "benchmark_index"
+OUT = ROOT / "data" / "derived" / "_audits" / "benchmark_index"
 
 BENCHMARKS = {
     "SDMBench": {
-        "root": ROOT / "data" / "datasets" / "SDMBench",
-        "workbook": ROOT / "data" / "datasets" / "SDMBench" / "SDMBench_ALL_metrics_clean.xlsx",
-        "paper_pdf": ROOT / "data" / "datasets" / "SDMBench" / "SDMBench.pdf",
-        "supplement_pdf": ROOT / "data" / "datasets" / "SDMBench" / "SDMBench补充文档.pdf",
-        "code_dir": ROOT / "data" / "datasets" / "SDMBench" / "SDMBench" / "SDMBench-main",
-        "dataset_dir": ROOT / "data" / "datasets" / "SDMBench" / "new SDMBench dataset",
+        "root": ROOT / "data/benchmarks/sdmbench",
+        "workbook": ROOT / "data/benchmarks/sdmbench/metrics/SDMBench_ALL_metrics_clean.xlsx",
+        "paper_pdf": ROOT / "data/benchmarks/sdmbench/papers/SDMBench.pdf",
+        "supplement_pdf": ROOT / "data/benchmarks/sdmbench/papers/SDMBench补充文档.pdf",
+        "code_dir": ROOT / "data/benchmarks/sdmbench/code/SDMBench/SDMBench-main",
+        "dataset_dir": ROOT / "data/benchmarks/sdmbench/data/new SDMBench dataset",
     },
     "BenchmarkST": {
-        "root": ROOT / "data" / "datasets" / "BenchmarkST",
-        "workbook": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST_ALL_metrics_clean.xlsx",
-        "paper_pdf": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST.pdf",
-        "supplement_pdf": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST补充文档.pdf",
-        "code_dir": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST" / "BenchmarkST-main",
-        "dataset_dir": ROOT / "data" / "datasets" / "BenchmarkST" / "BenchmarkST_dataset",
+        "root": ROOT / "data/benchmarks/benchmarkst",
+        "workbook": ROOT / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx",
+        "paper_pdf": ROOT / "data/benchmarks/benchmarkst/papers/BenchmarkST.pdf",
+        "supplement_pdf": ROOT / "data/benchmarks/benchmarkst/papers/BenchmarkST补充文档.pdf",
+        "code_dir": ROOT / "data/benchmarks/benchmarkst/code/BenchmarkST/BenchmarkST-main",
+        "dataset_dir": ROOT / "data/benchmarks/benchmarkst/data/BenchmarkST_dataset",
     },
     "iSTBench": {
-        "root": ROOT / "data" / "datasets" / "iSTBench",
-        "workbook": ROOT / "data" / "datasets" / "iSTBench" / "iSTBench_ALL_metrics_clean.xlsx",
-        "paper_pdf": ROOT / "data" / "datasets" / "iSTBench" / "iSTBench.pdf",
-        "supplement_pdf": ROOT / "data" / "datasets" / "iSTBench" / "Additional file 1 Supplementary Notes Notes S1–S5 and Table S1.pdf",
-        "supplement_pdf_2": ROOT / "data" / "datasets" / "iSTBench" / "Additional file 2 Supplementary Figures (Figs. S1–S26). (download PDF ).pdf",
-        "code_dir": ROOT / "data" / "datasets" / "iSTBench" / "iSTBench",
-        "dataset_dir": ROOT / "data" / "datasets" / "iSTBench" / "iSTBench_dataset",
+        "root": ROOT / "data/benchmarks/istbench",
+        "workbook": ROOT / "data/benchmarks/istbench/metrics/iSTBench_ALL_metrics_clean.xlsx",
+        "paper_pdf": ROOT / "data/benchmarks/istbench/papers/iSTBench.pdf",
+        "supplement_pdf": ROOT / "data/benchmarks/istbench/papers" / "Additional file 1 Supplementary Notes Notes S1–S5 and Table S1.pdf",
+        "supplement_pdf_2": ROOT / "data/benchmarks/istbench/papers" / "Additional file 2 Supplementary Figures (Figs. S1–S26). (download PDF ).pdf",
+        "code_dir": ROOT / "data/benchmarks/istbench/code/iSTBench",
+        "dataset_dir": ROOT / "data/benchmarks/istbench/data/iSTBench_dataset",
     },
     "NAR2025": {
-        "root": ROOT / "data" / "datasets" / "NAR2025_Benchmark",
-        "workbook": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025_metrics.xlsx",
-        "paper_pdf": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025_Benchmark.pdf",
-        "supplement_tables": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "Supplementary Tables.xlsx",
-        "supplement_figures": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025 Supplementary Figures.pdf",
-        "code_dir": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025_Benchmark" / "Benchmark_ST_analysis-master",
-        "dataset_dir": ROOT / "data" / "datasets" / "NAR2025_Benchmark" / "NAR2025_Benchmark_dataset",
+        "root": ROOT / "data/benchmarks/nar2025",
+        "workbook": ROOT / "data/benchmarks/nar2025/metrics/NAR2025_metrics.xlsx",
+        "paper_pdf": ROOT / "data/benchmarks/nar2025/papers/NAR2025_Benchmark.pdf",
+        "supplement_tables": ROOT / "data/benchmarks/nar2025/metrics/Supplementary Tables.xlsx",
+        "supplement_figures": ROOT / "data/benchmarks/nar2025/papers/NAR2025 Supplementary Figures.pdf",
+        "code_dir": ROOT / "data/benchmarks/nar2025/code/NAR2025_Benchmark/Benchmark_ST_analysis-master",
+        "dataset_dir": ROOT / "data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset",
     },
 }
 

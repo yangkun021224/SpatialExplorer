@@ -26,7 +26,7 @@ import pandas as pd
 from scipy.spatial.distance import jensenshannon
 
 REPO = Path(__file__).resolve().parent.parent
-CTA = REPO / "data/datasets/Cell_Type_Annotation/data"
+CTA = REPO / "data/functions/celltype/raw"
 DATASETS = {
     "hypo": {
         "ref": CTA / "MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad",

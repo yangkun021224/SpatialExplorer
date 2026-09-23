@@ -53,7 +53,7 @@ def test_qc_trial_result_contract_roundtrip(tmp_path):
     assert payload["evidence_level"] == "bounded_bridge_smoke"
     assert payload["benchmark_scope"] == "no_doublet_ground_truth_available"
     assert payload["not_full_paper_leaderboard"] is True
-    assert payload["canonical_target_table"] == "data/datasets/targets/quality_control/quality_control_target_to_beat.csv"
+    assert payload["canonical_target_table"] == "data/targets/quality_control/quality_control_target_to_beat.csv"
 
 
 def test_qc_downstream_stability_result_contract_roundtrip(tmp_path):

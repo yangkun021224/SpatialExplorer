@@ -117,7 +117,7 @@ def run_slice(sid, results, save):
     a cleanup recovers transients, and a hard failure kills the process so the outer
     relaunch loop restarts with a FRESH CUDA context (resuming from the checkpoint).
     """
-    SRC = glob.glob(str(REPO / f"data/datasets/SDD/iSTBench/**/{sid}.h5ad"), recursive=True)[0]
+    SRC = glob.glob(str(REPO / f"data/benchmarks/istbench/data/**/{sid}.h5ad"), recursive=True)[0]
     base = sc.read_h5ad(SRC); base.var_names_make_unique()
     base.obsm["spatial"] = base.obs[["imagerow", "imagecol"]].to_numpy(float)
     sc.pp.filter_genes(base, min_cells=50)  # match product

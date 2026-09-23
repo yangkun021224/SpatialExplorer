@@ -29,9 +29,9 @@ PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 # The .DONE markers live under it, so a fresh root also starts a fresh queue.
 OUT = Path(os.environ.get("RUN19_OUT") or (ROOT / "outputs/final_19_benchmark"))
 
-HYPO_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
-RETINA_REF = "data/datasets/Cell_Type_Annotation/data/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
-SEQFISH_REF = "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad"
+HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
+RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
+SEQFISH_REF = "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad"
 
 _DLPFC = [f"dlpfc1515{n:02d}_visium" for n in (7, 8, 9, 10)] + \
          [f"dlpfc1516{n:02d}_visium" for n in (69, 70, 71, 72, 73, 74, 75, 76)]

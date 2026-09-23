@@ -22,7 +22,7 @@ import pandas as pd
 from scipy.spatial.distance import jensenshannon
 
 REPO = Path(__file__).resolve().parent.parent
-BLIND = REPO / "data/datasets/Deconvolution/seqfish_blind"
+BLIND = REPO / "data/functions/deconv/raw/seqfish_blind"
 SPATIAL = BLIND / "seqfish_spatial.h5ad"
 REF = BLIND / "seqfish_reference.h5ad"
 GT = BLIND / "seqfish_gt_proportions.csv"

@@ -9,7 +9,7 @@ from scripts.audit_deconvolution_supplement_resources import build_audit
 
 
 def test_deconvolution_supplement_audit_classifies_seqfish_and_merfish_resources():
-    payload = build_audit(Path("data/datasets/Deconvolution/补充数据集"))
+    payload = build_audit(Path("data/functions/deconv/raw/supplementary"))
 
     assert payload["schema_version"] == "deconvolution_supplement_resource_audit.v1"
     assert payload["root_exists"] is True
@@ -54,7 +54,7 @@ def test_deconvolution_supplement_audit_script_writes_json_and_markdown(tmp_path
             "/home/indulge/envs/spatial-explorer/bin/python",
             "scripts/audit_deconvolution_supplement_resources.py",
             "--root",
-            "data/datasets/Deconvolution/补充数据集",
+            "data/functions/deconv/raw/supplementary",
             "--out-json",
             out_json.as_posix(),
             "--out-md",

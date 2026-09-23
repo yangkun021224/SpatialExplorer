@@ -42,10 +42,10 @@ def _cci_mosta_s37b_ready_for_fresh_planning(*, root: Path) -> tuple[bool, list[
             "E10.5_E2S1.MOSTA_exprsn_df.h5ad"
         ),
         "MOSTA expression csv": (
-            "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv"
+            "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv"
         ),
         "MOSTA Table S3 truth json": (
-            "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
         ),
     }
     missing = [

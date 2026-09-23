@@ -9,7 +9,7 @@ from spatial_explorer.core5.deconvolution_paper_metrics import extract_deconvolu
 
 def test_extract_deconvolution_paper_metrics_reads_xlsx_baselines():
     metrics = extract_deconvolution_paper_metrics(
-        Path("data/datasets/Deconvolution/41467_2023_37168_MOESM6_ESM.xlsx")
+        Path("data/functions/deconv/baseline/41467_2023_37168_MOESM6_ESM.xlsx")
     )
 
     assert metrics["schema_version"] == "deconvolution_paper_metrics.v1"
@@ -27,7 +27,7 @@ def test_deconvolution_paper_metrics_script_writes_json(tmp_path):
             "/home/indulge/envs/spatial-explorer/bin/python",
             "scripts/extract_deconvolution_paper_metrics.py",
             "--xlsx",
-            "data/datasets/Deconvolution/41467_2023_37168_MOESM6_ESM.xlsx",
+            "data/functions/deconv/baseline/41467_2023_37168_MOESM6_ESM.xlsx",
             "--out-json",
             out.as_posix(),
         ],

@@ -59,7 +59,7 @@ REPRESENTATIVE_REAL_PROFILE_SPECS = [
     RepresentativeRealProfileSpec(
         dataset_name="istbench_starmap",
         input_path=ROOT
-        / "data/datasets/iSTBench/iSTBench_dataset/Data/STARMap/sample_all_data/Slices_combind_data.h5ad",
+        / "data/benchmarks/istbench/data/iSTBench_dataset/Data/STARMap/sample_all_data/Slices_combind_data.h5ad",
         ground_truth_col="original_domain",
         platform_override="starmap",
     ),

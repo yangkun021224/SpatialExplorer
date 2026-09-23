@@ -52,7 +52,7 @@ def _external_resources_for_task(leaderboard_id: str) -> list[str]:
         ),
         (
             "Suggested placement after user download: "
-            "data/datasets/Deconvolution/STdeconv_benchmark-main/"
+            "data/functions/deconv/tools/STdeconv_benchmark-main/"
             "STdeconv_benchmark-main/methods/"
         ),
     ]
