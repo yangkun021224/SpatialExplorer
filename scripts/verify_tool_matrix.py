@@ -4,8 +4,8 @@
 每个（功能, 工具）：
   1. 数据经 ``run_agent._load_data``（真实加载）写成 ``<运行目录>/data/adata_cache.h5ad``
      —— 与 run_agent 缓存 adata 的位置、写法一致；
-  2. 环境 = 部署路径：``apply_fidelity_env(force_full=False)`` + 该功能的资源变量
-     + ``SPATIAL_EXPLORER_<FN>_TOOL=<工具>``（模板自带的工具指定入口）；
+  2. 环境 = 模板自带的冒烟默认值（``--fidelity none``，轻量，默认；``deploy`` 则套部署路径的保真解析）
+     + 该功能的资源变量 + ``SPATIAL_EXPLORER_<FN>_TOOL=<工具>``（模板自带的工具指定入口）；
   3. 执行 ``AnalystAgent._direct_<fn>_template()`` 生成的代码 —— 智能体在内核里跑的就是它；
   4. 判定：``csv/<fn>_adapter_bridge/<工具>/`` 有产物且没有 ``<FN>_ADAPTER_FALLBACK`` → PASS；
      模板打印了兜底标记 → FALLBACK（工具本身没跑成）；异常 → FAIL；超时 → TIMEOUT。
@@ -109,11 +109,14 @@ def _write_cache(run_agent, dataset: str, cache: Path):
     return adata
 
 
-def _set_env(function: str, spec: dict, adata, tool_env: str | None, tool: str | None) -> list[dict]:
+def _set_env(function: str, spec: dict, adata, tool_env: str | None, tool: str | None,
+             fidelity: str = "none") -> list[dict]:
+    """fidelity: none = 模板自带的冒烟默认值（轻量，默认）；deploy = run_agent 部署路径的保真解析。"""
     sys.path.insert(0, str(REPO / "src"))
-    from spatial_explorer.agent_runtime.fidelity_resolver import apply_fidelity_env
-
-    decisions = apply_fidelity_env(n_spots=adata.n_obs, n_genes=adata.n_vars, force_full=False)
+    decisions: list[dict] = []
+    if fidelity == "deploy":
+        from spatial_explorer.agent_runtime.fidelity_resolver import apply_fidelity_env
+        decisions = apply_fidelity_env(n_spots=adata.n_obs, n_genes=adata.n_vars, force_full=False)
     for key, val in RESOURCE_ENV.get(function, {}).items():
         if val.startswith("@"):
             val = spec.get(val[1:]) or ""
@@ -144,7 +147,7 @@ def _run_template(template: str, cache: Path, adata) -> tuple[str, dict]:
     return buf.getvalue(), ns
 
 
-def worker(function: str, tool: str, run_root: Path) -> int:
+def worker(function: str, tool: str, run_root: Path, fidelity: str = "none") -> int:
     t0 = time.time()
     spec_f = FUNCTIONS[function]
     result: dict = {"function": function, "tool": tool, "dataset": spec_f["dataset"]}
@@ -155,7 +158,8 @@ def worker(function: str, tool: str, run_root: Path) -> int:
         cache = run_root / "data" / "adata_cache.h5ad"
         adata = _write_cache(run_agent, spec_f["dataset"], cache)
         result["n_obs"], result["n_vars"] = int(adata.n_obs), int(adata.n_vars)
-        decisions = _set_env(function, ds, adata, spec_f.get("tool_env"), tool)
+        decisions = _set_env(function, ds, adata, spec_f.get("tool_env"), tool, fidelity)
+        result["fidelity_mode"] = fidelity
         result["fidelity_applied"] = [d["key"] for d in decisions if d.get("applied")]
         stdout = ""
         if spec_f.get("needs_svg_first"):   # 通路的输入来自同一次运行里 SVG 的结果
@@ -239,7 +243,7 @@ def _spawn(cmd: list[str], log: Path, timeout: int) -> tuple[object, str]:
     return rc, log.read_text(encoding="utf-8", errors="replace")
 
 
-def run_function(function: str, tools: list[str], timeout: int) -> list[dict]:
+def run_function(function: str, tools: list[str], timeout: int, fidelity: str = "none") -> list[dict]:
     results = []
     for tool in tools:
         if function == "spatial_domain_detection":
@@ -250,7 +254,7 @@ def run_function(function: str, tools: list[str], timeout: int) -> list[dict]:
                 shutil.rmtree(run_root)
             run_root.mkdir(parents=True)
             rc, log = _spawn([PY, "-W", "ignore", __file__, "--worker", "--function", function, "--tool", tool,
-                              "--run-root", str(run_root)], run_root / "worker.log", timeout)
+                              "--run-root", str(run_root), "--fidelity", fidelity], run_root / "worker.log", timeout)
             res_path = run_root / "result.json"
             if rc == "TIMEOUT":
                 r = {"function": function, "tool": tool, "status": "TIMEOUT", "reason": f">{timeout}s",
@@ -298,6 +302,8 @@ def main() -> int:
     ap.add_argument("--worker", action="store_true")
     ap.add_argument("--tool", default=None)
     ap.add_argument("--run-root", default=None)
+    ap.add_argument("--fidelity", default="none", choices=["none", "deploy"],
+                    help="none=模板冒烟默认值（轻量，默认）；deploy=部署路径保真解析（小数据会套论文配置）")
     a = ap.parse_args()
     if a.summary:
         summarize()
@@ -306,11 +312,11 @@ def main() -> int:
     if function not in FUNCTIONS:
         ap.error(f"--function 取值：{sorted(set(FUNCTIONS) | set(ALIASES))}")
     if a.worker:
-        return worker(function, a.tool, Path(a.run_root))
+        return worker(function, a.tool, Path(a.run_root), a.fidelity)
     tools = a.tools.split(",") if a.tools else registered_tools(function)
     timeout = a.timeout or FUNCTIONS[function].get("timeout", TIMEOUT_DEFAULT)
     print(f"[matrix] {function}: {len(tools)} 个工具，数据集 {FUNCTIONS[function]['dataset']}，单工具超时 {timeout}s")
-    results = run_function(function, tools, timeout)
+    results = run_function(function, tools, timeout, a.fidelity)
     n_pass = sum(r["status"] == "PASS" for r in results)
     print(f"[matrix] {function}: {n_pass}/{len(results)} PASS")
     summarize()

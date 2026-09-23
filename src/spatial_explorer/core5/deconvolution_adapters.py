@@ -34,9 +34,21 @@ DEFAULT_SD2_SOURCE_ROOT = tool_source("deconvolution/SD2-main/SD2-main")
 DEFAULT_BERGLUND_SOURCE_ROOT = tool_source(
     "deconvolution/std-poisson-master/std-poisson-master"
 )
-DEFAULT_BERGLUND_BINARY = Path(
+# Built by scripts/build_berglund_std.sh next to the vendored source, with its
+# non-system shared libraries bundled under install/lib (RUNPATH $ORIGIN/../lib).
+DEFAULT_BERGLUND_BINARY = tool_source("deconvolution/std-poisson-master/install/bin/std")
+_LEGACY_BERGLUND_BINARY = Path(
     "outputs/core7_realdata_rerun_20260608_build/std_poisson_release/src/std"
 )
+
+
+def _berglund_binary() -> Path:
+    env = os.environ.get("SPATIAL_EXPLORER_BERGLUND_STD_BINARY")
+    if env:
+        return Path(env)
+    if not DEFAULT_BERGLUND_BINARY.exists() and _LEGACY_BERGLUND_BINARY.exists():
+        return _LEGACY_BERGLUND_BINARY
+    return DEFAULT_BERGLUND_BINARY
 
 
 def _dense_matrix(x: Any) -> np.ndarray:
@@ -1069,10 +1081,11 @@ def _run_sd2_original_gcn(**kwargs: Any) -> pd.DataFrame:
 
 
 def _run_berglund_std_poisson(**kwargs: Any) -> None:
-    binary = Path(os.environ.get("SPATIAL_EXPLORER_BERGLUND_STD_BINARY", DEFAULT_BERGLUND_BINARY.as_posix()))
+    binary = _berglund_binary()
     if not binary.exists():
         raise FileNotFoundError(
-            f"Berglund std-poisson binary not found: {binary}. Build std-poisson before running this adapter."
+            f"Berglund std-poisson binary not found: {binary}. "
+            "Build it with scripts/build_berglund_std.sh before running this adapter."
         )
     output_prefix = Path(kwargs["output_prefix"])
     output_prefix.parent.mkdir(parents=True, exist_ok=True)
@@ -1987,6 +2000,22 @@ def _deconv_cap(explicit: int | None, env_var: str, default: int) -> int:
     return int(os.environ.get(env_var, str(default)))
 
 
+def _dwls_library_normalize(adata: Any, scale: float = 6000.0) -> Any:
+    """Scale each row to ``scale`` using its full-transcriptome library size (``obs['_se_libsize']``).
+
+    The library size is recorded before gene subsetting, so this equals normalising on all
+    genes and then keeping the signature genes — the Giotto order of operations.
+    """
+    import scipy.sparse as sp
+
+    lib = np.asarray(adata.obs["_se_libsize"], dtype=float)
+    lib[~np.isfinite(lib) | (lib <= 0)] = 1.0
+    factors = scale / lib
+    x = adata.X
+    adata.X = (sp.diags(factors) @ x).tocsr() if sp.issparse(x) else np.asarray(x, dtype=float) * factors[:, None]
+    return adata
+
+
 def run_spatialdwls_deconvolution_adapter(
     *,
     spatial_h5ad: Path,
@@ -2018,6 +2047,9 @@ def run_spatialdwls_deconvolution_adapter(
     reference = reference[reference.obs[label_column].notna()].copy()
     if reference.n_obs == 0:
         raise ValueError("reference h5ad has no labeled cells after filtering")
+    # Library sizes over ALL genes, taken before any gene subsetting (see _dwls_library_normalize).
+    reference.obs["_se_libsize"] = np.asarray(reference.X.sum(axis=1)).ravel()
+    spatial.obs["_se_libsize"] = np.asarray(spatial.X.sum(axis=1)).ravel()
 
     common_genes = reference.var_names.intersection(spatial.var_names)
     if len(common_genes) == 0:
@@ -2070,6 +2102,14 @@ def run_spatialdwls_deconvolution_adapter(
         marker_genes = reference.var_names[marker_idx]
         reference = reference[:, marker_genes].copy()
         spatial = spatial[:, marker_genes].copy()
+
+    # Giotto's DWLS works on library-size-normalised, non-log expression for BOTH the signature
+    # and the spots (runDWLSDeconv: normalizeGiotto scalefactor 6000, then 2^x - 1). Raw counts put
+    # a spot (sum of ~10 cells) an order of magnitude above the single-cell signature and the
+    # quadratic program turns numerically infeasible ("constraints are inconsistent, no solution",
+    # seen on SpatialBenchmarking dataset14).
+    reference = _dwls_library_normalize(reference)
+    spatial = _dwls_library_normalize(spatial)
 
     work_dir = Path(tempfile.mkdtemp(prefix="spatialdwls_deconv_adapter_", dir=out_dir.resolve().as_posix()))
     reference_expr_csv = _adata_to_expression_csv(reference, work_dir / "reference_expr.csv")

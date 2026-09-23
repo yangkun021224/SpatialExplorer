@@ -758,7 +758,9 @@ class AnalystAgent:
             "            random_state=int(os.getenv('SPATIAL_EXPLORER_QC_SEED', '13')),\n"
             "        )\n"
             "    _qc_payload = _qc_result.to_dict()\n"
-            "    _qc_table = pd.read_csv(_qc_payload['output_csv'])\n"
+            # Doublet tools write a per-cell output_csv; CellBender writes metrics_csv (+ h5s).
+            "    _qc_table_csv = _qc_payload.get('output_csv') or _qc_payload.get('metrics_csv')\n"
+            "    _qc_table = pd.read_csv(_qc_table_csv) if _qc_table_csv else pd.DataFrame()\n"
             "    if {'cell_id', 'doublet_score', 'predicted_doublet'}.issubset(set(_qc_table.columns)):\n"
             "        _score_map = _qc_table.set_index(_qc_table['cell_id'].astype(str))['doublet_score']\n"
             "        _pred_map = _qc_table.set_index(_qc_table['cell_id'].astype(str))['predicted_doublet'].astype(bool)\n"

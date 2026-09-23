@@ -5,12 +5,19 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import types
 from pathlib import Path
 from typing import Any, Callable
 
 import numpy as np
 import pandas as pd
+
+from spatial_explorer.resources import tool_source
+
+
+# scGCO ships as a source tree (package ``scGCO_source``), not a pip install.
+DEFAULT_SCGCO_SOURCE_ROOT = tool_source("svg/scGCO-master/scGCO-master/code/scGCO_code")
 
 
 SVG_RESULT_SCHEMA_VERSION = "svg_result.v1"
@@ -436,6 +443,20 @@ write.csv(out_df, file = output_csv, quote = FALSE, row.names = FALSE)
     )
 
 
+def _nnsvg_runtime() -> str:
+    """Pick where nnSVG runs: SPATIAL_EXPLORER_NNSVG_RUNTIME=native|docker, or
+    auto (default) — native when the local Rscript can load nnSVG, else Docker."""
+    choice = os.environ.get("SPATIAL_EXPLORER_NNSVG_RUNTIME", "auto").strip().lower()
+    if choice in {"native", "docker"}:
+        return choice
+    probe = "quit(status = if (requireNamespace('nnSVG', quietly = TRUE)) 0 else 1)"
+    try:
+        found = subprocess.run(["Rscript", "-e", probe], capture_output=True, timeout=120)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return "docker"
+    return "native" if found.returncode == 0 else "docker"
+
+
 def run_nnsvg_svg(
     h5ad_path: Path,
     out_dir: Path,
@@ -443,7 +464,7 @@ def run_nnsvg_svg(
     n_perms: int = 100,
     seed: int = 13,
 ) -> dict[str, Any]:
-    """Run bounded nnSVG through the verified Core5 R Docker image."""
+    """Run bounded nnSVG with a native Rscript, or the Core5 R Docker image."""
     import anndata as ad
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -471,23 +492,27 @@ def run_nnsvg_svg(
     coords.to_csv(coords_csv)
     _write_nnsvg_r_script(script_path)
 
-    root = Path.cwd().resolve()
-    cmd = [
-        "docker",
-        "run",
-        "--rm",
-        "-v",
-        f"{root}:/workspace",
-        "-w",
-        "/workspace",
-        "spatialexplorer/core5-r-apt:latest",
-        "Rscript",
-        _workspace_relative_path(script_path).as_posix(),
-        _workspace_relative_path(expr_csv).as_posix(),
-        _workspace_relative_path(coords_csv).as_posix(),
-        _workspace_relative_path(raw_csv).as_posix(),
-        "1",
-    ]
+    runtime = _nnsvg_runtime()
+    if runtime == "native":
+        cmd = ["Rscript"] + [p.as_posix() for p in (script_path, expr_csv, coords_csv, raw_csv)] + ["1"]
+    else:
+        root = Path.cwd().resolve()
+        cmd = [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{root}:/workspace",
+            "-w",
+            "/workspace",
+            "spatialexplorer/core5-r-apt:latest",
+            "Rscript",
+            _workspace_relative_path(script_path).as_posix(),
+            _workspace_relative_path(expr_csv).as_posix(),
+            _workspace_relative_path(coords_csv).as_posix(),
+            _workspace_relative_path(raw_csv).as_posix(),
+            "1",
+        ]
     subprocess.run(cmd, check=True, timeout=_svg_r_timeout_seconds())
 
     raw = pd.read_csv(raw_csv).set_index("feature_name")
@@ -501,6 +526,7 @@ def run_nnsvg_svg(
         "n_genes_ranked": int(len(table)),
         "top_genes": _normalize_top_genes(table),
         "output_csv": csv_path.as_posix(),
+        "runtime": runtime,
         "warnings": [],
     }
 
@@ -1263,6 +1289,10 @@ def run_scgco_svg(
     """Run a bounded scGCO adapter and return normalized SVG ranking."""
     import anndata as ad
     import libpysal
+
+    source_root = os.environ.get("SPATIAL_EXPLORER_SCGCO_SOURCE_ROOT", "").strip() or str(DEFAULT_SCGCO_SOURCE_ROOT)
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
     import scGCO_source.Graph_cut as scgco_graph
 
     out_dir.mkdir(parents=True, exist_ok=True)

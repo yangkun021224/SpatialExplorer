@@ -43,12 +43,21 @@ def test_svg_direct_template_knows_somde():
     assert "'somde'" in code
 
 
+def _assigned_literal(code: str, name: str):
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == name for t in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{name} is not assigned in the generated code")
+
+
 def test_svg_direct_template_knows_scgco():
     code = AnalystAgent._direct_svg_template(["scgco", "sparkx"])
 
-    ast.parse(code)
-    assert "_SVG_SELECTED_TOOLS = ['scgco', 'sparkx']" in code
-    assert "_SVG_KNOWN_TOOLS = {'sparkx', 'moran_i', 'spanve', 'nnsvg', 'spark', 'spatialde', 'somde', 'scgco'}" in code
+    assert _assigned_literal(code, "_SVG_SELECTED_TOOLS") == ["scgco", "sparkx"]
+    # The known set grows as adapters land; what matters is that scgco is in it.
+    assert "scgco" in _assigned_literal(code, "_SVG_KNOWN_TOOLS")
 
 
 def test_svg_fallback_body_remains_valid_python_when_indented():
