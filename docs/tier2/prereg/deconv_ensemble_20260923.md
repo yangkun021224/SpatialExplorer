@@ -44,3 +44,15 @@ RCTD 全量结果一致低于论文同方法（PCC 0.60–0.81 对 0.72–0.89�
 `Codes/Deconvolution/RCTD_pipeline.r` 用 `run.RCTD(myRCTD, doublet_mode = 'full')`，适配器默认 `doublet`（每 spot 至多两种细胞）。
 `--benchmark` 下反卷积 RCTD 改为 `full`（依据是基准自己的脚本，不是分数），停掉旧车道，
 在 `outputs/full_20260923_deconv_rctd_full/` 重跑全部 32 个；集成使用 full 模式的 RCTD。R 桥接超时同时提到 3500 s。
+
+## 补充（2026-09-23 19:0x，Cell2location；写于计算任何集成分数之前）
+
+Cell2location 的全量配置按 SpatialBenchmarking `Cell2location_pipeline.py` 对齐（`filter_genes` 选基因、
+N_cells_per_location=30、detection_alpha=200、参考 batch 2500 / 空间全量、1000 个后验样本、GPU）后，
+在 dataset3 上预测几乎是常数（各细胞类型比例在 1000 个 spot 上的标准差 0.002–0.004，PCC 0.018，论文 0.824）。
+排查：参考回归模型没问题（导出的特征谱之间相关 0.63–0.89，与原始数据按类型求平均一致）；照论文脚本原样
+单独跑空间模型（全部共享基因、batch_size=None、3000 轮）预测正常（标准差 0.11–0.24）。差异在适配器里，限时内未定位，另行排查。
+
+为此新增一条**不看真值**的纳入标准：某工具的比例矩阵在所有 spot 上的逐列标准差平均值 < 0.01 时视为输出退化，
+不纳入该数据集的集成与挑选。它只看预测本身，不看真值；Cell2location 的全量输出（0.003）会因此被排除。
+Cell2location 车道暂停，待适配器修好后另行补跑。
