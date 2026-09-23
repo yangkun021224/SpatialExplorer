@@ -1289,6 +1289,49 @@ def _sdd_targets_for_dataset(dataset_name: str | None):
     return None
 
 
+def _benchmark_targets_for_dataset(dataset_name: str | None):
+    """Paper best-method values for the registered simulation benchmarks.
+
+    Scoring only, never tool selection -- the counterpart of _sdd_targets_for_dataset
+    for the SVG (Li & Pinello 2025) and SpatialBenchmarking (Li et al. 2022) datasets in
+    function_benchmark_registry. Keys are the metric names those hooks emit, which do not
+    collide with the SDD ones. Returns None when the dataset has no such baseline.
+    """
+    ds = DATASETS.get(dataset_name or "") or {}
+    function, target_id = ds.get("function"), ds.get("target_dataset_id")
+    try:
+        import pandas as pd
+
+        if function == "svg" and target_id:
+            table = pd.read_csv(PROJECT_ROOT / "data/targets/svg/svg_target_to_beat.csv", low_memory=False)
+            table = table[table["dataset_id"] == target_id]
+            out = {}
+            for metric in ("Kendall", "auPRC"):
+                rows = table[table["metric"] == metric]
+                if len(rows):
+                    best = rows.sort_values("target_value", ascending=False).iloc[0]
+                    out[metric] = (float(best["target_value"]), f"{best['best_method']} (Li & Pinello 2025)")
+            return out or None
+        if function == "deconvolution" and ds.get("benchmark") == "SpatialBenchmarking":
+            official_id = str(dataset_name).removeprefix("deconv_sb_dataset")
+            base = PROJECT_ROOT / "data/functions/deconv/baseline/SpatialBenchmarking_Figure4"
+            out = {}
+            for fname, metric, lower_is_better in (
+                ("PCC", "PCC", False), ("SSIM", "SSIM", False), ("RMSE", "RMSE", True), ("JS", "JSD", True),
+            ):
+                table = pd.read_csv(base / f"{fname}.csv", index_col=0)
+                table = table[table["dataset"].astype(str) == official_id].drop(columns="dataset")
+                if table.empty:
+                    continue
+                means = table.mean()
+                best = means.idxmin() if lower_is_better else means.idxmax()
+                out[metric] = (float(means[best]), f"{best} (SpatialBenchmarking Fig. 4)")
+            return out or None
+    except Exception:
+        return None
+    return None
+
+
 _DATASET_PLATFORM = {
     "mouse_brain":           "visium",
     "dlpfc":                 "visium",
@@ -2922,8 +2965,12 @@ def _main_body(args, ds, output_dir):
                 from spatial_explorer.agent_runtime.core8_figures import (
                     enrich_outputs_with_figures,
                 )
+                # SDD targets plus the simulation benchmarks' own paper baselines; the
+                # metric names (ARI/NMI, Kendall/auPRC, PCC/SSIM/RMSE/JSD) do not collide.
+                _targets = {**(_sdd_targets or {}),
+                            **(_benchmark_targets_for_dataset(args.dataset) or {})} or None
                 _fig = enrich_outputs_with_figures(
-                    output_dir, gt_col=_gt_col, targets=_sdd_targets, run_vlm=True,
+                    output_dir, gt_col=_gt_col, targets=_targets, run_vlm=True,
                     report=_rep["report"])
                 _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
                 print(f"  [Core8] figures: overviews={len(_fig.get('overviews') or [])} "

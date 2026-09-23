@@ -15,8 +15,8 @@
 | A | 工具接入矩阵：`scripts/verify_tool_matrix.py`，每个工具在真实模板路径上跑一次（轻量） | ✅ 见下表 |
 | B | 工具池对齐：矩阵里通过、但不在选择池的候选工具补进 `selection_policy` | 非 SDD 已做；SDD 见决策 2 |
 | C | 每个数据集跑通：`scripts/verify_dataset_matrix.py`，104 个基准 × 默认工具 × 流水线自己的打分钩子 | ✅ 104/104 跑通并打出分，见下 |
-| D | 整体流程：`run_agent --core8-pipeline` 在代表性数据集上端到端（预注册 `prereg/core8_e2e_20260923.md`） | D1 ✅，D2–D4 进行中 |
-| E | 单元测试：68 个既有失败已处理完——修代码 / 路径约 40 个，依赖已清理历史产物的 28 个改为带原因跳过 | ✅（见问题 10） |
+| D | 整体流程：`run_agent --core8-pipeline` 在代表性数据集上端到端（预注册 `prereg/core8_e2e_20260923.md`） | D1、D2 ✅，D3–D4 进行中 |
+| E | 单元测试：68 个既有失败已处理完——修代码 / 路径约 40 个，依赖已清理历史产物的 26 个改为带原因跳过；全量 2387 通过 / 35 跳过 / 0 失败 | ✅（见问题 10） |
 
 ## A 阶段结果：工具接入矩阵（轻量配置、真实模板路径）
 
@@ -55,8 +55,16 @@ PASS = 适配器产出结果且没有触发兜底。SDD 用 `scripts/matrix_cell
 |---|---|---|---|---|
 | D1 `dlpfc151673_visium` | 就绪 5 / 代理 1 / 挡下 2 | 质控、空间域识别、SVG、通路、细胞通讯、GRN | ✅✅✅✅ | 57 分钟；细胞类型与反卷积因无参考被挡下（报告写明原因）；各步输出无兜底；打分记录 4 条：SDD 共识 ARI 0.596（靶 0.55）、NMI 0.724（靶 0.643）、SVG 下游 ARI 0.489、CCI 通路 F1 0.548。SDD 推导池仍是 graphst/stagate/banksy/novae（契约未动） |
 
+| D2 `deconv_sb_dataset14` | 就绪 4 / 代理 1 / 挡下 3 | 质控、细胞类型注释、反卷积、通路、GRN | ✅✅✅✅ | 15 分钟；模拟 spot 没有空间坐标，空间域识别 / SVG / 细胞通讯被挡下并写明原因；通路因无 SVG 排序改用标记基因富集（原因明确）；SpatialDWLS 全部 1000 个 spot：PCC 0.912 / SSIM 0.896 / RMSE 0.098 / JSD 0.169，论文同方法 0.926 / 0.905 / 0.093 / 0.159 |
+
 D1 发现并修掉一个出图 bug：`generate_svg_spatial_grid` 成功路径没有 `return`，图画出来了却返回 `None`，
 报告里记成 "svg=0"（补回返回值并加测试）。
+D2 首次运行暴露两个流程问题，修好后按同一配置重跑：
+- 数据分析智能体遇到"根本没有坐标"时准备让 LLM 写修复代码，而修复提示里没有禁止编造——唯一可能的"修复"就是造坐标。
+  现在调用 LLM 前先判断有没有真实来源，没有就如实报告、交给门控；提示里也写明不得编造。
+- 登记表数据集没有 `data_path`，空路径被解析成整个仓库根目录，智能体把整个项目当成"数据集文件"。现改用 h5ad 所在目录。
+运行报告的论文靶值原先只接了 SDD；现在 SVG 模拟集与 SpatialBenchmarking 反卷积也带上各自论文最优方法的值
+（`run_agent._benchmark_targets_for_dataset`，只用于打分标注，不参与选择）。
 
 ## 这一轮修掉的问题（都在真实路径上复验过）
 
@@ -123,5 +131,5 @@ D1 发现并修掉一个出图 bug：`generate_svg_spatial_grid` 成功路径没
       `resolve_unpacked_rel`；CCI 真值表按新位置重新抽取；leaderboard9 审计不再把列名当文件检查；
       leaderboard10 审计把 `excluded_estimate_only`、`benchmark_unavailable_gt_unpublished` 也算作注意事项；
       STARmap 知识库条目；数据分析智能体测试隔离网络；过时字面量改为断言行为（或写明变化来源）。
-    - 依赖已清理历史运行产物的 28 个测试：用 `tests/_artifacts.py` 的 `requires_artifacts(...)` 标注，
+    - 依赖已清理历史运行产物的 26 个测试：用 `tests/_artifacts.py` 的 `requires_artifacts(...)` 标注，
       缺产物时显式跳过并在原因里列出缺的路径，不会被当成通过。没有删任何证据条目。
