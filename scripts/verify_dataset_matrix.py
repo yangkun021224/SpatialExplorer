@@ -118,12 +118,13 @@ def score(function: str, dataset: str, tool: str, run_root: Path) -> dict:
     raise ValueError(f"no scoring hook wired for {function}")
 
 
-def run_one(function: str, dataset: str, tool: str, timeout: int) -> dict:
+def run_one(function: str, dataset: str, tool: str, timeout: int, fidelity: str = "none") -> dict:
     t0 = time.time()
     run_root = vtm.OUT / function / dataset
     with contextlib.redirect_stdout(io.StringIO()):
-        result = vtm.run_function(function, [tool], timeout, "none", dataset)[0]
-    record = {"function": function, "dataset": dataset, "tool": tool, "run_status": result.get("status"),
+        result = vtm.run_function(function, [tool], timeout, fidelity, dataset)[0]
+    record = {"function": function, "dataset": dataset, "tool": tool, "fidelity": fidelity,
+              "run_status": result.get("status"),
               "run_reason": (result.get("reason") or "")[:300], "run_elapsed_s": result.get("elapsed_s")}
     if result.get("status") == "PASS":
         try:
@@ -191,6 +192,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-done", action="store_true", help="跳过已有 score.json 的数据集")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--fidelity", default="none", choices=["none", "deploy", "benchmark"],
+                    help="none = 模板冒烟默认值（轻量）；benchmark = 与 run_agent --benchmark 相同的全量配置")
     ap.add_argument("--out-root", default=None, help="产出根目录，缺省 outputs/dataset_matrix_20260923（换配置重跑时用新目录，旧产物保留）")
     a = ap.parse_args()
     global OUT
@@ -208,11 +211,12 @@ def main() -> int:
     if not datasets:
         # 一个都没有几乎总是清单出了问题（例如冒烟结果过期、全被判 FAIL），而不是真的无事可做。
         ap.error(f"{function}: 冒烟清单 {SMOKE.name} 里没有状态为 PASS 的数据集——先重跑冒烟测试")
-    print(f"[datasets] {function}: {len(datasets)} 个数据集，工具 {tool}，单数据集超时 {a.timeout}s", flush=True)
+    print(f"[datasets] {function}: {len(datasets)} 个数据集，工具 {tool}，保真 {a.fidelity}，单数据集超时 {a.timeout}s",
+          flush=True)
     for dataset in datasets:
         if a.skip_done and (OUT / function / dataset / "score.json").exists():
             continue
-        rec = run_one(function, dataset, tool, a.timeout)
+        rec = run_one(function, dataset, tool, a.timeout, a.fidelity)
         print(f"  {rec['run_status']:9s} {rec.get('score_status', ''):10s} {function:24s} {dataset:44s} "
               f"{rec['elapsed_s']}s  {_headline(rec)}  {(rec.get('run_reason') or rec.get('score_error') or '')[:100]}",
               flush=True)

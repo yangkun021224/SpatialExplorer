@@ -2587,24 +2587,7 @@ def main():
     # (blind). setdefault => an explicit user env still wins. One flag => the headline benchmark
     # numbers reproduce without anyone needing to know each tool's individual env overrides.
     if getattr(args, "benchmark", False):
-        _bench_env = {
-            "SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS": "100000",
-            "SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS": "100000",
-            "SPATIAL_EXPLORER_STAMAPPER_MAX_GENES": "5000",
-            "SPATIAL_EXPLORER_STAMAPPER_EPOCHS": "60",
-            "SPATIAL_EXPLORER_STAMAPPER_N_PASS": "8",
-            "SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES": "0",   # unbounded SVG input gene set
-            "SPATIAL_EXPLORER_SVG_MAX_GENES": "2000",
-            "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",
-            "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS": "100000",
-            "SPATIAL_EXPLORER_DECONV_MAX_GENES": "5000",
-            "SPATIAL_EXPLORER_CCI_MAX_CELLS": "10000",
-            "SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS": "0",   # 0 = full CellChatDB (no LR truncation)
-        }
-        for _k, _v in _bench_env.items():
-            os.environ.setdefault(_k, _v)
-        # deconvolution: run FRESH (blind) instead of scoring a retained pre-computed prediction
-        os.environ.pop("SPATIAL_EXPLORER_DECONV_RETAINED_PREDICTION_CSV", None)
+        apply_benchmark_env()
         print("[benchmark] full-scale mode: STAMapper/SVG/deconv caps lifted; deconvolution "
               "retained-prediction offline shortcut disabled (fresh blind run).")
 
@@ -2633,6 +2616,37 @@ def main():
     if command == "core8-preview":
         return _core8_preview_command(args)
     parser.error(f"unknown command: {command}")
+
+
+BENCHMARK_ENV = {
+    "SPATIAL_EXPLORER_STAMAPPER_MAX_SPATIAL_CELLS": "100000",
+    "SPATIAL_EXPLORER_STAMAPPER_MAX_REFERENCE_CELLS": "100000",
+    "SPATIAL_EXPLORER_STAMAPPER_MAX_GENES": "5000",
+    "SPATIAL_EXPLORER_STAMAPPER_EPOCHS": "60",
+    "SPATIAL_EXPLORER_STAMAPPER_N_PASS": "8",
+    "SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES": "0",   # unbounded SVG input gene set
+    "SPATIAL_EXPLORER_SVG_MAX_GENES": "2000",
+    "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",
+    "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS": "100000",
+    "SPATIAL_EXPLORER_DECONV_MAX_GENES": "5000",
+    "SPATIAL_EXPLORER_CCI_MAX_CELLS": "10000",
+    "SPATIAL_EXPLORER_CCI_MAX_LR_PAIRS": "0",   # 0 = full CellChatDB (no LR truncation)
+}
+
+
+def apply_benchmark_env() -> dict[str, str]:
+    """The --benchmark caps, setdefault onto os.environ (an explicit user env still wins).
+
+    Also drops the retained-prediction shortcut so deconvolution runs fresh (blind). Shared
+    with scripts/verify_dataset_matrix.py so a scripted full run uses exactly these values.
+    """
+    applied = {}
+    for key, value in BENCHMARK_ENV.items():
+        if key not in os.environ:
+            applied[key] = value
+        os.environ.setdefault(key, value)
+    os.environ.pop("SPATIAL_EXPLORER_DECONV_RETAINED_PREDICTION_CSV", None)
+    return applied
 
 
 def _main_body(args, ds, output_dir):

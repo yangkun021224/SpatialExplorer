@@ -116,9 +116,14 @@ def _set_env(function: str, spec: dict, adata, tool_env: str | None, tool: str |
     """fidelity: none = 模板自带的冒烟默认值（轻量，默认）；deploy = run_agent 部署路径的保真解析。"""
     sys.path.insert(0, str(REPO / "src"))
     decisions: list[dict] = []
-    if fidelity == "deploy":
+    if fidelity == "benchmark":
+        # 与 run_agent --benchmark 同一份代码：先放开上限，再以 force_full 做保真解析
+        _load_run_agent().apply_benchmark_env()
+    if fidelity in ("deploy", "benchmark"):
         from spatial_explorer.agent_runtime.fidelity_resolver import apply_fidelity_env
-        decisions = apply_fidelity_env(n_spots=adata.n_obs, n_genes=adata.n_vars, force_full=False)
+        decisions = apply_fidelity_env(n_spots=adata.n_obs, n_genes=adata.n_vars,
+                                       force_full=(fidelity == "benchmark"),
+                                       tissue=(spec.get("tissue_context") or None))
     for key, val in RESOURCE_ENV.get(function, {}).items():
         if val.startswith("@"):
             val = spec.get(val[1:]) or ""
@@ -350,7 +355,7 @@ def main() -> int:
     ap.add_argument("--run-root", default=None)
     ap.add_argument("--dataset", default=None, help="覆盖该功能的默认数据集（run_agent.DATASETS 的键）")
     ap.add_argument("--out-root", default=None, help="产出根目录，缺省 outputs/tool_matrix_20260923")
-    ap.add_argument("--fidelity", default="none", choices=["none", "deploy"],
+    ap.add_argument("--fidelity", default="none", choices=["none", "deploy", "benchmark"],
                     help="none=模板冒烟默认值（轻量，默认）；deploy=部署路径保真解析（小数据会套论文配置）")
     a = ap.parse_args()
     if a.out_root:
