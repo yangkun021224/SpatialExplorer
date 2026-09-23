@@ -1129,8 +1129,12 @@ def compute_celltype_metric(adata_path, out_dir, gt_col, targets=None) -> tuple[
 # tissue-specific per paper line 456, so only datasets with a matching table are scored).
 _CCI_TISSUE_TRUTH = {"mosta": "table_s3_pathway_truth.v1.json",   # MOSTA mouse embryo
                      "dlpfc": "table_s2_pathway_truth.v1.json",   # DLPFC human cortex
-                     # Table S1 sheet title "IPMN Associated Cancer" (LG1 / HG1 / PDAC3, Fig 3B)
-                     "ipmn": "table_s1_pathway_truth.v1.json",
+                     # Table S1 is sectioned by lesion grade (Fig 3B scores each sample against its
+                     # own grade). The merged 18-row table scored every sample against all three
+                     # grades; an IPMN run whose grade is not in its name is left unscored.
+                     "ipmn_lg": "table_s1_ipmn_low_grade_pathway_truth.v1.json",
+                     "ipmn_hg": "table_s1_ipmn_high_grade_pathway_truth.v1.json",
+                     "ipmn_pdac": "table_s1_ipmn_associated_cancer_pathway_truth.v1.json",
                      # Table S4 citations are all non-small-cell lung cancer -> Xenium 5K lung.
                      # Keyed "xenium5k", not "xenium": the legacy breast-cancer Xenium sets are a
                      # different tissue and must not borrow the lung standard.
@@ -1156,7 +1160,11 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
     try:
         import pandas as pd
 
-        from spatial_explorer.core5.cci_metrics import score_cci_pathway_f1_via_kegg_enrichment
+        from spatial_explorer.core5.cci_adapters import load_spacci_evaluated_rows
+        from spatial_explorer.core5.cci_metrics import (
+            _extract_lr_genes,
+            score_cci_pathway_f1_via_kegg_enrichment,
+        )
         from spatial_explorer.core5.pathway_adapters import KEGG_2016_GMT
 
         out_dir = Path(out_dir)
@@ -1186,8 +1194,16 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
         if not gmt.exists():
             return figs, records
 
+        # The paper enriches the significant pairs against every LR gene the method evaluated, so
+        # scoring needs the method's full tested set. Only SpaCCI keeps one (its raw pvalue_df);
+        # without it there is no paper-aligned number, and no genome-background stand-in either.
+        if cci_csv.parent.name != "spacci" or not (cci_csv.parent / "spacci_raw_pvalue_df.csv").exists():
+            return figs, records
+        evaluated = load_spacci_evaluated_rows(cci_csv.parent)
+
         payload = score_cci_pathway_f1_via_kegg_enrichment(
-            cci_csv=cci_csv, pathway_truth_json=truth_json, kegg_gmt=gmt, dataset_id=out_dir.name,
+            cci_rows=evaluated, background_genes=_extract_lr_genes(evaluated),
+            pathway_truth_json=truth_json, kegg_gmt=gmt, dataset_id=out_dir.name,
         )
         f1 = float(payload["f1"])
         rec = {"function": "cell_communication",
@@ -1199,8 +1215,13 @@ def compute_cci_pathway_f1_metric(out_dir, targets=None, *, truth_dir=None, kegg
                "precision": round(float(payload["precision"]), 4),
                "recall": round(float(payload["recall"]), 4),
                "n_lr_genes": int(payload.get("n_lr_genes", 0)),
+               "n_significant_pairs": int(payload.get("n_significant_pairs", 0)),
+               "n_evaluated_pairs": int(len(evaluated)),
+               "enrichment_background": payload.get("enrichment_background"),
+               "n_background_genes": int(payload.get("n_background_genes", 0)),
                "n_enriched_kegg_pathways": int(payload.get("n_enriched_kegg_pathways", 0)),
                "tp": int(payload.get("tp", 0)), "fp": int(payload.get("fp", 0)),
+               "fp_unlisted": int(payload.get("fp_unlisted", 0)),
                "fn": int(payload.get("fn", 0)),
                "benchmark_claim_ready": bool(payload.get("benchmark_claim_ready")),
                "truth_table": truth_file,

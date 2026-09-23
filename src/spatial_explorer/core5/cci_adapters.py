@@ -776,6 +776,10 @@ def _spacci_result_rows(
             "method_output_level": "spacci_global_pvalue",
         }
     )
+    # CellChat databases name receptor complexes (TGFbR1_R2); the gene symbols sit in *.symbol.
+    for side in ("ligand", "receptor"):
+        if f"{side}.symbol" in raw.columns:
+            result[f"{side}_symbol"] = raw[f"{side}.symbol"].astype(str).to_numpy()
     # Honesty floor: SpaCCI's aggregated GLOBAL p underflows to a literal 0.0 for the strongest
     # interactions — an impossible exact probability. Floor exact zeros to a documented resolution
     # so we report "p <= floor" (still significant) rather than a fabricated 0.0. Only exact zeros
@@ -940,6 +944,25 @@ def _spatalk_result_rows(
     if int(max_interactions) > 0:
         result = result.head(int(max_interactions))
     return result.reset_index(drop=True)[columns]
+
+
+def load_spacci_evaluated_rows(spacci_dir: Path) -> pd.DataFrame:
+    """Every LR row SpaCCI tested on the dataset, normalized, with the adapter's significance call.
+
+    ``spacci_global_result.v1.csv`` keeps only the top ``max_interactions`` rows and pads them with
+    non-significant rows when fewer are significant; pathway scoring needs the whole tested set.
+    """
+    spacci_dir = Path(spacci_dir)
+    meta = json.loads((spacci_dir / "cci_result.v1.json").read_text(encoding="utf-8"))
+    raw = pd.read_csv(spacci_dir / "spacci_raw_pvalue_df.csv")
+    if raw.empty:
+        return pd.DataFrame(columns=["ligand", "receptor", "significant"])
+    return _spacci_result_rows(
+        raw,
+        max_interactions=0,
+        pvalue_threshold=float(meta["pvalue_threshold"]),
+        expose_generic_pvalue=bool(meta.get("generic_pvalue_exposed", True)),
+    )
 
 
 def _split_spacci_interaction_name(value: str) -> tuple[str, str]:

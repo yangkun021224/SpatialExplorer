@@ -240,9 +240,13 @@ def run_cell_communication() -> dict:
     res_path = Path(res)
     payload = json.loads(res_path.read_text(encoding="utf-8")) if res_path.suffix == ".json" else {}
     cci_csv = Path(payload.get("output_csv") or payload.get("interactions_csv") or res_path)
+    # 与流水线打分钩子相同：显著对作输入、全部被检验的配受体基因作背景（prereg cci_enrichment_alignment）
+    from spatial_explorer.core5.cci_adapters import load_spacci_evaluated_rows
+    from spatial_explorer.core5.cci_metrics import _extract_lr_genes
+    evaluated = load_spacci_evaluated_rows(cci_csv.parent)
     score = score_cci_pathway_f1_via_kegg_enrichment(
-        cci_csv=cci_csv,
-        pathway_truth_json=ROOT / "data/derived/_audits/cell_communication_trials/table_s1_pathway_truth.v1.json",
+        cci_rows=evaluated, background_genes=_extract_lr_genes(evaluated),
+        pathway_truth_json=ROOT / "data/derived/_audits/cell_communication_trials/table_s1_ipmn_low_grade_pathway_truth.v1.json",
         kegg_gmt=Path(KEGG_2016_GMT), out_json=OUT / "cell_communication" / "pathway_f1.json",
         dataset_id="IPMN_LG1")
     return {"dataset": "IPMN_LG1", "tool": "spacci",

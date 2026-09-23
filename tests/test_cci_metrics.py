@@ -1017,3 +1017,100 @@ def test_native_path_credits_pathway_via_lr_family_crosswalk(tmp_path):
     assert bool(pred.loc["hsa04151", "predicted_positive"]), "EGF must credit PI3K-Akt (downstream)"
     # honest: an unrelated pathway with no LR support stays negative (no blanket crediting)
     assert not bool(pred.loc["hsa99999", "predicted_positive"]), "no LR family -> must stay negative"
+
+
+# ── paper-aligned false positives (docs/tier2/prereg/cci_scorer_alignment_20260923.md) ──
+
+
+def _write_truth(path, rows):
+    path.write_text(json.dumps({"schema_version": "cell_communication_pathway_truth.v1",
+                                "sheet_name": "Table Test", "pathways": rows}), encoding="utf-8")
+
+
+def test_a_predicted_pathway_the_table_does_not_list_is_a_false_positive(tmp_path):
+    """Benchmarking-CCI eq. 1: FP = predicted pathways lacking literature support. A table
+    of supported pathways only (Table S1) used to leave precision at 1.0 whatever was predicted."""
+    prediction_csv = tmp_path / "pred.csv"
+    truth_json = tmp_path / "truth.json"
+    pd.DataFrame({"pathway_id": ["hsa04350", "hsa04910", "hsa05200"],
+                  "predicted_positive": [True, True, True]}).to_csv(prediction_csv, index=False)
+    _write_truth(truth_json, [
+        {"pathway_id": "hsa04350", "description": "TGF-beta signaling", "indicator": "YES", "is_positive": True},
+        {"pathway_id": "hsa04010", "description": "MAPK signaling", "indicator": "YES", "is_positive": True},
+    ])
+
+    payload = score_pathway_f1(prediction_csv=prediction_csv, pathway_truth_json=truth_json)
+
+    assert (payload["tp"], payload["fp"], payload["fn"]) == (1, 2, 1)
+    assert payload["fp_unlisted"] == 2
+    assert payload["precision"] == 1 / 3
+
+
+def test_a_pathway_the_table_marks_unknown_counts_neither_way(tmp_path):
+    prediction_csv = tmp_path / "pred.csv"
+    truth_json = tmp_path / "truth.json"
+    pd.DataFrame({"pathway_id": ["hsa04350", "hsa04520", "hsa04920"],
+                  "predicted_positive": [True, True, True]}).to_csv(prediction_csv, index=False)
+    _write_truth(truth_json, [
+        {"pathway_id": "hsa04350", "description": "TGF-beta signaling", "indicator": "Yes", "is_positive": True},
+        {"pathway_id": "hsa04520", "description": "Adherens junction", "indicator": "Unkown", "is_positive": False},
+        {"pathway_id": "hsa04920", "description": "Adipocytokine signaling", "indicator": "No", "is_positive": False},
+    ])
+
+    payload = score_pathway_f1(prediction_csv=prediction_csv, pathway_truth_json=truth_json)
+
+    # Unknown: excluded; No: false positive; nothing unlisted.
+    assert (payload["tp"], payload["fp"], payload["fn"], payload["fp_unlisted"]) == (1, 1, 0, 0)
+
+
+def test_the_hook_scores_each_ipmn_sample_against_its_own_grade():
+    from spatial_explorer.agent_runtime.core8_figures import _CCI_TISSUE_TRUTH
+
+    def pick(name):
+        return next((v for k, v in _CCI_TISSUE_TRUTH.items() if k in name), None)
+
+    assert pick("ipmn_lg1_cci") == "table_s1_ipmn_low_grade_pathway_truth.v1.json"
+    assert pick("ipmn_hg1_cci") == "table_s1_ipmn_high_grade_pathway_truth.v1.json"
+    assert pick("ipmn_pdac3_cci") == "table_s1_ipmn_associated_cancer_pathway_truth.v1.json"
+    assert pick("ipmn_unknown_grade") is None
+
+
+def test_table_s1_splits_into_one_truth_file_per_grade(tmp_path):
+    from _artifacts import missing_artifacts
+
+    xlsx = "data/functions/cci/paper/13059_2026_4063_MOESM2_ESM.xlsx"
+    if missing_artifacts(xlsx):
+        import pytest
+
+        pytest.skip(f"local paper supplement not present: {xlsx}")
+    from spatial_explorer.core5.cci_metrics import extract_ipmn_section_truth
+
+    written = extract_ipmn_section_truth(moesm_xlsx=Path(xlsx), out_dir=tmp_path)
+    counts = {json.loads(p.read_text())["section"]: json.loads(p.read_text())["pathway_count"] for p in written}
+    assert counts == {"IPMN Associated Cancer": 7, "IPMN High Grade": 8, "IPMN Low Grade": 3}
+
+
+def test_enriched_pathways_outside_the_truth_table_reach_the_scorer():
+    """Building prediction rows for the truth universe only dropped every enriched pathway the
+    table does not list -- so the scorer never saw them and IPMN precision stayed 1.0."""
+    from spatial_explorer.core5.cci_metrics import _kegg_predictions_from_enriched
+
+    truth = [{"pathway_id": "hsa04350", "description": "TGF-beta signaling"},
+             {"pathway_id": "hsa04010", "description": "MAPK signaling"}]
+    enriched = ["TGF-beta signaling pathway_Homo sapiens_hsa04350",
+                "Insulin signaling pathway_Homo sapiens_hsa04910"]
+
+    rows = _kegg_predictions_from_enriched(enriched, truth)
+
+    by_id = {r["pathway_id"]: r["predicted_positive"] for r in rows}
+    assert by_id == {"hsa04350": True, "hsa04010": False, "kegg04910": True}
+
+
+def test_lr_genes_come_from_symbol_columns_when_the_database_names_complexes():
+    from spatial_explorer.core5.cci_metrics import _extract_lr_genes
+
+    frame = pd.DataFrame({"ligand": ["Tgfb2"], "receptor": ["TGFbR1_R2"],
+                          "ligand_symbol": ["Tgfb2"], "receptor_symbol": ["Tgfbr1, Tgfbr2"]})
+    assert _extract_lr_genes(frame) == ["TGFB2", "TGFBR1", "TGFBR2"]
+    # a side without a symbol column still falls back to its own name column
+    assert _extract_lr_genes(frame.drop(columns=["ligand_symbol"])) == ["TGFB2", "TGFBR1", "TGFBR2"]

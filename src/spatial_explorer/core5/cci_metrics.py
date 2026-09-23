@@ -112,6 +112,62 @@ def extract_pathway_truth(*, moesm_xlsx: Path, sheet_name: str, out_json: Path) 
     return out_json
 
 
+# Table S1 is sectioned by lesion grade; each section lists that grade's literature-supported
+# pathways (the grades of the LG1 / HG1 / PDAC3 samples in Fig 3B).
+IPMN_SECTION_SLUGS = {
+    "IPMN Low Grade": "ipmn_low_grade",
+    "IPMN High Grade": "ipmn_high_grade",
+    "IPMN Associated Cancer": "ipmn_associated_cancer",
+}
+
+
+def ipmn_section_truth_filename(section_slug: str) -> str:
+    return f"table_s1_{section_slug}_pathway_truth.v1.json"
+
+
+def extract_ipmn_section_truth(*, moesm_xlsx: Path, out_dir: Path, sheet_name: str = "Table S1") -> list[Path]:
+    """Split Table S1 into one supported-pathway truth file per IPMN lesion grade.
+
+    The sheet is a stack of sections -- a title row ("IPMN Low Grade", ...) followed by
+    ``hsaNNNNN | pathway name`` rows. Merging them into one table scored every IPMN sample
+    against the other grades' pathways too. Every listed row is supported for its grade.
+    """
+    frame = pd.read_excel(moesm_xlsx, sheet_name=sheet_name, header=None)
+    sections: dict[str, list[dict[str, Any]]] = {}
+    current: str | None = None
+    for _, row in frame.iterrows():
+        first = row.iloc[0]
+        second = row.iloc[1] if len(row) > 1 else None
+        if isinstance(first, str) and first.strip() in IPMN_SECTION_SLUGS:
+            current = first.strip()
+            sections[current] = []
+            continue
+        if current and isinstance(first, str) and first.strip().lower().startswith("hsa") and not pd.isna(second):
+            sections[current].append(
+                {"pathway_id": first.strip(), "description": str(second).strip(),
+                 "indicator": "YES", "is_positive": True}
+            )
+    missing = sorted(set(IPMN_SECTION_SLUGS) - set(sections))
+    if missing:
+        raise ValueError(f"{sheet_name} is missing IPMN sections: {missing}")
+    written = []
+    for section, rows in sections.items():
+        out_json = out_dir / ipmn_section_truth_filename(IPMN_SECTION_SLUGS[section])
+        payload = {
+            "schema_version": "cell_communication_pathway_truth.v1",
+            "source_xlsx": moesm_xlsx.as_posix(),
+            "sheet_name": sheet_name,
+            "section": section,
+            "pathway_count": len(rows),
+            "positive_count": len(rows),
+            "pathways": rows,
+        }
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        written.append(out_json)
+    return written
+
+
 def _interaction_terms(row: pd.Series) -> set[str]:
     values = []
     for column in ("ligand", "receptor", "interaction", "pair"):
@@ -822,31 +878,49 @@ def score_pathway_f1(
         for key in keys:
             pred_lookup[key] = record
 
+    # Benchmarking-CCI (Genome Biol 2026, Evaluation metrics eq. 1): a false positive is a
+    # predicted pathway that lacks literature support. Rows the table marks uncertain
+    # (Unknown / Not Directly) count neither way; a predicted pathway the table does not
+    # list at all lacks support too, so it is a false positive. Counting only the table's
+    # own negative rows left IPMN (Table S1 lists supported pathways only) at precision 1.0.
+    # See docs/tier2/prereg/cci_scorer_alignment_20260923.md.
     evaluated = []
     tp = fp = fn = tn = 0
+    matched_records: set[int] = set()
     for truth_row in truth_rows:
         keys = _truth_keys(truth_row)
         prediction = next((pred_lookup[key] for key in keys if key in pred_lookup), None)
+        if prediction is not None:
+            matched_records.add(id(prediction))
         predicted_positive = bool(prediction["predicted_positive"]) if prediction else False
         truth_positive = bool(truth_row.get("is_positive"))
+        uncertain = (not truth_positive) and _truth_row_uncertain(truth_row)
         if predicted_positive and truth_positive:
             tp += 1
-        elif predicted_positive and not truth_positive:
+        elif predicted_positive and not uncertain:
             fp += 1
         elif not predicted_positive and truth_positive:
             fn += 1
-        else:
+        elif not predicted_positive:
             tn += 1
         evaluated.append(
             {
                 "pathway_id": truth_row.get("pathway_id"),
                 "description": truth_row.get("description"),
                 "truth_positive": truth_positive,
+                "truth_uncertain": uncertain,
                 "predicted_positive": predicted_positive,
                 "matched": prediction is not None,
                 "score": prediction.get("score") if prediction else None,
             }
         )
+    unique_records = {id(record): record for record in pred_lookup.values()}
+    fp_unlisted = sum(
+        1
+        for key, record in unique_records.items()
+        if record["predicted_positive"] and key not in matched_records
+    )
+    fp += fp_unlisted
 
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
@@ -880,8 +954,11 @@ def score_pathway_f1(
         "n_matched_truth_pathways": int(sum(1 for row in evaluated if row["matched"])),
         "tp": int(tp),
         "fp": int(fp),
+        "fp_unlisted": int(fp_unlisted),
         "fn": int(fn),
         "tn": int(tn),
+        "fp_rule": "predicted pathways without literature support, unlisted ones included; "
+                   "rows marked Unknown / Not Directly excluded (prereg cci_scorer_alignment_20260923)",
         "precision": float(precision),
         "recall": float(recall),
         "f1": float(f1),
@@ -964,6 +1041,13 @@ def _prediction_keys(row: pd.Series, *, id_col: str | None, desc_col: str | None
         if value:
             keys.append(("description", value))
     return keys
+
+
+_UNCERTAIN_INDICATORS = {"unknown", "unkown", "not directly", "not_directly", "uncertain"}
+
+
+def _truth_row_uncertain(row: dict[str, Any]) -> bool:
+    return str(row.get("indicator") or "").strip().lower() in _UNCERTAIN_INDICATORS
 
 
 def _truth_keys(row: dict[str, Any]) -> list[tuple[str, str]]:
@@ -1149,9 +1233,18 @@ def _native_pathway_text_containment_blocked(native_text: str, truth_text: str) 
 # mmuNNNNN). Reuses score_pathway_f1 for the proven TP/FP/FN/precision/recall/F1 over the universe.
 
 def _extract_lr_genes(cci_df: pd.DataFrame, *, uppercase: bool = True) -> list[str]:
-    """Unique ligand+receptor gene symbols from a CCI interaction table (complexes split)."""
+    """Unique ligand+receptor gene symbols from a CCI interaction table (complexes split).
+
+    Symbol columns win when present: CellChat databases put complex names (TGFbR1_R2) in the
+    ligand/receptor columns, which would split into non-genes.
+    """
     genes: set[str] = set()
-    for col in ("ligand", "receptor", "Ligand", "Receptor", "ligand_complex", "receptor_complex"):
+    columns: list[str] = []
+    for side in ("ligand", "receptor"):
+        symbol_cols = [c for c in (f"{side}_symbol", f"{side}.symbol") if c in cci_df.columns]
+        name_cols = [c for c in (side, side.capitalize(), f"{side}_complex") if c in cci_df.columns]
+        columns.extend(symbol_cols or name_cols)
+    for col in columns:
         if col in cci_df.columns:
             for value in cci_df[col].dropna():
                 for gene in re.split(r"[+_|&,/ ]+", str(value)):
@@ -1168,30 +1261,43 @@ def _kegg_number(text: Any) -> str | None:
 
 
 def _kegg_predictions_from_enriched(enriched_terms, truth_pathways) -> list[dict[str, Any]]:
-    """Mark each truth pathway predicted_positive iff its KEGG number is in the enriched set.
+    """Scorer-ready prediction rows for every enriched KEGG pathway.
 
-    Matching by KEGG number reconciles species (enriched human hsaNNNNN marks the mouse truth
-    mmuNNNNN). Returns scorer-ready rows (pathway_id + description + predicted_positive) covering
-    the full truth universe, so score_pathway_f1 computes TP/FP/FN over exactly that universe.
+    Truth pathways are marked predicted_positive iff their KEGG number was enriched (matching
+    by number reconciles species: enriched human hsaNNNNN marks the mouse truth mmuNNNNN).
+    Enriched pathways the truth table does not list are appended as positive predictions:
+    they were predicted and lack literature support, which is a false positive by the
+    paper's definition. Returning only the truth universe dropped them before scoring and
+    kept IPMN (Table S1 lists supported pathways only) at precision 1.0.
     """
     enriched_nums = {_kegg_number(term) for term in enriched_terms}
     enriched_nums.discard(None)
     rows: list[dict[str, Any]] = []
+    truth_nums: set[str] = set()
     for pathway in truth_pathways:
         num = _kegg_number(pathway.get("pathway_id") or pathway.get("description") or "")
+        if num:
+            truth_nums.add(num)
         rows.append({
             "pathway_id": pathway.get("pathway_id"),
             "description": pathway.get("description"),
             "predicted_positive": bool(num and num in enriched_nums),
         })
+    for term in sorted(str(t) for t in enriched_terms):
+        num = _kegg_number(term)
+        if num and num not in truth_nums:
+            truth_nums.add(num)          # one row per KEGG number
+            rows.append({"pathway_id": f"kegg{num}", "description": term, "predicted_positive": True})
     return rows
 
 
 def score_cci_pathway_f1_via_kegg_enrichment(
     *,
-    cci_csv: Path,
+    cci_csv: Path | None = None,
     pathway_truth_json: Path,
     kegg_gmt: Path,
+    cci_rows: pd.DataFrame | None = None,
+    background_genes: Any = None,
     out_json: Path | None = None,
     out_pred_csv: Path | None = None,
     adj_pvalue: float = 0.05,
@@ -1213,8 +1319,16 @@ def score_cci_pathway_f1_via_kegg_enrichment(
 
     import gseapy as gp
 
-    cci = pd.read_csv(cci_csv)
+    # Paper (Methods, Pathway enrichment): input = LR genes of the pairs meeting the method's
+    # significance threshold; background = every LR gene the method evaluated on the dataset.
+    # See docs/tier2/prereg/cci_enrichment_alignment_20260923.md.
+    cci = cci_rows if cci_rows is not None else pd.read_csv(cci_csv)
+    if "significant" in cci.columns:
+        cci = cci[cci["significant"].astype(str).str.strip().str.lower().isin({"true", "1", "1.0"})]
     genes = _extract_lr_genes(cci, uppercase=True)
+    background: Any = background_size
+    if background_genes is not None:
+        background = {str(g).upper() for g in background_genes}
     truth = json.loads(Path(pathway_truth_json).read_text(encoding="utf-8"))
     truth_pathways = truth.get("pathways", [])
     if not isinstance(truth_pathways, list) or not truth_pathways:
@@ -1223,10 +1337,11 @@ def score_cci_pathway_f1_via_kegg_enrichment(
     enriched_terms: list[str] = []
     if genes:
         results = gp.enrichr(
-            gene_list=genes, gene_sets=str(kegg_gmt), outdir=None, background=background_size
+            gene_list=genes, gene_sets=str(kegg_gmt), outdir=None, background=background
         ).results
-        sig = results[pd.to_numeric(results["Adjusted P-value"], errors="coerce") < adj_pvalue]
-        enriched_terms = [str(t) for t in sig["Term"].tolist()]
+        if results is not None and not results.empty:
+            sig = results[pd.to_numeric(results["Adjusted P-value"], errors="coerce") < adj_pvalue]
+            enriched_terms = [str(t) for t in sig["Term"].tolist()]
 
     preds = _kegg_predictions_from_enriched(enriched_terms, truth_pathways)
     pred_frame = pd.DataFrame(preds)
@@ -1248,6 +1363,11 @@ def score_cci_pathway_f1_via_kegg_enrichment(
     payload["scoring_method"] = "kegg_enrichment_pathway_f1"
     payload["evidence_level"] = "paper_aligned_kegg_enrichment_pathway_f1"
     payload["n_lr_genes"] = len(genes)
+    payload["n_significant_pairs"] = int(len(cci))
+    payload["enrichment_background"] = (
+        "evaluated_lr_genes" if isinstance(background, set) else f"genome_{background_size}"
+    )
+    payload["n_background_genes"] = len(background) if isinstance(background, set) else int(background_size)
     payload["n_enriched_kegg_pathways"] = len(enriched_terms)
     payload["kegg_gmt"] = str(kegg_gmt)
     payload["dataset_id"] = dataset_id

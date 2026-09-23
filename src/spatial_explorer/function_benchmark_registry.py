@@ -184,13 +184,16 @@ def _cci_entries() -> dict[str, dict[str, object]]:
             "loader_kind": "h5ad_direct",
             "platform": "visium",
             "ground_truth_col": "cell_type",
-            "cci_truth": f"{CCI_TRUTH}/table_s1_pathway_truth.v1.json",
+            # Table S1 section for this sample's grade (LG1 low grade, PDAC3 associated cancer).
+            "cci_truth": f"{CCI_TRUTH}/table_s1_"
+                         + {"LG1": "ipmn_low_grade", "PDAC3": "ipmn_associated_cancer"}[sample]
+                         + "_pathway_truth.v1.json",
             "tissue_type": "pancreas",
             "tissue_context": f"Human pancreas IPMN sample {sample} (10x Visium, Benchmarking-CCI Fig 3B)",
             "paper_summary": (
                 f"Benchmarking-CCI IPMN single sample {sample} (Fig 3B, single-sample scope — not the "
                 "S33B grade average). obs['cell_type'] + 10 RCTD fraction columns; metric = pathway "
-                "F1 vs Table S1 (IPMN associated cancer, 18 pathways)."
+                "F1 vs the Table S1 section for this sample's lesion grade."
             ),
             "native_obs_cols": ["x", "y", "cell", "cell_type"],
         }

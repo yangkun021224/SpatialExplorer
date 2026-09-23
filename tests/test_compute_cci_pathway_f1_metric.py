@@ -32,11 +32,31 @@ def _synth_truth_s3(truth_dir):
     (truth_dir / "table_s3_pathway_truth.v1.json").write_text(json.dumps(truth), encoding="utf-8")
 
 
-def _write_spacci_interactions(out_dir, ligands, receptors):
+# Evaluated but not significant: keeps the enrichment background wider than the query, as a real
+# SpaCCI run does (the paper's background is every LR gene the method tested).
+_UNTESTED_PAD = [(f"Pad{i}l", f"Pad{i}r") for i in range(13)]
+
+
+def _write_spacci_interactions(out_dir, ligands, receptors, *, not_significant=_UNTESTED_PAD, raw=True):
+    """What the SpaCCI adapter leaves behind: the capped common table, the raw tested table, the JSON."""
     d = out_dir / "csv" / "cell_communication_adapter_bridge" / "spacci"
     d.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({"ligand": ligands, "receptor": receptors}).to_csv(
+    pairs = [(lig, rec, 0.001) for lig, rec in zip(ligands, receptors)]
+    pairs += [(lig, rec, 0.5) for lig, rec in not_significant]
+    pd.DataFrame({"ligand": [p[0] for p in pairs], "receptor": [p[1] for p in pairs],
+                  "significant": [p[2] < 0.05 for p in pairs]}).to_csv(
         d / "spacci_global_result.v1.csv", index=False)
+    if not raw:
+        return d
+    pd.DataFrame({
+        "Cell_type_Ligand": "A", "Cell_type_Receptor": "B",
+        "interaction_name": [f"{lig}-{rec}" for lig, rec, _ in pairs],
+        "pathway_name": "Signaling", "strength": 0.01,
+        "PValue": [p for _, _, p in pairs], "adjusted.PValue": [p for _, _, p in pairs],
+    }).to_csv(d / "spacci_raw_pvalue_df.csv", index=False)
+    (d / "cci_result.v1.json").write_text(json.dumps({"pvalue_threshold": 0.05, "generic_pvalue_exposed": True}),
+                                          encoding="utf-8")
+    return d
 
 
 def test_computes_pathway_f1_for_mosta_with_matching_truth(tmp_path):
@@ -89,3 +109,73 @@ def test_never_raises_on_bad_inputs(tmp_path):
     figs, records = compute_cci_pathway_f1_metric(
         out_dir, truth_dir=truth_dir, kegg_gmt=tmp_path / "does_not_exist.gmt")
     assert figs == [] and records == []
+
+
+def test_ipmn_sample_uses_its_grade_and_counts_unlisted_enriched_pathways(tmp_path):
+    """Table S1 lists supported pathways only; an enriched pathway it does not list is a false positive."""
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "ipmn_lg1_cci"
+    # Notch1/Dll1 enrich Notch (listed, supported); Wnt1/Fzd1 enrich Wnt (not listed for this grade)
+    _write_spacci_interactions(out_dir, ["Notch1", "Wnt1"], ["Dll1", "Fzd1"])
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir()
+    truth = {"schema_version": "cell_communication_pathway_truth.v1", "sheet_name": "Table S1",
+             "section": "IPMN Low Grade",
+             "pathways": [{"pathway_id": "hsa04330", "description": "Notch signaling pathway",
+                           "indicator": "YES", "is_positive": True}]}
+    (truth_dir / "table_s1_ipmn_low_grade_pathway_truth.v1.json").write_text(json.dumps(truth), encoding="utf-8")
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+
+    figs, records = compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt)
+
+    assert len(records) == 1
+    rec = records[0]
+    assert rec["truth_table"] == "table_s1_ipmn_low_grade_pathway_truth.v1.json"
+    assert (rec["tp"], rec["fp"], rec["fp_unlisted"], rec["fn"]) == (1, 1, 1, 0)
+    assert rec["precision"] == pytest.approx(0.5)
+    assert float(rec["agent_value"]) == pytest.approx(2 / 3, abs=1e-3)
+
+
+def test_enrichment_background_is_the_genes_the_method_evaluated(tmp_path):
+    """Every evaluated gene is significant -> query == background -> nothing can be enriched."""
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "mosta_e105_cci"
+    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], not_significant=[])
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+
+    figs, records = compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt)
+
+    rec = records[0]
+    assert rec["enrichment_background"] == "evaluated_lr_genes"
+    assert rec["n_background_genes"] == 4
+    assert rec["n_enriched_kegg_pathways"] == 0
+    assert rec["tp"] == 0 and float(rec["agent_value"]) == 0.0
+
+
+def test_non_significant_pairs_never_enter_the_enrichment_input(tmp_path):
+    """The capped table pads with non-significant rows; those Wnt genes must not be enriched."""
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "ipmn_lg1_cci"
+    _write_spacci_interactions(out_dir, ["Notch1", "Jag1"], ["Dll1", "Notch2"],
+                               not_significant=[("Wnt1", "Fzd1"), ("Wnt3a", "Lrp6"), ("Cdk1", "Cdk2")])
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir()
+    truth = {"sheet_name": "Table S1", "pathways": [
+        {"pathway_id": "hsa04330", "description": "Notch signaling pathway", "indicator": "YES", "is_positive": True}]}
+    (truth_dir / "table_s1_ipmn_low_grade_pathway_truth.v1.json").write_text(json.dumps(truth), encoding="utf-8")
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+
+    figs, records = compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt)
+
+    rec = records[0]
+    assert rec["n_significant_pairs"] == 2 and rec["n_evaluated_pairs"] == 5
+    assert (rec["tp"], rec["fp"], rec["fn"]) == (1, 0, 0)
+
+
+def test_no_metric_without_the_methods_tested_set(tmp_path):
+    """No raw tested table (e.g. SpatialDM's bounded smoke) -> no number, not a genome-background one."""
+    pytest.importorskip("gseapy")
+    out_dir = tmp_path / "mosta_e105_cci"
+    _write_spacci_interactions(out_dir, ["Tgfb1", "Notch1"], ["Tgfbr1", "Dll1"], raw=False)
+    truth_dir = tmp_path / "truth"; truth_dir.mkdir(); _synth_truth_s3(truth_dir)
+    gmt = tmp_path / "kegg.gmt"; _synth_kegg_gmt(gmt)
+    assert compute_cci_pathway_f1_metric(out_dir, truth_dir=truth_dir, kegg_gmt=gmt) == ([], [])
