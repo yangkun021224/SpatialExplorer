@@ -37,3 +37,10 @@ n_celltypes 到 3×n_celltypes 的全部主题数并挑最好的。保真表加 
 仅 `--benchmark`），停掉旧车道，用新配置在 `outputs/full_20260923_deconv_stride_default/` 重跑；集成使用新配置的 STRIDE。
 依据是源码默认值，不是分数；旧配置的 16 个结果保留作记录。细胞类型多的数据集（如 dataset1）要训练很多个模型，
 可能超出 3600 s 预算，照记。
+
+## 补充（2026-09-23 18:0x，RCTD 车道跑到 8/32 时）
+
+RCTD 全量结果一致低于论文同方法（PCC 0.60–0.81 对 0.72–0.89，逐数据集差 0.06–0.14）。SpatialBenchmarking 自己的
+`Codes/Deconvolution/RCTD_pipeline.r` 用 `run.RCTD(myRCTD, doublet_mode = 'full')`，适配器默认 `doublet`（每 spot 至多两种细胞）。
+`--benchmark` 下反卷积 RCTD 改为 `full`（依据是基准自己的脚本，不是分数），停掉旧车道，
+在 `outputs/full_20260923_deconv_rctd_full/` 重跑全部 32 个；集成使用 full 模式的 RCTD。R 桥接超时同时提到 3500 s。
