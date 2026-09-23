@@ -2115,3 +2115,27 @@ def test_berglund_factors_are_named_after_the_best_matching_reference_type(monke
     assert payload["label_column"] == "celltype_subset"
     assert matrix.iloc[0]["A"] == pytest.approx(0.8) and matrix.iloc[0]["B"] == pytest.approx(0.2)
     assert matrix.iloc[3]["B"] == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("env_value, expected", [("default", [2, 3, 4, 5, 6]), ("", [2])])
+def test_stride_ntopics_default_follows_the_stride_source(monkeypatch, tmp_path, env_value, expected):
+    """STRIDE's Deconvolution.py trains n_celltypes..3*n_celltypes topics when --ntopics is not given."""
+    spatial_path, reference_path = tmp_path / "spatial.h5ad", tmp_path / "reference.h5ad"
+    ad.AnnData(X=np.random.default_rng(1).poisson(2, size=(6, 5)),
+               obs=pd.DataFrame(index=[f"spot{i}" for i in range(6)]),
+               var=pd.DataFrame(index=[f"G{i}" for i in range(5)])).write_h5ad(spatial_path)
+    ad.AnnData(X=np.random.default_rng(2).poisson(3, size=(10, 5)),
+               obs=pd.DataFrame({"celltype_subset": ["A"] * 5 + ["B"] * 5}, index=[f"cell{i}" for i in range(10)]),
+               var=pd.DataFrame(index=[f"G{i}" for i in range(5)])).write_h5ad(reference_path)
+    seen = {}
+
+    def fake_deconvolve(**kwargs):
+        seen["ntopics"] = list(kwargs["ntopics_list"])
+        pd.DataFrame([[0.5, 0.5]] * 3, index=["spot0", "spot1", "spot2"], columns=["A", "B"]).to_csv(
+            Path(kwargs["out_dir"]) / f"{kwargs['out_prefix']}_spot_celltype_frac.txt", sep="\t")
+
+    monkeypatch.setattr("spatial_explorer.core5.deconvolution_adapters._run_stride_deconvolve", fake_deconvolve)
+    monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_STRIDE_NTOPICS", env_value)
+    run_stride_deconvolution_adapter(spatial_h5ad=spatial_path, reference_h5ad=reference_path,
+                                     out_dir=tmp_path / "stride", max_spots=3, max_reference_cells=8, max_genes=5)
+    assert seen["ntopics"] == expected

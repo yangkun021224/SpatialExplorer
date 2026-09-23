@@ -28,3 +28,12 @@ SpatialDWLS 全量逐数据集复现了论文（PCC 差值中位数 +0.005），
 
 若集成的 PCC 差距中位数比 SpatialDWLS 单独至少好 0.01，且 JSD 不变差，则另立预注册把"多工具等权集成"
 改成智能体反卷积步骤的默认做法；否则记录结果，保持现状。不据结果改集成规则。
+
+## 补充（2026-09-23 16:3x，STRIDE 车道跑到 16/32 时）
+
+STRIDE 全量结果远低于论文同方法（如 dataset3 PCC 0.47 对 0.86、dataset16 0.52 对 0.93）。查到适配器只训练
+"主题数 = 细胞类型数"一个模型（有界冒烟设置），而 STRIDE 源码 `Deconvolution.py` 在不给 `--ntopics` 时训练
+n_celltypes 到 3×n_celltypes 的全部主题数并挑最好的。保真表加 Tier-2 条目 `DECONV_STRIDE_NTOPICS=default`（按源码默认，
+仅 `--benchmark`），停掉旧车道，用新配置在 `outputs/full_20260923_deconv_stride_default/` 重跑；集成使用新配置的 STRIDE。
+依据是源码默认值，不是分数；旧配置的 16 个结果保留作记录。细胞类型多的数据集（如 dataset1）要训练很多个模型，
+可能超出 3600 s 预算，照记。

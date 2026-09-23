@@ -2575,13 +2575,13 @@ def run_stride_deconvolution_adapter(
     )
     source_root = Path(os.environ.get("SPATIAL_EXPLORER_STRIDE_SOURCE_ROOT", DEFAULT_STRIDE_SOURCE_ROOT.as_posix()))
     out_prefix = "stride"
-    ntopics = ntopics or [
-        int(value)
-        for value in os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_NTOPICS", "").split()
-        if value.strip()
-    ]
+    ntopics_env = os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_NTOPICS", "").strip()
+    n_cell_types = int(reference.obs[label_column].astype(str).nunique())
+    if not ntopics and ntopics_env.lower() == "default":
+        # STRIDE's own default (Deconvolution.py): train n_celltypes..3*n_celltypes topics, keep the best
+        ntopics = list(range(max(2, n_cell_types), 3 * max(2, n_cell_types) + 1))
+    ntopics = ntopics or [int(value) for value in ntopics_env.split() if value.strip().isdigit()]
     if not ntopics:
-        n_cell_types = int(reference.obs[label_column].astype(str).nunique())
         ntopics = [max(2, n_cell_types)]
     os.environ.setdefault("MPLBACKEND", "Agg")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

@@ -147,6 +147,8 @@ _PAPER_CONFIG: tuple[_Entry, ...] = (
     # std-poisson src/main.cpp defaults (--types 20, --iter 2000): hours of Gibbs sampling
     _Entry("DECONV_BERGLUND_ITERATIONS", 2000, 2, None, "Berglund std-poisson iterations 10->2000 (source default)"),
     _Entry("DECONV_BERGLUND_FACTORS", 20, 2, None, "Berglund std-poisson types 3->20 (source default)"),
+    # STRIDE Deconvolution.py: no --ntopics -> n_celltypes..3*n_celltypes, best one kept (2n+1 LDA fits)
+    _Entry("DECONV_STRIDE_NTOPICS", "default", 2, None, "STRIDE ntopics [n] -> source default range n..3n"),
     _Entry("SCVI_EPOCHS", 400, 2, None, "scVI epochs (GPU)"),
     _Entry("SCANVI_EPOCHS", 400, 2, None, "scANVI epochs (GPU)"),
 )
