@@ -94,6 +94,9 @@ _PAPER_CONFIG: tuple[_Entry, ...] = (
     # deconv CARD paper QC cutoffs
     _Entry("DECONV_CARD_MIN_COUNT_GENE", 100, 1, 50_000, "CARD minCountGene paper"),
     _Entry("DECONV_CARD_MIN_COUNT_SPOT", 5, 1, 50_000, "CARD minCountSpot paper"),
+    # STdeconvolve vignette: fitLDA(Ks = seq(2, 9)), getBetaTheta(perc.filt = 0.05)
+    _Entry("DECONV_STDECONVOLVE_MAX_K", 9, 1, 50_000, "STdeconvolve Ks 2:4 -> 2:9 (vignette)"),
+    _Entry("DECONV_STDECONVOLVE_PERC_FILT", 0.05, 1, 50_000, "STdeconvolve perc.filt 0 -> 0.05 (vignette)"),
     # cell_type STAMapper — the proven 0.8843 config (--benchmark values, size-gated default)
     _Entry("STAMAPPER_EPOCHS", 60, 1, 50_000, "STAMapper epochs 20->60 (proven)"),
     _Entry("STAMAPPER_N_PASS", 8, 1, 50_000, "STAMapper n_pass 5->8"),
@@ -141,6 +144,9 @@ _PAPER_CONFIG: tuple[_Entry, ...] = (
     _Entry("DECONV_STEREOSCOPE_ST_EPOCHS", 20000, 2, None, "stereoscope st epochs (GPU)"),
     _Entry("DECONV_DESTVI_EPOCHS", 2000, 2, None, "DestVI spatial epochs (GPU)"),
     _Entry("DECONV_CONDSCVI_EPOCHS", 300, 2, None, "DestVI reference epochs (GPU)"),
+    # std-poisson src/main.cpp defaults (--types 20, --iter 2000): hours of Gibbs sampling
+    _Entry("DECONV_BERGLUND_ITERATIONS", 2000, 2, None, "Berglund std-poisson iterations 10->2000 (source default)"),
+    _Entry("DECONV_BERGLUND_FACTORS", 20, 2, None, "Berglund std-poisson types 3->20 (source default)"),
     _Entry("SCVI_EPOCHS", 400, 2, None, "scVI epochs (GPU)"),
     _Entry("SCANVI_EPOCHS", 400, 2, None, "scANVI epochs (GPU)"),
 )
