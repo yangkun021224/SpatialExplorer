@@ -1185,6 +1185,11 @@ gene_spot_df <- gene_spot_df[, setdiff(colnames(gene_spot_df), "gene"), drop = F
 for (j in seq_len(ncol(gene_spot_df))) {
   gene_spot_df[, j] <- as.numeric(gene_spot_df[, j])
 }
+# Benchmarking-CCI's SpaCCI tutorial scales each spot to 10,000 before running SpaCCI:
+#   gene_spot_df <- t(t(gene_spot_df)/library.size) * 10000
+library.size <- colSums(gene_spot_df)
+gene_spot_df <- as.data.frame(t(t(gene_spot_df) / library.size) * 10000)
+gene_spot_df[is.na(gene_spot_df)] <- 0
 cell_prop_df <- read.csv(cell_prop_csv, check.names = FALSE)
 rownames(cell_prop_df) <- cell_prop_df$Spot_ID
 cell_prop_df <- cell_prop_df[, setdiff(colnames(cell_prop_df), "Spot_ID"), drop = FALSE]
