@@ -186,3 +186,17 @@ mouse_VISp（需问 SDMBench 作者或剔除）；11 个半合成数据集要不
   （反卷积 32 个、SVG 50 个也是模拟数据，但那是基准作者连同基线一起发布的同一份数据，不受此限。）
 
 至此 5 个功能（细胞通讯 / 反卷积 / SDD / SVG / 细胞类型）的数据与基线均已冻结，本清单关闭。
+
+---
+
+## 九、可选：Nicheformer 预训练权重（2026-09-23，工具接入矩阵发现）
+
+**只在重开 SDD 扩池时才需要**：nicheformer 不在冻结的 SDD 工具池里（决策见 `integration_20260923.md` 决策 2），
+接入矩阵里它是 24 个 SDD 工具中唯一因缺文件没跑起来的。
+
+| 项 | 内容 |
+|---|---|
+| 下载 | Mendeley Data：https://data.mendeley.com/preview/87gm9hrgm8?a=d95a6dde-e054-4245-a7eb-0522d6ea7dff |
+| 出处 | 仓库内 nicheformer 官方 README 的 *Pretraining weights* 一节（`baselines/tools_src/nicheformer-main/README.md`） |
+| 找什么 | Nicheformer 预训练模型的 checkpoint（`.ckpt` 文件） |
+| 放哪里 | `baselines/tools_src/nicheformer-main/data/pretrained_models/nicheformer.ckpt`，或用环境变量 `SE_NICHEFORMER_CHECKPOINT` 指向它 |
