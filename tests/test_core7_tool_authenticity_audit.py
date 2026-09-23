@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -108,6 +110,8 @@ def test_core7_authenticity_audit_downgrades_high_risk_route_evidence(tmp_path):
     assert squidpy["real_algorithm_execution"] == "not_independent_tool"
 
 
+# The fresh-rerun evidence this classifies against lived in a pruned run directory.
+@requires_artifacts('outputs/core7_realdata_rerun_full_20260608_1200')
 def test_core7_authenticity_audit_current_matrix_has_expected_scope():
     audit = build_core7_authenticity_audit(
         Path("."),

@@ -17,7 +17,7 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+          "path": "data/targets/sdd/sdd_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
@@ -89,28 +89,28 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+          "path": "data/targets/sdd/sdd_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample1",
+          "path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample1",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample2",
+          "path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample2",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/SDD/iSTBench/iSTBench_dataset/Data/DLPFC_sample3",
+          "path": "data/benchmarks/istbench/data/iSTBench_dataset/Data/DLPFC_sample3",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -175,14 +175,14 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/svg/svg_target_to_beat.csv",
+          "path": "data/targets/svg/svg_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+          "path": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -269,14 +269,14 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/svg/svg_target_to_beat.csv",
+          "path": "data/targets/svg/svg_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+          "path": "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -363,7 +363,7 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+          "path": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
@@ -377,7 +377,7 @@
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Cell_Type_Annotation/data/MERFISH_hypothalamic.zip",
+          "path": "data/functions/celltype/raw/MERFISH_hypothalamic",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -434,7 +434,7 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+          "path": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
@@ -448,7 +448,7 @@
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Cell_Type_Annotation/data/MERFISH_retina.zip",
+          "path": "data/functions/celltype/raw/MERFISH_retina",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -505,21 +505,21 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+          "path": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+          "path": "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
+          "path": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_metrics.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -578,21 +578,21 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+          "path": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/deconvolution_trials/deconvolution_paper_metrics.v1.json",
+          "path": "data/derived/_audits/deconvolution_trials/deconvolution_paper_metrics.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Deconvolution/data/MERFISH.zip",
+          "path": "data/functions/deconv/raw/archives/MERFISH.zip",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -651,35 +651,35 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+          "path": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
+          "path": "data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/cell_communication_trials/cci_target_comparison.v1.json",
+          "path": "data/derived/_audits/cell_communication_trials/cci_target_comparison.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
+          "path": "data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_spacci_full4_summary_20260605.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/derived/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json",
+          "path": "data/derived/_audits/cell_communication_trials/cci_dlpfc_s36b_cellphonedb_full4_summary_20260605.v1.json",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
@@ -738,21 +738,21 @@
       "resource_checks": [
         {
           "kind": "target_file",
-          "path": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+          "path": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
           "status": "present",
           "required": true,
           "detail": "paper target table used for scoring/ranking"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Cell_Communication/CCI_Benchmark_Metrics.xlsx",
+          "path": "data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"
         },
         {
           "kind": "local_evidence",
-          "path": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+          "path": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
           "status": "present",
           "required": false,
           "detail": "existing local data/evidence reference from source manifest"

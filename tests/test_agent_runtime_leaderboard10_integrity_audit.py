@@ -135,17 +135,22 @@ def test_leaderboard10_integrity_audit_exposes_paper_source_cautions_separately(
 
     celltype = by_id["celltype_merfish_retina"]
     assert celltype["paper_source_status"] == "source_verified_with_cautions"
-    assert "bounded_baseline_target" in celltype["paper_source_cautions"]
+    # The 2026-09-22 target table re-derivation reclassified the retina baseline
+    # (a figure-estimated boxplot value) from bounded_baseline_target to
+    # excluded_estimate_only; it still has to surface as a caution.
+    assert "excluded_estimate_only" in celltype["paper_source_cautions"]
 
     deconv = by_id["deconv_seqfish_figure3a"]
     assert deconv["paper_source_status"] == "source_verified_with_cautions"
-    assert "paper_baseline_target_new_output_scoring_requires_gt" in deconv[
-        "paper_source_cautions"
-    ]
+    # Re-derived 2026-09-22: the seqFISH+ rows are now
+    # benchmark_unavailable_gt_unpublished (was ..._scoring_requires_gt).
+    assert "benchmark_unavailable_gt_unpublished" in deconv["paper_source_cautions"]
 
+    # 2026-09-22 target re-derivation: MERFISH hypothalamic's STAMapper target is
+    # now "ready" (verified), so it no longer carries a caution.
     assert payload["paper_source_status_counts"] == {
-        "source_verified": 2,
-        "source_verified_with_cautions": 8,
+        "source_verified": 3,
+        "source_verified_with_cautions": 7,
     }
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -122,6 +124,7 @@ def test_core7_real_data_smoke_summary_collects_all_pathway_result_shapes(tmp_pa
     assert rows[("pathway_enrichment", "gsva")]["status"] == "completed"
 
 
+@requires_artifacts('outputs/overnight_20260609_fresh_full70')
 def test_core7_real_data_smoke_summary_current_outputs():
     summary = build_core7_real_data_smoke_summary(
         Path("."),
@@ -149,6 +152,7 @@ def test_core7_real_data_smoke_summary_current_outputs():
     assert rows[("pathway_enrichment", "gseapy")]["evidence_type"] == "pathway_contract_trial"
 
 
+@requires_artifacts('outputs/overnight_20260609_fresh_full70')
 def test_core7_real_data_smoke_summary_script_writes_outputs(tmp_path):
     out_json = tmp_path / "summary.json"
     out_md = tmp_path / "summary.md"

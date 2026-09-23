@@ -1,3 +1,4 @@
+from _artifacts import requires_artifacts
 import json
 from pathlib import Path
 
@@ -154,6 +155,7 @@ def test_arbitrate_sdd_results_uses_non_gt_evidence_when_gt_missing():
     assert report["selected_primary"]["evidence_label"] == "bridge_smoke"
 
 
+@requires_artifacts('outputs/contract_direct_sdd_smoke_benchmarkst_mhypo_0_04_20260602/result.json')
 def test_arbitrate_real_four_contract_outputs():
     expected = {
         "contract_direct_sdd_smoke_benchmarkst_mhypo_0_04_20260602": "banksy_domains",

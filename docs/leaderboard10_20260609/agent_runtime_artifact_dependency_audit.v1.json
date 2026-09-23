@@ -484,8 +484,8 @@
         "docs/leaderboard10_20260609/agent_runtime_execution_manifest.v1.json",
         "docs/leaderboard10_20260609/agent_runtime_cci_prepared_h5ad_manifest.v1.json",
         "docs/leaderboard10_20260609/agent_runtime_scorer_input_manifest_mapping_preview.v1.json",
-        "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
-        "data/datasets/Cell_Communication/data"
+        "data/targets/cell_communication/cell_communication_target_to_beat.csv",
+        "data/functions/cci/raw"
       ],
       "issues": [
         {

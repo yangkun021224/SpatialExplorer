@@ -56,5 +56,8 @@ Rules:
    print(f"VALIDATION: obs_dtypes={{{{c: str(adata.obs[c].dtype) for c in adata.obs.columns}}}}")
    ```
 7. Print "FIX_COMPLETE" at the very end if all fixes succeeded.
+8. NEVER invent data. Coordinates, labels or counts must come from the dataset's own files
+   or columns. If nothing provides real coordinates, do not create obsm['spatial'] (no grids,
+   no random or index-based positions); print "FIX_IMPOSSIBLE: no coordinate source" and stop.
 
 Output ONLY executable Python code. No markdown fences. No explanations.

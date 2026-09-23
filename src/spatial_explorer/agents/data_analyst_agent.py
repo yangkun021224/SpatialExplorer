@@ -93,6 +93,36 @@ class DataAnalystAgent:
             print(f"  [DataAnalystAgent] FAILED: {type(e).__name__}: {e}")
             return adata, PlatformContext.empty(self._platform)
 
+    _COORD_COLUMN_PAIRS = (
+        ("x", "y"), ("X", "Y"), ("imagecol", "imagerow"), ("array_col", "array_row"),
+        ("col", "row"), ("Centroid_X", "Centroid_Y"), ("center_x", "center_y"),
+        ("x_centroid", "y_centroid"), ("spatial_x", "spatial_y"),
+    )
+    _COORD_FILE_HINTS = ("tissue_positions", "position", "coordinate", "coord", "location",
+                         "centroid", "spatial")
+
+    @staticmethod
+    def _only_missing_spatial(issues: list[str]) -> bool:
+        return bool(issues) and all(str(i).startswith("MISSING_SPATIAL") for i in issues)
+
+    def _has_coordinate_source(self, adata: "ad.AnnData") -> bool:
+        """Is there anything real to rebuild obsm['spatial'] from?"""
+        cols = {str(c) for c in adata.obs.columns}
+        if any(a in cols and b in cols for a, b in self._COORD_COLUMN_PAIRS):
+            return True
+        if any(k in adata.obsm for k in ("X_spatial", "spatial_coords", "coords", "spatial3d")):
+            return True
+        data_path = self._data_path
+        if data_path is not None and data_path.is_dir():
+            # Two levels, like KnowledgeBase._list_files: a dataset folder, not a tree walk.
+            for f in list(data_path.glob("*")) + list(data_path.glob("*/*")):
+                name = f.name.lower()
+                if f.is_file() and f.suffix.lower() in {".csv", ".tsv", ".txt", ".parquet", ".gz"} and any(
+                    h in name for h in self._COORD_FILE_HINTS
+                ):
+                    return True
+        return False
+
     def _run_impl(
         self, adata: "ad.AnnData", ground_truth_col: str | None
     ) -> tuple["ad.AnnData", PlatformContext]:
@@ -117,6 +147,18 @@ class DataAnalystAgent:
         print(f"  [DataAnalystAgent] Validation FAILED — {len(result.issues)} issue(s):")
         for issue in result.issues:
             print(f"    - {issue}")
+
+        # Missing coordinates with nothing to recover them from (e.g. SpatialBenchmarking's
+        # simulated spots) cannot be "fixed": the only fix available is to invent them,
+        # which fabricates data. Report it and let the function gating block what needs space.
+        if self._only_missing_spatial(result.issues) and not self._has_coordinate_source(adata):
+            print("  [DataAnalystAgent] Non-spatial input: no coordinate source in obs, obsm or the "
+                  "dataset files -- not attempting a fix (inventing coordinates would fabricate data); "
+                  "functions that need coordinates must be gated")
+            ctx = PlatformContext.from_adata(
+                adata, self._platform, ground_truth_col, validation_status="failed"
+            )
+            return adata, ctx
 
         # Phase 1: Inspect (get detailed diagnostics)
         inspection_output = self._phase_inspect(adata)

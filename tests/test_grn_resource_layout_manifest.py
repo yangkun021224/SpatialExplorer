@@ -1,3 +1,4 @@
+from _artifacts import requires_artifacts
 from scripts.build_grn_resource_layout_manifest import build_manifest, validate_manifest
 
 
@@ -18,6 +19,7 @@ def test_grn_resource_layout_manifest_records_docker_mount_groups():
     assert "do not bake" in mount_groups["scenicplus_resources"]["reason"]
 
 
+@requires_artifacts('outputs/grn_agent_lightcheck_20260607_arboreto_fresh2')
 def test_grn_resource_layout_manifest_validates_current_retained_contracts():
     manifest = build_manifest()
     validation = validate_manifest(manifest)
@@ -34,6 +36,7 @@ def test_grn_resource_layout_manifest_validates_current_retained_contracts():
         assert contract["csv_rows"] == contract["metrics"]["n_edges"]
 
 
+@requires_artifacts('outputs/grn_agent_lightcheck_20260607_arboreto_fresh2')
 def test_grn_resource_layout_manifest_records_scenicplus_rankings_and_contract():
     manifest = build_manifest()
     rankings = [

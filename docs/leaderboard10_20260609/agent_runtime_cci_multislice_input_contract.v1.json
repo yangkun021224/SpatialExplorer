@@ -25,28 +25,28 @@
       "slices": [
         {
           "slice_id": "151507",
-          "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+          "csv_path": "data/functions/cci/raw/DLPFC_151507_exprsn_df.csv",
           "csv_status": "present",
           "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
           "h5ad_status": "present"
         },
         {
           "slice_id": "151508",
-          "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+          "csv_path": "data/functions/cci/raw/DLPFC_151508_exprsn_df.csv",
           "csv_status": "present",
           "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
           "h5ad_status": "present"
         },
         {
           "slice_id": "151509",
-          "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+          "csv_path": "data/functions/cci/raw/DLPFC_151509_exprsn_df.csv",
           "csv_status": "present",
           "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
           "h5ad_status": "present"
         },
         {
           "slice_id": "151510",
-          "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+          "csv_path": "data/functions/cci/raw/DLPFC_151510_exprsn_df.csv",
           "csv_status": "present",
           "h5ad_path": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
           "h5ad_status": "present"

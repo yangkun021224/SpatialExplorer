@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -78,6 +80,8 @@ def test_core7_real_data_rerun_plan_classifies_actions(tmp_path):
     assert squidpy["action"] == "do_not_rerun_as_independent_tool"
 
 
+# The fresh-rerun evidence this classifies against lived in a pruned run directory.
+@requires_artifacts('outputs/core7_realdata_rerun_full_20260608_1200')
 def test_core7_real_data_rerun_plan_current_audit_summary():
     plan = build_core7_real_data_rerun_plan(
         Path("."),

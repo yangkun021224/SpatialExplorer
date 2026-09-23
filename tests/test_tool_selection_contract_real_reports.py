@@ -1,3 +1,4 @@
+from _artifacts import requires_artifacts
 from pathlib import Path
 
 from spatial_explorer.tool_registry import ToolSelectionContract
@@ -11,6 +12,7 @@ REAL_REPORTS = {
 }
 
 
+@requires_artifacts('docs/tool_strategy/tool_selection_report_dry_run_real_istbench_starmap.json')
 def test_contract_consumes_real_representative_reports():
     root = Path("docs/tool_strategy")
 

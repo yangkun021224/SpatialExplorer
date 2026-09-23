@@ -7,7 +7,7 @@
   "prepared_inputs": [
     {
       "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151507_exprsn_df.csv",
       "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151507_exprsn_df.h5ad",
       "status": "prepared",
       "n_obs": 4181,
@@ -21,7 +21,7 @@
     },
     {
       "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151508_exprsn_df.csv",
       "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151508_exprsn_df.h5ad",
       "status": "prepared",
       "n_obs": 4273,
@@ -35,7 +35,7 @@
     },
     {
       "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151509_exprsn_df.csv",
       "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151509_exprsn_df.h5ad",
       "status": "prepared",
       "n_obs": 4730,
@@ -49,7 +49,7 @@
     },
     {
       "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151510_exprsn_df.csv",
       "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/DLPFC_151510_exprsn_df.h5ad",
       "status": "prepared",
       "n_obs": 4596,
@@ -63,7 +63,7 @@
     },
     {
       "schema_version": "agent_runtime_cci_prepared_h5ad.v1",
-      "csv_path": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
       "out_h5ad": "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
       "status": "prepared",
       "n_obs": 8494,

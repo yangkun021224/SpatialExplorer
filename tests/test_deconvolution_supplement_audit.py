@@ -13,7 +13,9 @@ def test_deconvolution_supplement_audit_classifies_seqfish_and_merfish_resources
 
     assert payload["schema_version"] == "deconvolution_supplement_resource_audit.v1"
     assert payload["root_exists"] is True
-    assert payload["file_count"] == 91
+    # 91 on 2026-06-10; the 2026-09-22 data restructure removed 30 __MACOSX/._*,
+    # .DS_Store and .ipynb_checkpoints copies under seqFISH+/ -- no data file went.
+    assert payload["file_count"] == 61
     assert payload["top_level_resources"]["dryad_merfish_zip"]["exists"] is True
     assert payload["top_level_resources"]["spatialdwls_zip"]["exists"] is True
     assert payload["seqfish_plus"]["status"] == "spot_level_gt_available"
@@ -67,7 +69,7 @@ def test_deconvolution_supplement_audit_script_writes_json_and_markdown(tmp_path
 
     payload = json.loads(out_json.read_text(encoding="utf-8"))
     markdown = out_md.read_text(encoding="utf-8")
-    assert "status=audited files=91" in completed.stdout
+    assert "status=audited files=61" in completed.stdout
     assert payload["schema_version"] == "deconvolution_supplement_resource_audit.v1"
     assert "MERFISH 100um Interpretation" in markdown
     assert "raw_single_cell_available_reconstruction_required" in markdown

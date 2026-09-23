@@ -67,7 +67,15 @@ def test_scorer_input_audit_marks_sdd_metric_support_as_partial():
         if command["function"] == "spatial_domain_detection"
     ]
     assert len(sdd_commands) == 8
-    assert all(command["scorer_support_status"] == "unsupported" for command in sdd_commands)
+    # Partial: the scorer-preflight fixture (68e0a7f) supports the DLPFC-12
+    # crossbenchmark metrics; the iSTBench block-F targets are a separate axis.
+    support = {
+        command["leaderboard_id"]: command["scorer_support_status"] for command in sdd_commands
+    }
+    assert support == {
+        "sdd_dlpfc_12_slices_crossbenchmark": "supported",
+        "sdd_istbench_dlpfc_block_f": "unsupported",
+    }
     assert all(command["status"] == "explicit_scorer_inputs" for command in sdd_commands)
     assert all(command["missing_required_keys"] == [] for command in sdd_commands)
 

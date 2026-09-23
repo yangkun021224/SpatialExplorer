@@ -54,7 +54,10 @@ def test_runtime_consistency_audit_passes_current_no_execution_artifacts():
     assert payload["executes_tools"] is False
     assert payload["would_execute"] is False
     assert payload["would_score"] is False
-    assert payload["issue_counts"] == {"unsupported_metric": 3}
+    # The scorer-preflight fixture restored in 68e0a7f marks
+    # sdd_dlpfc_12_slices_crossbenchmark supported (0 unsupported metrics), so two
+    # tasks still carry unsupported targets: sdd_istbench_dlpfc_block_f and cci_dlpfc_s36b.
+    assert payload["issue_counts"] == {"unsupported_metric": 2}
 
 
 def test_runtime_consistency_audit_checks_selection_rebuild_guard_against_policy_spec():

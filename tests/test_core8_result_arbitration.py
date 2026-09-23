@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -13,6 +15,7 @@ CURRENT_CORE8_CONTRACT = Path(
 )
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_arbitrate_core8_result_contract_marks_passed_bridge_results_as_primary_limited():
     report = arbitrate_core8_result_contract(CURRENT_CORE8_CONTRACT)
 
@@ -103,6 +106,7 @@ def test_arbitrate_core8_result_contract_labels_proxy_evidence(tmp_path):
     assert report["evidence_label_counts"]["proxy"] == 1
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_core8_result_arbitration_script_writes_json(tmp_path):
     out = tmp_path / "core8_arbitration.json"
     completed = subprocess.run(

@@ -1,3 +1,4 @@
+from _artifacts import requires_artifacts
 from scripts.build_core5_trial_manifest import TRIAL_SPECS, build_manifest, validate_trial_paths
 
 
@@ -13,6 +14,8 @@ def test_core5_trial_specs_cover_five_non_sdd_functions():
     }
 
 
+# The pathway trial consumes an SVG result from an earlier run (outputs/, never versioned).
+@requires_artifacts("outputs/core5_smoke_20260603_docker_representative/svg/svg_result.v1.csv")
 def test_core5_trial_manifest_has_valid_schema_and_all_paths_present():
     manifest = build_manifest()
 

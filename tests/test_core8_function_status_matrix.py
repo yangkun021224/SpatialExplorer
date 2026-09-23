@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -7,6 +9,7 @@ from pathlib import Path
 from spatial_explorer.core8_function_status import build_core8_function_status_matrix
 
 
+@requires_artifacts('docs/OVERNIGHT_CORE8_SUMMARY_20260605.md', 'outputs/overnight_agent_tool_integration_20260605')
 def test_core8_function_status_matrix_distinguishes_smoke_from_benchmark_evidence():
     matrix = build_core8_function_status_matrix(Path("."))
 
@@ -281,6 +284,7 @@ def test_core8_function_status_matrix_distinguishes_smoke_from_benchmark_evidenc
     assert "SCENIC+" in rows["gene_regulatory_network"]["next_gap"]
 
 
+@requires_artifacts('docs/OVERNIGHT_CORE8_SUMMARY_20260605.md', 'outputs/overnight_agent_tool_integration_20260605')
 def test_core8_function_status_matrix_script_writes_json_and_markdown(tmp_path):
     out_json = tmp_path / "core8_function_status_matrix.json"
     out_md = tmp_path / "core8_function_status_matrix.md"

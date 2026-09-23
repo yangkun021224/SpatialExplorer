@@ -1,9 +1,11 @@
+from _artifacts import requires_artifacts
 from scripts.build_dryrun_real_alignment import (
     build_alignment_rows,
     build_real_profile_alignment_rows,
 )
 
 
+@requires_artifacts('docs/validation_audits/representative_execution_table_20260602.csv')
 def test_dryrun_alignment_matches_representative_best_tools():
     rows = build_alignment_rows()
 
@@ -24,6 +26,7 @@ def test_dryrun_alignment_matches_representative_best_tools():
         assert row["top1_matches_real_best"] is True
 
 
+@requires_artifacts('docs/validation_audits/representative_execution_table_20260602.csv')
 def test_real_profile_dryrun_alignment_matches_representative_best_tools():
     rows = build_real_profile_alignment_rows()
 

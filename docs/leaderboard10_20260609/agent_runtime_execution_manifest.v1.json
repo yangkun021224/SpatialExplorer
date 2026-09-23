@@ -1282,7 +1282,7 @@
             "--tool",
             "sparkx",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+            "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank01_sparkx",
             "--max-genes",
@@ -1295,7 +1295,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+              "value": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1383,7 +1383,7 @@
             "--tool",
             "moran_i",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+            "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank02_moran_i",
             "--max-genes",
@@ -1396,7 +1396,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+              "value": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1484,7 +1484,7 @@
             "--tool",
             "spanve",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+            "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank03_spanve",
             "--max-genes",
@@ -1497,7 +1497,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+              "value": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1585,7 +1585,7 @@
             "--tool",
             "nnsvg",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+            "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_01_10x_visium_mouse_brain/rank04_nnsvg",
             "--max-genes",
@@ -1598,7 +1598,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/01_10x_Visium_mouse_brain.h5ad",
+              "value": "data/functions/svg/raw/01_10x_Visium_mouse_brain.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1700,7 +1700,7 @@
             "--tool",
             "sparkx",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+            "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank01_sparkx",
             "--max-genes",
@@ -1713,7 +1713,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+              "value": "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1801,7 +1801,7 @@
             "--tool",
             "moran_i",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+            "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank02_moran_i",
             "--max-genes",
@@ -1814,7 +1814,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+              "value": "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -1902,7 +1902,7 @@
             "--tool",
             "spanve",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+            "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank03_spanve",
             "--max-genes",
@@ -1915,7 +1915,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+              "value": "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -2003,7 +2003,7 @@
             "--tool",
             "nnsvg",
             "--h5ad-path",
-            "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+            "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/svg_02_10x_visium_human_heart_mi/rank04_nnsvg",
             "--max-genes",
@@ -2016,7 +2016,7 @@
             {
               "name": "h5ad_path",
               "argument": "--h5ad-path",
-              "value": "data/derived/svg_expansion_assets_20260604_full50_sparkx_moran/simulation_data/02_10x_Visium_Human_Heart_MI.h5ad",
+              "value": "data/functions/svg/raw/02_10x_Visium_Human_Heart_MI.h5ad",
               "status": "resolved",
               "required": true,
               "source": "manifest_local_data"
@@ -2195,7 +2195,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2293,7 +2293,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2391,7 +2391,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2489,7 +2489,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_hypothalamic_MERFISH_hypothalamic_1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2601,7 +2601,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2699,7 +2699,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2797,7 +2797,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2895,7 +2895,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
+            "truth_csv": "data/derived/_audits/cell_type_annotation_trials/truth/MERFISH_retina_DV1_truth.csv"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -2930,9 +2930,9 @@
             "--tool",
             "spatialdwls",
             "--spatial-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
             "--reference-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
             "--label-column",
             "celltype",
             "--out-dir",
@@ -2945,7 +2945,7 @@
             {
               "name": "spatial_h5ad",
               "argument": "--spatial-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -2953,7 +2953,7 @@
             {
               "name": "reference_h5ad",
               "argument": "--reference-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3020,8 +3020,8 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-            "row_alignment_csv": "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+            "truth_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+            "row_alignment_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             "prediction_row_id_column": "rect_index",
             "truth_row_id_column": "spatialdwls_spot_id"
           },
@@ -3044,9 +3044,9 @@
             "--tool",
             "rctd",
             "--spatial-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
             "--reference-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
             "--label-column",
             "celltype",
             "--out-dir",
@@ -3059,7 +3059,7 @@
             {
               "name": "spatial_h5ad",
               "argument": "--spatial-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3067,7 +3067,7 @@
             {
               "name": "reference_h5ad",
               "argument": "--reference-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3134,8 +3134,8 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-            "row_alignment_csv": "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+            "truth_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+            "row_alignment_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             "prediction_row_id_column": "rect_index",
             "truth_row_id_column": "spatialdwls_spot_id"
           },
@@ -3158,9 +3158,9 @@
             "--tool",
             "card",
             "--spatial-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
             "--reference-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
             "--label-column",
             "celltype",
             "--out-dir",
@@ -3173,7 +3173,7 @@
             {
               "name": "spatial_h5ad",
               "argument": "--spatial-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3181,7 +3181,7 @@
             {
               "name": "reference_h5ad",
               "argument": "--reference-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3248,8 +3248,8 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-            "row_alignment_csv": "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+            "truth_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+            "row_alignment_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             "prediction_row_id_column": "rect_index",
             "truth_row_id_column": "spatialdwls_spot_id"
           },
@@ -3272,9 +3272,9 @@
             "--tool",
             "cell2location",
             "--spatial-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
             "--reference-h5ad",
-            "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+            "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
             "--label-column",
             "celltype",
             "--out-dir",
@@ -3287,7 +3287,7 @@
             {
               "name": "spatial_h5ad",
               "argument": "--spatial-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/st.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/st.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3295,7 +3295,7 @@
             {
               "name": "reference_h5ad",
               "argument": "--reference-h5ad",
-              "value": "data/datasets/Deconvolution/补充数据集/seqFISH+/datasets/data4tangram/sc.h5ad",
+              "value": "data/functions/deconv/raw/supplementary/seqFISH+/datasets/data4tangram/sc.h5ad",
               "status": "resolved",
               "required": true,
               "source": "seqfish_deconvolution_h5ad_assets"
@@ -3362,8 +3362,8 @@
             }
           ],
           "scorer_inputs": {
-            "truth_csv": "data/derived/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
-            "row_alignment_csv": "data/derived/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
+            "truth_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_spatialdwls_gt_truth_rectindex_order.v1.csv",
+            "row_alignment_csv": "data/derived/_audits/deconvolution_trials/seqfish10000_rectindex_to_spatialdwls_gt_spot.v1.csv",
             "prediction_row_id_column": "rect_index",
             "truth_row_id_column": "spatialdwls_spot_id"
           },
@@ -3526,7 +3526,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": ".",
@@ -3660,7 +3660,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": ".",
@@ -3794,7 +3794,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": ".",
@@ -3928,7 +3928,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s2_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s2_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": ".",
@@ -3965,16 +3965,16 @@
             "--h5ad-path",
             "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
             "--expression-csv",
-            "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+            "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank01_spacci",
             "--truth-json",
-            "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+            "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json",
             "--paper-aligned",
             "--paper-aligned-dataset-id",
             "cci_mosta_s37b_detail",
             "--method-config-json",
-            "data/derived/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
+            "data/derived/_audits/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
             "--max-cells",
             "0",
             "--max-interactions",
@@ -3997,7 +3997,7 @@
             {
               "name": "expression_csv",
               "argument": "--expression-csv",
-              "value": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+              "value": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
               "status": "resolved",
               "required": false,
               "source": "paper_dataset_expression_csv"
@@ -4071,7 +4071,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -4094,16 +4094,16 @@
             "--h5ad-path",
             "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
             "--expression-csv",
-            "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+            "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank02_commot",
             "--truth-json",
-            "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+            "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json",
             "--paper-aligned",
             "--paper-aligned-dataset-id",
             "cci_mosta_s37b_detail",
             "--method-config-json",
-            "data/derived/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
+            "data/derived/_audits/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
             "--max-cells",
             "0",
             "--max-interactions",
@@ -4126,7 +4126,7 @@
             {
               "name": "expression_csv",
               "argument": "--expression-csv",
-              "value": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+              "value": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
               "status": "resolved",
               "required": false,
               "source": "paper_dataset_expression_csv"
@@ -4200,7 +4200,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -4223,16 +4223,16 @@
             "--h5ad-path",
             "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
             "--expression-csv",
-            "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+            "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank03_cellphonedb",
             "--truth-json",
-            "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+            "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json",
             "--paper-aligned",
             "--paper-aligned-dataset-id",
             "cci_mosta_s37b_detail",
             "--method-config-json",
-            "data/derived/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
+            "data/derived/_audits/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
             "--max-cells",
             "0",
             "--max-interactions",
@@ -4255,7 +4255,7 @@
             {
               "name": "expression_csv",
               "argument": "--expression-csv",
-              "value": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+              "value": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
               "status": "resolved",
               "required": false,
               "source": "paper_dataset_expression_csv"
@@ -4329,7 +4329,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",
@@ -4352,16 +4352,16 @@
             "--h5ad-path",
             "data/derived/agent_runtime_prepared_inputs/cci/E10.5_E2S1.MOSTA_exprsn_df.h5ad",
             "--expression-csv",
-            "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+            "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
             "--out-dir",
             "outputs/agent_runtime_leaderboard10/cci_mosta_s37b_detail/rank04_spatialdm",
             "--truth-json",
-            "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json",
+            "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json",
             "--paper-aligned",
             "--paper-aligned-dataset-id",
             "cci_mosta_s37b_detail",
             "--method-config-json",
-            "data/derived/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
+            "data/derived/_audits/cell_communication_trials/cci_mosta_s37b_paper_aligned_top4_method_config_20260611.v1.json",
             "--max-cells",
             "0",
             "--max-interactions",
@@ -4384,7 +4384,7 @@
             {
               "name": "expression_csv",
               "argument": "--expression-csv",
-              "value": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+              "value": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
               "status": "resolved",
               "required": false,
               "source": "paper_dataset_expression_csv"
@@ -4458,7 +4458,7 @@
             }
           ],
           "scorer_inputs": {
-            "truth_json": "data/derived/cell_communication_trials/table_s3_pathway_truth.v1.json"
+            "truth_json": "data/derived/_audits/cell_communication_trials/table_s3_pathway_truth.v1.json"
           },
           "output_contract": "agent_function_result_contract.v1.json",
           "working_dir": "/mnt/f/resource/spatialexplorer_standalone",

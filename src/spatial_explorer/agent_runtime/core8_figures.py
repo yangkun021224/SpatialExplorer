@@ -271,6 +271,12 @@ def generate_svg_spatial_grid(adata_path, out_dir, *, top_n: int = 12) -> list[s
         paths.append(str(p))
     except Exception:
         return paths
+    # The success path fell off the end and returned None (lost when
+    # _choose_pathway_headline was inserted below), so a drawn grid was reported
+    # as "svg=0" figures.
+    return paths
+
+
 def _choose_pathway_headline(ora_df, prerank_df, top_n: int = 12):
     """Pick what the headline pathway figure (``pathway_top_terms.png``) should show.
 

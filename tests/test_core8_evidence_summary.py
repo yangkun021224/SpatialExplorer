@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -16,6 +18,7 @@ CURRENT_CORE8_CONTRACT = Path(
 )
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_core8_evidence_summary_keeps_scope_labels_and_key_metrics():
     contract_path = CURRENT_CORE8_CONTRACT
 
@@ -36,6 +39,7 @@ def test_core8_evidence_summary_keeps_scope_labels_and_key_metrics():
     assert any("not a full benchmark" in warning for warning in summary["warnings"])
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_core8_evidence_summary_markdown_is_report_ready():
     contract_path = CURRENT_CORE8_CONTRACT
 
@@ -47,6 +51,7 @@ def test_core8_evidence_summary_markdown_is_report_ready():
     assert "not a full benchmark" in markdown
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_core8_evidence_summary_script_writes_json_and_markdown(tmp_path):
     out_json = tmp_path / "core8_evidence_summary.json"
     out_md = tmp_path / "core8_evidence_summary.md"

@@ -18,7 +18,7 @@
       "dataset_filter": {
         "dataset_scope": "DLPFC 12 slices"
       },
-      "target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "target_file": "data/targets/sdd/sdd_target_to_beat.csv",
       "paper_or_source": "CrossBenchmark target-to-beat summary + Hu/NAR/SDMBench/BenchmarkST target table",
       "metrics": [
         {
@@ -250,7 +250,7 @@
       "dataset_filter": {
         "dataset_scope": "iSTBench DLPFC_sample1/2/3"
       },
-      "target_file": "data/datasets/targets/sdd/sdd_target_to_beat.csv",
+      "target_file": "data/targets/sdd/sdd_target_to_beat.csv",
       "paper_or_source": "CrossBenchmark block F / iSTBench multi-slice DLPFC",
       "metrics": [
         {
@@ -477,7 +477,7 @@
       "dataset_filter": {
         "dataset_id": "01_10x_Visium_mouse_brain"
       },
-      "target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "target_file": "data/targets/svg/svg_target_to_beat.csv",
       "paper_or_source": "Genome Biology 2025 SVG benchmark supplementary Table S1/S2",
       "metrics": [
         {
@@ -667,7 +667,7 @@
       "dataset_filter": {
         "dataset_id": "02_10x_Visium_Human_Heart_MI"
       },
-      "target_file": "data/datasets/targets/svg/svg_target_to_beat.csv",
+      "target_file": "data/targets/svg/svg_target_to_beat.csv",
       "paper_or_source": "Genome Biology 2025 SVG benchmark supplementary Table S1/S2",
       "metrics": [
         {
@@ -857,7 +857,7 @@
       "dataset_filter": {
         "dataset_scope": "MERFISH_hypothalamic"
       },
-      "target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "target_file": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
       "paper_or_source": "STAMapper paper baseline recorded in Cell Type Annotation target table",
       "metrics": [
         {
@@ -1037,7 +1037,7 @@
       "dataset_filter": {
         "dataset_scope": "MERFISH_retina"
       },
-      "target_file": "data/datasets/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
+      "target_file": "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv",
       "paper_or_source": "STAMapper paper baseline recorded in Cell Type Annotation target table",
       "metrics": [
         {
@@ -1216,7 +1216,7 @@
         "dataset_scope": "seqFISH+ 10000 genes",
         "source_table_or_figure": "Figure 3A seqFISH+ 10000 genes"
       },
-      "target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "target_file": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
       "paper_or_source": "Deconvolution benchmark article / STdeconv supplementary workbook 41467_2023_37168_MOESM6_ESM.xlsx",
       "metrics": [
         {
@@ -1407,7 +1407,7 @@
         "dataset_scope": "MERFISH 100 um",
         "source_table_or_figure": "Figure 3B MERFISH 100 um"
       },
-      "target_file": "data/datasets/targets/deconvolution/deconvolution_target_to_beat.csv",
+      "target_file": "data/targets/deconvolution/deconvolution_target_to_beat.csv",
       "paper_or_source": "Deconvolution benchmark article / STdeconv supplementary workbook 41467_2023_37168_MOESM6_ESM.xlsx",
       "metrics": [
         {
@@ -1460,7 +1460,7 @@
       "dataset_filter": {
         "dataset_scope": "DLPFC_S36B"
       },
-      "target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "target_file": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
       "paper_or_source": "Spatial CCI benchmark / Benchmarking-CCI CCI_Benchmark_Metrics.xlsx",
       "metrics": [
         {
@@ -1668,7 +1668,7 @@
       "dataset_filter": {
         "dataset_scope": "MOSTA_S37B_detail"
       },
-      "target_file": "data/datasets/targets/cell_communication/cell_communication_target_to_beat.csv",
+      "target_file": "data/targets/cell_communication/cell_communication_target_to_beat.csv",
       "paper_or_source": "Spatial CCI benchmark / Benchmarking-CCI CCI_Benchmark_Metrics.xlsx",
       "metrics": [
         {

@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy import sparse
 
@@ -369,3 +370,34 @@ class TestPlatformContextPromptInjection:
         assert "PLATFORM CONTEXT" in result
         assert "DO NOT" in result
         assert result.endswith("\n\n")
+
+
+class TestNoCoordinateSource:
+    """SpatialBenchmarking's simulated spots have no coordinates at all. The only
+    'fix' an LLM can write for that is to invent them -- fabricated data."""
+
+    def _non_spatial(self):
+        return ad.AnnData(
+            X=sparse.csr_matrix(np.ones((30, 5), dtype=np.float32)),
+            obs=pd.DataFrame({"cell_counts": np.arange(30)}, index=[f"s{i}" for i in range(30)]),
+        )
+
+    @patch("spatial_explorer.agents.llm_utils.llm_call",
+           side_effect=AssertionError("must not ask an LLM to invent coordinates"))
+    def test_missing_coordinates_without_a_source_are_reported_not_fixed(self, _llm, tmp_path):
+        agent = DataAnalystAgent(
+            h5ad_path=str(tmp_path / "a.h5ad"), output_dir=str(tmp_path),
+            platform="simulated_spot", data_path=None, max_fix_attempts=1,
+        )
+        result_adata, ctx = agent.run(self._non_spatial())
+        assert "spatial" not in result_adata.obsm
+        assert ctx.validation_status == "failed"
+
+    def test_obs_coordinate_columns_count_as_a_source(self, tmp_path):
+        adata = self._non_spatial()
+        adata.obs["x"] = np.arange(30, dtype=float)
+        adata.obs["y"] = np.arange(30, dtype=float)
+        agent = DataAnalystAgent(h5ad_path=str(tmp_path / "a.h5ad"), output_dir=str(tmp_path),
+                                 platform="simulated_spot")
+        assert agent._has_coordinate_source(adata) is True
+        assert agent._has_coordinate_source(self._non_spatial()) is False

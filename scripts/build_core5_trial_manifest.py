@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -46,7 +47,13 @@ def rel(path: Path) -> str:
 
 
 def _p(path: str) -> str:
-    return path
+    # Paths under data/derived/unpacked_benchmarks moved when the benchmarks were
+    # re-unpacked (2026-09-22); resolve them the way the registries do.
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
+    from spatial_explorer.unpacked_paths import resolve_unpacked_rel
+
+    return resolve_unpacked_rel(path)
 
 
 TRIAL_SPECS: list[TrialSpec] = [
@@ -172,7 +179,7 @@ TRIAL_SPECS: list[TrialSpec] = [
         benchmark_source="Ku et al. Genome Biology 2026 Benchmarking-CCI",
         benchmark_paths=[
             _p("data/functions/cci/baseline/CCI_Benchmark_Metrics_图表提取.xlsx"),
-            _p("data/functions/cci/CCI_FINAL_CLEAN.md"),
+            _p("data/functions/cci/README.md"),
             _p("data/functions/cci/paper/13059_2026_4063_MOESM2_ESM.xlsx"),
         ],
         candidate_tools=["spacci", "cellnest", "commot", "cellphonedb", "cellchat", "spatalk", "scotia", "spatialdm"],

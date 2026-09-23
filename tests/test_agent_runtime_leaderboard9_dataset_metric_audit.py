@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -20,6 +22,8 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+# Passing needs the June runs' local evidence, pruned since.
+@requires_artifacts('outputs/overnight_core8_20260604_2224', 'outputs/agent_runtime_representative_top4_20260611', 'outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602', 'docs/validation_audits/representative_execution_table_20260602.csv')
 def test_leaderboard9_dataset_metric_audit_excludes_unverified_merfish_scope():
     payload = build_leaderboard9_dataset_metric_audit(
         manifest=_load(MANIFEST),
@@ -47,6 +51,8 @@ def test_leaderboard9_dataset_metric_audit_excludes_unverified_merfish_scope():
     }
 
 
+# Passing needs the June runs' local evidence, pruned since.
+@requires_artifacts('outputs/overnight_core8_20260604_2224', 'outputs/agent_runtime_representative_top4_20260611', 'outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602', 'docs/validation_audits/representative_execution_table_20260602.csv')
 def test_leaderboard9_dataset_metric_audit_checks_expected_targets_and_inputs():
     payload = build_leaderboard9_dataset_metric_audit(
         manifest=_load(MANIFEST),
@@ -135,6 +141,8 @@ def test_leaderboard9_dataset_metric_audit_exposes_truth_shapes_and_cautions():
     assert cci["json_summary"]["positive_count"] == 33
 
 
+# Passing needs the June runs' local evidence, pruned since.
+@requires_artifacts('outputs/overnight_core8_20260604_2224', 'outputs/agent_runtime_representative_top4_20260611', 'outputs/contract_direct_sdd_smoke_sdmbench_09_151673_20260602', 'docs/validation_audits/representative_execution_table_20260602.csv')
 def test_build_agent_runtime_leaderboard9_dataset_metric_audit_script(tmp_path):
     out_json = tmp_path / "leaderboard9_audit.json"
     out_md = tmp_path / "leaderboard9_audit.md"

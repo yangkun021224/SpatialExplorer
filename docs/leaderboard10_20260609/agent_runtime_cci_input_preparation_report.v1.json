@@ -8,7 +8,7 @@
   "would_convert": false,
   "csv_files": [
     {
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151507_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151507_exprsn_df.csv",
       "exists": true,
       "size_bytes": 281721616,
       "column_count": 33527,
@@ -23,7 +23,7 @@
       "blockers": []
     },
     {
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151508_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151508_exprsn_df.csv",
       "exists": true,
       "size_bytes": 287899788,
       "column_count": 33527,
@@ -38,7 +38,7 @@
       "blockers": []
     },
     {
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151509_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151509_exprsn_df.csv",
       "exists": true,
       "size_bytes": 318669341,
       "column_count": 33527,
@@ -53,7 +53,7 @@
       "blockers": []
     },
     {
-      "csv_path": "data/datasets/Cell_Communication/data/DLPFC_151510_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/DLPFC_151510_exprsn_df.csv",
       "exists": true,
       "size_bytes": 309647982,
       "column_count": 33527,
@@ -68,7 +68,7 @@
       "blockers": []
     },
     {
-      "csv_path": "data/datasets/Cell_Communication/data/E10.5_E2S1.MOSTA_exprsn_df.csv",
+      "csv_path": "data/functions/cci/raw/E10.5_E2S1.MOSTA_exprsn_df.csv",
       "exists": true,
       "size_bytes": 381742459,
       "column_count": 22390,

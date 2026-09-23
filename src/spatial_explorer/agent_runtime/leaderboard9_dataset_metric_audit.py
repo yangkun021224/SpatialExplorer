@@ -353,6 +353,10 @@ def _scorer_input_records(commands: list[dict[str, Any]], repo_root: Path) -> li
             if key in seen:
                 continue
             seen.add(key)
+            # Scorer inputs also carry column names (e.g. prediction_row_id_column:
+            # rect_index); checking those as files reported them "missing".
+            if not _is_path_like_input({"name": str(name), "value": value}):
+                continue
             record = _file_record(value, repo_root)
             record.update({"name": str(name), "required": True})
             records.append(record)

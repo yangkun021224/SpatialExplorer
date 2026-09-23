@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _artifacts import requires_artifacts
+
 import json
 import subprocess
 from pathlib import Path
@@ -471,6 +473,7 @@ def test_build_core8_result_contract_discovers_non_moran_svg_adapter(tmp_path):
     )
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_build_core8_result_contract_loads_real_script_smoke_output():
     contract = build_core8_result_contract(
         Path("outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression")
@@ -772,6 +775,7 @@ def test_build_core8_result_contract_discovers_gsva_pathway_adapter(tmp_path):
     assert by_function["pathway_enrichment"].result_csv == "gsva.csv"
 
 
+@requires_artifacts('outputs/overnight_core8_20260604_2224/core8_combined_bridge_smoke_regression')
 def test_build_core8_result_contract_script_writes_json(tmp_path):
     out = tmp_path / "core8_contract.json"
     completed = subprocess.run(

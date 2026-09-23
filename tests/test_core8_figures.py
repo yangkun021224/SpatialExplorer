@@ -220,3 +220,30 @@ def test_md_cell_shape():
     c = _md_cell("hello")
     assert c["cell_type"] == "markdown"
     assert c["source"] == "hello"
+
+
+def test_svg_spatial_grid_returns_the_figure_it_draws(tmp_path):
+    """The success path used to fall off the end and return None: the grid was saved
+    but the run reported 'svg=0' figures."""
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    from pathlib import Path
+
+    from spatial_explorer.agent_runtime.core8_figures import generate_svg_spatial_grid
+
+    rng = np.random.default_rng(0)
+    genes = [f"G{i}" for i in range(6)]
+    adata = ad.AnnData(X=rng.random((50, 6)).astype("float32"), var=pd.DataFrame(index=genes))
+    adata.obsm["spatial"] = rng.random((50, 2)) * 100
+    cache = tmp_path / "adata_cache.h5ad"
+    adata.write_h5ad(cache)
+    (tmp_path / "csv").mkdir()
+    pd.DataFrame({"gene": genes, "score": np.arange(6, 0, -1)}).to_csv(
+        tmp_path / "csv" / "spatial_variable_genes.csv", index=False)
+
+    paths = generate_svg_spatial_grid(cache, tmp_path, top_n=4)
+
+    assert isinstance(paths, list) and len(paths) == 1
+    assert Path(paths[0]).exists()

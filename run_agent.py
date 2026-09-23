@@ -2678,11 +2678,20 @@ def _main_body(args, ds, output_dir):
         print("\n[DataAnalyst] Running data validation agent...")
         try:
             from spatial_explorer.agents.data_analyst_agent import DataAnalystAgent
+            # Registry entries carry h5ad_path but no data_path, and an empty relpath
+            # resolves to the repository root -- the agent then listed (and searched)
+            # the whole checkout as "the dataset's files". Use the h5ad's own folder.
+            if ds.get("data_path"):
+                _da_data_path = _resolve_data_path(args.dataset, ds["data_path"])
+            elif ds.get("h5ad_path"):
+                _da_data_path = _resolve_data_path(args.dataset, ds["h5ad_path"]).parent
+            else:
+                _da_data_path = None
             _da_agent = DataAnalystAgent(
                 h5ad_path=h5ad_path,
                 output_dir=output_dir,
                 platform=_ds_platform,
-                data_path=_resolve_data_path(args.dataset, ds.get("data_path", "")),
+                data_path=_da_data_path,
             )
             adata, platform_context = _da_agent.run(adata, ground_truth_col=gt_col)
             if platform_context.validation_status == "fixed":

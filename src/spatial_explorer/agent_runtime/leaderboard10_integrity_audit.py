@@ -149,6 +149,10 @@ def _paper_source_audit(
 CAUTION_COMPARISON_STATUSES = {
     "bounded_baseline_target",
     "definition_check_required",
+    # A figure-estimated target the curated table excludes is at least as much a
+    # caution as a bounded one; reading it as clean "source_verified" hid it.
+    "excluded_estimate_only",
+    "benchmark_unavailable_gt_unpublished",
     "paper_baseline_target_new_output_scoring_requires_gt",
     "paper_leaderboard_target_scoring_pending",
     "secondary_metric_target",

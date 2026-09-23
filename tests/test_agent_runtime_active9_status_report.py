@@ -1,3 +1,4 @@
+from _artifacts import requires_artifacts
 import json
 import subprocess
 from pathlib import Path
@@ -23,6 +24,7 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@requires_artifacts('outputs/representative_tuning_20260611')
 def test_active9_status_report_summarizes_current_scope_and_representatives():
     payload = build_active9_status_report(
         manifest=_load(ROOT / "leaderboard10_manifest.v1.json"),
@@ -95,6 +97,7 @@ def test_active9_status_report_summarizes_current_scope_and_representatives():
     assert cci["selected_metrics"]["f1"] == 0.43478260869565216
 
 
+@requires_artifacts('outputs/representative_tuning_20260611')
 def test_active9_status_report_markdown_is_review_friendly():
     payload = build_active9_status_report(
         manifest=_load(ROOT / "leaderboard10_manifest.v1.json"),
@@ -117,6 +120,7 @@ def test_active9_status_report_markdown_is_review_friendly():
     assert "spacci" in markdown
 
 
+@requires_artifacts('outputs/representative_tuning_20260611')
 def test_build_agent_runtime_active9_status_report_script(tmp_path):
     out_json = tmp_path / "active9_status.json"
     out_md = tmp_path / "active9_status.md"
