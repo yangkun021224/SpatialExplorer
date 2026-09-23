@@ -271,6 +271,8 @@ auPRC 差值中位数 0.0000（±0.0003）——完全复现。
 13. **STAMapper 的独立环境只有 CPU 版 torch**：D3 的 5 成员集成 2 万细胞用了 26 分钟，全量 6.4 万细胞要数小时。换 CUDA 版需要下载约 2 GB 的 wheel，
     只影响速度不影响结果，未做。
 
+14. ~~反卷积 RCTD 在部署路径上不分平台一律用 `doublet`~~ **已修**：按 `PlatformContext.resolution_category` 选——spot / bin（一个位置多个细胞）用 `full`，single_cell / bead 用 `doublet`（RCTD 自己的建议）；`--benchmark` 或用户显式设置仍优先。
+
 ### 需要用户决定的事
 
 - 是否重开 SDD 扩池（决策 2；可选的 nicheformer 权重下载见 `download_todo_20260922.md` 第九节）。

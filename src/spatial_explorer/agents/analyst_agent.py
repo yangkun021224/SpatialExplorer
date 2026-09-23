@@ -528,7 +528,7 @@ class AnalystAgent:
     ) -> str | None:
         """Return verified local code for fragile high-value direct steps."""
         non_sdd = AnalystAgent._verified_non_sdd_code_override(
-            step, domain_context,
+            step, domain_context, platform_context=platform_context,
         )
         if non_sdd:
             return non_sdd
@@ -585,6 +585,7 @@ class AnalystAgent:
     def _verified_non_sdd_code_override(
         step: AnalysisStep,
         domain_context: dict | None = None,
+        platform_context=None,
     ) -> str | None:
         """Return deterministic local code for common downstream direct steps."""
         category = str(getattr(step, "skill_category", "") or "").lower()
@@ -629,6 +630,7 @@ class AnalystAgent:
         if category == "deconvolution":
             return AnalystAgent._direct_deconvolution_template(
                 getattr(step, "selected_tools", []) or [],
+                resolution_category=getattr(platform_context, "resolution_category", None),
             )
         if category == "gene_regulatory_network":
             return AnalystAgent._direct_grn_template(
@@ -2145,7 +2147,23 @@ class AnalystAgent:
         )
 
     @staticmethod
-    def _direct_deconvolution_template(selected_tools: list | tuple | None = None) -> str:
+    def _direct_deconvolution_template(
+        selected_tools: list | tuple | None = None,
+        resolution_category: str | None = None,
+    ) -> str:
+        # RCTD's own guidance: 'full' where a spot or bin holds several cells, 'doublet' at
+        # single-cell / bead resolution. setdefault, so --benchmark or a user's export still wins.
+        _rctd_mode = {"spot": "full", "bin": "full", "single_cell": "doublet", "bead": "doublet"}.get(
+            str(resolution_category or "").lower())
+        _rctd_prefix = (
+            "import os as _rctd_os\n"
+            f"_rctd_os.environ.setdefault('SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE', {_rctd_mode!r})\n"
+            if _rctd_mode else ""
+        )
+        return _rctd_prefix + AnalystAgent._direct_deconvolution_template_body(selected_tools)
+
+    @staticmethod
+    def _direct_deconvolution_template_body(selected_tools: list | tuple | None = None) -> str:
         selected = []
         alias = {
             "tangram_mapping": "tangram",

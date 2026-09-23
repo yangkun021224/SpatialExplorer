@@ -2144,3 +2144,46 @@ def test_stride_ntopics_default_follows_the_stride_source(monkeypatch, tmp_path,
     run_stride_deconvolution_adapter(spatial_h5ad=spatial_path, reference_h5ad=reference_path,
                                      out_dir=tmp_path / "stride", max_spots=3, max_reference_cells=8, max_genes=5)
     assert seen["ntopics"] == expected
+
+
+@pytest.mark.parametrize("resolution, preset, expected", [
+    ("spot", None, "full"), ("bin", None, "full"), ("single_cell", None, "doublet"),
+    ("bead", None, "doublet"), (None, None, None), ("spot", "doublet", "doublet"),
+])
+def test_rctd_mode_follows_platform_resolution_unless_set(monkeypatch, tmp_path, resolution, preset, expected):
+    """RCTD: 'full' where a spot/bin holds several cells, 'doublet' at single-cell/bead resolution;
+    an explicit setting (--benchmark, a user's export) always wins."""
+    h5ad_path = tmp_path / "data" / "adata_cache.h5ad"
+    h5ad_path.parent.mkdir(parents=True, exist_ok=True)
+    adata = ad.AnnData(X=np.random.default_rng(13).poisson(2, size=(8, 4)).astype(float),
+                       obs=pd.DataFrame(index=[f"spot{i}" for i in range(8)]),
+                       var=pd.DataFrame(index=["G1", "G2", "G3", "G4"]))
+    adata.write_h5ad(h5ad_path)
+    ref_path = tmp_path / "reference.h5ad"
+    ad.AnnData(X=np.random.default_rng(14).poisson(3, size=(10, 4)).astype(float),
+               obs=pd.DataFrame({"celltype_subset": ["A"] * 5 + ["B"] * 5}, index=[f"cell{i}" for i in range(10)]),
+               var=pd.DataFrame(index=["G1", "G2", "G3", "G4"])).write_h5ad(ref_path)
+    seen = {}
+
+    def fake_rctd(**kwargs):
+        import os
+        seen["mode"] = os.environ.get("SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE")
+        out_dir = kwargs["out_dir"]; out_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = out_dir / "deconvolution_result.v1.csv"
+        pd.DataFrame([[0.6, 0.4], [0.1, 0.9]], index=["spot0", "spot1"], columns=["A", "B"]).to_csv(csv_path)
+        result = out_dir / "deconvolution_result.v1.json"
+        result.write_text(json.dumps({"schema_version": "deconvolution_result.v1", "tool": "rctd", "mode": "x",
+                                      "matrix_orientation": "spots_by_cell_types", "n_reference_items": 2,
+                                      "n_spots": 2, "n_cell_types": 2, "cell_type_names": ["A", "B"],
+                                      "n_genes": 4, "output_csv": str(csv_path), "warnings": []}), encoding="utf-8")
+        return result
+
+    import spatial_explorer.core5.deconvolution_adapters as deconv_adapters
+    monkeypatch.setattr(deconv_adapters, "run_rctd_deconvolution_adapter", fake_rctd)
+    monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_REFERENCE_H5AD", str(ref_path))
+    monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE", raising=False)
+    if preset:
+        monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE", preset)
+    code = AnalystAgent._direct_deconvolution_template(["rctd"], resolution_category=resolution)
+    exec(compile(code, "<deconv_template>", "exec"), {"adata": adata, "ADATA_PATH": str(h5ad_path)})
+    assert seen["mode"] == expected
