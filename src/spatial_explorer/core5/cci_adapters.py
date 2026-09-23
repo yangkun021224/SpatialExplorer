@@ -111,7 +111,7 @@ _CCI_MOUSE_TOKENS = ("mouse", "mus_musculus", "mus musculus", "mm", "mmu", "mm10
 _CCI_HUMAN_TOKENS = ("human", "homo_sapiens", "homo sapiens", "hs", "hsa", "grch38", "hg38", "hg19")
 
 
-def resolve_cci_species_db(species_guess, requested_species="Human", requested_database="CellPhoneDB"):
+def resolve_cci_species_db(species_guess, requested_species="Human", requested_database="CellChat"):
     """Couple the SpaCCI ``(species, database)`` so mouse data uses a mouse-capable LR database.
 
     Run-1 MOSTA bug (OPT-14): the template defaulted ``species='Human'`` regardless of scout's
@@ -121,8 +121,9 @@ def resolve_cci_species_db(species_guess, requested_species="Human", requested_d
 
     - species_guess == mouse -> (``"Mouse"``, mouse-capable DB). The requested DB is preserved
       when it already supports mouse (CellChat/Cellinker); otherwise it is switched to CellChat.
-    - species_guess == human -> (``"Human"``, requested_database) — unchanged (CellPhoneDB default
-      matches the human IPMN benchmark target).
+    - species_guess == human -> (``"Human"``, requested_database) — unchanged. The default is
+      CellChat: Benchmarking-CCI scored SpaCCI under its native DB, which its Methods and the
+      official tutorial (``LR_database("Human", "CellChat", ...)``) give as CellChat.
     - unknown / empty -> (requested_species, requested_database) — no behaviour change.
     """
     token = (species_guess or "").strip().lower()
@@ -788,7 +789,8 @@ def _spacci_result_rows(
     _p_floor = float(_os.environ.get("SPATIAL_EXPLORER_CCI_PVALUE_FLOOR", "1e-4"))
     for _pcol in ("spacci_pvalue", "spacci_adjusted_pvalue"):
         result.loc[result[_pcol] <= 0.0, _pcol] = _p_floor
-    result["significant"] = result["spacci_pvalue"].le(float(pvalue_threshold)).fillna(False)
+    # Benchmarking-CCI's SpaCCI tutorial keeps adjusted.PValue as the p-value it thresholds.
+    result["significant"] = result["spacci_adjusted_pvalue"].le(float(pvalue_threshold)).fillna(False)
     if expose_generic_pvalue:
         result["pvalue"] = result["spacci_pvalue"]
     result = result[
@@ -1078,7 +1080,7 @@ def run_spacci_cci_adapter(
     max_cells: int = 160,
     max_interactions: int = 50,
     species: str = "Human",
-    database: str = "CellPhoneDB",
+    database: str = "CellChat",
     percentage: float = 10.0,
     pvalue: float = 0.05,
     expose_generic_pvalue: bool = True,

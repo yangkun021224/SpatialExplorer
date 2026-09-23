@@ -35,3 +35,13 @@ def test_floor_is_env_overridable(monkeypatch):
     monkeypatch.setenv("SPATIAL_EXPLORER_CCI_PVALUE_FLOOR", "1e-3")
     out = _spacci_result_rows(_raw(), max_interactions=10, pvalue_threshold=0.05)
     assert out["spacci_pvalue"].min() == pytest.approx(1e-3)
+
+
+def test_significance_is_called_on_the_adjusted_pvalue():
+    """Benchmarking-CCI's SpaCCI tutorial thresholds adjusted.PValue, not the raw p-value."""
+    raw = _raw()
+    raw["PValue"] = [0.01, 0.01]
+    raw["adjusted.PValue"] = [0.2, 0.04]
+    out = _spacci_result_rows(raw, max_interactions=10, pvalue_threshold=0.05)
+    called = dict(zip(out["ligand"], out["significant"]))
+    assert called == {"TGFB1": False, "PTN": True}

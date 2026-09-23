@@ -225,7 +225,7 @@ def run_cell_communication() -> dict:
     decisions = real_path_env(782, 19377)   # IPMN_LG1：782 spots × 19,377 genes
     sp, db = resolve_cci_species_db(os.getenv("SPATIAL_EXPLORER_CCI_SPACCI_SPECIES") or "Human",
                                     requested_species="Human",
-                                    requested_database=os.getenv("SPATIAL_EXPLORER_CCI_SPACCI_DATABASE", "CellPhoneDB"))
+                                    requested_database=os.getenv("SPATIAL_EXPLORER_CCI_SPACCI_DATABASE", "CellChat"))
     t0 = time.time()
     # 与 analyst_agent 的细胞通讯直接模板相同的参数
     res = run_spacci_cci_adapter(

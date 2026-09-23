@@ -191,7 +191,11 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-done", action="store_true", help="跳过已有 score.json 的数据集")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--out-root", default=None, help="产出根目录，缺省 outputs/dataset_matrix_20260923（换配置重跑时用新目录，旧产物保留）")
     a = ap.parse_args()
+    global OUT
+    if a.out_root:
+        OUT = (REPO / a.out_root) if not Path(a.out_root).is_absolute() else Path(a.out_root)
     vtm.OUT = OUT
     if a.summary:
         summarize()

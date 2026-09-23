@@ -16,8 +16,11 @@ def test_mouse_switches_to_mouse_capable_db():
     assert resolve_cci_species_db("Mus musculus") == ("Mouse", "CellChat")
 
 
-def test_human_keeps_cellphonedb_default():
-    assert resolve_cci_species_db("human") == ("Human", "CellPhoneDB")
+def test_human_defaults_to_spaccis_native_cellchat_db():
+    # Benchmarking-CCI scored SpaCCI under its native DB: CellChat (Methods; official tutorial
+    # LR_database("Human", "CellChat", ...)). See docs/tier2/prereg/cci_spacci_native_config_20260923.md.
+    assert resolve_cci_species_db("human") == ("Human", "CellChat")
+    assert resolve_cci_species_db("human", requested_database="CellPhoneDB") == ("Human", "CellPhoneDB")
 
 
 def test_mouse_preserves_an_already_mouse_capable_db():
@@ -25,8 +28,8 @@ def test_mouse_preserves_an_already_mouse_capable_db():
 
 
 def test_unknown_species_no_change():
-    assert resolve_cci_species_db(None) == ("Human", "CellPhoneDB")
-    assert resolve_cci_species_db("") == ("Human", "CellPhoneDB")
+    assert resolve_cci_species_db(None) == ("Human", "CellChat")
+    assert resolve_cci_species_db("") == ("Human", "CellChat")
 
 
 # --- wiring: the generated SpaCCI template must thread species_guess through the helper ---
@@ -110,4 +113,4 @@ def test_no_scout_guess_reads_mouse_off_the_gene_names(monkeypatch, tmp_path):
 
 def test_scout_guess_still_wins_over_the_gene_names(monkeypatch, tmp_path):
     assert _run_spacci_template(monkeypatch, tmp_path, _MOUSE_GENES, "human") == {
-        "species": "Human", "database": "CellPhoneDB"}
+        "species": "Human", "database": "CellChat"}

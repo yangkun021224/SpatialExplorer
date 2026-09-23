@@ -1240,7 +1240,7 @@ class AnalystAgent:
             "        _spacci_sp, _spacci_db = _cci_adapters.resolve_cci_species_db(\n"
             "            _spacci_eff_sp,\n"
             "            requested_species='Human',\n"
-            "            requested_database=os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_DATABASE', 'CellPhoneDB'))\n"
+            "            requested_database=os.getenv('SPATIAL_EXPLORER_CCI_SPACCI_DATABASE', 'CellChat'))\n"
             "        _cci_result = _cci_adapters.run_spacci_cci_adapter(\n"
             "            expression_csv=Path(_cci_expr_csv),\n"
             "            out_dir=_cci_dir,\n"
