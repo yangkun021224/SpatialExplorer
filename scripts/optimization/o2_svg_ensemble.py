@@ -13,7 +13,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(ROOT))
 from spatial_explorer.agent_runtime.core8_figures import _SVG_BENCHMARK_METHOD, _read_backed_var_uns
-from spatial_explorer.core5.svg_metrics import (compute_svg_kendall_from_scores, score_for_method)
+from spatial_explorer.core5.svg_metrics import compute_svg_kendall_from_scores
+from spatial_explorer.core5.svg_ensemble import rank_average as _rank_average, tool_scores   # shared with the agent
 with contextlib.redirect_stdout(io.StringIO()):
     import run_agent
 from sklearn.metrics import average_precision_score
@@ -48,9 +49,7 @@ def load(ds):
         df = t.merge(truth, left_on="feature_name", right_index=True, how="inner").set_index("feature_name")
         if len(df) < 10:
             continue
-        sc = pd.Series(np.asarray(score_for_method(df.reset_index(), _SVG_BENCHMARK_METHOD[tool]), dtype=float),
-                       index=df.index)
-        scores[tool] = sc.fillna(sc.min() - 1.0)   # an unscored gene counts as least spatial
+        scores[tool] = tool_scores(tool, df.reset_index())   # unscored genes count as least spatial
     return truth, scores
 
 
@@ -63,9 +62,7 @@ def evaluate(truth, s):
 
 
 def rank_average(scores, tools):
-    common = sorted(set.intersection(*(set(scores[t].index) for t in tools)))
-    ranks = [scores[t].loc[common].rank(pct=True) for t in tools]
-    return sum(ranks) / len(ranks)
+    return _rank_average({t: scores[t] for t in tools})
 
 
 datasets = sorted(p.name for p in (ROOT / "outputs/full_20260923/spatial_variable_genes").iterdir() if p.is_dir())

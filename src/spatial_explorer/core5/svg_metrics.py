@@ -23,6 +23,7 @@ SCORE_COLUMNS: dict[str, tuple[str, int, float | None]] = {
     "GPcounts": ("log_likelihood_ratio", 1, 0.0),
     "Sepal": ("sepal_score", 1, 0.0),
     "BOOST-GP": ("PPI", 1, 0.0),
+    "Ensemble": ("score", 1, None),   # svg_ensemble.rank_average: mean rank percentile, higher = more SVG
 }
 
 

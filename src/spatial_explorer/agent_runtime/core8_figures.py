@@ -1334,11 +1334,9 @@ def _deconv_method_name(pred_csv: Path) -> str:
     return pred_csv.parent.name
 
 
-_SVG_BENCHMARK_METHOD = {
-    "sparkx": "SPARK-X", "spark": "SPARK", "nnsvg": "nnSVG", "spanve": "Spanve",
-    "spatialde": "SpatialDE", "spatialde2": "SpatialDE2", "somde": "SOMDE",
-    "moran_i": "MoranI", "scgco": "scGCO", "gpcounts": "GPcounts",
-}
+from spatial_explorer.core5.svg_ensemble import TOOL_METHOD as _SVG_TOOL_METHOD
+
+_SVG_BENCHMARK_METHOD = dict(_SVG_TOOL_METHOD, ensemble="Ensemble")
 
 
 def _read_backed_var_uns(adata_path) -> tuple:
@@ -1349,6 +1347,15 @@ def _read_backed_var_uns(adata_path) -> tuple:
         return backed.var.copy(), dict(backed.uns), backed.obs_names.astype(str).copy()
     finally:
         backed.file.close()
+
+
+def _svg_method_name(tool_dir: Path) -> str:
+    if tool_dir.name == "ensemble":
+        try:
+            return str(json.loads((tool_dir / "ensemble.json").read_text(encoding="utf-8"))["tool"])
+        except (OSError, ValueError, KeyError):
+            return "ensemble"
+    return tool_dir.name
 
 
 def compute_svg_simulation_metric(adata_path, out_dir, targets=None) -> tuple[list[str], list[dict]]:
@@ -1375,7 +1382,11 @@ def compute_svg_simulation_metric(adata_path, out_dir, targets=None) -> tuple[li
         bridge = Path(out_dir) / "csv" / "svg_adapter_bridge"
         if not bridge.is_dir():
             return figs, records
-        for tool_dir in sorted(p for p in bridge.iterdir() if p.is_dir()):
+        tool_dirs = sorted(p for p in bridge.iterdir() if p.is_dir())
+        if (bridge / "ensemble" / "ensemble.csv").exists():
+            # a merge run leaves each member's table too; only the merged ranking is the agent's answer
+            tool_dirs = [bridge / "ensemble"]
+        for tool_dir in tool_dirs:
             method = _SVG_BENCHMARK_METHOD.get(tool_dir.name)
             table_csv = tool_dir / f"{tool_dir.name}.csv"
             if method is None or not table_csv.exists():
@@ -1393,7 +1404,7 @@ def compute_svg_simulation_metric(adata_path, out_dir, targets=None) -> tuple[li
                 rec = {"function": "spatial_variable_genes",
                        "metric": metric,
                        "agent_value": round(float(value), 4),
-                       "agent_method": tool_dir.name,
+                       "agent_method": _svg_method_name(tool_dir),
                        "n_genes_scored": int(len(df)),
                        "n_genes_total": int(len(truth)),
                        "selection_basis": "tool's own statistic vs var['spatial_var'] "
