@@ -1,0 +1,69 @@
+"""STRIDE on the --benchmark path runs like SpatialBenchmarking's STRIDE_pipeline.sh (no --gene-use, full matrices).
+
+STRIDE then picks its own top-200 markers per cell type among all scRNA genes and keeps those the spatial data
+also measured (STRIDE Deconvolution.py / ModelTrain.scLDA). The deploy default stays 'All' shared genes.
+"""
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+
+import spatial_explorer.core5.deconvolution_adapters as da
+
+
+def _inputs(tmp_path):
+    rng = np.random.default_rng(0)
+    shared = [f"G{i}" for i in range(6)]
+    ref = ad.AnnData(rng.poisson(3, size=(12, 7)).astype(float),
+                     obs=pd.DataFrame({"celltype_final": ["A"] * 6 + ["B"] * 6}, index=[f"c{i}" for i in range(12)]),
+                     var=pd.DataFrame(index=shared + ["REF_ONLY"]))
+    st = ad.AnnData(rng.poisson(3, size=(5, 7)).astype(float), obs=pd.DataFrame(index=[f"s{i}" for i in range(5)]),
+                    var=pd.DataFrame(index=shared + ["ST_ONLY"]))
+    ref.write_h5ad(tmp_path / "ref.h5ad")
+    st.write_h5ad(tmp_path / "st.h5ad")
+    return tmp_path / "ref.h5ad", tmp_path / "st.h5ad"
+
+
+def _run(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_deconvolve(**kwargs):
+        seen.update(kwargs)
+        sc = pd.read_csv(kwargs["sc_count_file"], sep="\t", index_col=0)
+        st = pd.read_csv(kwargs["st_count_file"], sep="\t", index_col=0)
+        seen["sc_genes"], seen["st_genes"] = set(sc.index), set(st.index)
+        frac = pd.DataFrame([[0.6, 0.4]] * st.shape[1], index=st.columns, columns=["A", "B"])
+        frac.to_csv(f"{kwargs['out_dir']}/{kwargs['out_prefix']}_spot_celltype_frac.txt", sep="\t")
+
+    monkeypatch.setattr(da, "_run_stride_deconvolve", fake_deconvolve)
+    ref, st = _inputs(tmp_path)
+    da.run_stride_deconvolution_adapter(spatial_h5ad=st, reference_h5ad=ref, out_dir=tmp_path / "out",
+                                        max_spots=0, max_reference_cells=0, max_genes=0, label_column="celltype_final")
+    return seen
+
+
+def test_benchmark_path_hands_stride_the_full_matrices_and_lets_it_pick_markers(monkeypatch, tmp_path):
+    monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE", "default")
+    monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES", "1")
+    seen = _run(monkeypatch, tmp_path)
+    assert seen["gene_use"] is None
+    assert "REF_ONLY" in seen["sc_genes"] and "ST_ONLY" in seen["st_genes"]
+
+
+def test_deploy_default_is_unchanged(monkeypatch, tmp_path):
+    monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE", raising=False)
+    monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES", raising=False)
+    seen = _run(monkeypatch, tmp_path)
+    assert seen["gene_use"] == "All"
+    assert "REF_ONLY" not in seen["sc_genes"] and "ST_ONLY" not in seen["st_genes"]
+
+
+def test_benchmark_env_sets_both(monkeypatch):
+    import run_agent
+
+    for key in ("SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE", "SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(run_agent.os, "environ", dict(run_agent.os.environ))
+    run_agent.apply_benchmark_env()
+    assert run_agent.os.environ["SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE"] == "default"
+    assert run_agent.os.environ["SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES"] == "1"

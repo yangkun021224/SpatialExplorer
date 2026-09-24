@@ -93,3 +93,13 @@ Cell2location 重新纳入本实验，在 `outputs/full_20260923_deconv_c2l_sb/`
   最高者（并列取较小 k）；把这 k 个工具写进 `--benchmark` 路径的 `SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS`。
 - **主表数**仍取 L1（留一），不取部署配置在同一批数据上的分数（那是训练集上的分数，会偏高）。
 - 采纳后在一个代表性数据集上端到端复验（真实路径、集成开关打开），确认智能体交付的比例矩阵与评估脚本同一组工具的集成逐 spot 一致。
+
+## 补充（2026-09-24 02:5x，STRIDE 第二次对照基准脚本；写于重跑之前、任何集成分数之前）
+
+STRIDE（sb 版）已完成的 3 个数据集仍比论文同方法低 0.09–0.17（PCC），而 RCTD 与论文逐数据集一致（PCC 差 +0.0008、JSD −0.0000，
+说明打分器无误）。再次逐行对照 `Codes/Deconvolution/STRIDE_pipeline.sh` 与 STRIDE 源码：该脚本**不传 `--gene-use`**，此时 STRIDE 在
+scRNA 的全部基因上为每种细胞类型挑前 200 个标记基因（`Deconvolution.py` `MarkerFind(ntop=200)`），再与空间数据取交集
+（`ModelTrain.scLDA`）；适配器却传了 `gene_use="All"`，并且先把两边裁成共有基因。`--benchmark` 下改为不传基因列表、交完整矩阵
+（`SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE=default`、`SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES=1`；部署默认不变）。
+依据是脚本与源码，不是分数。STRIDE 在 `outputs/full_20260923_deconv_stride_sb2/` 重跑全部 32 个，集成只用这一版；sb 版照记作废。
+SpatialDWLS 的 JSD 比论文同方法系统性高（中位 +0.016，PCC 一致），同样对照其基准脚本核查（结果另记）。

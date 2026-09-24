@@ -2660,6 +2660,9 @@ BENCHMARK_ENV = {
     "SPATIAL_EXPLORER_DECONV_RCTD_DOUBLET_MODE": "full",
     # SpatialBenchmarking's STRIDE_pipeline.sh and RCTD_pipeline.r pass every gene; the tools select their own
     "SPATIAL_EXPLORER_DECONV_STRIDE_MAX_GENES": "0",
+    # STRIDE_pipeline.sh passes no --gene-use (STRIDE finds its own markers) and the full matrices
+    "SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE": "default",
+    "SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES": "1",
     "SPATIAL_EXPLORER_DECONV_RCTD_MAX_GENES": "0",
     # SpatialBenchmarking's Codes/Deconvolution/Cell2location_pipeline.py: filter_genes selection,
     # N_cells_per_location=30, detection_alpha=200, reference batch 2500 / spatial full batch, 1000

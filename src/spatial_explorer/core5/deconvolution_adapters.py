@@ -2569,10 +2569,15 @@ def run_stride_deconvolution_adapter(
     common_genes = reference.var_names.intersection(spatial.var_names)
     if len(common_genes) == 0:
         raise ValueError("reference and spatial h5ad have no overlapping genes")
-    reference = reference[:, common_genes].copy()
-    spatial = spatial[:, common_genes].copy()
-    reference = _select_hvg(reference, max_genes=max_genes)
-    spatial = spatial[:, reference.var_names].copy()
+    # SpatialBenchmarking's STRIDE_pipeline.sh hands STRIDE the full scRNA and spatial matrices: STRIDE picks
+    # its markers among all scRNA genes and then keeps those the spatial data also measured (ModelTrain.scLDA).
+    # Pre-intersecting changes which genes become markers, so the benchmark path keeps both full.
+    full_genes = os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES", "0").strip() == "1"
+    if not full_genes:
+        reference = reference[:, common_genes].copy()
+        spatial = spatial[:, common_genes].copy()
+        reference = _select_hvg(reference, max_genes=max_genes)
+        spatial = spatial[:, reference.var_names].copy()
 
     rng = np.random.default_rng(seed)
     min_cells_per_type = int(os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_MIN_CELLS_PER_TYPE", "2"))
@@ -2618,11 +2623,16 @@ def run_stride_deconvolution_adapter(
     ntopics = ntopics or [int(value) for value in ntopics_env.split() if value.strip().isdigit()]
     if not ntopics:
         ntopics = [max(2, n_cell_types)]
+    # 'All' = every shared gene; 'default' = no --gene-use, i.e. STRIDE's own top-200 markers per cell type
+    # (Deconvolution.py), which is what SpatialBenchmarking's STRIDE_pipeline.sh runs
+    gene_use_env = os.environ.get("SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE", "All").strip()
+    gene_use = None if gene_use_env.lower() in {"", "default", "markers"} else gene_use_env
     os.environ.setdefault("MPLBACKEND", "Agg")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     warnings = [
         f"bounded STRIDE original deconvolution trial: max_spots={max_spots}, "
-        f"max_reference_cells={max_reference_cells}, max_genes={max_genes}, ntopics={ntopics}",
+        f"max_reference_cells={max_reference_cells}, max_genes={max_genes}, ntopics={ntopics}, "
+        f"gene_use={gene_use or 'STRIDE markers'}, full_genes={full_genes}",
         "uses local STRIDE source package and topic-model deconvolve entrypoint, not retained prediction CSV",
         "output matrix is normalized spot-by-cell-type proportions",
         "JSD/RMSE scoring remains blocked until verified spot-level GT composition is available",
@@ -2638,7 +2648,7 @@ def run_stride_deconvolution_adapter(
         out_dir=work_dir.as_posix(),
         out_prefix=out_prefix,
         normalize=True,
-        gene_use="All",
+        gene_use=gene_use,
         ntopics_list=ntopics,
     )
 
