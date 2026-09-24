@@ -104,7 +104,7 @@ def test_simulation_scoring_uses_only_the_merged_ranking_when_present(tmp_path):
         pd.DataFrame({"feature_name": genes, "gene": genes, col: vals, "score": vals}).to_csv(bridge / tool / f"{tool}.csv", index=False)
     (bridge / "ensemble").mkdir()
     pd.DataFrame({"feature_name": genes, "gene": genes, "score": rng.uniform(0, 1, 12)}).to_csv(bridge / "ensemble" / "ensemble.csv", index=False)
-    (bridge / "ensemble" / "ensemble.json").write_text(json.dumps({"tool": "ensemble:sparkx+moran_i"}), encoding="utf-8")
+    (bridge / "ensemble" / "ensemble_svg_result.v1.json").write_text(json.dumps({"tool": "ensemble:sparkx+moran_i"}), encoding="utf-8")
     a = ad.AnnData(np.ones((3, 12)), obs=pd.DataFrame(index=["s0", "s1", "s2"]),
                    var=pd.DataFrame({"gene": [f"b{i // 3}" for i in range(12)], "spatial_var": [1.0, 0.5, 0.0] * 4}, index=genes))
     h5 = tmp_path / "truth.h5ad"
@@ -115,3 +115,18 @@ def test_simulation_scoring_uses_only_the_merged_ranking_when_present(tmp_path):
     (bridge / "ensemble" / "ensemble.csv").unlink()           # no merge -> every tool is scored, as before
     _, records = compute_svg_simulation_metric(h5, tmp_path)
     assert {r["agent_method"] for r in records} == {"moran_i", "sparkx"}
+
+
+# ---- the Core8 result contract reports the delivered merge, not a member ----
+def test_result_contract_prefers_the_ensemble_and_accepts_the_merged_svg_result(monkeypatch, tmp_path):
+    from spatial_explorer.core8_result_contract import _FUNCTION_SPECS, _candidate_result_paths, _parse_json_backed_result
+
+    _run_svg_template(monkeypatch, tmp_path, ["moran_i"], "sparkx,moran_i")
+    for tool in ("sparkx", "moran_i"):   # members' own contract-shaped results, as the real adapters write them
+        (tmp_path / "csv" / "svg_adapter_bridge" / tool / f"{tool}_svg_result.v1.json").write_text(
+            json.dumps({"schema_version": "svg_result.v1", "tool": tool, "output_csv": "x.csv", "n_genes_ranked": 6}),
+            encoding="utf-8")
+    paths = [p for p in _candidate_result_paths(tmp_path, _FUNCTION_SPECS["spatial_variable_genes"]) if p.exists()]
+    assert paths[0].parent.name == "ensemble"          # although moran_i is the spec's fixed primary path
+    result = _parse_json_backed_result("spatial_variable_genes", paths[0], expected_status="completed")
+    assert result.tool == "ensemble:sparkx+moran_i"

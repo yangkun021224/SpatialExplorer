@@ -380,7 +380,8 @@ def _candidate_result_paths(source_dir: Path, spec: dict[str, Any]) -> list[Path
         for path in sorted(source_dir.glob(str(pattern))):
             if path not in paths:
                 paths.append(path)
-    return paths
+    # an ensemble run also leaves each member's result in the bridge; the combined one is the step's answer
+    return sorted(paths, key=lambda path: path.parent.name != "ensemble")
 
 
 def build_core8_result_contract(source_dir: Path) -> Core8ResultContract:

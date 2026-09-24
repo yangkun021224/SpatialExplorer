@@ -1352,7 +1352,7 @@ def _read_backed_var_uns(adata_path) -> tuple:
 def _svg_method_name(tool_dir: Path) -> str:
     if tool_dir.name == "ensemble":
         try:
-            return str(json.loads((tool_dir / "ensemble.json").read_text(encoding="utf-8"))["tool"])
+            return str(json.loads((tool_dir / "ensemble_svg_result.v1.json").read_text(encoding="utf-8"))["tool"])
         except (OSError, ValueError, KeyError):
             return "ensemble"
     return tool_dir.name
