@@ -172,6 +172,21 @@ auPRC 差值中位数 0.0000（±0.0003）——完全复现。
 
 **工具池审查（09-24）**：`tool_pool_review_20260924.md`（去留建议，区分部署池与主表池）、`tool_pool_inventory_20260924.md`（逐工具清单）。已从候选名单移出名不副实 / 重复 / 被取代的 13 个条目（1e421eb，默认工具不变）；SDD 运行时池与反卷积部署默认留待用户决定。
 
+## 收尾清单（车道全部跑完后按序执行；每步的判准都已写在预注册里）
+
+1. **O2（SVG）**：确认 scGCO、nnSVG 及各补跑车道结束（`sched.log` 里 DONE）→ `python scripts/optimization/o2_svg_ensemble.py --final`
+   → 按预注册判准（R3 平均 Kendall ≥ SPARK-X + 0.005 且 auPRC 下降 ≤ 0.002）定是否采纳；
+   采纳则部署计划 `outputs/full_20260923_o2_svg_plan.json` 经 `SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN` 启用。
+2. **O1（反卷积）**：确认 Cell2location（含 `c2l_big`）、STRIDE（含 `stride_big`）结束 → 删掉大数据集的占位锁
+   （`outputs/full_20260923_deconv_{c2l_sb,stride_sb2}/deconvolution/.locks/`，占位进程 PID 见 `scratchpad/c2l_big_lock_holder.pid`）
+   → `python scripts/optimization/o1_deconv_ensemble.py --final` → 按预注册判准定是否采纳 L1；
+   采纳则 `outputs/full_20260923_o1_deploy.json` 即部署用的 `SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS`。
+3. **O3（空间域识别）**：确认 O3b 各工具结束或按预算出池 → `python scripts/optimization/o3_sdd_consensus_eval.py --final`
+   → 主表 v2 = 最终池上 S4+ 留一供体。部署要改运行时工具池，属决策 2，由用户定。
+4. `python scripts/headline_table.py --deconv-json ... --svg-json ... --sdd-json ...`，只传入被采纳的配置；
+   更新 `headline_table.md`、`headline_methods_draft.md`，提交并推送。
+5. 被采纳的配置在智能体真实路径上各跑一次端到端冒烟（用无真值数据，不产生基准分数）。
+
 ## 细胞通讯打分器与论文对齐（预注册 `prereg/cci_scorer_alignment_20260923.md`、`prereg/cci_enrichment_alignment_20260923.md`）
 
 打分器与 Benchmarking-CCI（Ku et al., GB 2026）有四处不一致，按两份预注册先定规则、后打分：
