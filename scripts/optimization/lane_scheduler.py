@@ -5,7 +5,8 @@ The queue lives in sched_queue.json and is re-read every loop, so jobs can be ad
   caps {gpu, cpu}; budget_used_gb (start a job only if used + its mem_gb stays within this);
   ceiling_used_gb (above this, stop the newest job and requeue it);
   adopt [{name, kind, pid, mem_gb, cmd?, log?, retire_when?}]  -- already-running processes (not our children);
-  jobs  [{name, kind, cmd, log, mem_gb, after?}]                -- `after`: start only once that job has ended.
+  jobs  [{name, kind, cmd, log, mem_gb, after?, group?, priority?, vmem_gb?, env?}]
+        -- `after`: start only once that job has ended; `group`: at most group_caps[group] such jobs at once.
 State (started / ended job names) is kept in sched_state.json so a restarted scheduler does not rerun ended jobs.
 Stop everything: kill -TERM $(cat sched.pid)  (it stops its jobs children-first, then exits).
 """
@@ -241,6 +242,9 @@ while not shutting_down:
             if spec["name"] in live or sum(r.spec["kind"] == kind for r in running) >= q["caps"][kind]:
                 continue
             if spec.get("after") and spec["after"] not in state["ended"]:
+                continue
+            grp = spec.get("group")   # e.g. memory-heavy jobs that must not overlap (group_caps)
+            if grp and sum(r.spec.get("group") == grp for r in running) >= q.get("group_caps", {}).get(grp, 1):
                 continue
             if used + spec.get("mem_gb", 4) + reserved > q["budget_used_gb"]:
                 reserved = max(reserved, spec.get("mem_gb", 4)) if spec.get("priority", 1) >= 3 else reserved
