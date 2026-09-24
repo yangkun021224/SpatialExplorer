@@ -5,7 +5,7 @@ The queue lives in sched_queue.json and is re-read every loop, so jobs can be ad
   caps {gpu, cpu}; budget_used_gb (start a job only if used + its mem_gb stays within this);
   ceiling_used_gb (above this, stop the newest job and requeue it);
   adopt [{name, kind, pid, mem_gb, cmd?, log?, retire_when?}]  -- already-running processes (not our children);
-  jobs  [{name, kind, cmd, log, mem_gb, after?, group?, priority?, vmem_gb?, env?}]
+  jobs  [{name, kind, cmd, log, mem_gb, after?, group?, priority?, vmem_gb?, env?, max_ceiling_stops?, giveup_min_rss_gb?}]
         -- `after`: start only once that job has ended; `group`: at most group_caps[group] such jobs at once.
 State (started / ended job names) is kept in sched_state.json so a restarted scheduler does not rerun ended jobs.
 Stop everything: kill -TERM $(cat sched.pid)  (it stops its jobs children-first, then exits).
@@ -166,6 +166,39 @@ def save_state():
     json.dump(state, open(STATE, "w"), indent=1)
 
 
+def ceiling_stop(r, used_now, fast, rss=None):
+    """Stop the victim; requeue it unless the memory ceiling has now stopped it max_ceiling_stops times (v3.2)."""
+    global cooldown_until
+    stop_tree(r.pid, r.proc)
+    running.remove(r)
+    name = r.spec["name"]
+    stops = state.setdefault("ceiling_stops", {})
+    # counted only for jobs that opt in (max_ceiling_stops in their spec) and only when they themselves were big:
+    # a small job stopped as the lowest-priority bystander of someone else's spike does not count
+    limit = r.spec.get("max_ceiling_stops")
+    if limit is not None and (rss if rss is not None else 0.0) >= r.spec.get("giveup_min_rss_gb", 12):
+        stops[name] = stops.get(name, 0) + 1
+    if limit is not None and stops.get(name, 0) >= limit:   # the machine cannot hold it: a compute-budget failure
+        if name not in state["started"]:
+            state["started"].append(name)
+        state["ended"].append(name)
+        state.setdefault("gave_up", []).append(name)
+        what = f"GIVE-UP after {stops[name]} ceiling stops (not requeued)"
+    else:
+        if name in state["started"]:   # so it starts again (also after a scheduler restart)
+            state["started"].remove(name)
+        if r.adopted and "cmd" in r.spec:
+            requeued.insert(0, r.spec)
+        what = f"requeued ({stops.get(name, 0)}/{limit})" if limit is not None else "requeued"
+    save_state()
+    cooldown_until = time.time() + COOLDOWN_S
+    tag = "CEILING(fast)" if fast else "CEILING"
+    log(f"{tag} used {used_now:.1f} GB > {q['ceiling_used_gb']}: stopped {name}"
+        + (f" ({rss:.1f} GB)" if rss is not None else "") + f", {what}, cooldown {COOLDOWN_S}s")
+    if fast:
+        res_log(f"{time.strftime('%m-%d %H:%M:%S')} CEILING(fast) used={used_now:.1f} stopped={name} rss={rss if rss is not None else float('nan'):.1f}")
+
+
 env = dict(os.environ)
 env.update({k: THREADS for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                  "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")})
@@ -223,15 +256,7 @@ while not shutting_down:
         log(f"VRAM-CEILING {vram:.1f} GB > {q['gpu_ceiling_vram_gb']}: stopped {r.spec['name']} (requeued), cooldown {COOLDOWN_S}s")
     elif used > q["ceiling_used_gb"] and running:
         r = victim(running)
-        stop_tree(r.pid, r.proc)
-        running.remove(r)
-        if r.spec["name"] in state["started"]:   # so it starts again (also after a scheduler restart)
-            state["started"].remove(r.spec["name"]); save_state()
-        if r.adopted and "cmd" in r.spec:
-            requeued.insert(0, r.spec)
-        cooldown_until = now + COOLDOWN_S
-        log(f"CEILING used {used:.1f} GB > {q['ceiling_used_gb']}: stopped {r.spec['name']} "
-            f"({'requeued' if 'cmd' in r.spec else 'NOT requeued: no cmd'}), cooldown {COOLDOWN_S}s")
+        ceiling_stop(r, used, fast=False, rss=tree_rss_gb(r.pid))
     elif now >= cooldown_until and now - last_start >= MIN_GAP_S:
         live = {r.spec["name"] for r in running}
         candidates = requeued + [j for j in q.get("jobs", []) if j["name"] not in state["started"]]
@@ -281,17 +306,7 @@ while not shutting_down:
         u = mem_used_gb()
         if u > q["ceiling_used_gb"] and running:
             r = victim(running)
-            rss = tree_rss_gb(r.pid)
-            stop_tree(r.pid, r.proc)
-            running.remove(r)
-            if r.spec["name"] in state["started"]:
-                state["started"].remove(r.spec["name"]); save_state()
-            if r.adopted and "cmd" in r.spec:
-                requeued.insert(0, r.spec)
-            cooldown_until = time.time() + COOLDOWN_S
-            log(f"CEILING(fast) used {u:.1f} GB > {q['ceiling_used_gb']}: stopped {r.spec['name']} "
-                f"({rss:.1f} GB), requeued, cooldown {COOLDOWN_S}s")
-            res_log(f"{time.strftime('%m-%d %H:%M:%S')} CEILING(fast) used={u:.1f} stopped={r.spec['name']} rss={rss:.1f}")
+            ceiling_stop(r, u, fast=True, rss=tree_rss_gb(r.pid))
 
 for r in running:
     stop_tree(r.pid, r.proc)
