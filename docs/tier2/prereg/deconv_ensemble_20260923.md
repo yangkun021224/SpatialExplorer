@@ -123,3 +123,14 @@ SPOTlight（3 个数据集最佳）与 Tangram（1 个数据集最佳）同样�
 SpatialBenchmarking 的 `Tangram_pipeline.py` 与 SPOTlight 脚本逐项核对并修正（依据脚本，不看分数），再在
 `outputs/full_20260923_deconv_{tangram,spotlight}_sb/` 跑全部 32 个。L1 的工具池相应为 6 个；排序、选 k、集成规则都不变，
 由留一选择决定用不用它们。若某工具因计算预算缺数据集，集成时该数据集用其余所选工具（同上文规则）。
+
+
+## 补充（2026-09-24 03:54，Tangram / SPOTlight 对照基准脚本；写于它们运行与任何集成分数之前）
+
+- **Tangram**（`Tangram_pipeline.py`）：基准只对 scRNA 做 `normalize_total`（不取 log、不设 target_sum），空间保持原始计数、全部基因；
+  训练基因 = `rank_genes_groups`（t-test，`use_raw=False`）每类前 200 个标记的并集与空间基因的交集；丢弃细胞数少于 2 的类型；
+  `mode="clusters"`、1000 轮、默认 `density_prior="rna_count_based"`（由空间全基因原始计数的行和算出）。适配器对两边都做了
+  `normalize_total(1e4)+log1p`、先截到前 5000 个基因再算先验（先验近乎均匀），并不按标记选基因。`--benchmark` 下改为按脚本执行
+  （`SPATIAL_EXPLORER_DECONV_TANGRAM_PROTOCOL=spatialbenchmarking`）。
+- **SPOTlight 不纳入**：基准用 SPOTlight 0.1.7 的 nsNMF（Seurat 4），本机为 1.13.2，已无 nsNMF，算法不同，无法按基准脚本忠实复现
+  （只能移植旧算法或联网安装旧版）。按"只纳入能按基准脚本复现的配置"不纳入；理由是可复现性，不看分数。L1 工具池因此为 5 个。
