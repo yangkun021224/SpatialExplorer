@@ -29,3 +29,20 @@
 
 R2 的平均 Kendall 比 SPARK-X 至少高 0.005，且平均 auPRC 下降不超过 0.002，则另立预注册把 R2 的做法
 （在全部基准上选出前 k 个工具、等权合并排名）设为智能体 SVG 步骤的默认；否则保持 SPARK-X。R1 只作参照。不据结果改规则。
+
+## 补充（2026-09-23 22:4x，逐工具对照基准脚本之后、修正后的工具开跑之前）
+
+按"先对基准脚本再开跑"，把 8 个工具的适配器与 Li & Pinello 的 `snakemake_simulate_data/methods/run_*` 和评估 notebook
+逐项对照（只读核对；依据是脚本与源码，不是分数）。修正（均只在 `--benchmark` 复现路径生效，部署默认不变，除非另注）：
+- **所有工具**：适配器整组删掉 MT- / MTRNR 基础基因（影响 02 / 06 / 11），基准不删 → 关闭（`SPATIAL_EXPLORER_SVG_DROP_ARTIFACT_GENES=0`）。
+  SPARK-X 在 50 个上用同一设置重跑，O2 内部一律用重跑版（F 阶段版本在 02 / 06 / 11 受影响）。
+- **Moran's I**：适配器对已 log 过的 X 又做了一次归一化 + log1p，且用 6 近邻图；基准直接用 X、`delaunay=True`、全部基因 →
+  只在 X 未 log 时才归一化（部署也适用：重复 log 是缺陷），benchmark 下用 Delaunay 图。已跑的 37 个作废重跑。
+- **SOMDE**：适配器 k=3，基准 `SomNode(X, k=10)` → k=10。
+- **SpatialDE2**：回归掉的协变量，基准取 X（log 归一化值）的行和，适配器取原始计数文库大小 → 按基准取。
+- **SPARK / SPARK-X 的 NA p 值**：基准置 1（排最后），打分层原先会丢掉整组 → 打分层按基准置 1（SPARK-X 未出现过 NA，结果不变）。
+- Spanve、scGCO：与基准一致。
+
+**工具池按计算预算收窄（不看分数）**：SPARK 与 SpatialDE 的计算量随点数立方增长，nnSVG 在本流程中单核运行；50 个数据集里
+8 个超过 1 万个点（最大 2.9 万），它们在这些数据集上必然超出单数据集 3600 s 预算，按上文"50 个数据集都有输出才可入选"本来就会被排除，
+因此不再运行。O2 的池子 = SPARK-X、Moran's I、Spanve、SpatialDE2、SOMDE、scGCO；R0 / R1 / R2 与采纳判准不变。
