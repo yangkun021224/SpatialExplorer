@@ -12,7 +12,8 @@ from spatial_explorer.core5.deconvolution_ensemble import equal_weight_ensemble 
 with contextlib.redirect_stdout(io.StringIO()):
     import run_agent
 
-TOOLS = {"spatialdwls": ROOT / "outputs/full_20260923", "stride": ROOT / "outputs/full_20260923_deconv_stride_sb2",   # prereg 02:4x: STRIDE_pipeline.sh-faithful rerun
+TOOLS = {"spatialdwls": ROOT / "outputs/full_20260923_deconv_spatialdwls_sb",   # prereg 02:5x: runDWLSDeconv pipeline
+         "stride": ROOT / "outputs/full_20260923_deconv_stride_sb2",   # prereg 02:4x: STRIDE_pipeline.sh-faithful rerun
          "rctd": ROOT / "outputs/full_20260923_deconv_rctd_sb", "cell2location": ROOT / "outputs/full_20260923_deconv_c2l_sb"}
 METRICS = ("PCC", "SSIM", "RMSE", "JSD")
 
