@@ -266,7 +266,12 @@ def _drop_artifact_genes(adata: Any) -> Any:
     from them (observed on DLPFC 151508/151676: 10+ of the top-20 SVGs were
     mitochondrial). The filter is skipped when too few genes would remain so a
     small imaging panel is not gutted.
+
+    ``SPATIAL_EXPLORER_SVG_DROP_ARTIFACT_GENES=0`` turns the filter off: the benchmark (Li & Pinello)
+    scripts rank every gene, and its simulated sets include mt-/MTRNR base genes (svg_02 / 06 / 11).
     """
+    if os.environ.get("SPATIAL_EXPLORER_SVG_DROP_ARTIFACT_GENES", "1").strip() == "0":
+        return adata
     try:
         import numpy as _np
         mask = _np.asarray(
@@ -352,8 +357,9 @@ def run_moran_i_svg(
         raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
 
     adata = _drop_artifact_genes(adata)  # C3: exclude MT/MALAT1 technical artifacts
-    sc.pp.normalize_total(adata, target_sum=1e4)
-    sc.pp.log1p(adata)
+    if "log1p" not in adata.uns:   # an already log-normalized X (e.g. the benchmark h5ads) must not be logged twice
+        sc.pp.normalize_total(adata, target_sum=1e4)
+        sc.pp.log1p(adata)
     # Do NOT HVG pre-filter: restricting Moran's I to the HVG pool means it can never surface a
     # low-variance spatial marker and so can't beat an HVG baseline (the benchmark's core test).
     # Keep all expressed genes; an optional NEUTRAL env cap guards speed on very large panels.
@@ -365,8 +371,11 @@ def run_moran_i_svg(
     if _cap > 0 and adata.n_vars > _cap:
         adata = adata[:, :_cap].copy()
 
-    sq.gr.spatial_neighbors(adata, coord_type="generic")
-    sq.gr.spatial_autocorr(adata, mode="moran", n_perms=n_perms, seed=seed)
+    # Li & Pinello run_MoranI.py: Delaunay graph, every gene (squidpy otherwise keeps only
+    # var['highly_variable'] when that column exists)
+    delaunay = _os.environ.get("SPATIAL_EXPLORER_SVG_MORAN_DELAUNAY", "0").strip() == "1"
+    sq.gr.spatial_neighbors(adata, coord_type="generic", delaunay=delaunay)
+    sq.gr.spatial_autocorr(adata, mode="moran", genes=list(adata.var_names), n_perms=n_perms, seed=seed)
     table = _format_moran_table(adata)
 
     csv_path = out_dir / "moran_i.csv"
@@ -791,6 +800,20 @@ def _parse_bool(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "y"}
 
 
+def _total_counts(counts, mode):
+    """Covariate regressed out before the fit (spots x genes raw counts in, one value per spot out).
+
+    library_size: the raw library size. x_rowsum: Li & Pinello run_SpatialDE2.py takes total_counts from
+    calculate_qc_metrics on X, which in their h5ads is log1p(normalize_total(target_sum=median)) --
+    i.e. the row sum of the log-normalized matrix.
+    """
+    lib = counts.sum(axis=1).astype(float)
+    if str(mode).strip() != "x_rowsum":
+        return lib
+    med = float(np.median(lib[lib > 0]))
+    return np.log1p(counts.div(lib.replace(0.0, np.nan), axis=0).fillna(0.0) * med).sum(axis=1).astype(float)
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--source-root", required=True)
 parser.add_argument("--counts-csv", required=True)
@@ -827,7 +850,10 @@ mode = args.mode.strip().lower()
 if mode == "fit_fast_fsv":
     adata.layers["counts"] = counts.to_numpy(dtype=float)
     adata.X = adata.layers["counts"].copy()
-    total_counts = pd.DataFrame({"total_counts": counts.sum(axis=1).astype(float)}, index=counts.index)
+    total_counts = pd.DataFrame(
+        {"total_counts": _total_counts(counts, os.environ.get("SPATIAL_EXPLORER_SVG_SPATIALDE2_COVARIATE", "library_size"))},
+        index=counts.index,
+    )
     norm_expr = NaiveDE.stabilize(counts.T).T
     adata.X = NaiveDE.regress_out(total_counts, norm_expr.T, "np.log(total_counts)").T
     results = sd.fit(adata, normalized=True, control=None)

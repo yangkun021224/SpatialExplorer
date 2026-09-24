@@ -11,8 +11,8 @@ from sklearn.metrics import average_precision_score
 SCORE_COLUMNS: dict[str, tuple[str, int, float | None]] = {
     "nnSVG": ("LR_stat", 1, None),
     "Spanve": ("ent", 1, None),
-    "SPARK-X": ("adjustedPval", -1, None),
-    "SPARK": ("adjusted_pvalue", -1, None),
+    "SPARK-X": ("adjustedPval", -1, 1.0),       # run_SPARK-X.R / run_SPARK.R set NA p-values to 1 (ranked last)
+    "SPARK": ("adjusted_pvalue", -1, 1.0),
     "SpatialDE2": ("FSV", 1, None),
     "SpatialDE": ("FSV", 1, None),
     "SOMDE": ("FSV", 1, None),

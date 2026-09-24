@@ -2638,6 +2638,12 @@ BENCHMARK_ENV = {
     "SPATIAL_EXPLORER_STAMAPPER_N_PASS": "8",
     "SPATIAL_EXPLORER_SVG_INPUT_MAX_GENES": "0",   # unbounded SVG input gene set
     "SPATIAL_EXPLORER_SVG_MAX_GENES": "2000",
+    # Li & Pinello method scripts (prereg svg_ensemble_20260923, 22:4x): rank every gene (no MT drop),
+    # Moran's I on a Delaunay graph, SOMDE SomNode k=10, SpatialDE2 covariate = row sum of the log-normalized X
+    "SPATIAL_EXPLORER_SVG_DROP_ARTIFACT_GENES": "0",
+    "SPATIAL_EXPLORER_SVG_MORAN_DELAUNAY": "1",
+    "SPATIAL_EXPLORER_SOMDE_NODE_SIZE": "10",
+    "SPATIAL_EXPLORER_SVG_SPATIALDE2_COVARIATE": "x_rowsum",
     "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",
     "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS": "100000",
     "SPATIAL_EXPLORER_DECONV_MAX_GENES": "5000",
