@@ -238,7 +238,9 @@ while not shutting_down:
         candidates.sort(key=lambda j: -j.get("priority", 1))   # stable: list order within a priority
         reserved = 0.0   # memory held back for a higher-priority job that is waiting for it
         # running jobs below their estimate (between datasets) will grow back: count the gap as taken
-        pending = sum(max(0.0, r.spec.get("mem_gb", 4) - rss_prev.get(r.spec["name"], 0.0)) for r in running)
+        est_now = {j["name"]: j.get("mem_gb", 4) for j in q.get("jobs", []) + q.get("adopt", [])}   # live estimates
+        pending = sum(max(0.0, est_now.get(r.spec["name"], r.spec.get("mem_gb", 4)) - rss_prev.get(r.spec["name"], 0.0))
+                      for r in running)
         for spec in candidates:
             kind = spec["kind"]
             if spec["name"] in live or sum(r.spec["kind"] == kind for r in running) >= q["caps"][kind]:
