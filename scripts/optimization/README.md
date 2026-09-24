@@ -1,0 +1,24 @@
+# 优化阶段脚本（主结果总表的计算来源）
+
+这些脚本得出 `docs/tier2/headline_table.md` 里"智能体 vs 论文最佳单方法"的多工具行。规则都在预注册里先定死，脚本只是执行。
+工具的逐数据集运行由 `scripts/verify_dataset_matrix.py --fidelity benchmark`（反卷积、SVG）和 `scripts/matrix_cell.py`（SDD）完成，
+这里的脚本只读它们的产物。
+
+| 脚本 | 预注册 | 读 | 写 |
+|---|---|---|---|
+| `o1_deconv_ensemble.py` | `docs/tier2/prereg/deconv_ensemble_20260923.md`（L1 留一数据集版为主表数） | `outputs/full_20260923{,_deconv_stride_sb,_deconv_rctd_sb,_deconv_c2l_sb}/deconvolution/*` | `outputs/full_20260923_o1_ensemble.json` |
+| `o2_svg_ensemble.py` | `docs/tier2/prereg/svg_ensemble_20260923.md`（R2 留一数据集版；先做逐工具复现检查） | `outputs/full_20260923_svg_<工具>/spatial_variable_genes/*` | `outputs/full_20260923_o2_svg_ensemble.json` |
+| `o3_sdd_consensus_eval.py` | `docs/tier2/prereg/sdd_v2_consensus_20260923.md`（S3+ / S4+ 留一供体为主表数） | `outputs/matrix/dlpfc*_visium/<工具>/rep0/{labels.npz,cell.json}` | `outputs/o3b_sdd_consensus.json` |
+| `o3b_sdd_pool_driver.py` | 同上（O3b 扩池；计算预算：首片 5 次重启超过 30 分钟不入池） | — | `outputs/matrix/...`（按 v1 矩阵协议补跑扩池工具） |
+| `lane_scheduler.py` | — | `$LANE_SCHEDULER_DIR/sched_queue.json` | 同目录的 `sched.log`、`sched_res.log`（逐 10 秒资源记录，落盘）、`sched_state.json` |
+
+- 反卷积集成与智能体共用 `src/spatial_explorer/core5/deconvolution_ensemble.py`（智能体里用 `SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS` 打开）。
+- 打分：反卷积 `core5/deconvolution_metrics.score_spatialbenchmarking_prediction`；SVG `core5/svg_metrics`（与论文评估 notebook 一致，
+  SPARK-X、Moran's I 与论文逐数据集复现到 0.0000）；SDD 为对 `original_domain` 的 ARI，共识算法与 `AnalystAgent._consensus_domain_lines` 相同。
+- `headline_table.py --deconv-json / --svg-json / --sdd-json` 读上面三个 JSON 生成总表（只有被采纳的配置才传入）。
+
+## 为什么要有 `lane_scheduler.py`
+
+2026-09-23 夜里 WSL 因多条车道并行退出 5 次（`docs/tier2/integration_20260923.md`）。车道一律经它调度：GPU / CPU 并发上限、
+显存与内存放行门槛、每秒检查已用内存（超线先停优先级最低、其次近期涨得最多的任务并放回队列）、纯 CPU 任务的进程地址空间上限、
+不阻塞的显存查询。队列文件每轮重读，可在不中断在跑任务的情况下增删任务；`adopt` 可接管已在运行的进程。
