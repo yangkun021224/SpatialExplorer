@@ -1284,7 +1284,7 @@ def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[lis
         bridge = out_dir / "csv" / "deconvolution_adapter_bridge"
         pred_csv = None
         if bridge.exists():
-            cands = sorted(bridge.glob("**/deconvolution_result.v1.csv"))
+            cands = _delivered_deconv_results(bridge, "**/deconvolution_result.v1.csv")
             pred_csv = cands[0] if cands else None
         if pred_csv is None:
             return figs, records
@@ -1297,7 +1297,7 @@ def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[lis
         rec = {"function": "deconvolution",
                "metric": "JSD",
                "agent_value": round(jsd, 4),
-               "agent_method": pred_csv.parent.name,  # e.g. "spatialdwls"
+               "agent_method": _deconv_method_name(pred_csv),  # e.g. "spatialdwls"
                "RMSE": round(float(metrics["total_rmse"]), 4),
                "n_spots": int(metrics["n_spots"]),
                "n_cell_types": int(metrics["n_cell_types"]),
@@ -1318,6 +1318,22 @@ def compute_deconv_metric(out_dir, targets=None, *, truth_dir=None) -> tuple[lis
 
 
 # SVG tool id -> the method name svg_metrics.SCORE_COLUMNS keys each tool's own statistic by.
+def _delivered_deconv_results(bridge: Path, pattern: str) -> list:
+    """The deconvolution result(s) to score. An ensemble run also leaves each member's result in the bridge;
+    only the combined matrix the step delivered is the agent's answer."""
+    ensemble = bridge / "ensemble" / "deconvolution_result.v1.csv"
+    return [ensemble] if ensemble.exists() else sorted(bridge.glob(pattern))
+
+
+def _deconv_method_name(pred_csv: Path) -> str:
+    if pred_csv.parent.name == "ensemble":
+        try:
+            return str(json.loads((pred_csv.parent / "deconvolution_result.v1.json").read_text(encoding="utf-8"))["tool"])
+        except (OSError, ValueError, KeyError):
+            return "ensemble"
+    return pred_csv.parent.name
+
+
 _SVG_BENCHMARK_METHOD = {
     "sparkx": "SPARK-X", "spark": "SPARK", "nnsvg": "nnSVG", "spanve": "Spanve",
     "spatialde": "SpatialDE", "spatialde2": "SpatialDE2", "somde": "SOMDE",
@@ -1417,7 +1433,7 @@ def compute_spatialbenchmarking_deconv_metric(adata_path, out_dir, targets=None)
         density = density.copy()
         density.index = obs_names
         bridge = Path(out_dir) / "csv" / "deconvolution_adapter_bridge"
-        cands = sorted(bridge.glob("*/deconvolution_result.v1.csv")) if bridge.is_dir() else []
+        cands = _delivered_deconv_results(bridge, "*/deconvolution_result.v1.csv") if bridge.is_dir() else []
         for pred_csv in cands:
             scores = score_spatialbenchmarking_prediction(density, pd.read_csv(pred_csv, index_col=0))
             for metric in ("PCC", "SSIM", "RMSE", "JSD"):
@@ -1425,7 +1441,7 @@ def compute_spatialbenchmarking_deconv_metric(adata_path, out_dir, targets=None)
                 rec = {"function": "deconvolution",
                        "metric": metric,
                        "agent_value": round(float(value), 4),
-                       "agent_method": pred_csv.parent.name,
+                       "agent_method": _deconv_method_name(pred_csv),
                        "lower_is_better": metric in ("RMSE", "JSD"),
                        "n_spots_scored": scores["n_spots_scored"],
                        "n_spots_total": scores["n_spots_total"],

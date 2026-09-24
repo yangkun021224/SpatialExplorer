@@ -138,3 +138,41 @@ def test_without_the_variable_only_the_selected_tool_runs(monkeypatch, tmp_path)
     assert calls == ["tangram"]
     assert out.uns["deconvolution_adapter"]["tool"] == "tangram"
     np.testing.assert_allclose(pd.read_csv(csv, index_col=0).to_numpy(), A.to_numpy())
+
+
+# ---- benchmark scoring reads the delivered ensemble, not a member (members stay in the bridge dir) ----
+def _bridge_result(root, name, matrix, tool=None):
+    d = root / "csv" / "deconvolution_adapter_bridge" / name
+    d.mkdir(parents=True, exist_ok=True)
+    matrix.to_csv(d / "deconvolution_result.v1.csv")
+    (d / "deconvolution_result.v1.json").write_text(json.dumps({"tool": tool or name}), encoding="utf-8")
+
+
+def test_spatialbenchmarking_scoring_uses_only_the_ensemble_when_present(tmp_path):
+    from spatial_explorer.agent_runtime.core8_figures import compute_spatialbenchmarking_deconv_metric
+
+    density = _m([[3, 1], [1, 3], [2, 2], [0, 4]], ["A", "B"])
+    a = ad.AnnData(np.ones((4, 2)), obs=pd.DataFrame(index=list(density.index)), var=pd.DataFrame(index=["G1", "G2"]))
+    a.uns["density"] = density
+    h5 = tmp_path / "cache.h5ad"
+    a.write_h5ad(h5)
+    ens, _ = equal_weight_ensemble({"cell2location": A, "rctd": B})
+    _bridge_result(tmp_path, "cell2location", A)
+    _bridge_result(tmp_path, "rctd", B)
+    _bridge_result(tmp_path, "ensemble", ens, tool="ensemble:cell2location+rctd")
+    _, records = compute_spatialbenchmarking_deconv_metric(h5, tmp_path)
+    assert {r["agent_method"] for r in records} == {"ensemble:cell2location+rctd"}
+    assert sorted(r["metric"] for r in records) == ["JSD", "PCC", "RMSE", "SSIM"]
+
+
+def test_spatialbenchmarking_scoring_without_an_ensemble_is_unchanged(tmp_path):
+    from spatial_explorer.agent_runtime.core8_figures import compute_spatialbenchmarking_deconv_metric
+
+    density = _m([[3, 1], [1, 3], [2, 2], [0, 4]], ["A", "B"])
+    a = ad.AnnData(np.ones((4, 2)), obs=pd.DataFrame(index=list(density.index)), var=pd.DataFrame(index=["G1", "G2"]))
+    a.uns["density"] = density
+    h5 = tmp_path / "cache.h5ad"
+    a.write_h5ad(h5)
+    _bridge_result(tmp_path, "rctd", B)
+    _, records = compute_spatialbenchmarking_deconv_metric(h5, tmp_path)
+    assert {r["agent_method"] for r in records} == {"rctd"}
