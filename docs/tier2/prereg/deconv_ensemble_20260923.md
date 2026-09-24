@@ -194,3 +194,11 @@ u_mass、c_v 两个一致性值只写进 Model_selection.txt，不参与任何�
 且不消耗随机数。适配器改为缺省不计算 c_v（记为 NaN，u_mass 照算；`SPATIAL_EXPLORER_STRIDE_CV_COHERENCE=compute` 可恢复）。
 STRIDE 本身未固定随机种子，前后两种设置下的输出同分布；源码守护测试核对选择只用准确率列（`tests/test_stride_benchmark_alignment.py`）。
 新数据集与 dataset7 / 16 的重跑都用这一设置。
+
+## 补充（2026-09-24 17:33，工具池各车道跑完；写于运行最终评估（`--final`）之前）
+
+五个工具的最终出分覆盖（32 个数据集）：SpatialDWLS 29（1、2、1_r 超时）；STRIDE 29（1 超时，2、1_r 超出 28 GB 地址空间；
+另 dataset14 输出全为 NaN，按退化规则不计入）；RCTD 30（1、1_r 超时）；Cell2location 31（1_r 单独运行即超过本机内存上限，
+被守护停止 3 次后计缺失）；Tangram 32。缺失一律只因计算预算或工具自身的数值失败，与分数无关。
+按上文规则运行 `scripts/optimization/o1_deconv_ensemble.py --final`：主表取 L1；采纳判准不变
+（L1 的 PCC 差距中位数比 SpatialDWLS 单独至少好 0.01 且 JSD 不变差 → 部署配置 = 全部数据集上同一规则选出的工具）。
