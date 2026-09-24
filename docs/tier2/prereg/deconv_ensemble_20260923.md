@@ -103,3 +103,14 @@ scRNA 的全部基因上为每种细胞类型挑前 200 个标记基因（`Decon
 （`SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE=default`、`SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES=1`；部署默认不变）。
 依据是脚本与源码，不是分数。STRIDE 在 `outputs/full_20260923_deconv_stride_sb2/` 重跑全部 32 个，集成只用这一版；sb 版照记作废。
 SpatialDWLS 的 JSD 比论文同方法系统性高（中位 +0.016，PCC 一致），同样对照其基准脚本核查（结果另记）。
+
+## 补充（2026-09-24 02:5x，SpatialDWLS 对照基准脚本；写于实现与重跑之前）
+
+SpatialDWLS 的 PCC 与论文同方法一致（中位差 +0.005），JSD 却系统性偏高（31 个数据集中 23 个更高，中位 +0.016）；同一打分器下
+RCTD 的 PCC / JSD 都与论文一致，故不是打分问题。对照 `Codes/Deconvolution/SpatialDWLS_pipeline.r`：基准用 Giotto 的
+`runDWLSDeconv`——先把空间 spot 做 Leiden 聚类（normalizeGiotto → HVG → PCA → k=15 近邻 → 分辨率 0.4、1000 次迭代），在簇层面
+确定存在的细胞类型，再在这些类型里做逐 spot 的 DWLS（`n_cell = 20`）；签名矩阵用 scran 一对多标记（每类排名 ≤ 100）、
+`2^归一化表达 - 1` 的类均值。适配器用的是 Gini 标记、库大小归一化的线性表达、直接在全部类型上逐 spot 求解，没有簇层面的类型限定
+（输出不稀疏，正好使 JSD 偏高而 PCC 不变）。`--benchmark` 下改为按该脚本执行（移植到本机 Giotto 4.2.3 的接口，方法步骤不变；
+UMAP 与 signPCA 只用于作图、不参与计算，省略）。依据是脚本，不是分数。SpatialDWLS 在
+`outputs/full_20260923_deconv_spatialdwls_sb/` 重跑全部 32 个，集成与主表使用这一版；F 阶段版本照记。
