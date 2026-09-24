@@ -4,8 +4,8 @@
 
 | 功能 | 指标 | 数据集 | 论文最佳单方法 | 其值 | 智能体 | 判定 | 逐数据集胜 | 逐数据集最优（上限） |
 |---|---|---:|---|---:|---:|---|---:|---:|
-| deconvolution | PCC | 31/32 | Cell2location | 0.8432 | 0.8061 | 未达到 | 9/31 | 0.8663 |
-| deconvolution | JSD（越低越好） | 31/32 | SpatialDWLS | 0.3017 | 0.3192 | 未达到 | 8/31 | 0.2789 |
+| deconvolution | PCC | 29/32 | Cell2location | 0.8518 | 0.8167 | 未达到 | 6/29 | 0.8710 |
+| deconvolution | JSD（越低越好） | 29/32 | SpatialDWLS | 0.2838 | 0.2862 | 达到 | 9/29 | 0.2680 |
 | spatial_variable_genes | Kendall | 50/50 | SPARK-X | 0.8848 | 0.8848 | 达到 | 18/50 | 0.9095 |
 | spatial_variable_genes | auPRC | 50/50 | SPARK-X | 0.9939 | 0.9939 | 达到 | 27/50 | 0.9958 |
 | cell_type_annotation | Accuracy | 1/1 | STAMapper | 0.8630 | 0.8801 | **超过** | 1/1 | 0.8630 |
