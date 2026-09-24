@@ -114,3 +114,12 @@ RCTD 的 PCC / JSD 都与论文一致，故不是打分问题。对照 `Codes/De
 （输出不稀疏，正好使 JSD 偏高而 PCC 不变）。`--benchmark` 下改为按该脚本执行（移植到本机 Giotto 4.2.3 的接口，方法步骤不变；
 UMAP 与 signPCA 只用于作图、不参与计算，省略）。依据是脚本，不是分数。SpatialDWLS 在
 `outputs/full_20260923_deconv_spatialdwls_sb/` 重跑全部 32 个，集成与主表使用这一版；F 阶段版本照记。
+
+
+## 补充（2026-09-24 03:43，按原纳入标准补齐工具池；写于计算任何集成分数之前）
+
+本预注册的纳入标准是"本项目池内、A 阶段矩阵通过、且在论文 Fig. 4 里是若干数据集的最佳方法"。按论文逐数据集结果，
+SPOTlight（3 个数据集最佳）与 Tangram（1 个数据集最佳）同样符合，当初漏掉了。现按同一标准补入：先把两者的适配器对照
+SpatialBenchmarking 的 `Tangram_pipeline.py` 与 SPOTlight 脚本逐项核对并修正（依据脚本，不看分数），再在
+`outputs/full_20260923_deconv_{tangram,spotlight}_sb/` 跑全部 32 个。L1 的工具池相应为 6 个；排序、选 k、集成规则都不变，
+由留一选择决定用不用它们。若某工具因计算预算缺数据集，集成时该数据集用其余所选工具（同上文规则）。
