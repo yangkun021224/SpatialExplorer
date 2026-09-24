@@ -104,25 +104,49 @@ for t in TOOLS:
 r0 = {ds: v["single"]["sparkx"] for ds, v in per.items()}
 r1 = {ds: evaluate(v["truth"], rank_average(v["scores"], [t for t in tools_avail if t in v["scores"]])) for ds, v in per.items()}
 
-# R2: leave-one-dataset-out selection of top-k tools by training-mean Kendall; k chosen on training datasets
-r2, chosen = {}, {}
-for held in per:
-    train = [d for d in per if d != held]
+_cache = {}
+
+
+def merged_score(d, tools):
+    key = (d, tuple(tools))
+    if key not in _cache:
+        _cache[key] = per[d]["single"][tools[0]] if len(tools) == 1 else evaluate(per[d]["truth"], rank_average(per[d]["scores"], tools))
+    return _cache[key]
+
+
+def select_and_score(held, train):
+    """Order tools by training-mean Kendall, pick k by training-mean Kendall of the top-k merge (ties -> smaller k)."""
     order = sorted(tools_avail, key=lambda t: -statistics.mean(per[d]["single"][t][0] for d in train))
     best_k, best_val = 1, -1.0
     for k in range(1, len(order) + 1):
-        vals = [evaluate(per[d]["truth"], rank_average(per[d]["scores"], order[:k]))[0] for d in train] if k > 1 \
-            else [per[d]["single"][order[0]][0] for d in train]
-        m = statistics.mean(vals)
+        m = statistics.mean(merged_score(d, order[:k])[0] for d in train)
         if m > best_val:
             best_k, best_val = k, m
     sel = order[:best_k]
-    chosen[held] = sel
-    r2[held] = per[held]["single"][sel[0]] if best_k == 1 else evaluate(per[held]["truth"], rank_average(per[held]["scores"], sel))
+    return sel, merged_score(held, sel)
 
-for name, res in (("R0 SPARK-X", r0), ("R1 all tools", r1), ("R2 LODO top-k", r2)):
-    print(f"{name:14s} Kendall {statistics.mean(v[0] for v in res.values()):.4f} | auPRC {statistics.mean(v[1] for v in res.values()):.4f}")
+
+PLATFORMS = ["10x_visium", "10x_xenium", "slide_seqv2", "slide_tag", "dbit_seq", "merfish", "seqfish", "stereo_seq", "starmap"]
+platform = lambda ds: next((p for p in PLATFORMS if p in ds.lower()), "other")
+
+# R2: leave-one-dataset-out, global training set
+r2, chosen = {}, {}
+for held in per:
+    chosen[held], r2[held] = select_and_score(held, [d for d in per if d != held])
+
+# R3 (headline, prereg 03:1x): same-platform training datasets when there are at least 3, else R2's global choice
+r3, chosen3, basis3 = {}, {}, {}
+for held in per:
+    others = [d for d in per if d != held]
+    same = [d for d in others if platform(d) == platform(held)]
+    train = same if len(same) >= 3 else others
+    basis3[held] = f"{platform(held)}:{len(same)}" if len(same) >= 3 else "global"
+    chosen3[held], r3[held] = select_and_score(held, train)
+
+for name, res in (("R0 SPARK-X", r0), ("R1 all tools", r1), ("R2 LODO top-k", r2), ("R3 platform LODO", r3)):
+    print(f"{name:16s} Kendall {statistics.mean(v[0] for v in res.values()):.4f} | auPRC {statistics.mean(v[1] for v in res.values()):.4f}")
 from collections import Counter
 print("R2 selections:", Counter(tuple(v) for v in chosen.values()).most_common(3))
+print("R3 selections:", Counter((basis3[d].split(":")[0], tuple(v)) for d, v in chosen3.items()).most_common(8))
 (ROOT / "outputs/full_20260923_o2_svg_ensemble.json").write_text(json.dumps(
-    {"r0": r0, "r1": r1, "r2": r2, "r2_selection": chosen}, indent=1))
+    {"r0": r0, "r1": r1, "r2": r2, "r2_selection": chosen, "r3": r3, "r3_selection": chosen3, "r3_basis": basis3}, indent=1))

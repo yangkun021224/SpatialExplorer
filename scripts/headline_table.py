@@ -55,9 +55,10 @@ def _deconv_from_json(path: Path) -> dict[str, dict[str, float]]:
 
 
 def _svg_from_json(path: Path) -> dict[str, dict[str, float]]:
-    """O2 R2 (leave-one-dataset-out top-k rank average): {dataset: [Kendall, auPRC]}."""
-    r2 = json.loads(path.read_text(encoding="utf-8"))["r2"]
-    return {k: {"Kendall": v[0], "auPRC": v[1]} for k, v in r2.items()}
+    """O2 headline rule (R3 platform-aware leave-one-dataset-out rank merge; R2 in older files): {dataset: [Kendall, auPRC]}."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    res = data.get("r3", data["r2"])
+    return {k: {"Kendall": v[0], "auPRC": v[1]} for k, v in res.items()}
 
 
 def deconv_rows(root: Path, override: dict | None = None) -> list[dict]:
