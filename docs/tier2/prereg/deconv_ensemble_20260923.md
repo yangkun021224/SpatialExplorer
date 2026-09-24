@@ -134,3 +134,12 @@ SpatialBenchmarking 的 `Tangram_pipeline.py` 与 SPOTlight 脚本逐项核对�
   （`SPATIAL_EXPLORER_DECONV_TANGRAM_PROTOCOL=spatialbenchmarking`）。
 - **SPOTlight 不纳入**：基准用 SPOTlight 0.1.7 的 nsNMF（Seurat 4），本机为 1.13.2，已无 nsNMF，算法不同，无法按基准脚本忠实复现
   （只能移植旧算法或联网安装旧版）。按"只纳入能按基准脚本复现的配置"不纳入；理由是可复现性，不看分数。L1 工具池因此为 5 个。
+
+## 更正（2026-09-24 05:57）：上面几条补充里"写于任何集成分数之前"的说法不准确
+
+2026-09-24 02:00 对 O1 脚本做接线检查（换用共享的 `equal_weight_ensemble` 之后），脚本照常算出并打印了当时部分工具池上的
+L1 结果：16 个数据集，平均 PCC 0.8305、JSD 0.3235，选择几乎全是 RCTD。因此 02:4x（STRIDE）、02:5x（SpatialDWLS）、
+03:43（补齐工具池）、03:54（Tangram / SPOTlight）四条补充都写于看到这个中间数之后，而不是"任何集成分数之前"。
+这四条的决定依据是逐工具对照基准脚本、以及原有的纳入标准（能按基准脚本复现的配置），不是这个数；但读者应当知道它已被看到。
+此后脚本默认只算逐工具分数，集成与 L1 必须显式加 `--final` 才计算（`scripts/optimization/o1_deconv_ensemble.py`），
+只在工具池各车道跑完后运行一次。

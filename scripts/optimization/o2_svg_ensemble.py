@@ -100,6 +100,10 @@ for t in TOOLS:
             flag = "  <-- AUDIT" if metric == "Kendall" and abs(ours - theirs) > 0.02 else ""
             print(f"  {t:11s} {metric:7s} n={len(pairs):2d} ours {ours:.4f} paper {theirs:.4f} gap {ours - theirs:+.4f}{flag}")
 
+if "--final" not in sys.argv:   # per-tool checks while lanes still run compute no R score at all
+    print("per-tool checks only; R0-R3 need --final (run once the pool's lanes are done)")
+    sys.exit(0)
+
 # R0 / R1
 r0 = {ds: v["single"]["sparkx"] for ds, v in per.items()}
 r1 = {ds: evaluate(v["truth"], rank_average(v["scores"], [t for t in tools_avail if t in v["scores"]])) for ds, v in per.items()}

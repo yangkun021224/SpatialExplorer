@@ -54,6 +54,7 @@ def pick(d, *keys):
     return {m: (float(d[m]) if isinstance(d.get(m), (int, float)) else None) for m in keys}
 
 
+FINAL = "--final" in sys.argv
 out = {}
 datasets = sorted({p.name for t in TOOLS.values() if (t / "deconvolution").is_dir()
                   for p in (t / "deconvolution").glob("deconv_sb_*") if p.is_dir()},
@@ -67,6 +68,11 @@ for ds in datasets:
     spots = sorted(set.intersection(*(set(p.index) for p in preds.values())), key=lambda x: int(x) if x.isdigit() else x)
     cols = sorted(set().union(*(p.columns for p in preds.values())))
     aligned = {t: p.reindex(index=spots, columns=cols, fill_value=0.0) for t, p in preds.items()}
+    if not FINAL:   # per-tool scores only while lanes still run: no ensemble score is computed
+        out[ds] = {"tools": sorted(aligned),
+                   "scores": {t: pick(score_spatialbenchmarking_prediction(density, equal_weight_ensemble({t: preds[t]})[0]),
+                                      *METRICS) for t in aligned}}   # a single tool, scored exactly as under --final
+        continue
     # every subset of the pool -> the ensemble of its members that produced output here (cached by that member set)
     by_members, subsets = {}, {}
     for r in range(1, len(TOOLS) + 1):
@@ -90,6 +96,14 @@ for ds in datasets:
     print(f"{ds}: tools {sorted(aligned)}", flush=True)
 
 rows = list(out)
+if not FINAL:
+    for t in TOOLS:
+        vals = [out[d]["scores"][t] for d in rows if t in out[d]["scores"]]
+        if vals:
+            print(f"{t:16s} n={len(vals):2d} mean PCC {statistics.mean(v['PCC'] for v in vals):.4f} "
+                  f"JSD {statistics.mean(v['JSD'] for v in vals):.4f}")
+    print("per-tool scores only; the ensembles and L1 need --final (run once the pool's lanes are done)")
+    sys.exit(0)
 # L1: leave-one-dataset-out top-k (addendum 22:0x)
 tool_pcc = {t: {d: out[d]["scores"][t]["PCC"] for d in rows if t in out[d]["scores"]} for t in TOOLS}
 l1, l1_sel = {}, {}

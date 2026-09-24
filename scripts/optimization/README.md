@@ -13,6 +13,7 @@
 | `retry_memcap_failures.py` | — | 某工具输出目录 | 把只因队列地址空间上限（MemoryError）失败的数据集移到一边，供 `--skip-done` 补跑；只看失败原因，不看分数 |
 | `lane_scheduler.py` | — | `$LANE_SCHEDULER_DIR/sched_queue.json` | 同目录的 `sched.log`、`sched_res.log`（逐 10 秒资源记录，落盘）、`sched_state.json` |
 
+- `o1_deconv_ensemble.py`、`o2_svg_ensemble.py` 默认只算逐工具分数（复现检查）；集成、L1、R0–R3 要显式加 `--final`，只在工具池各车道都跑完后运行一次（2026-09-24 更正：此前复现检查会顺带算出集成分数，见两份预注册的更正条）。
 - 反卷积集成与智能体共用 `src/spatial_explorer/core5/deconvolution_ensemble.py`（智能体里用 `SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS` 打开）。
 - 打分：反卷积 `core5/deconvolution_metrics.score_spatialbenchmarking_prediction`；SVG `core5/svg_metrics`（与论文评估 notebook 一致，
   SPARK-X、Moran's I 与论文逐数据集复现到 0.0000）；SDD 为对 `original_domain` 的 ARI，共识算法与 `AnalystAgent._consensus_domain_lines` 相同。
