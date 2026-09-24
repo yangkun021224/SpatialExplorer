@@ -7,6 +7,10 @@ configuration produced on the same datasets. A per-dataset oracle (the paper's b
 each dataset) is reported as an upper-bound column only.
 
 Usage: python scripts/headline_table.py [--deconv-root DIR] [--svg-root DIR] [--out docs/tier2/headline_table.md]
+       [--deconv-json outputs/full_20260923_o1_ensemble.json] [--svg-json outputs/full_20260923_o2_svg_ensemble.json]
+       [--sdd-json outputs/o3b_sdd_consensus.json]
+The --*-json options take the agent's value from an adopted multi-tool configuration (its leave-one-out version)
+instead of the single-tool runs under --*-root.
 """
 from __future__ import annotations
 
@@ -43,11 +47,24 @@ def _scores(root: Path, function: str) -> dict[str, dict[str, float]]:
     return out
 
 
-def deconv_rows(root: Path) -> list[dict]:
+def _deconv_from_json(path: Path) -> dict[str, dict[str, float]]:
+    """O1 L1 (leave-one-dataset-out top-k ensemble) per dataset; missing datasets stay missing."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {k: {m: v["l1"][m] for m in ("PCC", "JSD") if isinstance(v.get("l1", {}).get(m), (int, float))}
+            for k, v in data.items() if not v.get("l1", {}).get("missing")}
+
+
+def _svg_from_json(path: Path) -> dict[str, dict[str, float]]:
+    """O2 R2 (leave-one-dataset-out top-k rank average): {dataset: [Kendall, auPRC]}."""
+    r2 = json.loads(path.read_text(encoding="utf-8"))["r2"]
+    return {k: {"Kendall": v[0], "auPRC": v[1]} for k, v in r2.items()}
+
+
+def deconv_rows(root: Path, override: dict | None = None) -> list[dict]:
     base = REPO / "data/functions/deconv/baseline/SpatialBenchmarking_Figure4"
     methods = ["RCTD", "Cell2location", "Tangram", "Seurat", "Stereoscope", "SPOTlight", "SpatialDWLS",
                "DestVI", "STRIDE", "DSTG"]
-    ours = {k.replace("deconv_sb_dataset", ""): v for k, v in _scores(root, "deconvolution").items()}
+    ours = {k.replace("deconv_sb_dataset", ""): v for k, v in (override or _scores(root, "deconvolution")).items()}
     rows = []
     for metric, fname, higher in (("PCC", "PCC.csv", True), ("JSD", "JS.csv", False)):
         per_ds = pd.read_csv(base / fname).groupby("dataset")[methods].mean()
@@ -66,10 +83,10 @@ def deconv_rows(root: Path) -> list[dict]:
     return rows
 
 
-def svg_rows(root: Path) -> list[dict]:
+def svg_rows(root: Path, override: dict | None = None) -> list[dict]:
     xlsx = REPO / "data/functions/svg/baseline/13059_2025_3731_MOESM2_ESM.xlsx"
     norm = lambda name: re.sub(r"[.]", "_", name.lower())   # paper "e9.1" vs ours "e9_1"
-    ours = {norm(re.sub(r"^svg_", "", k)): v for k, v in _scores(root, "spatial_variable_genes").items()}
+    ours = {norm(re.sub(r"^svg_", "", k)): v for k, v in (override or _scores(root, "spatial_variable_genes")).items()}
     rows = []
     for metric, sheet in (("Kendall", "Table S1"), ("auPRC", "Table S2")):
         t = pd.read_excel(xlsx, sheet_name=sheet, header=None)
@@ -100,12 +117,19 @@ def celltype_rows(root: Path) -> list[dict]:
              "wins": int(bool(agent and agent > best)), "verdict": verdict(agent, best, True)}]
 
 
-def sdd_rows() -> list[dict]:
+def sdd_rows(v2_json: Path | None = None) -> list[dict]:
     best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
     agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
-    return [{"function": "spatial_domain_detection", "metric": "ARI", "higher": True, "n": 12, "of": 12,
+    rows = [{"function": "spatial_domain_detection", "metric": "ARI (v1)", "higher": True, "n": 12, "of": 12,
              "best_method": "GraphST", "best_value": best, "agent": agent, "oracle": None, "wins": None,
              "verdict": verdict(agent, best, True)}]
+    if v2_json:   # v2: S3+ leave-one-donor-out top-k consensus (prereg sdd_v2_consensus_20260923, 22:2x addendum)
+        per = json.loads(v2_json.read_text(encoding="utf-8"))["s3plus_donor"]
+        v2 = statistics.mean(per.values())
+        rows.append({"function": "spatial_domain_detection", "metric": "ARI (v2)", "higher": True, "n": len(per),
+                     "of": 12, "best_method": "GraphST", "best_value": best, "agent": v2, "oracle": None,
+                     "wins": None, "verdict": verdict(v2, best, True)})
+    return rows
 
 
 def main() -> int:
@@ -113,10 +137,14 @@ def main() -> int:
     ap.add_argument("--deconv-root", default="outputs/full_20260923")
     ap.add_argument("--svg-root", default="outputs/full_20260923")
     ap.add_argument("--celltype-root", default="outputs/full_20260923")
+    ap.add_argument("--deconv-json")
+    ap.add_argument("--svg-json")
+    ap.add_argument("--sdd-json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
-    rows = (deconv_rows(REPO / a.deconv_root) + svg_rows(REPO / a.svg_root)
-            + celltype_rows(REPO / a.celltype_root) + sdd_rows())
+    rows = (deconv_rows(REPO / a.deconv_root, _deconv_from_json(REPO / a.deconv_json) if a.deconv_json else None)
+            + svg_rows(REPO / a.svg_root, _svg_from_json(REPO / a.svg_json) if a.svg_json else None)
+            + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None))
     rows.append({"function": "cell_communication", "metric": "pathway F1", "verdict": "not comparable"})
     f = lambda v: f"{v:.4f}" if isinstance(v, (int, float)) else "—"
     lines = ["# 主结果总表：智能体 vs 论文最佳单方法", "",
