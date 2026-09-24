@@ -2644,6 +2644,11 @@ BENCHMARK_ENV = {
     "SPATIAL_EXPLORER_SVG_MORAN_DELAUNAY": "1",
     "SPATIAL_EXPLORER_SOMDE_NODE_SIZE": "10",
     "SPATIAL_EXPLORER_SVG_SPATIALDE2_COVARIATE": "x_rowsum",
+    # prereg svg_ensemble_20260923 (09-24 05:47): scGCO split over processes by gene like identify_spatial_genes;
+    # nnSVG on scran library-size log counts with n_threads = 10 like run_nnSVG.R
+    "SPATIAL_EXPLORER_SCGCO_PROCESSES": "8",
+    "SPATIAL_EXPLORER_SVG_NNSVG_NORMALIZATION": "scran_library",
+    "SPATIAL_EXPLORER_SVG_NNSVG_THREADS": "10",
     "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",
     "SPATIAL_EXPLORER_DECONV_MAX_REFERENCE_CELLS": "100000",
     "SPATIAL_EXPLORER_DECONV_MAX_GENES": "5000",

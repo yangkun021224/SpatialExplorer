@@ -24,7 +24,7 @@ def compute_svg_aupr_from_scores(df, scores):
     """Same rule as svg_metrics.compute_svg_aupr (paper: spatial_var > 0), on any score series."""
     return float(average_precision_score(pd.to_numeric(df["spatial_var"], errors="coerce").fillna(0.0) > 0, scores))
 
-TOOLS = ["sparkx", "moran_i", "spanve", "spatialde2", "somde", "scgco"]   # prereg 22:4x: compute-budget pool
+TOOLS = ["sparkx", "moran_i", "spanve", "spatialde2", "somde", "scgco", "nnsvg"]   # prereg 22:4x pool + nnSVG (09-24 05:47)
 
 
 def tool_root(tool):
@@ -77,7 +77,7 @@ for ds in datasets:
 tools_avail = [t for t in TOOLS if sum(t in v["scores"] for v in per.values()) == len(per)]
 print(f"datasets: {len(per)}; tools with output on every dataset: {tools_avail}")
 PAPER_NAME = {"sparkx": "SPARK-X", "moran_i": "Moran's I", "spanve": "Spanve", "spatialde2": "SpatialDE2",
-              "somde": "SOMDE", "scgco": "scGCO"}
+              "somde": "SOMDE", "scgco": "scGCO", "nnsvg": "nnSVG"}
 
 
 def paper_table(sheet):

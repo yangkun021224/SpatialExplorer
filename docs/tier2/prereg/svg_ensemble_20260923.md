@@ -84,3 +84,19 @@ scGCO 第一遍在 2.7 千点的 svg_01 上用 243 s，在 9 千点的 svg_03 �
 - 3 小时内给出结果：scGCO 车道照常跑完，按原规则处理；
 - 超时或只因计算资源失败：scGCO 不可能满足"50 个都有输出"，停掉它的车道，O2 的池子去掉 scGCO，其余规则不变。
 判断只看运行时间与失败原因，不看任何分数（探针的输出目录与主车道分开：`outputs/full_20260923_svg_scgco_probe`）。
+
+## 补充（2026-09-24 05:47，scGCO 与 nnSVG 按基准脚本的方式运行；写于计算任何 R1 / R2 / R3 分数之前）
+
+对照基准仓库脚本（`data/functions/svg/tools/SVG_Benchmarking-main`，`snakemake_simulate_data/methods/`）：
+- **scGCO**：基准调用 `identify_spatial_genes`，把基因按列均分给 `mp.cpu_count()` 个进程，各进程跑同一个
+  `compute_spatial_genomewise_optimize`。逐基因互不依赖、不用随机数（Moran 置换数为 0），所以并行只改用时、不改结果。
+  本项目的适配器在单进程里调用同一函数，用时是论文的几十倍（论文表 S3：1 万个点约 38 s；这里 9 千个点的 svg_03 超过 3600 s）。
+  改为按基准的方式分给多个进程（基准路径 8 个），并用单元测试核对与单进程结果逐项相同。已完成的 svg_01、svg_02 保留；
+  svg_03 只因单进程超时，按统一补跑规则在新配置下重跑。05:31 补充里的 svg_24 探针随之取消。
+- **nnSVG**：基准脚本用 scran 的 `computeLibraryFactors` + `logNormCounts`（log2(计数 / 大小因子 + 1)，大小因子 = 文库大小 / 其均值），
+  再 `nnSVG(spe, n_threads = 10)`；本项目适配器用 log1p(CP10k)、单线程。上文"工具池按计算预算收窄"排除 nnSVG 的唯一理由是
+  "本流程中单核运行、大数据集必然超出 3600 s"，与分数无关。按基准脚本对齐归一化与线程数（10）后，nnSVG 回到 O2 池子，
+  与其他工具同样处理：先做逐工具复现检查（与论文同方法逐数据集比较），50 个数据集都有输出才可入选，
+  只因计算预算失败的数据集按统一补跑规则处理。
+- SPARK、SpatialDE 不变：论文自己的运行就需要约 250 GB / 150 GB 内存（正文 L475–476），超出本机。
+- 判据、R0–R3 规则、采纳门槛都不变；O2 的池子 = SPARK-X、Moran's I、Spanve、SpatialDE2、SOMDE、scGCO、nnSVG。

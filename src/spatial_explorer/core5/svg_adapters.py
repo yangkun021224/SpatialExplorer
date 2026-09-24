@@ -482,10 +482,20 @@ def run_nnsvg_svg(
         raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
     adata = _select_variance_input_genes(adata, max_genes=max_genes)
 
-    x = _dense_matrix(adata.X).astype(float)
-    libsize = x.sum(axis=1, keepdims=True)
-    libsize[libsize <= 0] = 1.0
-    logcounts = np.log1p((x / libsize) * 1e4)
+    normalization = os.environ.get("SPATIAL_EXPLORER_SVG_NNSVG_NORMALIZATION", "cp10k").strip()
+    threads = max(1, int(os.environ.get("SPATIAL_EXPLORER_SVG_NNSVG_THREADS", "1")))
+    if normalization == "scran_library":
+        # SVG_Benchmarking run_nnSVG.R: scran computeLibraryFactors + logNormCounts on layers['counts']
+        x = _dense_matrix(adata.layers["counts"] if "counts" in adata.layers else adata.X).astype(float)
+        libsize = x.sum(axis=1, keepdims=True)
+        size_factors = libsize / libsize[libsize > 0].mean()
+        size_factors[size_factors <= 0] = 1.0
+        logcounts = np.log2(x / size_factors + 1.0)
+    else:
+        x = _dense_matrix(adata.X).astype(float)
+        libsize = x.sum(axis=1, keepdims=True)
+        libsize[libsize <= 0] = 1.0
+        logcounts = np.log1p((x / libsize) * 1e4)
     expr = pd.DataFrame(logcounts.T, index=adata.var_names.astype(str), columns=adata.obs_names.astype(str))
     coords = pd.DataFrame(
         np.asarray(adata.obsm["spatial"])[:, :2],
@@ -503,7 +513,7 @@ def run_nnsvg_svg(
 
     runtime = _nnsvg_runtime()
     if runtime == "native":
-        cmd = ["Rscript"] + [p.as_posix() for p in (script_path, expr_csv, coords_csv, raw_csv)] + ["1"]
+        cmd = ["Rscript"] + [p.as_posix() for p in (script_path, expr_csv, coords_csv, raw_csv)] + [str(threads)]
     else:
         root = Path.cwd().resolve()
         cmd = [
@@ -520,7 +530,7 @@ def run_nnsvg_svg(
             _workspace_relative_path(expr_csv).as_posix(),
             _workspace_relative_path(coords_csv).as_posix(),
             _workspace_relative_path(raw_csv).as_posix(),
-            "1",
+            str(threads),
         ]
     subprocess.run(cmd, check=True, timeout=_svg_r_timeout_seconds())
 
@@ -536,6 +546,8 @@ def run_nnsvg_svg(
         "top_genes": _normalize_top_genes(table),
         "output_csv": csv_path.as_posix(),
         "runtime": runtime,
+        "normalization": normalization,
+        "n_threads": threads,
         "warnings": [],
     }
 
@@ -1305,6 +1317,33 @@ def run_somde_svg(
     }
 
 
+def _scgco_optimize_chunk(payload: tuple) -> tuple:
+    import scGCO_source.Graph_cut as scgco_graph
+
+    return scgco_graph.compute_spatial_genomewise_optimize(*payload)
+
+
+def _scgco_optimize(coords, data_norm, cell_graph, gmm_dict, processes: int) -> tuple:
+    """scGCO's per-gene optimisation, split over processes by gene like the benchmark's identify_spatial_genes.
+
+    Genes are independent and the step draws no random numbers, so the result equals the single-process call.
+    """
+    import scGCO_source.Graph_cut as scgco_graph
+
+    processes = min(processes, data_norm.shape[1] // 2)
+    if processes <= 1:
+        return scgco_graph.compute_spatial_genomewise_optimize(coords, data_norm, cell_graph, gmm_dict)
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+
+    chunks = np.array_split(np.arange(data_norm.shape[1]), processes)
+    payloads = [(coords, data_norm.iloc[:, idx], cell_graph, {g: gmm_dict[g] for g in data_norm.columns[idx]})
+                for idx in chunks]
+    with ProcessPoolExecutor(processes, mp_context=multiprocessing.get_context("fork")) as pool:
+        parts = list(pool.map(_scgco_optimize_chunk, payloads))
+    return tuple(sum((list(part[i]) for part in parts), []) for i in range(6))
+
+
 def run_scgco_svg(
     h5ad_path: Path,
     out_dir: Path,
@@ -1359,11 +1398,9 @@ def run_scgco_svg(
     for gmm in gmm_dict.values():
         gmm.covariances_ = np.asarray(gmm.covariances_, dtype=float).reshape(-1)
 
-    nodes, p_values, genes, smooth_factors, pred_labels, model_labels = scgco_graph.compute_spatial_genomewise_optimize(
-        coords,
-        data_norm,
-        cell_graph,
-        gmm_dict,
+    processes = max(1, int(os.environ.get("SPATIAL_EXPLORER_SCGCO_PROCESSES", "1")))
+    nodes, p_values, genes, smooth_factors, pred_labels, model_labels = _scgco_optimize(
+        coords, data_norm, cell_graph, gmm_dict, processes
     )
     if not genes:
         raise ValueError("scGCO adapter returned no ranked genes")
