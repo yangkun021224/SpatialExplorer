@@ -2665,6 +2665,8 @@ BENCHMARK_ENV = {
     "SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES": "1",
     # SpatialDWLS_pipeline.r: Giotto runDWLSDeconv (spot clusters restrict the cell types), scran markers, n_cell 20
     "SPATIAL_EXPLORER_DECONV_SPATIALDWLS_PROTOCOL": "spatialbenchmarking",
+    # Tangram_pipeline.py: scRNA normalize_total only, spatial raw counts (density prior), top-200 rank_genes_groups markers
+    "SPATIAL_EXPLORER_DECONV_TANGRAM_PROTOCOL": "spatialbenchmarking",
     "SPATIAL_EXPLORER_DECONV_RCTD_MAX_GENES": "0",
     # SpatialBenchmarking's Codes/Deconvolution/Cell2location_pipeline.py: filter_genes selection,
     # N_cells_per_location=30, detection_alpha=200, reference batch 2500 / spatial full batch, 1000

@@ -1424,20 +1424,38 @@ def run_tangram_deconvolution_adapter(
         sp_idx = np.sort(rng.choice(adata_sp.n_obs, size=max_spots, replace=False))
         adata_sp = adata_sp[sp_idx, :].copy()
 
-    common = pd.Index(adata_sc.var_names.astype(str)).intersection(pd.Index(adata_sp.var_names.astype(str)))
-    genes = list(common[: min(max_genes, len(common))])
-    if len(genes) < 20:
-        raise ValueError("not enough shared genes for Tangram deconvolution adapter")
+    sb_protocol = os.environ.get("SPATIAL_EXPLORER_DECONV_TANGRAM_PROTOCOL", "").strip().lower() == "spatialbenchmarking"
+    if sb_protocol and label_column in adata_sc.obs:
+        # SpatialBenchmarking Tangram_pipeline.py: scRNA normalize_total only (no log, no target_sum); spatial stays raw
+        # counts with every gene, so the default rna_count_based density prior sees each spot's true total; training genes
+        # = union of rank_genes_groups top-200 per type (t-test, use_raw=False) that the spatial data also has; cell types
+        # with fewer than 2 cells are dropped
+        label = label_column
+        sc.pp.normalize_total(adata_sc)
+        counts_per_type = adata_sc.obs[label].astype(str).value_counts()
+        adata_sc = adata_sc[~adata_sc.obs[label].astype(str).isin(counts_per_type.index[counts_per_type < 2])].copy()
+        adata_sc.obs[label] = adata_sc.obs[label].astype(str).astype("category")
+        sc.tl.rank_genes_groups(adata_sc, groupby=label, use_raw=False)
+        markers = pd.DataFrame(adata_sc.uns["rank_genes_groups"]["names"]).iloc[0:200].melt()["value"].astype(str)
+        genes = sorted(set(markers) & set(adata_sp.var_names.astype(str)))
+        if len(genes) < 20:
+            raise ValueError("not enough shared marker genes for Tangram (SpatialBenchmarking protocol)")
+        tg.pp_adatas(adata_sc, adata_sp, genes=genes)
+    else:
+        common = pd.Index(adata_sc.var_names.astype(str)).intersection(pd.Index(adata_sp.var_names.astype(str)))
+        genes = list(common[: min(max_genes, len(common))])
+        if len(genes) < 20:
+            raise ValueError("not enough shared genes for Tangram deconvolution adapter")
 
-    adata_sc = adata_sc[:, genes].copy()
-    adata_sp = adata_sp[:, genes].copy()
-    sc.pp.normalize_total(adata_sc, target_sum=1e4)
-    sc.pp.log1p(adata_sc)
-    sc.pp.normalize_total(adata_sp, target_sum=1e4)
-    sc.pp.log1p(adata_sp)
+        adata_sc = adata_sc[:, genes].copy()
+        adata_sp = adata_sp[:, genes].copy()
+        sc.pp.normalize_total(adata_sc, target_sum=1e4)
+        sc.pp.log1p(adata_sc)
+        sc.pp.normalize_total(adata_sp, target_sum=1e4)
+        sc.pp.log1p(adata_sp)
 
-    label = label_column if label_column in adata_sc.obs else None
-    tg.pp_adatas(adata_sc, adata_sp, genes=genes, gene_to_lowercase=False)
+        label = label_column if label_column in adata_sc.obs else None
+        tg.pp_adatas(adata_sc, adata_sp, genes=genes, gene_to_lowercase=False)
     mapped = tg.map_cells_to_space(
         adata_sc,
         adata_sp,
@@ -1472,6 +1490,8 @@ def run_tangram_deconvolution_adapter(
             "output matrix is normalized spot-by-cell-type proportions",
         ],
     }
+    if sb_protocol:
+        payload["protocol"] = "spatialbenchmarking_tangram_pipeline"
     return _write_json(json_path, payload)
 
 
