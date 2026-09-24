@@ -53,3 +53,27 @@ def test_setup_cell_defines_adata_path_aliases(tmp_path):
 
     assert "ADATA_PATH" in setup
     assert "output_h5ad_path" in setup
+
+
+class _DeadKernelManager:
+    def is_alive(self):
+        return False
+
+
+def test_run_last_cell_stops_waiting_when_the_kernel_died(monkeypatch):
+    """A kernel killed mid-cell (memory guard or OOM) never reports idle; the executor must not
+    wait out the whole cell timeout (default 2 h) for it."""
+    monkeypatch.setenv("SE_KERNEL_CELL_TIMEOUT_SEC", "3600")
+    monkeypatch.setenv("SE_KERNEL_IOPUB_TIMEOUT_SEC", "0")
+
+    executor = IdeaExecutor.__new__(IdeaExecutor)
+    executor.kernel_client = _TimeoutOnlyKernelClient()
+    executor.kernel_manager = _DeadKernelManager()
+
+    nb = nbf.v4.new_notebook()
+    nb.cells.append(nbf.v4.new_code_cell("x = 1"))
+
+    success, error_msg, _ = executor.run_last_cell(nb)
+
+    assert success is False
+    assert error_msg.startswith("KernelDied")

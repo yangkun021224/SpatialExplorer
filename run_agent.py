@@ -2311,9 +2311,21 @@ def _run_command(args) -> bool:
     if _log_path:
         print(f"[run-log] capturing run to {_log_path}")
 
+    # Stop the heaviest child (a step's kernel) before the machine runs out of memory,
+    # instead of letting the OS choose -- see agent_runtime/memory_guard.py.
+    _memory_guard = None
+    try:
+        from spatial_explorer.agent_runtime.memory_guard import MemoryGuard
+        if MemoryGuard.enabled():
+            _memory_guard = MemoryGuard(log_path=os.path.join(output_dir, "memory_guard.log")).start()
+    except Exception as _mg_err:
+        print(f"[MemoryGuard] not started: {_mg_err}")
+
     try:
         return _main_body(args, ds, output_dir)
     finally:
+        if _memory_guard is not None:
+            _memory_guard.stop()
         _restore_log()
 
 

@@ -273,6 +273,8 @@ auPRC 差值中位数 0.0000（±0.0003）——完全复现。
 
 14. ~~反卷积 RCTD 在部署路径上不分平台一律用 `doublet`~~ **已修**：按 `PlatformContext.resolution_category` 选——spot / bin（一个位置多个细胞）用 `full`，single_cell / bead 用 `doublet`（RCTD 自己的建议）；`--benchmark` 或用户显式设置仍优先。
 
+15. ~~流程本身没有内存保护，内核被系统杀掉后执行器要干等 2 小时~~ **已修**：`agent_runtime/memory_guard.py` 随 `run_agent` 启动，每 2 秒读系统可用内存，低于 4 GB（`SPATIAL_EXPLORER_MEMORY_GUARD_MIN_AVAILABLE_GB`）时停掉占内存最多的子进程树（通常是当前步骤的内核），写 `memory_guard.log`；执行器在等不到输出时检查内核是否还活着，死了立刻报 `KernelDied`（原来要等满 7200 s 的单元格超时）。该步骤按失败处理、流程继续。行为测试 + 变异检查。
+
 ### 需要用户决定的事
 
 - 是否重开 SDD 扩池（决策 2；可选的 nicheformer 权重下载见 `download_todo_20260922.md` 第九节）。

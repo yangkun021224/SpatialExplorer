@@ -707,6 +707,15 @@ class IdeaExecutor:
             try:
                 msg = self.kernel_client.get_iopub_msg(timeout=iopub_timeout)
             except (queue.Empty, TimeoutError):
+                # A kernel that died mid-cell (killed by the memory guard or the OS) never
+                # reports idle; without this the loop waited out the whole cell timeout (2 h).
+                _km = getattr(self, "kernel_manager", None)
+                if _km is not None and not _km.is_alive():
+                    died = ("the kernel process exited while this cell was running "
+                            "(stopped by the memory guard or the operating system)")
+                    outputs.append(new_output(output_type="error", ename="KernelDied",
+                                              evalue=died, traceback=[died]))
+                    break
                 if time.monotonic() - start_time >= cell_timeout:
                     timed_out = True
                     break
