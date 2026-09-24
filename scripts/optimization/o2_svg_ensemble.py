@@ -118,7 +118,7 @@ def merged_score(d, tools):
     return _cache[key]
 
 
-def select_and_score(held, train):
+def select_on(train):
     """Order tools by training-mean Kendall, pick k by training-mean Kendall of the top-k merge (ties -> smaller k)."""
     order = sorted(tools_avail, key=lambda t: -statistics.mean(per[d]["single"][t][0] for d in train))
     best_k, best_val = 1, -1.0
@@ -126,7 +126,11 @@ def select_and_score(held, train):
         m = statistics.mean(merged_score(d, order[:k])[0] for d in train)
         if m > best_val:
             best_k, best_val = k, m
-    sel = order[:best_k]
+    return order[:best_k]
+
+
+def select_and_score(held, train):
+    sel = select_on(train)
     return sel, merged_score(held, sel)
 
 
@@ -152,5 +156,15 @@ for name, res in (("R0 SPARK-X", r0), ("R1 all tools", r1), ("R2 LODO top-k", r2
 from collections import Counter
 print("R2 selections:", Counter(tuple(v) for v in chosen.values()).most_common(3))
 print("R3 selections:", Counter((basis3[d].split(":")[0], tuple(v)) for d, v in chosen3.items()).most_common(8))
+# deployment (prereg 03:1x): the same rule on all benchmark datasets; a platform with >= 3 datasets gets its own list.
+# Keys are the registry's canonical platforms, which the agent reads from adata.uns['spatial_metadata']['platform'].
+plan = {"global": select_on(list(per)), "by_platform": {}, "rule": "O2 R3 on all 50 benchmark datasets"}
+for p in sorted({platform(d) for d in per}):
+    members = [d for d in per if platform(d) == p]
+    canon = {run_agent.DATASETS[d].get("platform") for d in members}
+    if len(members) >= 3 and len(canon) == 1:
+        plan["by_platform"][canon.pop()] = select_on(members)
+print("deployment plan (used only if R3 is adopted):", plan)
+(ROOT / "outputs/full_20260923_o2_svg_plan.json").write_text(json.dumps(plan, indent=1))
 (ROOT / "outputs/full_20260923_o2_svg_ensemble.json").write_text(json.dumps(
     {"r0": r0, "r1": r1, "r2": r2, "r2_selection": chosen, "r3": r3, "r3_selection": chosen3, "r3_basis": basis3}, indent=1))
