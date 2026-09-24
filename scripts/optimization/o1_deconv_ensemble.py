@@ -123,7 +123,7 @@ def gaps(vals, metric, higher):
 
 print(f"\ndatasets with >=1 tool: {len(rows)}")
 report = {k: {d: out[d]["scores"].get(k) for d in rows if out[d]["scores"].get(k)}
-          for k in ["spatialdwls", "stride", "rctd", "cell2location", "ensemble", "medoid_pick"]}
+          for k in list(TOOLS) + ["ensemble", "medoid_pick"]}
 report["L1 (LODO top-k)"] = l1
 for key, vals in report.items():
     gp, gj = gaps(vals, "PCC", True), gaps(vals, "JSD", False)
