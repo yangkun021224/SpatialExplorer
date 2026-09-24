@@ -37,3 +37,18 @@ def rank_average(scores: dict[str, pd.Series]) -> pd.Series:
     common = sorted(set.intersection(*(set(s.index) for s in scores.values())))
     ranks = [s.loc[common].rank(pct=True) for s in scores.values()]
     return sum(ranks) / len(ranks)
+
+
+def plan_tools(plan: dict, platform: str | None) -> tuple[list[str], str]:
+    """The deployed R3 rule (prereg 03:1x): the dataset's platform list when the plan has one, else the global list.
+
+    plan = {"global": [...], "by_platform": {canonical platform: [...]}}, written by the O2 evaluation from all
+    benchmark datasets; platforms with fewer than three benchmark datasets are absent and fall back to global.
+    """
+    from spatial_explorer.data_io.platform_aliases import canonical_platform
+
+    key = canonical_platform(platform)
+    by_platform = plan.get("by_platform") or {}
+    if key in by_platform and by_platform[key]:
+        return list(by_platform[key]), f"platform:{key}"
+    return list(plan["global"]), "global"

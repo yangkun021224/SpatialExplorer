@@ -49,7 +49,7 @@ def _fake_svg_adapter(tables, calls, fail=()):
     return run
 
 
-def _run_svg_template(monkeypatch, tmp_path, selected, ensemble_env, fail=()):
+def _run_svg_template(monkeypatch, tmp_path, selected, ensemble_env, fail=(), plan=None, platform=None):
     from spatial_explorer.agents.analyst_agent import AnalystAgent
     import spatial_explorer.core5.svg_adapters as svg_adapters
 
@@ -63,6 +63,14 @@ def _run_svg_template(monkeypatch, tmp_path, selected, ensemble_env, fail=()):
         monkeypatch.delenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_TOOLS", raising=False)
     else:
         monkeypatch.setenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_TOOLS", ensemble_env)
+    if platform is not None:
+        a.uns["spatial_metadata"] = {"platform": platform}
+    if plan is None:
+        monkeypatch.delenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN", raising=False)
+    else:
+        plan_file = tmp_path / "svg_plan.json"
+        plan_file.write_text(json.dumps(plan), encoding="utf-8")
+        monkeypatch.setenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN", str(plan_file))
     ns = {"adata": a, "ADATA_PATH": str(h5)}
     exec(compile(AnalystAgent._direct_svg_template(selected), "<svg_template>", "exec"), ns)
     return ns["adata"], pd.read_csv(tmp_path / "csv" / "spatial_variable_genes.csv"), calls
@@ -130,3 +138,34 @@ def test_result_contract_prefers_the_ensemble_and_accepts_the_merged_svg_result(
     assert paths[0].parent.name == "ensemble"          # although moran_i is the spec's fixed primary path
     result = _parse_json_backed_result("spatial_variable_genes", paths[0], expected_status="completed")
     assert result.tool == "ensemble:sparkx+moran_i"
+
+
+# ---- deployed R3: the tool list follows the dataset's platform ----
+
+PLAN = {"global": ["sparkx"], "by_platform": {"visium": ["sparkx", "moran_i"]}}
+
+
+def test_plan_picks_the_platform_list_and_falls_back_to_global():
+    from spatial_explorer.core5.svg_ensemble import plan_tools
+
+    assert plan_tools(PLAN, "10x_visium") == (["sparkx", "moran_i"], "platform:visium")   # canonicalised
+    assert plan_tools(PLAN, "merfish") == (["sparkx"], "global")
+    assert plan_tools(PLAN, None) == (["sparkx"], "global")
+
+
+def test_template_runs_the_platform_list_from_the_plan(monkeypatch, tmp_path, capsys):
+    out, _, calls = _run_svg_template(monkeypatch, tmp_path, ["sparkx"], None, plan=PLAN, platform="visium")
+    assert calls == ["sparkx", "moran_i"]
+    assert "SVG_ENSEMBLE_PLAN: basis=platform:visium" in capsys.readouterr().out
+    assert out.uns["spatial_variable_genes_adapter"]["tool"] == "ensemble:sparkx+moran_i"
+
+
+def test_template_uses_the_global_list_for_a_platform_the_plan_lacks(monkeypatch, tmp_path):
+    out, _, calls = _run_svg_template(monkeypatch, tmp_path, ["moran_i"], None, plan=PLAN, platform="merfish")
+    assert calls == ["sparkx"]
+    assert out.uns["spatial_variable_genes_adapter"]["tool"] == "ensemble:sparkx"
+
+
+def test_an_explicit_tool_list_wins_over_the_plan(monkeypatch, tmp_path):
+    _, _, calls = _run_svg_template(monkeypatch, tmp_path, ["sparkx"], "moran_i", plan=PLAN, platform="visium")
+    assert calls == ["moran_i"]
