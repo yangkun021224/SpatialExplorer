@@ -2768,6 +2768,11 @@ def run_stride_deconvolution_adapter(
         spatial = spatial[keep, :].copy()
 
     work_dir = Path(tempfile.mkdtemp(prefix="stride_deconv_adapter_", dir=out_dir.resolve().as_posix()))
+    # STRIDE's MarkerFind reads the cell-type file with pandas index_col=0, which turns purely numeric cell IDs into
+    # integers that then match none of the (string) cell names -> KeyError (SB dataset16). The IDs never reach the
+    # output (spots x cell types), so give every reference cell a non-numeric name.
+    reference = reference.copy()
+    reference.obs_names = [f"cell_{name}" for name in reference.obs_names.astype(str)]
     reference_expr_tsv = _adata_to_expression_tsv(reference, work_dir / "sc_count.txt")
     spatial_expr_tsv = _adata_to_expression_tsv(spatial, work_dir / "st_count.txt")
     reference_labels_tsv = _write_reference_labels_tsv(

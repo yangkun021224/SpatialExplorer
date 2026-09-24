@@ -178,3 +178,10 @@ SVG 的 `svg_*_big`、各补跑任务），若同一任务**自身占用不少�
 其未完成的数据集按"只因计算预算失败"计缺失（与超时、内存不足同样处理）。常规车道不受此规则约束（它们常作为最低优先级的旁观者被停，
 那不是它们自身装不下）。SpatialDE2 的 TensorFlow 在本机只能用 CPU（虚拟环境缺 CUDA 运行库，补装需下载约 2–3 GB，未做），
 论文的 SpatialDE2 用 GPU 跑大数据集，这一差异在结果中注明。
+
+## 补充（2026-09-24 11:40，STRIDE 在 dataset16 上的输入格式错误；只看失败原因）
+
+dataset16 的参考细胞 ID 是纯数字（1、2、…）。STRIDE 的 `MarkerFind` 用 `pd.read_csv(..., index_col=0)` 重读细胞类型文件，
+把这些 ID 读成整数，随后按字符串细胞名 `.loc` 取值时全部落空（KeyError），156 s 即失败。这是交给 STRIDE 的文件格式问题，与算法无关：
+适配器改为给参考细胞统一加 `cell_` 前缀（细胞 ID 不出现在 spot × 细胞类型的输出里；回归测试见 `tests/test_stride_benchmark_alignment.py`）。
+dataset16 在修正后重跑一次，与 dataset7 的重跑同一任务；其余数据集的参考细胞 ID 不是纯数字，不受影响。

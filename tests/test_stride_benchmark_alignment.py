@@ -88,3 +88,32 @@ def test_stride_coherence_workers_are_capped_and_the_score_is_unchanged(monkeypa
     assert capped.processes == 3
     assert CoherenceModel(model=lda, corpus=corpus, texts=texts, coherence="c_v", processes=2).processes == 2
     assert capped.get_coherence() == pytest.approx(single, abs=1e-12)
+
+
+def test_numeric_reference_cell_ids_reach_stride_as_strings_that_pandas_keeps(monkeypatch, tmp_path):
+    """STRIDE's MarkerFind re-reads sc_celltype.txt with index_col=0; numeric IDs would come back as integers."""
+    rng = np.random.default_rng(1)
+    ref = ad.AnnData(rng.poisson(3, size=(6, 4)).astype(float),
+                     obs=pd.DataFrame({"celltype_final": ["A"] * 3 + ["B"] * 3}, index=[str(i) for i in range(1, 7)]),
+                     var=pd.DataFrame(index=[f"G{i}" for i in range(4)]))
+    st = ad.AnnData(rng.poisson(3, size=(3, 4)).astype(float), obs=pd.DataFrame(index=["1", "2", "3"]),
+                    var=pd.DataFrame(index=[f"G{i}" for i in range(4)]))
+    ref.write_h5ad(tmp_path / "ref.h5ad")
+    st.write_h5ad(tmp_path / "st.h5ad")
+    seen = {}
+
+    def fake_deconvolve(**kwargs):
+        sc = pd.read_csv(kwargs["sc_count_file"], sep="\t", index_col=0)
+        anno = pd.read_csv(kwargs["sc_anno_file"], sep="\t", header=None, index_col=0)   # as MarkerFind reads it
+        seen["lookup"] = anno.loc[sc.columns, 1].tolist()                                  # MarkerFind's .loc
+        frac = pd.DataFrame([[0.5, 0.5]] * 3, index=["1", "2", "3"], columns=["A", "B"])
+        frac.to_csv(f"{kwargs['out_dir']}/{kwargs['out_prefix']}_spot_celltype_frac.txt", sep="\t")
+
+    monkeypatch.setattr(da, "_run_stride_deconvolve", fake_deconvolve)
+    monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE", "default")
+    res = da.run_stride_deconvolution_adapter(spatial_h5ad=tmp_path / "st.h5ad", reference_h5ad=tmp_path / "ref.h5ad",
+                                              out_dir=tmp_path / "out", max_spots=0, max_reference_cells=0, max_genes=0,
+                                              label_column="celltype_final")
+    assert seen["lookup"] == ["A"] * 3 + ["B"] * 3
+    out = pd.read_csv(tmp_path / "out" / "deconvolution_result.v1.csv", index_col=0)
+    assert [str(i) for i in out.index] == ["1", "2", "3"]          # spot names are untouched
