@@ -106,9 +106,10 @@ if not FINAL:
     sys.exit(0)
 # L1: leave-one-dataset-out top-k (addendum 22:0x)
 tool_pcc = {t: {d: out[d]["scores"][t]["PCC"] for d in rows if t in out[d]["scores"]} for t in TOOLS}
-l1, l1_sel = {}, {}
-for held in rows:
-    train = [d for d in rows if d != held]
+
+
+def select_on(train):
+    """Order tools by training-mean PCC; k = the top-k ensemble with the best training-mean PCC (ties -> smaller k)."""
     tmean = lambda t: statistics.mean(v for d, v in tool_pcc[t].items() if d in train) \
         if any(d in train for d in tool_pcc[t]) else float("-inf")
     order = sorted(TOOLS, key=lambda t: (-tmean(t), t))
@@ -118,7 +119,12 @@ for held in rows:
         vals = [out[d]["subsets"][key]["PCC"] for d in train if key in out[d]["subsets"]]
         if vals and statistics.mean(vals) > best_val + 1e-12:
             best_k, best_val = k, statistics.mean(vals)
-    sel = "+".join(sorted(order[:best_k]))
+    return "+".join(sorted(order[:best_k]))
+
+
+l1, l1_sel = {}, {}
+for held in rows:
+    sel = select_on([d for d in rows if d != held])
     l1_sel[held] = sel
     if sel in out[held]["subsets"]:
         l1[held] = out[held]["subsets"][sel]
@@ -147,4 +153,9 @@ for key, vals in report.items():
               f"{statistics.median(gp):+.3f} reach {sum(x >= 0 for x in gp)}/{len(gp)}, JSD gap median {statistics.median(gj):+.3f}")
 from collections import Counter
 print("L1 selections:", Counter(l1_sel.values()).most_common())
+# deployment (prereg 02:0x): the same rule on all benchmark datasets -> SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS
+deploy = select_on(rows).split("+")
+print("deployment tools (used only if L1 is adopted):", deploy)
+(ROOT / "outputs/full_20260923_o1_deploy.json").write_text(json.dumps(
+    {"SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS": ",".join(deploy), "rule": "O1 L1 on all benchmark datasets"}, indent=1))
 (ROOT / "outputs/full_20260923_o1_ensemble.json").write_text(json.dumps(out, indent=1, default=str))
