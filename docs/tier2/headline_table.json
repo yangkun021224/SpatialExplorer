@@ -66,13 +66,26 @@
  },
  {
   "function": "spatial_domain_detection",
-  "metric": "ARI",
+  "metric": "ARI (v1)",
   "higher": true,
   "n": 12,
   "of": 12,
   "best_method": "GraphST",
   "best_value": 0.557217,
   "agent": 0.4502,
+  "oracle": null,
+  "wins": null,
+  "verdict": "below"
+ },
+ {
+  "function": "spatial_domain_detection",
+  "metric": "ARI (v2)",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.5361413139016583,
   "oracle": null,
   "wins": null,
   "verdict": "below"
