@@ -2117,6 +2117,126 @@ def _dwls_library_normalize(adata: Any, scale: float = 6000.0) -> Any:
     return adata
 
 
+def _write_counts_mtx(adata: Any, prefix: Path) -> None:
+    """genes x cells MatrixMarket + name files (a 10,000-cell reference as dense CSV runs to gigabytes)."""
+    import scipy.io
+    import scipy.sparse as sp
+
+    scipy.io.mmwrite(f"{prefix}.mtx", sp.csr_matrix(adata.X).T.tocoo())
+    Path(f"{prefix}_genes.txt").write_text("\n".join(adata.var_names.astype(str)) + "\n", encoding="utf-8")
+    Path(f"{prefix}_cells.txt").write_text("\n".join(adata.obs_names.astype(str)) + "\n", encoding="utf-8")
+
+
+def _run_spatialdwls_spatialbenchmarking(*, spatial_h5ad: Path, reference_h5ad: Path, out_dir: Path,
+                                         label_column: str, seed: int) -> Path:
+    """SpatialDWLS as SpatialBenchmarking's Codes/Deconvolution/SpatialDWLS_pipeline.r runs it (Giotto runDWLSDeconv):
+    Leiden clusters of the spots restrict which cell types each spot can hold; signature = mean of 2^normalized - 1
+    over scran one-vs-all markers (rank <= 100 per type); n_cell = 20. Full count matrices, as the pipeline loads."""
+    import anndata as ad
+    from spatial_explorer.bridges.r_bridge import run_rscript
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    reference = ad.read_h5ad(reference_h5ad)
+    spatial = ad.read_h5ad(spatial_h5ad)
+    if label_column not in reference.obs:
+        raise ValueError(f"reference h5ad missing label column: {label_column}")
+    reference = reference[reference.obs[label_column].notna()].copy()
+    work_dir = Path(tempfile.mkdtemp(prefix="spatialdwls_sb_", dir=out_dir.resolve().as_posix()))
+    _write_counts_mtx(reference, work_dir / "sc")
+    _write_counts_mtx(spatial, work_dir / "st")
+    labels_csv = work_dir / "sc_labels.csv"
+    pd.DataFrame({"cell_id": reference.obs_names.astype(str),
+                  "label": reference.obs[label_column].astype(str).to_numpy()}).to_csv(labels_csv, index=False)
+    output_csv = (out_dir / "deconvolution_result.v1.csv").resolve()
+    payload = {
+        "reference_prefix": (work_dir / "sc").as_posix(), "spatial_prefix": (work_dir / "st").as_posix(),
+        "labels_csv": labels_csv.as_posix(), "output_csv": output_csv.as_posix(), "seed": int(seed),
+        "python_path": sys.executable, "spatial_h5ad": spatial_h5ad.as_posix(), "reference_h5ad": reference_h5ad.as_posix(),
+        "label_column": label_column,
+        "warnings": ["SpatialBenchmarking SpatialDWLS_pipeline.r ported to Giotto "
+                     "(runDWLSDeconv, Leiden res 0.4 / k 15 / PCA 1:10, scran markers rank<=100, n_cell 20); "
+                     "UMAP / signPCA only drew figures there and are skipped"],
+    }
+    r_result = run_rscript(_build_spatialdwls_spatialbenchmarking_r_body(), inputs=payload,
+                           timeout_sec=int(os.environ.get("SPATIAL_EXPLORER_DECONV_SPATIALDWLS_TIMEOUT_SECONDS", "1800")),
+                           cwd=work_dir)
+    (out_dir / "spatialdwls_stdout.txt").write_text(r_result.get("stdout", ""), encoding="utf-8")
+    (out_dir / "spatialdwls_stderr.txt").write_text(r_result.get("stderr", ""), encoding="utf-8")
+    if r_result.get("status") != "ok":
+        raise RuntimeError(f"SpatialDWLS (SpatialBenchmarking protocol) R bridge failed: {r_result.get('error')}")
+    result = r_result.get("result") or {}
+    if result.get("schema_version") != DECONVOLUTION_RESULT_SCHEMA_VERSION or not output_csv.exists():
+        raise ValueError("SpatialDWLS (SpatialBenchmarking protocol) returned no result")
+    return _write_json(out_dir / "deconvolution_result.v1.json", result)
+
+
+def _build_spatialdwls_spatialbenchmarking_r_body() -> str:
+    return r"""
+suppressPackageStartupMessages({ library(jsonlite); library(Matrix); library(Giotto) })
+if (!requireNamespace("Rfast", quietly = TRUE)) {
+  # Giotto's DWLS calls only Rfast::rowMaxs; an exact base-R stand-in in a private library for this process
+  shim_lib <- file.path(tempdir(), "rfast_shim_lib"); dir.create(shim_lib, showWarnings = FALSE)
+  pkg <- file.path(tempdir(), "Rfast"); dir.create(file.path(pkg, "R"), recursive = TRUE, showWarnings = FALSE)
+  writeLines(c("Package: Rfast", "Version: 0.0.0.9000", "Title: rowMaxs stand-in", "Description: rowMaxs only.",
+               "License: GPL-2", "Encoding: UTF-8"), file.path(pkg, "DESCRIPTION"))
+  writeLines("export(rowMaxs)", file.path(pkg, "NAMESPACE"))
+  writeLines("rowMaxs <- function(x, value = FALSE) if (isTRUE(value)) apply(x, 1, max) else max.col(x, ties.method = 'first')",
+             file.path(pkg, "R", "rowMaxs.R"))
+  install.packages(pkg, repos = NULL, type = "source", lib = shim_lib, quiet = TRUE)
+  .libPaths(c(shim_lib, .libPaths()))
+}
+inputs <- fromJSON(Sys.getenv("SE_INPUT_JSON"))
+set.seed(as.integer(inputs$seed))
+read_mtx <- function(prefix) {
+  m <- as(readMM(paste0(prefix, ".mtx")), "CsparseMatrix")
+  rownames(m) <- readLines(paste0(prefix, "_genes.txt")); colnames(m) <- readLines(paste0(prefix, "_cells.txt"))
+  m
+}
+sc_counts <- read_mtx(inputs$reference_prefix)
+st_counts <- read_mtx(inputs$spatial_prefix)
+lab <- read.csv(inputs$labels_csv, check.names = FALSE, colClasses = "character")
+labels <- setNames(lab$label, lab$cell_id)
+instrs <- createGiottoInstructions(python_path = inputs$python_path, show_plot = FALSE, return_plot = FALSE, save_plot = FALSE)
+st <- createGiottoObject(expression = st_counts, instructions = instrs)
+st <- normalizeGiotto(st)
+st <- calculateHVF(st)
+fd <- fDataDT(st)
+st <- runPCA(st, feats_to_use = fd[fd$hvf == "yes", ]$feat_ID, scale_unit = FALSE)
+st <- createNearestNetwork(st, dimensions_to_use = 1:10, k = 15)
+st <- doLeidenCluster(st, resolution = 0.4, n_iterations = 1000)
+sc <- createGiottoObject(expression = sc_counts, instructions = instrs)
+sc <- normalizeGiotto(sc)
+sc <- addCellMetadata(sc, new_metadata = data.frame(cell_ID = colnames(sc_counts), leiden_clus = labels[colnames(sc_counts)]),
+                      by_column = TRUE, column_cell_ID = "cell_ID")
+markers <- findMarkers_one_vs_all(sc, method = "scran", expression_values = "normalized", cluster_column = "leiden_clus")
+sig_genes <- unique(markers$feats[markers$ranking <= 100])
+norm_exp <- getExpression(sc, values = "normalized", output = "matrix")
+norm_exp@x <- 2^(norm_exp@x) - 1
+id <- labels[colnames(norm_exp)]
+sub <- norm_exp[sig_genes, , drop = FALSE]
+types <- unique(id)
+sign <- sapply(types, function(t) Matrix::rowMeans(sub[, id == t, drop = FALSE]))
+colnames(sign) <- types
+st <- runDWLSDeconv(st, sign_matrix = sign, n_cell = 20)
+res <- getSpatialEnrichment(st, name = "DWLS", output = "data.table")
+comp <- as.matrix(res[, setdiff(colnames(res), "cell_ID"), with = FALSE])
+rownames(comp) <- res$cell_ID
+comp[!is.finite(comp)] <- 0
+write.csv(comp, inputs$output_csv)
+out <- list(
+  schema_version = "deconvolution_result.v1", tool = "spatialdwls",
+  spatial_dataset = inputs$spatial_h5ad, reference_dataset = inputs$reference_h5ad,
+  mode = "giotto_runDWLSDeconv_spatialbenchmarking", label_column = inputs$label_column,
+  matrix_orientation = "spots_by_cell_types", n_reference_items = ncol(comp), n_spots = nrow(comp),
+  n_cell_types = ncol(comp), cell_type_names = colnames(comp), n_genes = length(sig_genes),
+  n_spot_clusters = length(unique(pDataDT(st)$leiden_clus)), engine = "Giotto",
+  giotto_version = as.character(utils::packageVersion("Giotto")), output_csv = inputs$output_csv,
+  warnings = inputs$warnings
+)
+writeLines(toJSON(out, auto_unbox = TRUE, null = "null", digits = 15), Sys.getenv("SE_OUTPUT_JSON"))
+"""
+
+
 def run_spatialdwls_deconvolution_adapter(
     *,
     spatial_h5ad: Path,
@@ -2134,6 +2254,9 @@ def run_spatialdwls_deconvolution_adapter(
     the fidelity resolver) so a benchmark run uses the FULL reference + gene set; the prior hardcoded
     600-cell / 300-gene defaults silently bounded the signature and halved JSD quality. Explicit
     args still override. Mirrors the STAMapper env-cap wiring for cell_type."""
+    if os.environ.get("SPATIAL_EXPLORER_DECONV_SPATIALDWLS_PROTOCOL", "").strip().lower() == "spatialbenchmarking":
+        return _run_spatialdwls_spatialbenchmarking(spatial_h5ad=spatial_h5ad, reference_h5ad=reference_h5ad,
+                                                    out_dir=out_dir, label_column=label_column, seed=seed)
     import anndata as ad
     from spatial_explorer.bridges.r_bridge import run_rscript
 

@@ -2663,6 +2663,8 @@ BENCHMARK_ENV = {
     # STRIDE_pipeline.sh passes no --gene-use (STRIDE finds its own markers) and the full matrices
     "SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE": "default",
     "SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES": "1",
+    # SpatialDWLS_pipeline.r: Giotto runDWLSDeconv (spot clusters restrict the cell types), scran markers, n_cell 20
+    "SPATIAL_EXPLORER_DECONV_SPATIALDWLS_PROTOCOL": "spatialbenchmarking",
     "SPATIAL_EXPLORER_DECONV_RCTD_MAX_GENES": "0",
     # SpatialBenchmarking's Codes/Deconvolution/Cell2location_pipeline.py: filter_genes selection,
     # N_cells_per_location=30, detection_alpha=200, reference batch 2500 / spatial full batch, 1000
