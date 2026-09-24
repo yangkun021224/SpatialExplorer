@@ -5,6 +5,7 @@ also measured (STRIDE Deconvolution.py / ModelTrain.scLDA). The deploy default s
 """
 
 import anndata as ad
+import pytest
 import numpy as np
 import pandas as pd
 
@@ -67,3 +68,23 @@ def test_benchmark_env_sets_both(monkeypatch):
     run_agent.apply_benchmark_env()
     assert run_agent.os.environ["SPATIAL_EXPLORER_DECONV_STRIDE_GENE_USE"] == "default"
     assert run_agent.os.environ["SPATIAL_EXPLORER_DECONV_STRIDE_FULL_GENES"] == "1"
+
+
+def test_stride_coherence_workers_are_capped_and_the_score_is_unchanged(monkeypatch):
+    from gensim.corpora.dictionary import Dictionary
+    from gensim.models import LdaModel
+    from gensim.models.coherencemodel import CoherenceModel
+
+    monkeypatch.setattr(CoherenceModel, "__init__", CoherenceModel.__init__)   # restored after the test
+    texts = [["a", "b", "c"], ["a", "b"], ["c", "d", "e"], ["d", "e"], ["a", "e"], ["b", "c", "d"]] * 5
+    dictionary = Dictionary(texts)
+    corpus = [dictionary.doc2bow(t) for t in texts]
+    lda = LdaModel(corpus=corpus, num_topics=2, id2word=dictionary, random_state=0)
+    single = CoherenceModel(model=lda, corpus=corpus, texts=texts, coherence="c_v", processes=1).get_coherence()
+
+    monkeypatch.setenv("SPATIAL_EXPLORER_STRIDE_COHERENCE_PROCESSES", "3")
+    da._limit_gensim_coherence_processes()
+    capped = CoherenceModel(model=lda, corpus=corpus, texts=texts, coherence="c_v")   # STRIDE passes no processes
+    assert capped.processes == 3
+    assert CoherenceModel(model=lda, corpus=corpus, texts=texts, coherence="c_v", processes=2).processes == 2
+    assert capped.get_coherence() == pytest.approx(single, abs=1e-12)

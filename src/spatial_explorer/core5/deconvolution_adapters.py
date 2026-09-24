@@ -1204,7 +1204,26 @@ def _run_stride_deconvolve(**kwargs: Any) -> None:
             sys.path.remove(source_root.resolve().as_posix())
         except ValueError:
             pass
+    _limit_gensim_coherence_processes()
     Deconvolve(**kwargs)
+
+
+def _limit_gensim_coherence_processes() -> None:
+    """STRIDE scores each topic number with gensim's c_v coherence, which by default forks cpu_count() - 1
+    workers (23 here), each holding a share of the texts. The counts are summed, so the worker count changes
+    memory and speed, not the coherence."""
+    from gensim.models.coherencemodel import CoherenceModel
+
+    if getattr(CoherenceModel.__init__, "_process_cap", None) is not None:
+        return
+    cap = max(1, int(os.environ.get("SPATIAL_EXPLORER_STRIDE_COHERENCE_PROCESSES", "4")))
+    original = CoherenceModel.__init__
+
+    def capped_init(self, *args, processes=-1, **kw):
+        original(self, *args, processes=cap if processes is None or processes < 1 else processes, **kw)
+
+    capped_init._process_cap = cap
+    CoherenceModel.__init__ = capped_init
 
 
 def _run_stereoscope(**kwargs: Any) -> None:
