@@ -55,6 +55,16 @@
   反卷积集成已实现在智能体的反卷积步骤里（`SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS`，与评估共用 `core5/deconvolution_ensemble.py`），
   评测只给最终交付的集成结果打分。
 
+## 4b. 已定稿的结果（2026-09-24）
+
+- **反卷积（O1）**：L1 平均 PCC 0.8578、JSD 0.3114（31 个数据集，多为 Cell2location + RCTD）；SpatialDWLS（基准协议）单独 0.8167 / 0.2862（29 个）。
+  预注册的采纳判准要求 PCC 差距中位数至少好 0.01（满足，好 0.043）且 JSD 不比 SpatialDWLS 单独差（不满足）→ 不采纳。
+  主表取智能体默认的 SpatialDWLS：PCC 0.8167（同一批数据集上 Cell2location 0.8518，未达到）、JSD 0.2862（SpatialDWLS 论文 0.2838，达到）。
+  L1 按主表规则会是 PCC 超过（0.8578 对 0.8432）、JSD 达到，作为次要结果报告，并写明未采纳的原因。
+- **空间域识别（O3，v2）**：最终 7 工具池上 S4+ 留一供体 0.5361（GraphST 0.5572，未达到；v1 0.4502）。
+  ADEPT、CCST 超出首片计算预算不入池；DeepST 入池但三个供体折都未选中它。
+- **SVG（O2）**：待 nnSVG 与 SpatialDE2 的统一补跑结束后运行 R3。
+
 ## 5. 复现
 
 评估脚本见 `scripts/optimization/`（README 列出每个脚本对应的预注册、输入与输出）；总表由 `scripts/headline_table.py` 生成。
