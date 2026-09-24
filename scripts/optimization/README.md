@@ -6,7 +6,7 @@
 
 | 脚本 | 预注册 | 读 | 写 |
 |---|---|---|---|
-| `o1_deconv_ensemble.py` | `docs/tier2/prereg/deconv_ensemble_20260923.md`（L1 留一数据集版为主表数） | `outputs/full_20260923{,_deconv_stride_sb2,_deconv_rctd_sb,_deconv_c2l_sb,_deconv_tangram_sb,_deconv_spotlight_sb}/deconvolution/*` | `outputs/full_20260923_o1_ensemble.json` |
+| `o1_deconv_ensemble.py` | `docs/tier2/prereg/deconv_ensemble_20260923.md`（L1 留一数据集版为主表数） | `outputs/full_20260923{,_deconv_stride_sb2,_deconv_rctd_sb,_deconv_c2l_sb,_deconv_tangram_sb}/deconvolution/*` | `outputs/full_20260923_o1_ensemble.json` |
 | `o2_svg_ensemble.py` | `docs/tier2/prereg/svg_ensemble_20260923.md`（R2 留一数据集版；先做逐工具复现检查） | `outputs/full_20260923_svg_<工具>/spatial_variable_genes/*` | `outputs/full_20260923_o2_svg_ensemble.json` |
 | `o3_sdd_consensus_eval.py` | `docs/tier2/prereg/sdd_v2_consensus_20260923.md`（S3+ / S4+ 留一供体为主表数） | `outputs/matrix/dlpfc*_visium/<工具>/rep0/{labels.npz,cell.json}` | `outputs/o3b_sdd_consensus.json` |
 | `o3b_sdd_pool_driver.py` | 同上（O3b 扩池；计算预算：首片 5 次重启超过 30 分钟不入池） | — | `outputs/matrix/...`（按 v1 矩阵协议补跑扩池工具） |

@@ -15,8 +15,8 @@ with contextlib.redirect_stdout(io.StringIO()):
 TOOLS = {"spatialdwls": ROOT / "outputs/full_20260923_deconv_spatialdwls_sb",   # prereg 02:5x: runDWLSDeconv pipeline
          "stride": ROOT / "outputs/full_20260923_deconv_stride_sb2",   # prereg 02:4x: STRIDE_pipeline.sh-faithful rerun
          "rctd": ROOT / "outputs/full_20260923_deconv_rctd_sb", "cell2location": ROOT / "outputs/full_20260923_deconv_c2l_sb",
-         # prereg 03:43: pool completed under the same inclusion rule
-         "tangram": ROOT / "outputs/full_20260923_deconv_tangram_sb", "spotlight": ROOT / "outputs/full_20260923_deconv_spotlight_sb"}
+         # prereg 03:43 / 03:54: pool completed under the same inclusion rule (Tangram; not SPOTlight)
+         "tangram": ROOT / "outputs/full_20260923_deconv_tangram_sb"}   # SPOTlight not pooled (prereg 03:54)
 METRICS = ("PCC", "SSIM", "RMSE", "JSD")
 
 
