@@ -149,8 +149,8 @@ auPRC 差值中位数 0.0000（±0.0003）——完全复现。
 
 | 编号 | 功能 | 做法（预注册） | 状态（2026-09-24 02:05） |
 |---|---|---|---|
-| O1 | 反卷积 | `deconv_ensemble_20260923.md`：SpatialDWLS / STRIDE / RCTD / Cell2location 按 SpatialBenchmarking 脚本对齐配置后全量；**主表取留一数据集交叉验证 L1**（按训练集平均 PCC 给工具排序、选前 k 个等权集成）；02:0x 补充部署方式 | Cell2location 两路（dataset1_r 超过 3600 s 预算，计缺失；参考导出内存问题已修，8d2e9a7）、RCTD、STRIDE 续跑；**智能体已能执行该集成**（`SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS`，默认关闭，2dbfcca；评估脚本与之共用同一函数） |
-| O2 | SVG | `svg_ensemble_20260923.md`：R2 = 留一数据集选前 k 个合并排名；22:4x 按基准作者脚本修正配置、SPARK / SpatialDE / nnSVG 按计算预算不运行 | **SPARK-X 50/50：Kendall 0.8848 / auPRC 0.9939，与论文差 0.0000；Moran's I 50/50：0.7795 / 0.9861，差 0.0000**（修正前 37 个与论文差 −0.27~+0.22）；三者基因全覆盖；Spanve 48/50，SpatialDE2 / SOMDE / scGCO 排队 |
+| O1 | 反卷积 | `deconv_ensemble_20260923.md`：SpatialDWLS / STRIDE / RCTD / Cell2location 按 SpatialBenchmarking 脚本对齐配置后全量；**主表取留一数据集交叉验证 L1**（按训练集平均 PCC 给工具排序、选前 k 个等权集成）；02:0x 补充部署方式 | Cell2location 两路（dataset1_r 超过 3600 s 预算，计缺失；参考导出内存问题已修，8d2e9a7）、RCTD、STRIDE 续跑；**智能体已能执行该集成**（`SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS`，默认关闭，2dbfcca；评估脚本与之共用同一函数）；评测原先会把成员结果当成集成计分（按目录通配取第一个 / 取最后一个），已改为只给交付的集成打分（263b7db） |
+| O2 | SVG | `svg_ensemble_20260923.md`：R2 = 留一数据集选前 k 个合并排名；22:4x 按基准作者脚本修正配置、SPARK / SpatialDE / nnSVG 按计算预算不运行 | **SPARK-X 50/50：Kendall 0.8848 / auPRC 0.9939，与论文差 0.0000；Moran's I 50/50：0.7795 / 0.9861，差 0.0000**（修正前 37 个与论文差 −0.27~+0.22）；三者基因全覆盖；Spanve 48/50，SpatialDE2 / SOMDE / scGCO 排队；**智能体已能执行排名合并**（`SPATIAL_EXPLORER_SVG_ENSEMBLE_TOOLS`，默认关闭，1eae736；评估与之共用 `core5/svg_ensemble.py`） |
 | O3 | 空间域识别 | `sdd_v2_consensus_20260923.md`：S2 0.4921、S3 0.5510，不采纳；O3b 扩池；**主表按留一供体**；计算预算与 S4（共识后按 GraphST `refine_label` 平滑） | SEDR 12/12、SpaGCN 12/12、DeepST 进行中；中间值（照记）：4 工具池 S4 0.5503；5 工具池（+SEDR）S2+ 0.5265、S3+ 留一供体 0.5350、S4+ 0.5361——比 GraphST 弱的工具进共识会稀释它 |
 | — | 细胞通讯 | 维持不可比（上文） | — |
 
