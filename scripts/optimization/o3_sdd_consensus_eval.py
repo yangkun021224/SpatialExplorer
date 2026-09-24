@@ -47,6 +47,11 @@ print("complete tools:", TOOLS, "| incomplete:", [t for t in all_tools if t not 
 restart_ari = {t: {sl: statistics.mean(r["ari"] for r in json.loads((cell_path(sl, t) / "cell.json").read_text())["restarts"]
                                      if r.get("ari") is not None) for sl in SLICES} for t in TOOLS}
 
+if "--final" not in sys.argv:   # while the pool's lanes still run: per-tool numbers only, no consensus score
+    print("single-restart means:", {t: round(statistics.mean(restart_ari[t].values()), 4) for t in TOOLS})
+    print("per-tool only; the consensus scores need --final (run once the pool's lanes are done)")
+    sys.exit(0)
+
 orders, needed = {}, {sl: set() for sl in SLICES}
 for scheme, folds in FOLDS.items():
     for h, train in folds.items():
