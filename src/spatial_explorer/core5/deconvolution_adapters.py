@@ -465,6 +465,33 @@ def _strip_cell2location_prefixes(columns: pd.Index) -> list[str]:
     return cleaned
 
 
+def _export_reference_signature(regression_model: Any, reference: Any, *, num_samples: int, batch_size: int):
+    """Posterior-mean cell-type signatures of a trained cell2location RegressionModel.
+
+    Only the posterior means are used downstream, so only means are summarised. The default summary
+    also computes std / q05 / q95 over the (num_samples x cell types x genes) sample array; np.quantile
+    copies that whole array, which on a 128-type, 10,000-cell reference with 1000 samples drove a single
+    run past 24 GB. The samples drawn are the same, so the means are identical.
+    """
+    reference = regression_model.export_posterior(
+        reference,
+        add_to_varm=["means"],
+        sample_kwargs={
+            "num_samples": num_samples,
+            "batch_size": batch_size,
+            "summary_fun": {"post_sample_means": np.mean},
+        },
+    )
+    signature = reference.varm.get("means_per_cluster_mu_fg")
+    if signature is None:
+        raise ValueError("cell2location RegressionModel did not export means_per_cluster_mu_fg")
+    if not isinstance(signature, pd.DataFrame):
+        signature = pd.DataFrame(signature, index=reference.var_names.astype(str))
+    signature = signature.loc[reference.var_names.astype(str)].copy()
+    signature.columns = _strip_cell2location_prefixes(pd.Index(signature.columns))
+    return reference, signature
+
+
 def run_cell2location_deconvolution_adapter(
     *,
     spatial_h5ad: Path,
@@ -561,20 +588,10 @@ def run_cell2location_deconvolution_adapter(
         enable_progress_bar=False,
         logger=False,
     )
-    reference = regression_model.export_posterior(
-        reference,
-        sample_kwargs={
-            "num_samples": sample_count,
-            "batch_size": min(batch_size, max(1, reference.n_obs)),
-        },
+    reference, signature = _export_reference_signature(
+        regression_model, reference, num_samples=sample_count,
+        batch_size=min(batch_size, max(1, reference.n_obs)),
     )
-    signature = reference.varm.get("means_per_cluster_mu_fg")
-    if signature is None:
-        raise ValueError("cell2location RegressionModel did not export means_per_cluster_mu_fg")
-    if not isinstance(signature, pd.DataFrame):
-        signature = pd.DataFrame(signature, index=reference.var_names.astype(str))
-    signature = signature.loc[reference.var_names.astype(str)].copy()
-    signature.columns = _strip_cell2location_prefixes(pd.Index(signature.columns))
 
     Cell2location.setup_anndata(spatial)
     model = Cell2location(
