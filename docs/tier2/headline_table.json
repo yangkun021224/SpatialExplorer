@@ -1,0 +1,85 @@
+[
+ {
+  "function": "deconvolution",
+  "metric": "PCC",
+  "higher": true,
+  "n": 31,
+  "of": 32,
+  "best_method": "Cell2location",
+  "best_value": 0.843215278961576,
+  "agent": 0.8060645161290323,
+  "oracle": 0.866279781013977,
+  "wins": "9",
+  "verdict": "below"
+ },
+ {
+  "function": "deconvolution",
+  "metric": "JSD",
+  "higher": false,
+  "n": 31,
+  "of": 32,
+  "best_method": "SpatialDWLS",
+  "best_value": 0.30165505967530293,
+  "agent": 0.319241935483871,
+  "oracle": 0.2788551280609932,
+  "wins": "8",
+  "verdict": "below"
+ },
+ {
+  "function": "spatial_variable_genes",
+  "metric": "Kendall",
+  "higher": true,
+  "n": 50,
+  "of": 50,
+  "best_method": "SPARK-X",
+  "best_value": 0.8848110215810919,
+  "agent": 0.88479,
+  "oracle": 0.9095351757048954,
+  "wins": "18",
+  "verdict": "reaches"
+ },
+ {
+  "function": "spatial_variable_genes",
+  "metric": "auPRC",
+  "higher": true,
+  "n": 50,
+  "of": 50,
+  "best_method": "SPARK-X",
+  "best_value": 0.9938999856626601,
+  "agent": 0.993904,
+  "oracle": 0.9957512849406439,
+  "wins": "27",
+  "verdict": "reaches"
+ },
+ {
+  "function": "cell_type_annotation",
+  "metric": "Accuracy",
+  "higher": true,
+  "n": 1,
+  "of": 1,
+  "best_method": "STAMapper",
+  "best_value": 0.863,
+  "agent": 0.8801,
+  "oracle": 0.863,
+  "wins": 1,
+  "verdict": "exceeds"
+ },
+ {
+  "function": "spatial_domain_detection",
+  "metric": "ARI",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.4502,
+  "oracle": null,
+  "wins": null,
+  "verdict": "below"
+ },
+ {
+  "function": "cell_communication",
+  "metric": "pathway F1",
+  "verdict": "not comparable"
+ }
+]

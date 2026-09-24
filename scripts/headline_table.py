@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Main result table: the agent vs each paper's best single method (prereg headline_table_20260923).
+
+"Best single method" = the one method with the best mean, over the benchmark's datasets, of the
+paper's own per-dataset numbers. The agent's value is the mean of what the agent's GT-free
+configuration produced on the same datasets. A per-dataset oracle (the paper's best method on
+each dataset) is reported as an upper-bound column only.
+
+Usage: python scripts/headline_table.py [--deconv-root DIR] [--svg-root DIR] [--out docs/tier2/headline_table.md]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import statistics
+from pathlib import Path
+
+import pandas as pd
+
+REPO = Path(__file__).resolve().parents[1]
+TOL = 0.01      # within this below the best single method: "reaches"
+MARGIN = 0.005  # at least this above it: "exceeds" (running the paper's own method differs by float noise)
+
+
+def verdict(agent: float | None, best: float, higher: bool) -> str:
+    if agent is None:
+        return "no result"
+    gap = (agent - best) if higher else (best - agent)
+    if gap >= MARGIN:
+        return "exceeds"
+    return "reaches" if gap >= -TOL else "below"
+
+
+def _scores(root: Path, function: str) -> dict[str, dict[str, float]]:
+    out = {}
+    for f in (root / function).glob("*/score.json"):
+        s = json.loads(f.read_text(encoding="utf-8"))
+        if s.get("score_status") != "SCORED":
+            continue
+        out[f.parent.name] = {m["metric"]: m["agent_value"] for m in s.get("metrics") or []
+                              if isinstance(m.get("agent_value"), (int, float))}
+    return out
+
+
+def deconv_rows(root: Path) -> list[dict]:
+    base = REPO / "data/functions/deconv/baseline/SpatialBenchmarking_Figure4"
+    methods = ["RCTD", "Cell2location", "Tangram", "Seurat", "Stereoscope", "SPOTlight", "SpatialDWLS",
+               "DestVI", "STRIDE", "DSTG"]
+    ours = {k.replace("deconv_sb_dataset", ""): v for k, v in _scores(root, "deconvolution").items()}
+    rows = []
+    for metric, fname, higher in (("PCC", "PCC.csv", True), ("JSD", "JS.csv", False)):
+        per_ds = pd.read_csv(base / fname).groupby("dataset")[methods].mean()
+        per_ds.index = per_ds.index.astype(str)
+        means = per_ds.mean()
+        best = means.idxmax() if higher else means.idxmin()
+        ds = [d for d in per_ds.index if d in ours and metric in ours[d]]
+        agent = statistics.mean(ours[d][metric] for d in ds) if ds else None
+        best_on_same = per_ds.loc[ds, best].mean() if ds else means[best]
+        oracle = (per_ds.loc[ds].max(axis=1) if higher else per_ds.loc[ds].min(axis=1)).mean() if ds else None
+        wins = sum((ours[d][metric] > per_ds.loc[d, best]) if higher else (ours[d][metric] < per_ds.loc[d, best])
+                   for d in ds)
+        rows.append({"function": "deconvolution", "metric": metric, "higher": higher, "n": len(ds), "of": len(per_ds),
+                     "best_method": best, "best_value": best_on_same, "agent": agent, "oracle": oracle,
+                     "wins": wins, "verdict": verdict(agent, best_on_same, higher)})
+    return rows
+
+
+def svg_rows(root: Path) -> list[dict]:
+    xlsx = REPO / "data/functions/svg/baseline/13059_2025_3731_MOESM2_ESM.xlsx"
+    norm = lambda name: re.sub(r"[.]", "_", name.lower())   # paper "e9.1" vs ours "e9_1"
+    ours = {norm(re.sub(r"^svg_", "", k)): v for k, v in _scores(root, "spatial_variable_genes").items()}
+    rows = []
+    for metric, sheet in (("Kendall", "Table S1"), ("auPRC", "Table S2")):
+        t = pd.read_excel(xlsx, sheet_name=sheet, header=None)
+        header = [str(c) for c in t.iloc[1, 1:]]
+        table = t.iloc[2:, :].dropna(subset=[0])
+        per_ds = pd.DataFrame({str(r[0]).strip(): pd.to_numeric(r[1:], errors="coerce").to_numpy()
+                               for _, r in table.iterrows()}, index=[norm(h) for h in header])
+        per_ds = per_ds.dropna(axis=1, how="all")
+        means = per_ds.mean()
+        best = means.idxmax()
+        ds = [d for d in per_ds.index if d in ours and metric in ours[d]]
+        agent = statistics.mean(ours[d][metric] for d in ds) if ds else None
+        best_on_same = per_ds.loc[ds, best].mean() if ds else means[best]
+        oracle = per_ds.loc[ds].max(axis=1).mean() if ds else None
+        wins = sum(ours[d][metric] > per_ds.loc[d, best] for d in ds)
+        rows.append({"function": "spatial_variable_genes", "metric": metric, "higher": True, "n": len(ds),
+                     "of": len(per_ds), "best_method": best, "best_value": best_on_same, "agent": agent,
+                     "oracle": oracle, "wins": wins, "verdict": verdict(agent, best_on_same, True)})
+    return rows
+
+
+def celltype_rows(root: Path) -> list[dict]:
+    ours = _scores(root, "cell_type_annotation").get("celltype_merfish_hypothalamic_full", {})
+    agent = ours.get("Accuracy")
+    best = 0.863   # STAMapper paper Fig. 4a: STAMapper 86.3%, scANVI 72.6%, RCTD 67.3% (printed on the figure)
+    return [{"function": "cell_type_annotation", "metric": "Accuracy", "higher": True, "n": 1 if agent else 0,
+             "of": 1, "best_method": "STAMapper", "best_value": best, "agent": agent, "oracle": best,
+             "wins": int(bool(agent and agent > best)), "verdict": verdict(agent, best, True)}]
+
+
+def sdd_rows() -> list[dict]:
+    best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
+    agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
+    return [{"function": "spatial_domain_detection", "metric": "ARI", "higher": True, "n": 12, "of": 12,
+             "best_method": "GraphST", "best_value": best, "agent": agent, "oracle": None, "wins": None,
+             "verdict": verdict(agent, best, True)}]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--deconv-root", default="outputs/full_20260923")
+    ap.add_argument("--svg-root", default="outputs/full_20260923")
+    ap.add_argument("--celltype-root", default="outputs/full_20260923")
+    ap.add_argument("--out", default="docs/tier2/headline_table.md")
+    a = ap.parse_args()
+    rows = (deconv_rows(REPO / a.deconv_root) + svg_rows(REPO / a.svg_root)
+            + celltype_rows(REPO / a.celltype_root) + sdd_rows())
+    rows.append({"function": "cell_communication", "metric": "pathway F1", "verdict": "not comparable"})
+    f = lambda v: f"{v:.4f}" if isinstance(v, (int, float)) else "—"
+    lines = ["# 主结果总表：智能体 vs 论文最佳单方法", "",
+             "由 `scripts/headline_table.py` 生成；口径见 `prereg/headline_table_20260923.md`。", "",
+             "| 功能 | 指标 | 数据集 | 论文最佳单方法 | 其值 | 智能体 | 判定 | 逐数据集胜 | 逐数据集最优（上限） |",
+             "|---|---|---:|---|---:|---:|---|---:|---:|"]
+    for r in rows:
+        if r["verdict"] == "not comparable":
+            lines.append(f"| {r['function']} | {r['metric']} | — | — | — | — | 不可比 | — | — |")
+            continue
+        zh = {"exceeds": "**超过**", "reaches": "达到", "below": "未达到", "no result": "无结果"}[r["verdict"]]
+        wins = f"{r['wins']}/{r['n']}" if r.get("wins") is not None else "—"
+        lines.append(f"| {r['function']} | {r['metric']}{'' if r['higher'] else '（越低越好）'} | {r['n']}/{r['of']} | "
+                     f"{r['best_method']} | {f(r['best_value'])} | {f(r['agent'])} | {zh} | {wins} | {f(r.get('oracle'))} |")
+    out = REPO / a.out
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out.with_suffix(".json")).write_text(json.dumps(rows, indent=1, default=str), encoding="utf-8")
+    print("\n".join(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
