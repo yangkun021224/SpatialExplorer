@@ -72,7 +72,7 @@ def test_run_core8_combined_bridge_smoke_dry_run_writes_plan(tmp_path):
     ]
     assert by_function["gene_regulatory_network"]["selected_tools"][:2] == [
         "arboreto_grnboost2",
-        "pyscenic_grnboost2",
+        "genie3",
     ]
     assert "core8_pipeline_preview_only=true" not in by_function[
         "quality_control"

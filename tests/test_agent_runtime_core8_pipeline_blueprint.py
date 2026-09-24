@@ -9,6 +9,7 @@ from spatial_explorer.agent_runtime.core8_pipeline_blueprint import (
     build_core8_pipeline_steps,
 )
 from spatial_explorer.agent_runtime.taxonomy import CORE8_FUNCTIONS
+from spatial_explorer.runtime_tool_ids import runtime_tool_id
 from spatial_explorer.data_scout.dataset_intake import (
     DatasetIntakeResources,
     build_dataset_intake_contract,
@@ -200,7 +201,8 @@ def test_core8_pipeline_blueprint_exports_planner_steps(tmp_path: Path):
     assert steps[1].depends_on == "quality_control"
     assert steps[4].depends_on == "quality_control,cell_type_annotation"
     assert steps[6].depends_on == "quality_control,spatial_domain_detection,cell_type_annotation"
-    assert steps[7].selected_tools == ["arboreto_grnboost2", "pyscenic_grnboost2"]
+    # pyscenic left the candidates on 2026-09-24: it ran only the GRNBoost2 step (tool_pool_review_20260924.md)
+    assert steps[7].selected_tools == ["arboreto_grnboost2", "genie3"]
     assert "core8_pipeline_route=" in steps[7].prompt_context
     assert "status=ready" in steps[7].prompt_context
 
@@ -236,9 +238,9 @@ def test_core8_pipeline_steps_use_runtime_adapter_ids(tmp_path: Path):
     ]
     assert steps["gene_regulatory_network"].selected_tools == [
         "arboreto_grnboost2",
-        "pyscenic_grnboost2",
         "genie3",
         "celloracle",
+        "scripro",
     ]
     assert "tool_id=gseapy->runtime_tool_id=gseapy_dual" in steps[
         "pathway_enrichment"
@@ -358,7 +360,9 @@ def test_core8_pipeline_selected_tools_include_runtime_adapter_ids(tmp_path: Pat
     assert pathway_tools["gseapy"] == "gseapy_dual"
     assert pathway_tools["clusterprofiler"] == "clusterprofiler_gsea"
     assert pathway_tools["decoupler"] == "decoupler_ora"
-    assert grn_tools["pyscenic"] == "pyscenic_grnboost2"
+    assert grn_tools["arboreto_grnboost2"] == "arboreto_grnboost2"
+    assert "pyscenic" not in grn_tools        # no longer a candidate; the alias still resolves:
+    assert runtime_tool_id("pyscenic") == "pyscenic_grnboost2"
 
 
 def test_core8_pipeline_selected_tools_carry_capability_audit(tmp_path: Path):

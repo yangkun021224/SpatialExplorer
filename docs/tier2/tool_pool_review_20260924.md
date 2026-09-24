@@ -229,7 +229,16 @@
 ## 10. 执行顺序建议
 
 1. **已完成（主表 O2）**：scGCO 按基准方式并行；nnSVG 回到 O2 池。
-2. **不影响主表、可以直接做的部署池清理**：
+2. **不影响主表的部署池清理**（**09-24 已做一部分**）：
+   - 已从候选名单（`selection_policy` 的 `RUNNER_SUPPORTED_TOOLS` / `BASE_PRIORS`）移出：
+     - 反卷积：SpiceMix、Berglund、NMFreg、DSTG、SD2；
+     - 注释：celldex、scType、CellTrek；
+     - SVG：SPARK、SpatialDE；
+     - GRN：pyscenic（重复）、Dictys、SCENIC+（只跑 RNA 层）。
+   - 适配器都保留，仍可用 `SPATIAL_EXPLORER_<功能>_TOOL` 手动指定。
+   - 各功能默认工具不变。只有 GRN 的兜底顺序变为 GRNBoost2 → GENIE3 → CellOracle → SCRIPro。策略相关测试 220 个全部通过。
+   - 细胞通讯的 `commot` 别名涉及 20 多个测试与审计报告，SDD 受决策 2 约束，这两项留待单独处理。
+   - 原计划清单：
    - 移出或修正名不副实、重复、功能不对口的条目：
      - 反卷积：SpiceMix、Berglund、NMFreg、DSTG、SD2；
      - 注释：celldex、scType、CellTrek；
@@ -256,4 +265,4 @@
 - 注释：2026 预印本，<https://pmc.ncbi.nlm.nih.gov/articles/PMC13320944/>
 - 反卷积：2026 预印本，<https://www.biorxiv.org/content/10.64898/2026.01.13.699379v1>
 - QC：SpotSweeper，Nat Methods 2025，<https://www.nature.com/articles/s41592-025-02713-3>
-- 本地基准的原始表路径见两份盘点：本会话子代理的报告，数值已摘入上文。
+- 逐工具的完整清单与代码出处：`tool_pool_inventory_20260924.md`（盘点快照，09-24 05:56）。

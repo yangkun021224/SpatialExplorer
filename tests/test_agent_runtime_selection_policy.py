@@ -353,10 +353,11 @@ def test_selection_policy_supports_grn_candidates():
 
     candidates = select_candidate_tools(item, fresh_execution_status="planned", top_n=4)
 
+    # pyscenic left the candidates on 2026-09-24 (it ran only the GRNBoost2 step); dictys / scenicplus too
     assert [candidate.tool_id for candidate in candidates] == [
         "arboreto_grnboost2",
-        "pyscenic",
         "genie3",
         "celloracle",
+        "scripro",
     ]
     assert candidates[0].expected_output_contract == "grn_edge_table+module_summary"

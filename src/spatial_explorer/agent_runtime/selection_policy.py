@@ -30,6 +30,15 @@ HYBRID_SELECTION_REPORT_BUILDER_AVAILABLE = False
 _TOOLS_JSON_PATH = Path(__file__).resolve().parents[1] / "tool_registry" / "tools.json"
 
 
+# Removed from the candidate lists on 2026-09-24 (docs/tier2/tool_pool_review_20260924.md). The adapters stay and
+# can still be run through SPATIAL_EXPLORER_<FUNCTION>_TOOL; the default (first) tool of every function is unchanged.
+#   deconvolution: spicemix (latent factors, not cell-type proportions), berglund (factors do not separate at the deploy
+#     setting), nmfreg (a sklearn re-implementation, not the package), dstg / sd2 (bottom of both external benchmarks)
+#   cell_type_annotation: celldex (ignores the user's reference), sctype (reference-free, tissue fixed to "Brain"),
+#     celltrek (maps cells to coordinates, returns no spot labels)
+#   spatial_variable_genes: spark / spatialde (superseded by SPARK-X / SpatialDE2 from the same groups; 266 / 155 GB)
+#   gene_regulatory_network: pyscenic (runs only the GRNBoost2 step, a duplicate of arboreto_grnboost2),
+#     dictys / scenicplus (chromatin-based methods run here on RNA only)
 RUNNER_SUPPORTED_TOOLS = {
     "quality_control": [
         "scrublet",
@@ -61,8 +70,6 @@ RUNNER_SUPPORTED_TOOLS = {
         "moran_i",
         "spanve",
         "nnsvg",
-        "spark",
-        "spatialde",
         "somde",
         "scgco",
         "spatialde2",
@@ -75,11 +82,8 @@ RUNNER_SUPPORTED_TOOLS = {
         "celltypist",
         "scanpy",
         "scanvi",
-        "sctype",
         "seurat",
-        "celldex",
         "spatialanno",
-        "celltrek",
     ],
     "deconvolution": [
         "spatialdwls",
@@ -91,13 +95,8 @@ RUNNER_SUPPORTED_TOOLS = {
         "spatialdecon",
         "destvi",
         "stdeconvolve",
-        "spicemix",
         "stereoscope",
         "stride",
-        "nmfreg",
-        "dstg",
-        "berglund",
-        "sd2",
     ],
     "cell_communication": [
         "spacci",
@@ -121,12 +120,9 @@ RUNNER_SUPPORTED_TOOLS = {
     ],
     "gene_regulatory_network": [
         "arboreto_grnboost2",
-        "pyscenic",
         "genie3",
         "celloracle",
-        "dictys",
         "scripro",
-        "scenicplus",
         "scing",
     ],
 }
@@ -187,8 +183,6 @@ BASE_PRIORS = {
         "moran_i": 6.7,
         "spanve": 6.1,
         "nnsvg": 5.9,
-        "spark": 5.0,
-        "spatialde": 4.3,
         "somde": 3.7,
         "scgco": 3.5,
         # Added 2026-09-23 once its adapter passed the tool matrix; below every existing
@@ -203,11 +197,8 @@ BASE_PRIORS = {
         "celltypist": 5.0,
         "scanpy": 4.6,
         "scanvi": 4.4,
-        "sctype": 4.2,
         "seurat": 4.0,
-        "celldex": 3.8,
         "spatialanno": 3.6,
-        "celltrek": 3.0,
     },
     "deconvolution": {
         "spatialdwls": 7.0,
@@ -219,13 +210,8 @@ BASE_PRIORS = {
         "spatialdecon": 4.6,
         "destvi": 4.2,
         "stdeconvolve": 3.9,
-        "spicemix": 3.6,
         "stereoscope": 3.4,
         "stride": 3.2,
-        "nmfreg": 3.0,
-        "dstg": 2.8,
-        "berglund": 2.6,
-        "sd2": 2.4,
     },
     "cell_communication": {
         "spacci": 7.0,
@@ -249,12 +235,9 @@ BASE_PRIORS = {
     },
     "gene_regulatory_network": {
         "arboreto_grnboost2": 7.0,
-        "pyscenic": 6.5,
         "genie3": 6.2,
         "celloracle": 5.7,
-        "dictys": 5.0,
         "scripro": 4.5,
-        "scenicplus": 4.0,
         "scing": 3.8,  # 2026-09-23, below the existing priors (see spatialde2)
     },
 }

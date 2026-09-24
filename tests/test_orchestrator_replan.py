@@ -1461,7 +1461,7 @@ def test_preview_core8_pipeline_blueprint_does_not_execute_steps(tmp_path):
     assert report.step_results[0].skill_category == "quality_control"
     assert report.step_results[-1].selected_tools == [
         "arboreto_grnboost2",
-        "pyscenic_grnboost2",
+        "genie3",
     ]
     assert report.final_plan[0]["skill_category"] == "quality_control"
     assert report.core8_evidence_summary["schema_version"] == (
