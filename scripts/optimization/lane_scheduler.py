@@ -237,6 +237,8 @@ while not shutting_down:
         candidates = requeued + [j for j in q.get("jobs", []) if j["name"] not in state["started"]]
         candidates.sort(key=lambda j: -j.get("priority", 1))   # stable: list order within a priority
         reserved = 0.0   # memory held back for a higher-priority job that is waiting for it
+        # running jobs below their estimate (between datasets) will grow back: count the gap as taken
+        pending = sum(max(0.0, r.spec.get("mem_gb", 4) - rss_prev.get(r.spec["name"], 0.0)) for r in running)
         for spec in candidates:
             kind = spec["kind"]
             if spec["name"] in live or sum(r.spec["kind"] == kind for r in running) >= q["caps"][kind]:
@@ -246,7 +248,7 @@ while not shutting_down:
             grp = spec.get("group")   # e.g. memory-heavy jobs that must not overlap (group_caps)
             if grp and sum(r.spec.get("group") == grp for r in running) >= q.get("group_caps", {}).get(grp, 1):
                 continue
-            if used + spec.get("mem_gb", 4) + reserved > q["budget_used_gb"]:
+            if used + pending + spec.get("mem_gb", 4) + reserved > q["budget_used_gb"]:
                 reserved = max(reserved, spec.get("mem_gb", 4)) if spec.get("priority", 1) >= 3 else reserved
                 continue
             if load1 > q.get("max_load", 1e9):
