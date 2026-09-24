@@ -14,14 +14,16 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 TOOLS = {"spatialdwls": ROOT / "outputs/full_20260923_deconv_spatialdwls_sb",   # prereg 02:5x: runDWLSDeconv pipeline
          "stride": ROOT / "outputs/full_20260923_deconv_stride_sb2",   # prereg 02:4x: STRIDE_pipeline.sh-faithful rerun
-         "rctd": ROOT / "outputs/full_20260923_deconv_rctd_sb", "cell2location": ROOT / "outputs/full_20260923_deconv_c2l_sb"}
+         "rctd": ROOT / "outputs/full_20260923_deconv_rctd_sb", "cell2location": ROOT / "outputs/full_20260923_deconv_c2l_sb",
+         # prereg 03:43: pool completed under the same inclusion rule
+         "tangram": ROOT / "outputs/full_20260923_deconv_tangram_sb", "spotlight": ROOT / "outputs/full_20260923_deconv_spotlight_sb"}
 METRICS = ("PCC", "SSIM", "RMSE", "JSD")
 
 
 def load_pred(tool, ds):
     run = TOOLS[tool] / "deconvolution" / ds
     sc = run / "score.json"
-    if not sc.exists() or json.loads(sc.read_text()).get("score_status") != "SCORED":
+    if not run.exists() or not sc.exists() or json.loads(sc.read_text()).get("score_status") != "SCORED":
         return None
     p = pd.read_csv(run / "csv/deconvolution_adapter_bridge" / tool / "deconvolution_result.v1.csv", index_col=0)
     p.index = p.index.astype(str)
@@ -53,7 +55,8 @@ def pick(d, *keys):
 
 
 out = {}
-datasets = sorted({p.name for t in TOOLS.values() for p in (t / "deconvolution").glob("deconv_sb_*") if p.is_dir()},
+datasets = sorted({p.name for t in TOOLS.values() if (t / "deconvolution").is_dir()
+                  for p in (t / "deconvolution").glob("deconv_sb_*") if p.is_dir()},
                   key=lambda n: (n.endswith("_r"), int(n.split("dataset")[1].split("_")[0])))
 for ds in datasets:
     preds = {t: p for t in TOOLS if (p := load_pred(t, ds)) is not None}
