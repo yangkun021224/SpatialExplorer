@@ -2647,6 +2647,7 @@ BENCHMARK_ENV = {
     # prereg svg_ensemble_20260923 (09-24 05:47): scGCO split over processes by gene like identify_spatial_genes;
     # nnSVG on scran library-size log counts with n_threads = 10 like run_nnSVG.R
     "SPATIAL_EXPLORER_SCGCO_PROCESSES": "8",
+    "SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS": "raw_first_gene",   # run_scGCO.py: exp = data.iloc[:, 0] (prereg 06:27)
     "SPATIAL_EXPLORER_SVG_NNSVG_NORMALIZATION": "scran_library",
     "SPATIAL_EXPLORER_SVG_NNSVG_THREADS": "10",
     "SPATIAL_EXPLORER_DECONV_MAX_SPOTS": "100000",

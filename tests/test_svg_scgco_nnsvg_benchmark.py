@@ -129,3 +129,60 @@ def test_benchmark_env_sets_scgco_and_nnsvg(monkeypatch):
     monkeypatch.setattr(run_agent.os, "environ", dict(run_agent.os.environ))
     run_agent.apply_benchmark_env()
     assert [run_agent.os.environ[k] for k in keys] == ["8", "scran_library", "10"]
+
+
+class _GraphCaptured(Exception):
+    pass
+
+
+def _capture_scgco_graph_input(monkeypatch, tmp_path, adata):
+    import sys
+
+    root = str(sa.DEFAULT_SCGCO_SOURCE_ROOT)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    pytest.importorskip("libpysal")
+    import scGCO_source.Graph_cut as graph_cut
+
+    seen = {}
+
+    def fake_create_graph_with_weight(points, norm_count):
+        seen["weights_from"] = norm_count
+        raise _GraphCaptured
+
+    monkeypatch.setattr(graph_cut, "create_graph_with_weight", fake_create_graph_with_weight)
+    h5ad = tmp_path / "d.h5ad"
+    adata.write_h5ad(h5ad)
+    with pytest.raises(_GraphCaptured):
+        sa.run_scgco_svg(h5ad, tmp_path / "out", max_genes=0)
+    return seen["weights_from"]
+
+
+def test_scgco_benchmark_graph_weights_are_the_raw_unfiltered_first_gene(tmp_path, monkeypatch):
+    adata = _grid_adata(n_side=6, n_genes=5)
+    adata.layers["counts"][:, 0] = 0.0                     # the adapter filters an all-zero gene; run_scGCO.py does not
+    adata.X = adata.layers["counts"].copy()
+    monkeypatch.setenv("SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS", "raw_first_gene")
+    weights_from = _capture_scgco_graph_input(monkeypatch, tmp_path, adata)
+    assert isinstance(weights_from, pd.Series)              # .var() with ddof=1, as the script's Series
+    np.testing.assert_array_equal(weights_from.to_numpy(), adata.layers["counts"][:, 0])
+
+
+def test_scgco_default_graph_weights_follow_the_tutorial(tmp_path, monkeypatch):
+    adata = _grid_adata(n_side=6, n_genes=5)
+    monkeypatch.delenv("SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS", raising=False)
+    weights_from = _capture_scgco_graph_input(monkeypatch, tmp_path, adata)
+    counts = adata.layers["counts"]
+    lib = counts.sum(axis=1)
+    expected = np.log1p(counts[:, 0] / (lib / np.median(lib)))   # normalize_count_cellranger, first gene
+    assert isinstance(weights_from, pd.Series)
+    np.testing.assert_allclose(weights_from.to_numpy(), expected, rtol=1e-9)
+
+
+def test_benchmark_env_sets_scgco_graph_weights(monkeypatch):
+    import run_agent
+
+    monkeypatch.delenv("SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS", raising=False)
+    monkeypatch.setattr(run_agent.os, "environ", dict(run_agent.os.environ))
+    run_agent.apply_benchmark_env()
+    assert run_agent.os.environ["SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS"] == "raw_first_gene"

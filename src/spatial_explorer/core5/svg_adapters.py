@@ -1364,6 +1364,12 @@ def run_scgco_svg(
     adata = ad.read_h5ad(h5ad_path)
     if "spatial" not in adata.obsm:
         raise ValueError(f"dataset has no obsm['spatial']: {h5ad_path}")
+    # scGCO weights every edge of its one cell graph by a single gene's expression. The scGCO tutorial passes the
+    # normalized first gene; SVG_Benchmarking's run_scGCO.py passes the raw counts of the unfiltered first gene.
+    graph_weights = os.environ.get("SPATIAL_EXPLORER_SCGCO_GRAPH_WEIGHTS", "normalized").strip()
+    if graph_weights == "raw_first_gene":
+        first_gene = (adata.layers["counts"] if "counts" in adata.layers else adata.X)[:, 0]
+        edge_expression = pd.Series(_dense_matrix(first_gene).ravel().astype(float))
     adata = _select_variance_input_genes(adata, max_genes=max_genes)
 
     x = _dense_matrix(adata.layers["counts"] if "counts" in adata.layers else adata.X).astype(float)
@@ -1393,7 +1399,10 @@ def run_scgco_svg(
     scgco_graph.pysal.lib = types.SimpleNamespace(weights=libpysal.weights)
 
     np.random.seed(seed)
-    cell_graph = scgco_graph.create_graph_with_weight(coords, data_norm.iloc[:, 0].to_numpy(dtype=float))
+    if graph_weights != "raw_first_gene":
+        edge_expression = pd.Series(data_norm.iloc[:, 0].to_numpy(dtype=float))
+    # a Series, as both scripts pass: its .var() is the ddof=1 variance, and integer lookups are positions
+    cell_graph = scgco_graph.create_graph_with_weight(coords, edge_expression)
     gmm_dict = scgco_graph.gmm_model(data_norm)
     for gmm in gmm_dict.values():
         gmm.covariances_ = np.asarray(gmm.covariances_, dtype=float).reshape(-1)
