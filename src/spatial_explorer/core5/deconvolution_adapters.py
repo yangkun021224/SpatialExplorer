@@ -1216,7 +1216,7 @@ def _limit_gensim_coherence_processes() -> None:
 
     if getattr(CoherenceModel.__init__, "_process_cap", None) is not None:
         return
-    cap = max(1, int(os.environ.get("SPATIAL_EXPLORER_STRIDE_COHERENCE_PROCESSES", "4")))
+    cap = max(1, int(os.environ.get("SPATIAL_EXPLORER_STRIDE_COHERENCE_PROCESSES", "8")))
     original = CoherenceModel.__init__
 
     def capped_init(self, *args, processes=-1, **kw):
