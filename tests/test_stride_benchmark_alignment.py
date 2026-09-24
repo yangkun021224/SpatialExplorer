@@ -117,3 +117,44 @@ def test_numeric_reference_cell_ids_reach_stride_as_strings_that_pandas_keeps(mo
     assert seen["lookup"] == ["A"] * 3 + ["B"] * 3
     out = pd.read_csv(tmp_path / "out" / "deconvolution_result.v1.csv", index_col=0)
     assert [str(i) for i in out.index] == ["1", "2", "3"]          # spot names are untouched
+
+
+def test_stride_cv_coherence_is_skipped_and_u_mass_is_kept(monkeypatch):
+    """STRIDE selects by its accuracy columns only; c_v is written to Model_selection.txt and never used."""
+    import math
+
+    from gensim.corpora.dictionary import Dictionary
+    from gensim.models import LdaModel
+    from gensim.models.coherencemodel import CoherenceModel
+
+    monkeypatch.setattr(CoherenceModel, "get_coherence", CoherenceModel.get_coherence)   # restored after the test
+    texts = [["a", "b", "c"], ["a", "b"], ["c", "d", "e"], ["d", "e"]] * 5
+    dictionary = Dictionary(texts)
+    corpus = [dictionary.doc2bow(t) for t in texts]
+    lda = LdaModel(corpus=corpus, num_topics=2, id2word=dictionary, random_state=0)
+    umass_before = CoherenceModel(model=lda, corpus=corpus, coherence="u_mass").get_coherence()
+
+    monkeypatch.delenv("SPATIAL_EXPLORER_STRIDE_CV_COHERENCE", raising=False)
+    da._skip_stride_cv_coherence()
+    assert math.isnan(CoherenceModel(model=lda, corpus=corpus, texts=texts, coherence="c_v").get_coherence())
+    assert CoherenceModel(model=lda, corpus=corpus, coherence="u_mass").get_coherence() == pytest.approx(umass_before)
+
+
+def test_stride_model_selection_ignores_the_coherence_columns():
+    """Guard for the skip above: ModelSelect's choice comes from columns 4..8 (the accuracies) of metrics_df."""
+    import inspect
+    import sys
+
+    sys.path.insert(0, str(da.DEFAULT_STRIDE_SOURCE_ROOT))
+    try:
+        from STRIDE import ModelTrain
+    finally:
+        sys.path.remove(str(da.DEFAULT_STRIDE_SOURCE_ROOT))
+    import re
+
+    select = inspect.getsource(ModelTrain.ModelSelect)
+    assert "metrics_df.iloc[:, range(4,9)].mean(0).idxmax()" in select
+    build = inspect.getsource(ModelTrain.ModelEvaluate)          # the metrics_df column order STRIDE builds
+    cols = re.findall(r'"(\w+)":', build[build.index("pd.DataFrame({"):])[:9]
+    assert cols[:4] == ["Topic", "umass_coherence", "cv_coherence", "nmi"]
+    assert all(c.endswith("_accuracy") for c in cols[4:9])

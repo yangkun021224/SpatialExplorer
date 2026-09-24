@@ -185,3 +185,12 @@ dataset16 的参考细胞 ID 是纯数字（1、2、…）。STRIDE 的 `MarkerF
 把这些 ID 读成整数，随后按字符串细胞名 `.loc` 取值时全部落空（KeyError），156 s 即失败。这是交给 STRIDE 的文件格式问题，与算法无关：
 适配器改为给参考细胞统一加 `cell_` 前缀（细胞 ID 不出现在 spot × 细胞类型的输出里；回归测试见 `tests/test_stride_benchmark_alignment.py`）。
 dataset16 在修正后重跑一次，与 dataset7 的重跑同一任务；其余数据集的参考细胞 ID 不是纯数字，不受影响。
+
+## 补充（2026-09-24 11:55，STRIDE 跳过不参与选择的 c_v 一致性；不影响结果）
+
+核对 STRIDE 源码：`ModelTrain.ModelSelect` 只按 `metrics_df` 第 4–8 列（五种准确率）选模型与主题数；
+u_mass、c_v 两个一致性值只写进 Model_selection.txt，不参与任何选择。c_v 是全流程最耗资源的一步
+（每个子进程持有全部细胞的基因列表：11:52 单个 STRIDE 在 40 秒内使系统内存增加 17 GB；dataset7 因它超过 3600 s），
+且不消耗随机数。适配器改为缺省不计算 c_v（记为 NaN，u_mass 照算；`SPATIAL_EXPLORER_STRIDE_CV_COHERENCE=compute` 可恢复）。
+STRIDE 本身未固定随机种子，前后两种设置下的输出同分布；源码守护测试核对选择只用准确率列（`tests/test_stride_benchmark_alignment.py`）。
+新数据集与 dataset7 / 16 的重跑都用这一设置。

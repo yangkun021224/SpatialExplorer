@@ -1205,6 +1205,7 @@ def _run_stride_deconvolve(**kwargs: Any) -> None:
         except ValueError:
             pass
     _limit_gensim_coherence_processes()
+    _skip_stride_cv_coherence()
     Deconvolve(**kwargs)
 
 
@@ -1224,6 +1225,29 @@ def _limit_gensim_coherence_processes() -> None:
 
     capped_init._process_cap = cap
     CoherenceModel.__init__ = capped_init
+
+
+def _skip_stride_cv_coherence() -> None:
+    """STRIDE's ModelSelect picks the model and topic number from the five accuracy columns only
+    (ModelTrain.ModelSelect: ``metrics_df.iloc[:, range(4, 9)]``); the c_v coherence it computes for every topic
+    number is written to Model_selection.txt and used nowhere. It is the costliest step by far (every worker gets
+    every cell's gene list: +17 GB within 40 s, and SB dataset7 past 3600 s), and it draws no random numbers, so
+    skipping it leaves STRIDE's output unchanged. SPATIAL_EXPLORER_STRIDE_CV_COHERENCE=compute restores it."""
+    if os.environ.get("SPATIAL_EXPLORER_STRIDE_CV_COHERENCE", "skip").strip().lower() == "compute":
+        return
+    from gensim.models.coherencemodel import CoherenceModel
+
+    if getattr(CoherenceModel.get_coherence, "_skips_cv", False):
+        return
+    original = CoherenceModel.get_coherence
+
+    def get_coherence(self, *args, **kw):
+        if self.coherence == "c_v":
+            return float("nan")
+        return original(self, *args, **kw)
+
+    get_coherence._skips_cv = True
+    CoherenceModel.get_coherence = get_coherence
 
 
 def _run_stereoscope(**kwargs: Any) -> None:
