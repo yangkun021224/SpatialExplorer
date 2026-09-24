@@ -20,6 +20,7 @@ import argparse
 import contextlib
 import io
 import json
+import os
 import sys
 import time
 import traceback
@@ -145,6 +146,30 @@ def run_one(function: str, dataset: str, tool: str, timeout: int, fidelity: str 
     return record
 
 
+def _try_lock(function: str, dataset: str) -> Path | None:
+    """Claim a dataset for this process so several lanes can share one dataset list (--lock).
+
+    The lock lives beside, not inside, the dataset directory (run_function wipes that). A lock whose
+    process is gone is stale and taken over. Returns None when a live lane holds the dataset."""
+    lock = vtm.OUT / function / ".locks" / f"{dataset}.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            return lock
+        except FileExistsError:
+            try:
+                pid = int(lock.read_text().strip() or 0)
+            except (OSError, ValueError):
+                pid = 0
+            if pid and Path(f"/proc/{pid}").exists():
+                return None
+            lock.unlink(missing_ok=True)
+    return None
+
+
 def _headline(rec: dict) -> str:
     ms = {m.get("metric"): m.get("agent_value") for m in rec.get("metrics") or []}
     return ", ".join(f"{k} {v:.3f}" if isinstance(v, (int, float)) else f"{k} {v}" for k, v in ms.items())
@@ -192,6 +217,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-done", action="store_true", help="跳过已有 score.json 的数据集")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--lock", action="store_true", help="逐数据集加锁，多条车道可共用同一份数据集列表（跳过别的车道正在跑的）")
+    ap.add_argument("--reverse", action="store_true", help="倒序处理数据集（配合 --lock 从列表另一头接手）")
     ap.add_argument("--fidelity", default="none", choices=["none", "deploy", "benchmark"],
                     help="none = 模板冒烟默认值（轻量）；benchmark = 与 run_agent --benchmark 相同的全量配置")
     ap.add_argument("--out-root", default=None, help="产出根目录，缺省 outputs/dataset_matrix_20260923（换配置重跑时用新目录，旧产物保留）")
@@ -213,10 +240,20 @@ def main() -> int:
         ap.error(f"{function}: 冒烟清单 {SMOKE.name} 里没有状态为 PASS 的数据集——先重跑冒烟测试")
     print(f"[datasets] {function}: {len(datasets)} 个数据集，工具 {tool}，保真 {a.fidelity}，单数据集超时 {a.timeout}s",
           flush=True)
-    for dataset in datasets:
+    for dataset in (list(reversed(datasets)) if a.reverse else datasets):
         if a.skip_done and (OUT / function / dataset / "score.json").exists():
             continue
-        rec = run_one(function, dataset, tool, a.timeout, a.fidelity)
+        lock = _try_lock(function, dataset) if a.lock else None
+        if a.lock and lock is None:
+            print(f"  (skip {dataset}: another lane is running it)", flush=True)
+            continue
+        try:
+            if a.lock and a.skip_done and (OUT / function / dataset / "score.json").exists():
+                continue            # finished by another lane between the check and the lock
+            rec = run_one(function, dataset, tool, a.timeout, a.fidelity)
+        finally:
+            if lock is not None:
+                lock.unlink(missing_ok=True)
         print(f"  {rec['run_status']:9s} {rec.get('score_status', ''):10s} {function:24s} {dataset:44s} "
               f"{rec['elapsed_s']}s  {_headline(rec)}  {(rec.get('run_reason') or rec.get('score_error') or '')[:100]}",
               flush=True)
