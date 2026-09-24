@@ -69,6 +69,8 @@ D2 首次运行暴露两个流程问题，修好后按同一配置重跑：
 运行报告的论文靶值原先只接了 SDD；现在 SVG 模拟集与 SpatialBenchmarking 反卷积也带上各自论文最优方法的值
 （`run_agent._benchmark_targets_for_dataset`，只用于打分标注，不参与选择）。
 
+**09-24 晚的端到端回归（同 D 阶段配置，部署路径；产物 `outputs/core8_e2e_regress_20260924/`）**：当天改动（候选名单清理、GRN 兜底顺序、SVG 平台计划分支、STRIDE 与 scGCO / nnSVG 的基准路径改动）之后重跑 D1、D2，D1–D4 判准全部通过。D2（dataset14）门控与 D 阶段相同，SpatialDWLS 部署路径分数逐位相同（PCC 0.9121 / JSD 0.1693），GRN 按新顺序由 GRNBoost2 一次成功；D1（151673）门控相同、无任何兜底，SVG 下游 ARI 逐位相同（0.4886），SDD 共识 ARI 0.5819（D 阶段 0.5963，差值在 STAGATE 的已知非确定性范围内），CCI 通路 F1 0.0667（新打分口径；D 阶段的 0.548 为旧口径、已作废）。
+
 ## F 阶段结果：全量运行（预注册 `prereg/full_runs_20260923.md`）
 
 ### 细胞通讯（SpaCCI，CellChat 库、校正 p，背景 = 方法候选集合）
