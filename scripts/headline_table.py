@@ -124,8 +124,8 @@ def sdd_rows(v2_json: Path | None = None) -> list[dict]:
     rows = [{"function": "spatial_domain_detection", "metric": "ARI (v1)", "higher": True, "n": 12, "of": 12,
              "best_method": "GraphST", "best_value": best, "agent": agent, "oracle": None, "wins": None,
              "verdict": verdict(agent, best, True)}]
-    if v2_json:   # v2: S3+ leave-one-donor-out top-k consensus (prereg sdd_v2_consensus_20260923, 22:2x addendum)
-        per = json.loads(v2_json.read_text(encoding="utf-8"))["s3plus_donor"]
+    if v2_json:   # v2: S4+ (refined top-k consensus) leave-one-donor-out on the final pool (prereg sdd_v2, 22:4x item 3)
+        per = json.loads(v2_json.read_text(encoding="utf-8"))["s4plus_donor"]
         v2 = statistics.mean(per.values())
         rows.append({"function": "spatial_domain_detection", "metric": "ARI (v2)", "higher": True, "n": len(per),
                      "of": 12, "best_method": "GraphST", "best_value": best, "agent": v2, "oracle": None,

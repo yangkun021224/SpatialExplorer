@@ -128,9 +128,9 @@ for h, train in FOLDS["donor"].items():   # S4+: refined consensus, k chosen on 
     s4[h] = ari_ref[(h, tuple(sorted(order[:best_k])))]
 s2 = {sl: ari[(sl, tuple(sorted(TOOLS)))] for sl in SLICES}
 mean = lambda d: statistics.mean(d.values())
-print(f"\nS3+ leave-one-DONOR-out (headline): {mean(s3['donor']):.4f} | S3+ leave-one-slice-out: {mean(s3['slice']):.4f} "
+print(f"\nS3+ leave-one-DONOR-out: {mean(s3['donor']):.4f} | S3+ leave-one-slice-out: {mean(s3['slice']):.4f} "
       f"| S2+ all-tool consensus: {mean(s2):.4f}")
-print(f"S4+ refined, leave-one-DONOR-out: {mean(s4):.4f}")
+print(f"S4+ refined, leave-one-DONOR-out (headline v2, prereg 22:4x item 3): {mean(s4):.4f}")
 print(f"S4+ picks:", {DONOR[h]: p for h, p in picks["s4_donor"].items()})
 print("single-restart means:", {t: round(statistics.mean(restart_ari[t].values()), 4) for t in TOOLS})
 print("S3+ donor picks:", {DONOR[h]: p for h, p in picks["donor"].items()})
