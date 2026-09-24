@@ -131,6 +131,39 @@ for held in rows:
 for d in rows:
     out[d]["l1"] = dict(l1[d], selection=l1_sel[d]) if d in l1 else {"selection": l1_sel[d], "missing": True}
 
+# L2 (addendum 09-24 18:0x): the same leave-one-dataset-out frame, selecting by mean PCC - mean JSD
+tool_pj = {t: {d: (out[d]["scores"][t]["PCC"], out[d]["scores"][t]["JSD"]) for d in rows if t in out[d]["scores"]}
+           for t in TOOLS}
+
+
+def pcc_minus_jsd(pairs):
+    return statistics.mean(p for p, _ in pairs) - statistics.mean(j for _, j in pairs)
+
+
+def select_on_combined(train):
+    """Order tools by training mean PCC - mean JSD; k = the top-k ensemble with the best training value (ties -> smaller k)."""
+    def tscore(t):
+        pairs = [v for d, v in tool_pj[t].items() if d in train]
+        return pcc_minus_jsd(pairs) if pairs else float("-inf")
+    order = sorted(TOOLS, key=lambda t: (-tscore(t), t))
+    best_k, best_val = None, float("-inf")
+    for k in range(1, len(order) + 1):
+        key = "+".join(sorted(order[:k]))
+        pairs = [(out[d]["subsets"][key]["PCC"], out[d]["subsets"][key]["JSD"]) for d in train if key in out[d]["subsets"]]
+        if pairs and pcc_minus_jsd(pairs) > best_val + 1e-12:
+            best_k, best_val = k, pcc_minus_jsd(pairs)
+    return "+".join(sorted(order[:best_k]))
+
+
+l2, l2_sel = {}, {}
+for held in rows:
+    sel = select_on_combined([d for d in rows if d != held])
+    l2_sel[held] = sel
+    if sel in out[held]["subsets"]:
+        l2[held] = out[held]["subsets"][sel]
+for d in rows:
+    out[d]["l2"] = dict(l2[d], selection=l2_sel[d]) if d in l2 else {"selection": l2_sel[d], "missing": True}
+
 
 def gaps(vals, metric, higher):
     g = []
@@ -145,6 +178,7 @@ print(f"\ndatasets with >=1 tool: {len(rows)}")
 report = {k: {d: out[d]["scores"].get(k) for d in rows if out[d]["scores"].get(k)}
           for k in list(TOOLS) + ["ensemble", "medoid_pick"]}
 report["L1 (LODO top-k)"] = l1
+report["L2 (PCC - JSD)"] = l2
 for key, vals in report.items():
     gp, gj = gaps(vals, "PCC", True), gaps(vals, "JSD", False)
     if gp:
@@ -153,9 +187,15 @@ for key, vals in report.items():
               f"{statistics.median(gp):+.3f} reach {sum(x >= 0 for x in gp)}/{len(gp)}, JSD gap median {statistics.median(gj):+.3f}")
 from collections import Counter
 print("L1 selections:", Counter(l1_sel.values()).most_common())
+print("L2 selections:", Counter(l2_sel.values()).most_common())
 # deployment (prereg 02:0x): the same rule on all benchmark datasets -> SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS
 deploy = select_on(rows).split("+")
 print("deployment tools (used only if L1 is adopted):", deploy)
 (ROOT / "outputs/full_20260923_o1_deploy.json").write_text(json.dumps(
     {"SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS": ",".join(deploy), "rule": "O1 L1 on all benchmark datasets"}, indent=1))
+deploy2 = select_on_combined(rows).split("+")
+print("L2 deployment tools (used only if L2 is adopted):", deploy2)
+(ROOT / "outputs/full_20260923_o1_deploy_l2.json").write_text(json.dumps(
+    {"SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS": ",".join(deploy2), "rule": "O1 L2 (mean PCC - mean JSD) on all benchmark datasets"},
+    indent=1))
 (ROOT / "outputs/full_20260923_o1_ensemble.json").write_text(json.dumps(out, indent=1, default=str))
