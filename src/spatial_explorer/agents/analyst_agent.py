@@ -2820,11 +2820,13 @@ class AnalystAgent:
     #
     # 2026-09-25 deployment decision (prereg sdd_v3_deploy_pool_20260925): Novae
     # leaves the runtime pool (no external benchmark evidence); CellCharter and
-    # BASS join it. Their seconds are per restart on dlpfc151507 (4221 spots)
-    # under the matrix protocol: CellCharter 131 s for five restarts, BASS 1492 s.
-    # Novae keeps its template, so a step that pins it still runs it.
+    # BASS join it. Their seconds are per restart under the matrix protocol:
+    # CellCharter 131 s for five restarts on dlpfc151507 (4221 spots); BASS 140 s,
+    # the mean over 151507-151509 (4.2k-4.8k spots) once its runner follows
+    # BenchmarkST's run_BASS configuration (nsample 1000; 300 s at the package
+    # defaults). Novae keeps its template, so a step that pins it still runs it.
     _TOOL_COST_SECONDS = {
-        "graphst": 20, "stagate": 30, "banksy": 40, "cellcharter": 26, "bass": 300,
+        "graphst": 20, "stagate": 30, "banksy": 40, "cellcharter": 26, "bass": 140,
     }
 
     # What one SDD step may spend on a single tool: every tool runs five restarts
@@ -2832,8 +2834,8 @@ class AnalystAgent:
     # is scaled linearly from the 4221 spots it was measured on. A tool projected
     # past this is refused by select_tool_pool's cost ceiling, with the reason
     # recorded. At these costs only BASS is affected at the sizes in use: it runs
-    # up to ~6.7k spots (every DLPFC slice) and is refused on larger data, where
-    # its MCMC would hold the step for hours.
+    # up to ~14.5k spots (every DLPFC slice, an 8.5k Stereo-seq section) and is
+    # refused on larger data, where its MCMC would hold the step for hours.
     _SDD_STEP_TOOL_BUDGET_SECONDS = 7200
     _SDD_COST_REFERENCE_SPOTS = 4221
     _SDD_RUNS_PER_TOOL = 5 * 3

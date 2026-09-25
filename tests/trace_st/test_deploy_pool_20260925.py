@@ -29,7 +29,10 @@ def test_visium_derives_all_five():
     assert set(pool) == {"graphst", "stagate", "banksy", "cellcharter", "bass"}, pool
 
 
-@pytest.mark.parametrize("n_obs,admitted", [(1207, True), (4221, True), (6700, True), (8494, False), (20000, False)])
+# BASS costs 140 s per restart (BenchmarkST configuration), so 5 restarts x 3 rungs fit the 2 h step budget up to
+# 7200 / (15 * 140) * 4221 = ~14.5k spots
+@pytest.mark.parametrize("n_obs,admitted", [(1207, True), (4221, True), (8494, True), (14000, True), (15000, False),
+                                            (20000, False)])
 def test_bass_is_held_to_the_step_budget(n_obs, admitted, capsys):
     pool = AnalystAgent._derived_tool_pool(_Ctx("starmap", n_obs, 166))
     assert ("bass" in pool) is admitted, (n_obs, pool)

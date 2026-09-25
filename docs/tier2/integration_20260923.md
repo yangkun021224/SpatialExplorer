@@ -196,6 +196,7 @@ svg_23 用 97 s，报 `failed to allocate memory`，显存峰值 22.9 GB；svg_2
   - Novae 不再被推导，模板保留，可手动指定。
   - 新增 SDD 步骤的单工具耗时上限（5 次重启 × 3 级阶梯，按 spot 数线性放大，每工具 2 小时）：
     BASS 约 6.7k spot 以内入池（DLPFC 全部在内），8.5k 的 Stereo-seq、2 万的 MERFISH 上会被拒绝，原因写进日志。
+    （09-25 BASS 对齐 BenchmarkST 配置后每次重启约 140 s，上限随之放宽到约 14.5k spot：8.5k 的 Stereo-seq 也能入池，2 万的 MERFISH 仍被拒绝。）
   - 推导结果：Visium 5 个；MERFISH 4k 为 cellcharter、banksy、bass；MERFISH 2 万为 cellcharter、banksy。
   - 测试：`tests/trace_st/test_deploy_pool_20260925.py`。跨环境模板用假的环境和 runner 实际执行，断言重启分区原样带回；把种子改成只传一个的变异会让测试变红。
 
