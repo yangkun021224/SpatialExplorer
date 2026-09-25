@@ -58,3 +58,14 @@ sha256sum downloads/tf215_cuda_wheels/*.whl          # 与上表 sha256 逐个�
 O2（SVG）已经定稿：主表 R3 用 4 个工具（SPARK-X、Moran's I、Spanve、scGCO），SpatialDE2 因 svg_23、24 失败出池。
 若装好 GPU 后 SpatialDE2 在这两个数据集上跑通，把它加回来属于看到最终结果之后的池子变动，因此只作为**另行预注册的次要分析**
 （5 工具池的 R3'）报告，**主表不因此改动**；这一条会在运行前写进 `prereg/svg_ensemble_20260923.md`。
+
+## 五、其他下载（逐项核对过，目前只有一项、且是可选的）
+
+| 项 | 需要吗 | 下载 | 放哪里 |
+|---|---|---|---|
+| Nicheformer 预训练权重（`.ckpt`） | **仅当你决定重开 SDD 扩池**（交接文档 §四第 1 条）；它是 SDD 接入矩阵里唯一因缺文件跑不起来的工具 | Mendeley Data：https://data.mendeley.com/preview/87gm9hrgm8?a=d95a6dde-e054-4245-a7eb-0522d6ea7dff（需登录 Mendeley 才能看到文件列表与大小；出处为仓库内 `baselines/tools_src/nicheformer-main/README.md` 的 *Pretraining weights* 一节） | `baselines/tools_src/nicheformer-main/data/pretrained_models/nicheformer.ckpt`，或用环境变量 `SE_NICHEFORMER_CHECKPOINT` 指向它 |
+
+核对过、**不需要**下载的：
+- 工具池审查里的可选新工具（SpotSweeper、LIANA+、TACCO、SpaGFT）都是小包（< 50 MB），若决定接入，由 pip / Bioconductor 直接安装即可。
+- STAMapper 的 GPU 版 PyTorch + DGL：只提速，不改指标；而细胞类型一行已按 CPU 结果定稿（0.8801），换平台会引入 GPU 数值差异，不建议现在换。
+- SPARK、SpatialDE：论文自己的运行就需要约 250 / 150 GB 内存，下载任何东西都解决不了。
