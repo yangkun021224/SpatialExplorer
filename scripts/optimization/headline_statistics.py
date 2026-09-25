@@ -70,7 +70,12 @@ def sdd_rows():
     ari = pd.read_excel(ROOT / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx", sheet_name="ARI")
     ari = ari.rename(columns={ari.columns[0]: "slice"}).set_index("slice")
     paper = {s.replace("DLPFC", ""): v for s, v in ari["GraphST"].items() if str(s).startswith("DLPFC")}
-    return [paired("SDD ARI: v2 (S4+ leave-one-donor-out) vs GraphST", j["s4plus_donor"], paper)]
+    rows = [paired("SDD ARI: v2 (S4+ leave-one-donor-out) vs GraphST", j["s4plus_donor"], paper)]
+    v3 = ROOT / "outputs/o3b_sdd_consensus_v3.json"   # prereg sdd_v3_deploy_pool_20260925 (09-25 deploy pool)
+    if v3.exists():
+        rows.append(paired("SDD ARI: v3 (S4+ leave-one-donor-out, 09-25 deploy pool) vs GraphST",
+                           json.loads(v3.read_text())["s4plus_donor"], paper))
+    return rows
 
 
 def main():

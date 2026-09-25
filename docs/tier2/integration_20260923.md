@@ -183,6 +183,22 @@ svg_23 用 97 s，报 `failed to allocate memory`，显存峰值 22.9 GB；svg_2
 按预注册不再尝试，SpatialDE2 仍为 48 / 50，R3' 不运行，主表不变。
 调度器从这次起用仓库版本（`scripts/optimization/lane_scheduler.py`），状态放在 `outputs/lane_scheduler/`：WSL 重启会清空 /tmp，原来放在 scratchpad 的队列随之丢失。
 
+## O3c：空间域识别 v3（新部署池，预注册 `prereg/sdd_v3_deploy_pool_20260925.md`；09-25 05:39 进行中）
+
+- **用户决定（09-25）**：运行时池去掉 Novae，换上 CellCharter，再加 BASS。
+  - v3 主池 = GraphST、STAGATE、BANKSY、CellCharter、BASS；规则同 v2（S4+ 留一供体）。
+  - 9 工具并集只作为次要结果照记。
+- **车道**：CellCharter 12 片（GPU，每片约 2.3 min，首片 131 s，在预算内）；BASS 其余 11 片（CPU，两条车道，每片约 25 min）。
+  驱动是 `o3b_sdd_pool_driver.py`，经 `outputs/lane_scheduler/` 调度。
+- **运行时接入**（进程内模板、成本表、推导出的池）：
+  - CellCharter 在 `cellcharter_env` 里跑同一个基线 runner，每个重启种子一次，全部重启分区带回共识。
+  - BASS 用进程内的 runner 模板，经 Rscript 调用 R 包，取包默认参数。
+  - Novae 不再被推导，模板保留，可手动指定。
+  - 新增 SDD 步骤的单工具耗时上限（5 次重启 × 3 级阶梯，按 spot 数线性放大，每工具 2 小时）：
+    BASS 约 6.7k spot 以内入池（DLPFC 全部在内），8.5k 的 Stereo-seq、2 万的 MERFISH 上会被拒绝，原因写进日志。
+  - 推导结果：Visium 5 个；MERFISH 4k 为 cellcharter、banksy、bass；MERFISH 2 万为 cellcharter、banksy。
+  - 测试：`tests/trace_st/test_deploy_pool_20260925.py`。跨环境模板用假的环境和 runner 实际执行，断言重启分区原样带回；把种子改成只传一个的变异会让测试变红。
+
 ## O1 最终结果（09-24 17:33，`--final`）
 
 L1 平均 PCC 0.8578 / JSD 0.3114（31 个数据集；选择多为 Cell2location + RCTD）；SpatialDWLS 单独 0.8167 / 0.2862（29 个）。按预注册判准 PCC 满足（差距中位数好 0.043）、JSD 变差（不满足）→ **不采纳**；主表反卷积行取 SpatialDWLS（基准协议）：PCC 未达到、JSD 达到（0.2862 对 0.2838）。L1 若按主表判定为 PCC 超过、JSD 达到，照记于预注册结果节，不进主表。18:02 另跑事先登记的第二规则 L2（按平均 PCC − 平均 JSD 选）：0.8479 / 0.2888，多选 RCTD + SpatialDWLS；PCC 满足、JSD 差距中位数比 SpatialDWLS 单独低 0.0010 → 按判准严格执行也不采纳（主表判定下为 PCC 达到、JSD 超过，照记）。

@@ -43,6 +43,23 @@ def complete(tool):
 TOOLS = [t for t in all_tools if complete(t)]
 print("complete tools:", TOOLS, "| incomplete:", [t for t in all_tools if t not in TOOLS])
 
+
+def _arg(flag):
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else None
+
+
+# --pool a,b,c: fix the pool explicitly (each must be complete on all 12 slices); --tag x: write *_x.json.
+# Without --pool every complete tool is pooled, so v2 is reproduced only with its own pool:
+#   --pool banksy,deepst,graphst,novae,sedr,spagcn,stagate   (prereg sdd_v2_consensus, 09-24 13:10)
+POOL, TAG = _arg("--pool"), _arg("--tag")
+if POOL:
+    missing = [t for t in POOL.split(",") if t not in TOOLS]
+    if missing:
+        sys.exit(f"--pool: {missing} are not complete on all 12 slices (complete: {TOOLS})")
+    TOOLS = [t for t in TOOLS if t in POOL.split(",")]
+    print("pool fixed by --pool:", TOOLS)
+SUFFIX = f"_{TAG}" if TAG else ""
+
 # per-tool per-slice mean single-restart ARI (from the recorded restarts; scored after all decisions in v1)
 restart_ari = {t: {sl: statistics.mean(r["ari"] for r in json.loads((cell_path(sl, t) / "cell.json").read_text())["restarts"]
                                      if r.get("ari") is not None) for sl in SLICES} for t in TOOLS}
@@ -63,6 +80,11 @@ for scheme, folds in FOLDS.items():
                 needed[s].add(pref)
 for s in SLICES:
     needed[s].add(tuple(sorted(TOOLS)))   # S2+
+# deployment plan: the same S4+ rule trained on all 12 slices (used only if the prereg adopts it)
+order_all = sorted(TOOLS, key=lambda t: -statistics.mean(restart_ari[t][s] for s in SLICES))
+for k in range(1, len(order_all) + 1):
+    for s in SLICES:
+        needed[s].add(tuple(sorted(order_all[:k])))
 
 def refine(lab, nbr):
     """GraphST refine_label: each spot takes the most common label among its 50 nearest other spots
@@ -135,6 +157,12 @@ print(f"S4+ picks:", {DONOR[h]: p for h, p in picks["s4_donor"].items()})
 print("single-restart means:", {t: round(statistics.mean(restart_ari[t].values()), 4) for t in TOOLS})
 print("S3+ donor picks:", {DONOR[h]: p for h, p in picks["donor"].items()})
 print("S3+ slice picks:", picks["slice"])
-(ROOT / "outputs/o3b_sdd_consensus.json").write_text(json.dumps(
+k_all = max(range(1, len(order_all) + 1),
+            key=lambda k: statistics.mean(ari_ref[(s, tuple(sorted(order_all[:k])))] for s in SLICES))
+plan = {"tools": order_all[:k_all], "refine": "GraphST refine_label, 50 nearest spots", "pool": TOOLS,
+        "rule": "S4+ trained on all 12 DLPFC slices (tool order by mean single-restart ARI, k by refined consensus ARI)"}
+print("deployment plan (used only if adopted):", plan["tools"])
+(ROOT / f"outputs/o3_sdd_plan{SUFFIX}.json").write_text(json.dumps(plan, indent=1))
+(ROOT / f"outputs/o3b_sdd_consensus{SUFFIX}.json").write_text(json.dumps(
     {"tools": TOOLS, "s4plus_donor": s4, "s3plus_donor": s3["donor"], "s3plus_slice": s3["slice"], "s2plus": s2, "picks": picks,
      "restart_ari": restart_ari}, indent=1))

@@ -148,7 +148,9 @@
 | 保留（按平台） | CCST、SpaceFlow、MENDER（成像、单细胞分辨率）；SpatialPCA、BayesSpace、DeepST、ADEPT（Visium，但慢或耗内存） |
 | **移出候选** | stLearn（名不副实）、conST（多基准偏弱）、graphst_with_paste（单切片不适用）、spado（需要外部输入）、nicheformer（缺权重）、SpatialMGCN（Canzar 预印本 83 个真实样本里缺 19 个结果，其余偏弱） |
 
-**需要你定**：
+**已定（2026-09-25，用户）**：Novae 换成 CellCharter，并加 BASS。运行时已接入，v3 评估见 `prereg/sdd_v3_deploy_pool_20260925.md`。
+
+**原提问**：
 - 部署运行时池是否把 Novae 换成 CellCharter（Nat Genet 2024，快，第二梯队），并把 BASS 作为时间允许时的高准确度成员。
 - 决策 2（2026-09-16）冻结了 SDD 扩池，v1 的 0.4502 靠这个池子复现，所以这一改动要你决定。
 - 主表 v2（O3 / O3b）已按预注册在补 DeepST、ADEPT、CCST，不再加工具。

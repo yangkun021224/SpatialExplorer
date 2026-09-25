@@ -8,7 +8,7 @@ each dataset) is reported as an upper-bound column only.
 
 Usage: python scripts/headline_table.py [--deconv-root DIR] [--svg-root DIR] [--out docs/tier2/headline_table.md]
        [--deconv-json outputs/full_20260923_o1_ensemble.json] [--svg-json outputs/full_20260923_o2_svg_ensemble.json]
-       [--sdd-json outputs/o3b_sdd_consensus.json]
+       [--sdd-json outputs/o3b_sdd_consensus.json] [--sdd-v3-json outputs/o3b_sdd_consensus_v3.json]
 The --*-json options take the agent's value from an adopted multi-tool configuration (its leave-one-out version)
 instead of the single-tool runs under --*-root.
 """
@@ -118,7 +118,7 @@ def celltype_rows(root: Path) -> list[dict]:
              "wins": int(bool(agent and agent > best)), "verdict": verdict(agent, best, True)}]
 
 
-def sdd_rows(v2_json: Path | None = None) -> list[dict]:
+def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None) -> list[dict]:
     best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
     agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
     rows = [{"function": "spatial_domain_detection", "metric": "ARI (v1)", "higher": True, "n": 12, "of": 12,
@@ -130,6 +130,12 @@ def sdd_rows(v2_json: Path | None = None) -> list[dict]:
         rows.append({"function": "spatial_domain_detection", "metric": "ARI (v2)", "higher": True, "n": len(per),
                      "of": 12, "best_method": "GraphST", "best_value": best, "agent": v2, "oracle": None,
                      "wins": None, "verdict": verdict(v2, best, True)})
+    if v3_json:   # v3: S4+ leave-one-donor-out on the 09-25 deploy pool (prereg sdd_v3_deploy_pool_20260925)
+        per = json.loads(v3_json.read_text(encoding="utf-8"))["s4plus_donor"]
+        v3 = statistics.mean(per.values())
+        rows.append({"function": "spatial_domain_detection", "metric": "ARI (v3)", "higher": True, "n": len(per),
+                     "of": 12, "best_method": "GraphST", "best_value": best, "agent": v3, "oracle": None,
+                     "wins": None, "verdict": verdict(v3, best, True)})
     return rows
 
 
@@ -141,11 +147,13 @@ def main() -> int:
     ap.add_argument("--deconv-json")
     ap.add_argument("--svg-json")
     ap.add_argument("--sdd-json")
+    ap.add_argument("--sdd-v3-json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
     rows = (deconv_rows(REPO / a.deconv_root, _deconv_from_json(REPO / a.deconv_json) if a.deconv_json else None)
             + svg_rows(REPO / a.svg_root, _svg_from_json(REPO / a.svg_json) if a.svg_json else None)
-            + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None))
+            + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None,
+                       REPO / a.sdd_v3_json if a.sdd_v3_json else None))
     rows.append({"function": "cell_communication", "metric": "pathway F1", "verdict": "not comparable"})
     f = lambda v: f"{v:.4f}" if isinstance(v, (int, float)) else "—"
     lines = ["# 主结果总表：智能体 vs 论文最佳单方法", "",

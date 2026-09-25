@@ -15,3 +15,14 @@ def test_v2_row_takes_s4plus_donor_not_s3plus(tmp_path):
     rows = headline_table.sdd_rows(f)
     v2 = [r for r in rows if r["metric"] == "ARI (v2)"][0]
     assert abs(v2["agent"] - 0.60) < 1e-12 and v2["n"] == 12
+
+
+def test_v3_row_is_its_own_row_from_its_own_file(tmp_path):
+    slices = [f"s{i}" for i in range(12)]
+    v2, v3 = tmp_path / "v2.json", tmp_path / "v3.json"
+    v2.write_text(json.dumps({"s4plus_donor": {s: 0.50 for s in slices}}))
+    v3.write_text(json.dumps({"s4plus_donor": {s: 0.58 for s in slices}, "s2plus": {s: 0.40 for s in slices}}))
+    rows = {r["metric"]: r for r in headline_table.sdd_rows(v2, v3)}
+    assert abs(rows["ARI (v2)"]["agent"] - 0.50) < 1e-12
+    assert abs(rows["ARI (v3)"]["agent"] - 0.58) < 1e-12 and rows["ARI (v3)"]["verdict"] == "exceeds"
+    assert "ARI (v3)" not in {r["metric"] for r in headline_table.sdd_rows(v2)}
