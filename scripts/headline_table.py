@@ -118,6 +118,30 @@ def celltype_rows(root: Path) -> list[dict]:
              "wins": int(bool(agent and agent > best)), "verdict": verdict(agent, best, True)}]
 
 
+def celltype_robustness_note(scores_json: Path, best: float = 0.863) -> str | None:
+    """Prereg celltype_robustness_20260925: the consensus accuracy of every run whose rebuilt scoring reproduced
+    its delivered score (F-stage + identical repeats) and all single members. Descriptive only: the headline row
+    stays the preregistered F-stage run whatever this shows."""
+    if not scores_json.exists():
+        return None
+    runs = sorted((r for r in json.loads(scores_json.read_text(encoding="utf-8")).values() if r.get("valid")),
+                  key=lambda r: r["run_root"])
+    if not runs:
+        return None
+    cons = [float(r["delivered"]["accuracy"]) for r in runs]
+    members = [float(m["accuracy"]) for r in runs for m in r["members"].values()]
+    mean_c = statistics.mean(cons)
+    n_exceed = sum(c >= best + 0.005 for c in cons)
+    held = mean_c >= best + 0.005
+    verdict_text = ("均值 ≥ 0.868，\"超过\"在重复运行间稳健" if held
+                    else "均值 < 0.868，\"超过\"在重复运行间**不稳健**")
+    sd = f" ± {statistics.stdev(members):.4f}" if len(members) > 1 else ""
+    return (f"**细胞类型稳健性**（预注册 `celltype_robustness_20260925`；主表行仍取事先登记的 F 阶段运行）：\n"
+            f"- {len(cons)} 次 5 成员共识的准确率 {' / '.join(f'{c:.4f}' for c in cons)}，均值 {mean_c:.4f}。\n"
+            f"- 其中 {n_exceed} 次单独按主表规则为\"超过\"。{verdict_text}。\n"
+            f"- {len(members)} 个单成员（单次运行）：{statistics.mean(members):.4f}{sd}，范围 {min(members):.4f}–{max(members):.4f}。")
+
+
 def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None) -> list[dict]:
     best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
     agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
@@ -148,6 +172,7 @@ def main() -> int:
     ap.add_argument("--svg-json")
     ap.add_argument("--sdd-json")
     ap.add_argument("--sdd-v3-json")
+    ap.add_argument("--celltype-robustness-json", default="outputs/celltype_member_scores_20260925.json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
     rows = (deconv_rows(REPO / a.deconv_root, _deconv_from_json(REPO / a.deconv_json) if a.deconv_json else None)
@@ -168,6 +193,9 @@ def main() -> int:
         wins = f"{r['wins']}/{r['n']}" if r.get("wins") is not None else "—"
         lines.append(f"| {r['function']} | {r['metric']}{'' if r['higher'] else '（越低越好）'} | {r['n']}/{r['of']} | "
                      f"{r['best_method']} | {f(r['best_value'])} | {f(r['agent'])} | {zh} | {wins} | {f(r.get('oracle'))} |")
+    note = celltype_robustness_note(REPO / a.celltype_robustness_json)
+    if note:
+        lines += ["", note]
     out = REPO / a.out
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out.with_suffix(".json")).write_text(json.dumps(rows, indent=1, default=str), encoding="utf-8")
