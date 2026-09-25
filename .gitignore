@@ -97,3 +97,6 @@ config/literature_sources.json
 # Local-only backups / git worktrees (the pruned docs are in git history anyway)
 .docs_backup/
 .worktrees/
+
+# user-downloaded large installers (docs/tier2/download_*.md)
+downloads/
