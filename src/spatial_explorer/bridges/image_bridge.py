@@ -13,6 +13,9 @@ Two render paths, selected by SE_IMAGE_PENDING_AWARE (default OFF -> legacy):
   * pending-aware — for endpoints that return HTTP 202 / ``image_task_pending``
     while still generating: polls the SAME task (fixed body + X-Client-Request-ID)
     within a wait window, with gateway-5xx backoff and b64-or-url success.
+    With SE_IMAGE_TASK_POLL=1 a 202 that carries a task ``id`` is followed the way the
+    ccgoai gateway documents it instead (GET /v1/images/tasks/{id} until 'succeeded',
+    then GET its result_url for the image bytes). Off by default (2026-09-25).
 ALL endpoint-specific tuning (size, wait window, poll interval, the flag itself)
 is read from env (.env.local) so swapping the API needs NO code change and the
 code's built-in defaults stay conservative/general.
@@ -140,6 +143,63 @@ def _post_image_once(provider: dict, body: bytes, client_req_id: str, per_req_ti
         return -3, {"error": {"message": f"{type(e).__name__}: {str(e)[:80]}"}}
 
 
+def _task_poll_enabled() -> bool:
+    """SE_IMAGE_TASK_POLL=1: on 202 follow the gateway's documented task protocol (GET /v1/images/tasks/{id}, then
+    GET its result_url) instead of re-POSTing the same body. Off by default (the re-POST behaviour is unchanged)."""
+    return os.getenv("SE_IMAGE_TASK_POLL", "0").strip().lower() in ("1", "true", "yes")
+
+
+def _get_once(provider: dict, path: str, timeout: float):
+    """One authenticated GET on the provider. Returns (status, body_bytes). Never raises; status<=0 = local error."""
+    url = path if path.startswith("http") else f"{provider['base']}{path}"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {provider['key']}"}, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+            return int(getattr(resp, "status", 200) or 200), resp.read()
+    except urllib.error.HTTPError as e:
+        try:
+            return int(e.code), e.read() or b""
+        except Exception:  # noqa: BLE001
+            return int(e.code), b""
+    except (TimeoutError, socket.timeout):
+        return -1, b""
+    except Exception:  # noqa: BLE001
+        return -2, b""
+
+
+def _poll_image_task(provider: dict, task_id: str, out_path: Path, *, deadline: float, poll_interval: float,
+                     per_req_timeout: float, first_wait: float = 0.0) -> tuple[str, str]:
+    """Follow one image task to its result (gateway doc: 202 -> GET /v1/images/tasks/{id} until status 'succeeded',
+    then GET result_url, which returns the image bytes). Returns ('ok', ''), ('fail', why) or ('timeout', '')."""
+    time.sleep(max(0.0, first_wait))
+    while time.monotonic() < deadline:
+        status, raw = _get_once(provider, f"/v1/images/tasks/{task_id}", per_req_timeout)
+        if 200 <= status < 300:
+            try:
+                task = json.loads(raw or b"{}")
+            except Exception:  # noqa: BLE001
+                task = {}
+            state = str(task.get("status", "")).lower()
+            if state == "succeeded":
+                rs, img = _get_once(provider, str(task.get("result_url") or f"/v1/images/tasks/{task_id}/result"),
+                                    per_req_timeout)
+                if 200 <= rs < 300 and img:
+                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    out_path.write_bytes(img)
+                    return "ok", ""
+                return "fail", f"task result HTTP {rs}"
+            if state in ("failed", "error", "canceled", "cancelled", "expired"):
+                err = (task.get("error") or {}).get("message") if isinstance(task.get("error"), dict) else task.get("error")
+                return "fail", f"task {state}: {str(err or '')[:80]}"
+            wait = float(task.get("poll_after_ms") or 0) / 1000.0 or poll_interval
+            time.sleep(wait)
+            continue
+        if 400 <= status < 500:
+            return "fail", f"task HTTP {status}"
+        time.sleep(poll_interval)                               # gateway 5xx / local transient: keep polling
+    return "timeout", ""
+
+
 def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size, n, pool,
                                 provider_start, window, per_req_timeout, poll_interval,
                                 min_long_edge=0, quality=None) -> dict[str, Any]:
@@ -176,6 +236,24 @@ def _generate_image_async_aware(prompt, out_path, *, size, model, fallback_size,
                             "revised_prompt": item.get("revised_prompt", "")}
                 errors.append("2xx-no-image"); timed_out = False; break
             if _is_pending(status, payload):
+                task_id = (payload or {}).get("id")
+                if task_id and _task_poll_enabled():             # documented protocol: poll the task, fetch result
+                    outcome, why = _poll_image_task(
+                        provider, str(task_id), out_path, deadline=deadline, poll_interval=poll_interval,
+                        per_req_timeout=per_req_timeout,
+                        first_wait=float((payload or {}).get("poll_after_ms") or 0) / 1000.0)
+                    if outcome == "ok":
+                        le = _long_edge(out_path)
+                        if min_long_edge and le and le < min_long_edge:   # degraded size -> REJECT (never upscale)
+                            try: out_path.unlink()
+                            except Exception: pass  # noqa: BLE001,E722
+                            errors.append(f"degraded {le}<{min_long_edge}@{current_size}")
+                            timed_out = False; break
+                        return {"status": "ok", "path": str(out_path), "model": model, "size": current_size,
+                                "attempts": attempts, "long_edge": le, "task_id": str(task_id)}
+                    if outcome == "fail":
+                        errors.append(why); timed_out = False; break
+                    break                                        # window spent polling the task -> timed out
                 time.sleep(poll_interval); continue            # keep waiting the SAME task
             if status in (502, 503, 504) or status < 0:        # gateway 5xx / local transient
                 if gw < len(gw_backoff):
