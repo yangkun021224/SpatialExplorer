@@ -87,6 +87,12 @@
   - 在其他平台上仍用推导出的池做共识；BASS 受单工具耗时上限约束，约 6.7k spot 以内才入池。
 - **SVG（O2）**：最终池 SPARK-X、Moran's I、Spanve、scGCO（nnSVG、SpatialDE2、SOMDE 各缺 1–2 个数据集出池）。R3 平均 Kendall 0.9022、auPRC 0.9931，对 SPARK-X 0.8848 / 0.9939：Kendall 高 0.0174（判准 ≥ 0.005）、auPRC 降 0.0008（判准 ≤ 0.002）→ **采纳**。主表 SVG 行：Kendall 超过、auPRC 达到。逐数据集 32 个高于 SPARK-X、13 个相同（选中 SPARK-X 单独）、5 个更低（主表"逐数据集胜"列按严格大于计数，相同的 13 个里有些因浮点噪声也被计入）。部署：采纳的平台计划随工具打包（`resources/svg/ensemble_plan_o2_r3.json`），SVG 步骤在未指定单一工具时默认执行。
 
+- **细胞类型（稳健性，2026-09-25）**：STAMapper 的训练不设种子，所以按预注册（`prereg/celltype_robustness_20260925.md`）用同一命令重复运行两次。
+  - 3 次 5 成员共识准确率为 0.8801 / 0.8876 / 0.8856（均值 0.8844），每次都超过论文 0.863 + 0.005。
+  - 15 个单次运行为 0.8779 ± 0.0119，其中 12 个单独超过。
+  - 主表行仍取事先登记的首次运行，表下附注记。
+- **配对差值图**：`docs/tier2/headline_paired_differences.png`（`scripts/optimization/headline_figure.py`），逐数据集画出"智能体 − 论文最佳"，附均值、95% 自助法区间与判定线，可作为正文主图的候选。
+
 ## 5. 复现
 
 评估脚本见 `scripts/optimization/`（README 列出每个脚本对应的预注册、输入与输出）；总表由 `scripts/headline_table.py` 生成。
