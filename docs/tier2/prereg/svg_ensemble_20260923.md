@@ -156,3 +156,23 @@ nnSVG 49 / 50（svg_38 首轮 3600 s、补跑 10800 s 都超时；论文的 nnSV
 SOMDE 48 / 50（工具在 svg_22、47 无有效输出）。据此运行 `scripts/optimization/o2_svg_ensemble.py --final`：
 主表取 R3；采纳判准不变（R3 平均 Kendall ≥ SPARK-X + 0.005 且 auPRC 下降 ≤ 0.002，均在全部 50 个数据集上比较）。
 （05:55 看到过的 2 工具中间池 R0–R3 两个数据集的值已在更正条登记，此后未再看过任何 R 分数。）
+
+## 结果（2026-09-24 20:44，`--final` 于 20:43 运行；按判准执行）
+
+最终池：SPARK-X、Moran's I、Spanve、scGCO（50 个数据集）。
+
+| 规则 | 平均 Kendall | 平均 auPRC |
+|---|---:|---:|
+| R0 SPARK-X（论文最佳单方法） | 0.884811 | 0.993900 |
+| R1 全部工具合并 | 0.851379 | 0.991114 |
+| R2 留一数据集前 k 个 | 0.890909 | 0.992846 |
+| **R3 平台感知留一（主表）** | **0.902186** | **0.993083** |
+
+- **采纳判准**：Kendall 比 SPARK-X 高 0.0174（≥ 0.005，满足）；auPRC 下降 0.0008（≤ 0.002，满足）→ **R3 采纳**。
+- 逐数据集：R3 的 Kendall 在 32 个数据集上高于 SPARK-X、13 个相同（选中 SPARK-X 单独）、5 个更低。
+- R3 各留出数据集的选择：Visium 多为 {SPARK-X, Spanve}；DBiT-seq、Slide-seqV2 为 {SPARK-X, Moran's I, Spanve}；
+  MERFISH、Stereo-seq、Slide-tag 为 SPARK-X 单独；不足 3 个同平台训练集的平台用全局选择 {SPARK-X, Moran's I, Spanve}。
+- **部署计划**（全部 50 个数据集上同一规则）：全局 {SPARK-X, Moran's I, Spanve}；visium {SPARK-X, Spanve}；dbit_seq、slide_seq
+  {SPARK-X, Moran's I, Spanve}；merfish、slide_tag、stereo_seq {SPARK-X}（`outputs/full_20260923_o2_svg_plan.json`）。
+  智能体经 `SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN` 执行；采纳后在代表性数据集上端到端复验（交付排名与评估脚本同一组工具的合并一致）。
+- 主表 SVG 行取 R3：Kendall 0.9022（SPARK-X 0.8848，超过），auPRC 0.9931（达到）。
