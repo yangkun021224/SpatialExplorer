@@ -65,7 +65,10 @@ def _run_svg_template(monkeypatch, tmp_path, selected, ensemble_env, fail=(), pl
         monkeypatch.setenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_TOOLS", ensemble_env)
     if platform is not None:
         a.uns["spatial_metadata"] = {"platform": platform}
-    if plan is None:
+    monkeypatch.delenv("SPATIAL_EXPLORER_SVG_TOOL", raising=False)
+    if plan is None:                      # the single-tool path: switch the bundled default plan off
+        monkeypatch.setenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN", "off")
+    elif plan == "default":               # nothing set: the adopted O2 R3 plan bundled with the tool
         monkeypatch.delenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN", raising=False)
     else:
         plan_file = tmp_path / "svg_plan.json"
@@ -168,4 +171,35 @@ def test_template_uses_the_global_list_for_a_platform_the_plan_lacks(monkeypatch
 
 def test_an_explicit_tool_list_wins_over_the_plan(monkeypatch, tmp_path):
     _, _, calls = _run_svg_template(monkeypatch, tmp_path, ["sparkx"], "moran_i", plan=PLAN, platform="visium")
+    assert calls == ["moran_i"]
+
+
+def test_the_bundled_r3_plan_is_the_default(monkeypatch, tmp_path, capsys):
+    import json as _json
+
+    from spatial_explorer.resources import bundled_resource
+
+    bundled = _json.loads(bundled_resource("svg", "ensemble_plan_o2_r3.json").read_text())
+    assert bundled["by_platform"]["visium"] == ["sparkx", "spanve"]
+    _, _, calls = _run_svg_template(monkeypatch, tmp_path, ["moran_i"], None, plan="default", platform="visium")
+    assert calls == ["sparkx", "spanve"]                  # spanve has no fake table here, so it is left out
+    assert "SVG_ENSEMBLE_PLAN: basis=platform:visium tools=sparkx,spanve" in capsys.readouterr().out
+
+
+def test_a_pinned_single_tool_skips_the_default_plan(monkeypatch, tmp_path):
+    from spatial_explorer.agents.analyst_agent import AnalystAgent
+    import spatial_explorer.core5.svg_adapters as svg_adapters
+
+    h5 = tmp_path / "data" / "adata_cache.h5ad"
+    h5.parent.mkdir(parents=True, exist_ok=True)
+    a = ad.AnnData(np.ones((5, 6)), obs=pd.DataFrame(index=[f"s{i}" for i in range(5)]), var=pd.DataFrame(index=GENES))
+    a.obsm["spatial"] = np.arange(10, dtype=float).reshape(5, 2)
+    a.uns["spatial_metadata"] = {"platform": "visium"}
+    calls = []
+    monkeypatch.setattr(svg_adapters, "run_svg_adapter", _fake_svg_adapter({"sparkx": SPX, "moran_i": MOR}, calls, ()))
+    monkeypatch.delenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_TOOLS", raising=False)
+    monkeypatch.delenv("SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN", raising=False)
+    monkeypatch.setenv("SPATIAL_EXPLORER_SVG_TOOL", "moran_i")       # how the benchmark lanes pin one tool
+    ns = {"adata": a, "ADATA_PATH": str(h5)}
+    exec(compile(AnalystAgent._direct_svg_template(["sparkx"]), "<svg_template>", "exec"), ns)
     assert calls == ["moran_i"]

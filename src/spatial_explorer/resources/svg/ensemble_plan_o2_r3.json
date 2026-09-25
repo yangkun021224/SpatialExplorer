@@ -1,0 +1,34 @@
+{
+ "global": [
+  "sparkx",
+  "moran_i",
+  "spanve"
+ ],
+ "by_platform": {
+  "visium": [
+   "sparkx",
+   "spanve"
+  ],
+  "dbit_seq": [
+   "sparkx",
+   "moran_i",
+   "spanve"
+  ],
+  "merfish": [
+   "sparkx"
+  ],
+  "slide_seq": [
+   "moran_i",
+   "sparkx",
+   "spanve"
+  ],
+  "slide_tag": [
+   "sparkx"
+  ],
+  "stereo_seq": [
+   "sparkx"
+  ]
+ },
+ "rule": "O2 R3 on all 50 benchmark datasets",
+ "provenance": "O2 R3 (docs/tier2/prereg/svg_ensemble_20260923.md): platform-aware top-k rank merge chosen on all 50 Li & Pinello 2025 simulated datasets; adopted 2026-09-24 (leave-one-dataset-out Kendall 0.9022 vs SPARK-X 0.8848)"
+}
