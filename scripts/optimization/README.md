@@ -10,6 +10,7 @@
 | `o2_svg_ensemble.py` | `docs/tier2/prereg/svg_ensemble_20260923.md`（R2 留一数据集版；先做逐工具复现检查） | `outputs/full_20260923_svg_<工具>/spatial_variable_genes/*` | `outputs/full_20260923_o2_svg_ensemble.json`；部署计划 `outputs/full_20260923_o2_svg_plan.json`（R3 被采纳时由智能体经 `SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN` 使用） |
 | `o3_sdd_consensus_eval.py` | `docs/tier2/prereg/sdd_v2_consensus_20260923.md`（S4+ 留一供体为主表 v2 数，S3+ 照记）；`sdd_v3_deploy_pool_20260925.md`（v3） | `outputs/matrix/dlpfc*_visium/<工具>/rep0/{labels.npz,cell.json}` | `outputs/o3b_sdd_consensus{_标签}.json`；部署计划 `outputs/o3_sdd_plan{_标签}.json`（同一规则在全部 12 片上训练，只在被采纳时使用） |
 | `o3b_sdd_pool_driver.py` | 同上（O3b 扩池；计算预算：首片 5 次重启超过 30 分钟不入池） | — | `outputs/matrix/...`（按 v1 矩阵协议补跑扩池工具） |
+| `headline_figure.py` | — | `outputs/headline_statistics_20260924.json`（`headline_statistics.py` 写出，含逐数据集差值）、`outputs/celltype_member_scores_20260925.json` | `docs/tier2/headline_paired_differences.{png,pdf}`：主表各行逐数据集的"智能体 − 论文最佳"，附均值、95% 区间与判定线（只作描述） |
 | `retry_memcap_failures.py` | — | 某工具输出目录 | 把只因队列地址空间上限（MemoryError）失败的数据集移到一边，供 `--skip-done` 补跑；只看失败原因，不看分数 |
 | `lane_scheduler.py` | — | `$LANE_SCHEDULER_DIR/sched_queue.json` | 同目录的 `sched.log`、`sched_res.log`（逐 10 秒资源记录，落盘）、`sched_state.json` |
 

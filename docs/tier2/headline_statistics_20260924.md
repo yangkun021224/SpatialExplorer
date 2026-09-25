@@ -23,3 +23,5 @@
 - **空间域识别 v2（未达到）**：比 GraphST 平均低 0.021，区间 [−0.044, +0.003] 勉强跨过 0，但 12 张切片中 10 张更低。
 - **空间域识别 v3（未达到，2026-09-25 07:25 补）**：在 09-25 的部署池（GraphST、STAGATE、BANKSY、CellCharter、BASS）上，比 GraphST 平均低 0.023。
   区间 [−0.063, +0.017] 跨过 0，12 片中 9 片更低。与 v2 结论相同。
+
+图：`docs/tier2/headline_paired_differences.png`（由 `scripts/optimization/headline_figure.py` 生成）。每一行一格，点为逐数据集差值，菱形与横线为均值及 95% 区间，虚线为主表的"超过"（+0.005）与"达到"（−0.01）线；细胞类型一格画的是 3 次重复运行的共识准确率。

@@ -30,7 +30,8 @@ def paired(name, ours: dict, paper: dict, higher=True, seed=0):
     return {"row": name, "n": len(d), "agent_mean": statistics.mean(ours[k] for k in keys),
             "paper_mean": statistics.mean(paper[k] for k in keys), "mean_diff": float(d.mean()),
             "ci95": [float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))],
-            "wins": wins, "ties": ties, "losses": losses, "sign_p": float(sign_p), "wilcoxon_p": float(wil_p)}
+            "wins": wins, "ties": ties, "losses": losses, "sign_p": float(sign_p), "wilcoxon_p": float(wil_p),
+            "diffs": {k: float(v) for k, v in zip(keys, d)}}   # per dataset, agent - paper (sign: larger = better)
 
 
 def svg_rows():
