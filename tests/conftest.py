@@ -78,3 +78,13 @@ def _close_plots():
     yield
     import matplotlib.pyplot as plt
     plt.close("all")
+
+
+@pytest.fixture(autouse=True)
+def _sdd_plan_off_unless_a_test_sets_it(monkeypatch):
+    """The bundled O3c SDD plan narrows a Visium step to its trained tools. Tests of the pool derivation describe
+    the unplanned behaviour, so the plan is off unless the environment or a test sets
+    SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN itself (tests/trace_st/test_deploy_pool_20260925.py does)."""
+    import os
+    if "SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN" not in os.environ:
+        monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "off")
