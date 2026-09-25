@@ -53,7 +53,8 @@ class _Step:
 @pytest.fixture(scope="module")
 def visium_context():
     # 3611 is dlpfc151673's real spot count. At 600 the derivation runs and
-    # correctly returns ['banksy', 'novae'] -- graphst and stagate declare spot
+    # correctly returns ['cellcharter', 'banksy', 'bass'] (before the 09-25 pool
+    # decision: ['banksy', 'novae']) -- graphst and stagate declare spot
     # ranges that 600 falls below -- so a small fixture would have tested the
     # wrong thing while looking like the right one.
     return PlatformContext.from_adata(_adata(n_obs=3611, n_vars=2000),
@@ -74,7 +75,7 @@ def test_the_derivation_fires_with_the_real_context(visium_context):
     # proof the declarations were read.
     assert pool != ["graphst", "stagate"], (
         "visium got the hardcoded pair; the derivation did not run")
-    assert {"banksy", "novae"} & set(pool), pool
+    assert {"banksy", "cellcharter"} & set(pool), pool
 
 
 def test_a_missing_context_declines_out_loud(capsys):

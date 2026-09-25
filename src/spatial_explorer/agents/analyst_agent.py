@@ -47,6 +47,10 @@ class AnalystAgent:
         "banksy_py": "banksy",
         "banksy-py": "banksy",
         "adept": "adept",
+        "cellcharter": "cellcharter",
+        "cell_charter": "cellcharter",
+        "cell-charter": "cellcharter",
+        "bass": "bass",
     }
     _DIRECT_TOOL_MENTION_ALIASES = {
         "graphst": ("graphst",),
@@ -54,14 +58,18 @@ class AnalystAgent:
         "stagate": ("stagate", "stagate_pyg", "stagate-pyg", "stagate pyg"),
         "banksy": ("banksy",),
         "adept": ("adept",),
+        "cellcharter": ("cellcharter", "cell_charter", "cell-charter", "cell charter"),
+        "bass": ("bass",),
     }
-    _DIRECT_TOOL_IDS = ("graphst", "novae", "stagate", "banksy", "adept")
+    _DIRECT_TOOL_IDS = ("graphst", "novae", "stagate", "banksy", "adept", "cellcharter", "bass")
     _DIRECT_TOOL_OUTPUT_COLUMNS = {
         "graphst": "graphst_domains",
         "novae": "novae_domains",
         "stagate": "stagate_domains",
         "banksy": "banksy_domains",
         "adept": "adept_domains",
+        "cellcharter": "cellcharter_domains",
+        "bass": "bass_domains",
     }
     _DIRECT_TOOL_MAX_GENERIC = 2
     # Applies when the pool came from the derivation, which has already spent
@@ -2801,9 +2809,26 @@ class AnalystAgent:
     # So the table is narrowed to what `_verified_direct_tool_code` returns code
     # for, verified by test. Adding a tool here without its template re-breaks
     # the consensus silently, which is why the test asserts the two agree.
+    #
+    # 2026-09-25 deployment decision (prereg sdd_v3_deploy_pool_20260925): Novae
+    # leaves the runtime pool (no external benchmark evidence); CellCharter and
+    # BASS join it. Their seconds are per restart on dlpfc151507 (4221 spots)
+    # under the matrix protocol: CellCharter 131 s for five restarts, BASS 1492 s.
+    # Novae keeps its template, so a step that pins it still runs it.
     _TOOL_COST_SECONDS = {
-        "graphst": 20, "stagate": 30, "banksy": 40, "novae": 60,
+        "graphst": 20, "stagate": 30, "banksy": 40, "cellcharter": 26, "bass": 300,
     }
+
+    # What one SDD step may spend on a single tool: every tool runs five restarts
+    # at each of (at least) three ladder rungs, and its measured per-restart cost
+    # is scaled linearly from the 4221 spots it was measured on. A tool projected
+    # past this is refused by select_tool_pool's cost ceiling, with the reason
+    # recorded. At these costs only BASS is affected at the sizes in use: it runs
+    # up to ~6.7k spots (every DLPFC slice) and is refused on larger data, where
+    # its MCMC would hold the step for hours.
+    _SDD_STEP_TOOL_BUDGET_SECONDS = 7200
+    _SDD_COST_REFERENCE_SPOTS = 4221
+    _SDD_RUNS_PER_TOOL = 5 * 3
 
     # Measured the same way for spatial variable genes, on a 1049-spot STARMap
     # section with a 166-gene panel: run each adapter, record the seconds, drop
@@ -2905,11 +2930,22 @@ class AnalystAgent:
                 f"platform_context is missing what applicability needs "
                 f"(platform={platform!r}, n_obs={n_obs}) -- "
                 f"{'none was built for this run' if platform_context is None else 'it was built incomplete'}")
-        return select_tool_pool(
+        ceiling = None
+        if function == "spatial_domain_detection":
+            # the step budget as a per-restart ceiling on the tool's measured cost
+            scale = max(1.0, n_obs / cls._SDD_COST_REFERENCE_SPOTS)
+            ceiling = cls._SDD_STEP_TOOL_BUDGET_SECONDS / (cls._SDD_RUNS_PER_TOOL * scale)
+        explain: list[dict] = []
+        pool = select_tool_pool(
             profiles, platform=platform, n_obs=n_obs, n_vars=n_vars,
             has_he_image=bool(getattr(platform_context, "has_he_image", False)),
-            has_gpu=False, budget=budget, verified_on_this_machine=verified,
+            has_gpu=False, budget=budget, cost_ceiling_seconds=ceiling,
+            verified_on_this_machine=verified, explain=explain,
         )
+        for rec in explain:
+            if not rec["applicable"] and "ceiling" in str(rec["reason"]):
+                print(f"  [TRACE-ST] {rec['tool_id']} refused for {n_obs} spots: {rec['reason']}")
+        return pool
 
     @classmethod
     def _fallback_verified_direct_tools(cls, platform_context=None) -> list[str]:
@@ -2938,7 +2974,7 @@ class AnalystAgent:
         if "starmap" in platform:
             return ["banksy", "graphst"]
         if "merfish" in platform or "mhypo" in platform:
-            return ["banksy", "novae"]
+            return ["banksy", "cellcharter"]   # was novae until the 09-25 pool decision
         if "visium" in platform:
             if n_vars and n_vars < 500:
                 return ["banksy", "graphst"]
@@ -3083,7 +3119,8 @@ class AnalystAgent:
         return "\n".join(lines) + "\n"
 
     # Module-level copies the SDD tool templates create and never need after their block.
-    _DIRECT_TOOL_TEMPORARIES = ("adata_gst", "_gst_base", "_ag", "_ad", "model", "_adept_input_adata")
+    _DIRECT_TOOL_TEMPORARIES = ("adata_gst", "_gst_base", "_ag", "_ad", "model", "_adept_input_adata",
+                                "_xenv_labels")
 
     @classmethod
     def _consensus_domain_lines(cls) -> list[str]:
@@ -3240,8 +3277,10 @@ class AnalystAgent:
             )
         elif tid == "adept":
             body = AnalystAgent._adept_direct_template()
-        elif tid in {"stagate", "banksy"}:
+        elif tid in {"stagate", "banksy", "bass"}:
             body = AnalystAgent._baseline_runner_direct_template(tid)
+        elif tid in AnalystAgent._CROSS_ENV_RUNNERS:
+            body = AnalystAgent._cross_env_runner_direct_template(tid)
         else:
             return ""
         return (AnalystAgent._DETERMINISM_PREAMBLE + body) if body else ""
@@ -3350,6 +3389,113 @@ class AnalystAgent:
             "adata.write_h5ad(output_h5ad_path)\n"
         )
 
+    # Tools whose runner lives in its own conda env because the analysis kernel
+    # cannot import it (CellCharter: py3.12 + scvi-tools). tool -> (env, runner
+    # module, produced column). The worker runs the same runner the matrix cells
+    # used, once per restart seed, and every restart partition comes back for the
+    # consensus -- the same restarts the in-process runner template keeps.
+    _CROSS_ENV_RUNNERS = {
+        "cellcharter": ("cellcharter_env", "cellcharter_runner", "cellcharter_domains"),
+    }
+
+    @staticmethod
+    def _cross_env_runner_direct_template(tool_id: str) -> str:
+        spec = AnalystAgent._CROSS_ENV_RUNNERS.get(tool_id)
+        if spec is None:
+            return ""
+        env_name, module_name, produced_col = spec
+        worker = (
+            "import sys\n"
+            "from pathlib import Path\n"
+            "repo = Path(__REPO__)\n"
+            "for p in (repo, repo / 'src', repo / 'baselines' / 'runners'):\n"
+            "    if str(p) not in sys.path:\n"
+            "        sys.path.insert(0, str(p))\n"
+            "import anndata as ad\n"
+            "import pandas as pd\n"
+            "from _common import set_seed\n"
+            f"from {module_name} import run as _run\n"
+            "base = ad.read_h5ad(__INPUT__)\n"
+            "cols = {}\n"
+            "for seed in __SEEDS__:\n"
+            "    try:\n"
+            "        set_seed(seed)\n"
+            "        a = base.copy()\n"
+            "        col, method = _run(a, n_clusters=__K__, seed=seed)\n"
+            "        cols['restart_' + str(seed)] = a.obs[col].astype(str).to_numpy()\n"
+            "        print('XENV_RESTART: seed=' + str(seed) + ' method=' + str(method), flush=True)\n"
+            "    except Exception as e:\n"
+            "        print('XENV_RESTART_FAIL: seed=' + str(seed) + ' ' + type(e).__name__ + ': ' + str(e), flush=True)\n"
+            "if not cols:\n"
+            "    raise SystemExit('every restart failed')\n"
+            "pd.DataFrame(cols, index=base.obs_names.astype(str)).to_csv(__OUTPUT__)\n"
+        )
+        return (
+            f"# {tool_id} isolated-env runner template\n"
+            f"# Runs baselines/runners/{module_name}.py inside the {env_name} conda env\n"
+            "# (the analysis kernel cannot import it), once per restart seed, and brings\n"
+            "# every restart partition back for the consensus.\n"
+            "import os as _os\n"
+            "import subprocess as _subprocess\n"
+            "import sys as _sys\n"
+            "from pathlib import Path as _Path\n"
+            "import pandas as _pd\n"
+            "from spatial_explorer.ground_truth import compute_pas as _compute_pas\n"
+            "n_clusters = 7\n"
+            "_xenv_repo = _Path.cwd().resolve()\n"
+            "_xenv_python = (_Path(_os.getenv('SPATIAL_EXPLORER_CONDA_ENVS', str(_Path.home() / 'miniforge3' / 'envs')))\n"
+            f"                 / {env_name!r} / 'bin' / 'python')\n"
+            "if not _xenv_python.is_file():\n"
+            f"    raise RuntimeError('{tool_id}: no python for the {env_name} env at ' + str(_xenv_python))\n"
+            f"_xenv_dir = _Path(ADATA_PATH).resolve().parent.parent / 'csv' / 'sdd_adapter_bridge' / {tool_id!r} / ('k' + str(int(n_clusters)))\n"
+            "_xenv_dir.mkdir(parents=True, exist_ok=True)\n"
+            "_xenv_input, _xenv_output = _xenv_dir / 'input.h5ad', _xenv_dir / 'restart_labels.csv'\n"
+            "_xenv_output.unlink(missing_ok=True)\n"
+            "_sdd_seeds = [int(_s) for _s in _os.getenv('SPATIAL_EXPLORER_GRAPHST_SEEDS', '0,1,2,3,4').replace(' ', '').split(',') if _s.strip()]\n"
+            # other tools' answers never reach the tool (the matrix cells drop them too)
+            "_xenv_adata = adata.copy()\n"
+            "for _xenv_col in [c for c in _xenv_adata.obs.columns if str(c).endswith('_domains')]:\n"
+            "    del _xenv_adata.obs[_xenv_col]\n"
+            "_xenv_adata.write_h5ad(_xenv_input)\n"
+            "del _xenv_adata\n"
+            f"_xenv_worker = {worker!r}\n"
+            "_xenv_worker = (_xenv_worker.replace('__REPO__', repr(str(_xenv_repo)))\n"
+            "                .replace('__INPUT__', repr(str(_xenv_input)))\n"
+            "                .replace('__OUTPUT__', repr(str(_xenv_output)))\n"
+            "                .replace('__SEEDS__', repr(list(_sdd_seeds)))\n"
+            "                .replace('__K__', str(int(n_clusters))))\n"
+            "_xenv_worker_path = _xenv_dir / 'run_worker.py'\n"
+            "_xenv_worker_path.write_text(_xenv_worker, encoding='utf-8')\n"
+            f"print('DIRECT_TOOL_SUBPROCESS: {tool_id} {env_name}')\n"
+            "_xenv_done = _subprocess.run([str(_xenv_python), str(_xenv_worker_path)], cwd=str(_xenv_repo),\n"
+            "                             text=True, capture_output=True, timeout=7200, env=dict(_os.environ))\n"
+            "_sys.stdout.write(_xenv_done.stdout[-20000:])\n"
+            "_sys.stderr.write(_xenv_done.stderr[-20000:])\n"
+            "if _xenv_done.returncode != 0 or not _xenv_output.exists():\n"
+            f"    raise RuntimeError('{tool_id} subprocess in {env_name} failed rc=' + str(_xenv_done.returncode))\n"
+            "_xenv_labels = _pd.read_csv(_xenv_output, index_col=0, dtype=str)\n"
+            "_xenv_labels.index = _xenv_labels.index.astype(str)\n"
+            f"print('REAL_TOOL_IMPORTED: {tool_id}')\n"
+            "_sdd_sp = adata.obsm['spatial'] if 'spatial' in adata.obsm else None\n"
+            "_restart_partitions = []\n"
+            "_sdd_best = None\n"
+            "for _xenv_c in _xenv_labels.columns:\n"
+            "    _labs = [str(v) for v in _xenv_labels[_xenv_c].reindex(adata.obs_names.astype(str))]\n"
+            "    _restart_partitions.append(_pd.Series(_labs, index=list(adata.obs_names)))\n"
+            "    _pas = _compute_pas(_labs, _sdd_sp).get('pas') if _sdd_sp is not None else None\n"
+            "    _pas = float(_pas) if _pas is not None else 1.0\n"
+            "    print('SDD_RESTART: ' + _xenv_c + ' pas=' + format(_pas, '.4f') + ' n_dom=' + str(len(set(_labs))))\n"
+            "    if _sdd_best is None or _pas < _sdd_best[0]:\n"
+            "        _sdd_best = (_pas, _xenv_c, _labs)\n"
+            f"adata.obs[{produced_col!r}] = _pd.Series(_sdd_best[2], index=list(adata.obs_names)).astype('category')\n"
+            f"print('REAL_TOOL_RAN: {tool_id}')\n"
+            "print('SDD_SELECTED: ' + _sdd_best[1] + ' pas=' + format(_sdd_best[0], '.4f') + ' of '\n"
+            "      + str(len(_xenv_labels.columns)) + ' restarts (blind PAS-best)')\n"
+            f"print(\"PRODUCED_COLUMN: adata.obs['{produced_col}'] (n_categories=\"\n"
+            f"      + str(adata.obs[{produced_col!r}].nunique()) + \")\")\n"
+            "adata.write_h5ad(output_h5ad_path)\n"
+        )
+
     @staticmethod
     def _baseline_runner_direct_template(tool_id: str) -> str:
         specs = {
@@ -3364,6 +3510,12 @@ class AnalystAgent:
                 "banksy_runner",
                 "BANKSY runner uses initialize_banksy + Leiden sweep",
                 "banksy_domains",
+            ),
+            "bass": (
+                "BASS paper-faithful local template",
+                "bass_runner",
+                "BASS runner calls the BASS R package (r_spatial env) through Rscript, at the package defaults",
+                "bass_domains",
             ),
         }
         if tool_id not in specs:
