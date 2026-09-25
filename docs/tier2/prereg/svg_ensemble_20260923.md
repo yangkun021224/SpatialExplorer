@@ -183,3 +183,13 @@ SOMDE 48 / 50（工具在 svg_22、47 无有效输出）。据此运行 `scripts
 在代表性数据集 svg_01（Visium）上走真实路径、不指定工具（`verify_dataset_matrix --tool agent-default --fidelity benchmark`）：
 智能体按计划取 visium 列表 {SPARK-X, Spanve}，两个成员都成功；交付的合并排名与评估脚本对 O2 车道同两工具输出的合并逐基因相同
 （1050 个基因，最大差 1.1e-16）。产物 `outputs/deploy_check_20260924/`。
+
+## 补充（2026-09-24 21:36，SpatialDE2 的 GPU 补跑与次要分析 R3'；写于运行之前）
+
+用户按 `docs/tier2/download_spatialde2_gpu_20260924.md` 下载了 TensorFlow 2.15.1 的 12 个 CUDA 依赖（sha256 全部核对通过），
+已离线安装进 `.venvs/paperbest_tf_py310`，TensorFlow 现在能在 RTX 4090 上计算（论文的 SpatialDE2 也在 GPU 上运行）。
+- 只对 SpatialDE2 此前因 CPU 内存不足失败的 svg_23、svg_24 用 GPU 各再跑一次，配置不变，单数据集 3 小时；
+  其余 48 个保留已有的 CPU 结果（同一算法，差别只在浮点运算）。
+- 若两个都出结果：SpatialDE2 满 50 个，另报**次要分析 R3'**——5 工具池（R3 的 4 个 + SpatialDE2），规则、判定方式与 R3 完全相同，
+  结果写入单独文件（`--pool`、`--tag r3prime`）。**主表不变**：O2 已于 20:43 定稿，此后改池属于看到结果之后的变动，只作为次要结果报告。
+- 若仍失败（显存不足或超时）：如实记录，不再尝试。
