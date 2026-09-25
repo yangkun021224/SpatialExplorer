@@ -460,6 +460,8 @@ def test_novae_direct_override_supplies_single_tool_code():
 
 
 def test_generic_direct_override_uses_selected_tool_order():
+    # BASS has a verified template since the 09-25 pool decision, so the planner's first two
+    # runnable picks are bass and novae; banksy is past the generic cap of two.
     step = _make_step(tools=["bass", "novae", "banksy", "spaceflow"])
     code = AnalystAgent._verified_direct_code_override(
         step,
@@ -467,10 +469,11 @@ def test_generic_direct_override_uses_selected_tool_order():
     )
 
     assert code
+    assert "BASS paper-faithful local template" in code
     assert "Novae zero-shot local template" in code
-    assert "BANKSY paper-faithful local template" in code
+    assert "DIRECT_TOOL_START: bass" in code
     assert "DIRECT_TOOL_START: novae" in code
-    assert "DIRECT_TOOL_START: banksy" in code
+    assert "DIRECT_TOOL_START: banksy" not in code
 
 
 def test_generic_direct_override_keeps_selected_order_for_sdmbench_like_steps():
@@ -674,9 +677,10 @@ def test_direct_sdd_unsupported_plan_tools_fall_back_to_verified_platform_tools(
         platform = "starmap"
         n_vars = 166
 
-    step = _make_step(tools=["ccst", "bass", "spaceflow"])
-    step.scale_name = "Spatial Domain Detection with CCST and BASS"
-    step.scale_goal = "Run CCST and BASS as top DataScout tools."
+    # CCST and SpaceFlow still have no verified template here (BASS gained one on 09-25).
+    step = _make_step(tools=["ccst", "spaceflow"])
+    step.scale_name = "Spatial Domain Detection with CCST and SpaceFlow"
+    step.scale_goal = "Run CCST and SpaceFlow as top DataScout tools."
 
     code = AnalystAgent._verified_direct_code_override(
         step,
@@ -687,7 +691,7 @@ def test_direct_sdd_unsupported_plan_tools_fall_back_to_verified_platform_tools(
     assert "DIRECT_TOOL_START: banksy" in code
     assert "DIRECT_TOOL_START: graphst" in code
     assert "ccst" not in code.lower()
-    assert "bass_runner" not in code.lower()
+    assert "spaceflow" not in code.lower()
 
 
 def test_starmap_direct_override_prioritizes_verified_platform_pair_when_not_explicit():
@@ -725,7 +729,7 @@ def test_visium_direct_override_prioritizes_graphst_stagate_when_not_explicit():
     assert tools == ["graphst", "stagate"]
 
 
-def test_merfish_direct_override_prioritizes_banksy_novae_when_not_explicit():
+def test_merfish_direct_override_prioritizes_banksy_cellcharter_when_not_explicit():
     class _Ctx:
         platform = "merfish"
         n_vars = 155
@@ -736,7 +740,8 @@ def test_merfish_direct_override_prioritizes_banksy_novae_when_not_explicit():
 
     tools = AnalystAgent._direct_tools_for_step(step, platform_context=_Ctx())
 
-    assert tools == ["banksy", "novae"]
+    # the hardcoded merfish fallback (no n_obs, so nothing is derived): novae until the 09-25 pool decision
+    assert tools == ["banksy", "cellcharter"]
 
 
 def test_direct_override_prioritizes_graphst_stagate_from_selected_tools():
