@@ -132,7 +132,7 @@ def _set_env(function: str, spec: dict, adata, tool_env: str | None, tool: str |
             val = str(REPO / val)
         if val:
             os.environ[key] = val
-    if tool_env and tool:
+    if tool_env and tool and tool != "agent-default":   # agent-default: pin nothing, the agent's own default decides
         os.environ[tool_env] = tool
     return decisions
 

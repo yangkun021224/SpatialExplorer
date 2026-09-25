@@ -81,7 +81,7 @@
   第二个预注册规则 L2（按平均 PCC − 平均 JSD 选）：0.8479 / 0.2888，PCC 满足、JSD 差距中位数比 SpatialDWLS 单独低 0.0010 → 同样不采纳（主表规则下为 PCC 达到、JSD 超过）。
 - **空间域识别（O3，v2）**：最终 7 工具池上 S4+ 留一供体 0.5361（GraphST 0.5572，未达到；v1 0.4502）。
   ADEPT、CCST 超出首片计算预算不入池；DeepST 入池但三个供体折都未选中它。
-- **SVG（O2）**：待 nnSVG 与 SpatialDE2 的统一补跑结束后运行 R3。
+- **SVG（O2）**：最终池 SPARK-X、Moran's I、Spanve、scGCO（nnSVG、SpatialDE2、SOMDE 各缺 1–2 个数据集出池）。R3 平均 Kendall 0.9022、auPRC 0.9931，对 SPARK-X 0.8848 / 0.9939：Kendall 高 0.0174（判准 ≥ 0.005）、auPRC 降 0.0008（判准 ≤ 0.002）→ **采纳**。主表 SVG 行：Kendall 超过、auPRC 达到。逐数据集 32 个高于 SPARK-X、13 个相同（选中 SPARK-X 单独）、5 个更低（主表"逐数据集胜"列按严格大于计数，相同的 13 个里有些因浮点噪声也被计入）。部署：采纳的平台计划随工具打包（`resources/svg/ensemble_plan_o2_r3.json`），SVG 步骤在未指定单一工具时默认执行。
 
 ## 5. 复现
 
