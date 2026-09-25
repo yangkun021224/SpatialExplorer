@@ -106,3 +106,71 @@ def test_the_cross_env_template_runs_every_restart_and_hands_them_back(tmp_path,
     # the tool never saw another tool's answer
     seen = ad.read_h5ad(run_root / "csv" / "sdd_adapter_bridge" / "cellcharter" / "k4" / "input.h5ad")
     assert "graphst_domains" not in seen.obs.columns
+
+
+# ── the O3c plan: inert until bundled, narrows only on its own platform, smooths the consensus ──────────────
+
+
+class _SddStep:
+    scale_name = "spatial domain identification"
+    scale_goal = "Identify spatial domains."
+    selected_tools: list = []
+    description = action = scale_goal
+    name = scale_name
+    function = "spatial_domain_identification"
+    skill_category = "spatial_domain_detection"
+    prompt_context = ""
+
+
+def _write_plan(tmp_path, tools):
+    import json
+    p = tmp_path / "plan.json"
+    p.write_text(json.dumps({"platform": "visium", "tools": tools, "refine": "GraphST refine_label, 50 nearest spots",
+                             "rule": "test plan"}))
+    return p
+
+
+def test_the_plan_can_be_switched_off_or_pointed_at_nothing(tmp_path, monkeypatch):
+    ctx = _Ctx("visium", 3611, 33538, True)
+    monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "off")
+    assert AnalystAgent._sdd_plan(ctx) is None
+    monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", str(tmp_path / "missing.json"))
+    assert AnalystAgent._sdd_plan(ctx) is None
+
+
+def test_the_plan_narrows_the_pool_on_its_own_platform_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", str(_write_plan(tmp_path, ["stagate", "graphst"])))
+    assert AnalystAgent._direct_tools_for_step(_SddStep(), _Ctx("visium", 3611, 33538, True)) == ["stagate", "graphst"]
+    merfish = AnalystAgent._direct_tools_for_step(_SddStep(), _Ctx("merfish", 4000, 500))
+    assert set(merfish) == {"cellcharter", "banksy", "bass"}, merfish
+
+
+def test_a_planned_single_tool_goes_through_the_consensus_and_is_smoothed(tmp_path, monkeypatch):
+    ctx = _Ctx("visium", 3611, 33538, True)
+    monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", str(_write_plan(tmp_path, ["graphst"])))
+    code = AnalystAgent._verified_direct_code_override(_SddStep(), {"n_classes": 7}, platform_context=ctx)
+    assert "CONSENSUS_DOMAINS" in code and "CONSENSUS_REFINED" in code
+    monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "off")
+    code = AnalystAgent._verified_direct_code_override(_SddStep(), {"n_classes": 7}, platform_context=ctx)
+    assert "CONSENSUS_DOMAINS" in code and "CONSENSUS_REFINED" not in code
+
+
+def test_refine_takes_the_majority_of_the_50_nearest_spots():
+    import anndata as ad
+
+    xs, ys = np.meshgrid(np.arange(12), np.arange(12))
+    xy = np.c_[xs.ravel(), ys.ravel()].astype(float)
+    labels = np.where(xy[:, 0] < 6, "A", "B").astype(object)
+    stray = int(np.flatnonzero((xy[:, 0] == 2) & (xy[:, 1] == 6))[0])   # deep inside the A half
+    labels[stray] = "B"
+    adata = ad.AnnData(X=np.zeros((len(xy), 1), dtype=np.float32),
+                       obs=pd.DataFrame({"consensus_domains": pd.Categorical(labels)},
+                                        index=[f"s{i}" for i in range(len(xy))]))
+    adata.obsm["spatial"] = xy
+    ns = {"adata": adata}
+    exec("\n".join(AnalystAgent._refine_consensus_lines()), ns)
+    out = ns["adata"].obs
+    assert out["consensus_domains"].iloc[stray] == "A"
+    assert out["consensus_domains_unrefined"].iloc[stray] == "B"
+    far_b = int(np.flatnonzero((xy[:, 0] == 10) & (xy[:, 1] == 6))[0])
+    assert out["consensus_domains"].iloc[far_b] == "B"

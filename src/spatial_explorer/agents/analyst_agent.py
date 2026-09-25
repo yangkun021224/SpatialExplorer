@@ -566,7 +566,10 @@ class AnalystAgent:
                 code_parts.append((tool_id, code))
         if not code_parts:
             return None
-        if len(code_parts) == 1:
+        # Under the O3c plan even a single tool goes through the ladder consensus: the plan's k = 1 means the
+        # consensus of that tool's restart partitions, smoothed -- not its PAS-best single restart.
+        plan = AnalystAgent._sdd_plan(platform_context)
+        if len(code_parts) == 1 and not plan:
             code = code_parts[0][1]
         else:
             # The ladder comes from the gap curve's own standard error, so it is
@@ -579,7 +582,7 @@ class AnalystAgent:
                 if isinstance(_raw, (list, tuple)) and len(_raw) >= 2:
                     _ladder = [int(k) for k in _raw if int(k) > 1]
             code = AnalystAgent._compose_verified_direct_tool_sequence(
-                code_parts, ladder=_ladder)
+                code_parts, ladder=_ladder, refine=bool(plan and plan.get("refine")))
         if n_classes and n_classes > 1:
             code = re.sub(
                 r"^(\s*(?:n_clusters|n_domains)\s*=\s*)\d+",
@@ -2772,6 +2775,11 @@ class AnalystAgent:
             print(f"  [TRACE-ST] tool pool derived from declared requirements: "
                   f"{derived}")
             admissible = set(cls._derived_tool_pool(platform_context, budget=99))
+            plan = cls._sdd_plan(platform_context)
+            planned = [t for t in (plan or {}).get("tools", []) if t in admissible]
+            if plan and planned:
+                print(f"  [TRACE-ST] SDD plan ({plan.get('rule', 'O3c')}): {planned}")
+                return planned
             extras = [t for t in (mentioned + selected) if t in admissible]
             return list(dict.fromkeys(derived + extras))[:cls._DIRECT_TOOL_MAX_DERIVED]
         if mentioned:
@@ -2948,6 +2956,37 @@ class AnalystAgent:
         return pool
 
     @classmethod
+    def _sdd_plan(cls, platform_context=None) -> dict | None:
+        """The adopted O3c plan for this dataset's platform, or None (prereg sdd_v3_deploy_pool_20260925).
+
+        The plan -- the top-k tools and the post-consensus smoothing, the S4+ rule trained on all twelve DLPFC
+        slices -- applies only on the platform it was trained on. SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN=<plan.json>
+        uses that file and =off disables it; unset uses the bundled plan, which is added to the package only once
+        the prereg's adoption criterion is met.
+        """
+        import json
+        import os
+        from pathlib import Path as _Path
+
+        from spatial_explorer.data_io.platform_aliases import canonical_platform
+
+        spec = os.getenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "").strip()
+        if spec.lower() in {"off", "none", "0"}:
+            return None
+        path = _Path(spec) if spec else (
+            _Path(__file__).resolve().parents[1] / "resources" / "sdd" / "ensemble_plan_o3c.json")
+        if not path.is_file():
+            return None
+        try:
+            plan = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        here = canonical_platform(getattr(platform_context, "platform", None))
+        if not plan.get("tools") or here != canonical_platform(plan.get("platform")):
+            return None
+        return plan
+
+    @classmethod
     def _fallback_verified_direct_tools(cls, platform_context=None) -> list[str]:
         """Choose verified local SDD tools when the plan names unsupported tools.
 
@@ -2986,6 +3025,7 @@ class AnalystAgent:
         cls,
         code_parts: list[tuple[str, str]],
         ladder: list[int] | tuple[int, ...] | None = None,
+        refine: bool = False,
     ) -> str:
         expected_cols = [
             cls._DIRECT_TOOL_OUTPUT_COLUMNS[tool_id]
@@ -3115,6 +3155,8 @@ class AnalystAgent:
             "adata = _direct_base_adata",
         ])
         lines.extend(cls._consensus_domain_lines())
+        if refine:
+            lines.extend(cls._refine_consensus_lines())
         lines.append("adata.write_h5ad(output_h5ad_path)")
         return "\n".join(lines) + "\n"
 
@@ -3207,6 +3249,37 @@ class AnalystAgent:
             "else:",
             "    print('CONSENSUS_SKIPPED: needs at least three partitions, had '",
             "          + str(len(_cons_parts)))",
+        ]
+
+    @classmethod
+    def _refine_consensus_lines(cls) -> list[str]:
+        """The O3c plan's smoothing: GraphST's refine_label applied to the consensus.
+
+        Each spot takes the most common label among its 50 nearest other spots (ties go to the label met first,
+        nearest first), as GraphST does for its own labels and as the O3c evaluation did. The unsmoothed
+        consensus stays in consensus_domains_unrefined.
+        """
+        return [
+            "if 'consensus_domains' in adata.obs.columns and 'spatial' in adata.obsm:",
+            "    try:",
+            "        import numpy as _rnp",
+            "        import pandas as _rpd",
+            "        from sklearn.neighbors import NearestNeighbors as _rNN",
+            "        _rxy = _rnp.asarray(adata.obsm['spatial'], dtype=float)",
+            "        _ridx = _rNN(n_neighbors=min(51, adata.n_obs)).fit(_rxy).kneighbors(_rxy, return_distance=False)",
+            "        _rcodes, _runiq = _rpd.factorize(adata.obs['consensus_domains'].astype(str))",
+            "        _rout = _rnp.empty(len(_rcodes), dtype=_rnp.int64)",
+            "        for _ri in range(len(_rcodes)):",
+            "            _rnc = _rcodes[[_rj for _rj in _ridx[_ri] if _rj != _ri][:50]]",
+            "            _rcnt = _rnp.bincount(_rnc, minlength=len(_runiq))",
+            "            _rbest = _rnp.flatnonzero(_rcnt == _rcnt.max())",
+            "            _rout[_ri] = _rbest[0] if len(_rbest) == 1 else _rnc[_rnp.isin(_rnc, _rbest)][0]",
+            "        adata.obs['consensus_domains_unrefined'] = adata.obs['consensus_domains']",
+            "        adata.obs['consensus_domains'] = _rpd.Series(",
+            "            _rnp.asarray(_runiq)[_rout], index=adata.obs_names).astype('category')",
+            "        print('CONSENSUS_REFINED: GraphST refine_label over the 50 nearest spots (O3c plan)')",
+            "    except Exception as _rerr:",
+            "        print('CONSENSUS_REFINE_SKIPPED: ' + type(_rerr).__name__ + ': ' + str(_rerr))",
         ]
 
     # Only graphst seeded itself. stagate, banksy and novae set no seed at all,
