@@ -92,3 +92,27 @@
   - v2、v3 和次要池都一样，说明换池子不是限制所在。
   - 限制在于其余工具与 GraphST 的差距（最好的 STAGATE 也低 0.06），共识难以超过池内最强的成员。
 - SDD 的主表行按事先写定的规则为"未达到"，照实报告。
+
+## 更正与补充（2026-09-25 12:12，BASS 配置与 BenchmarkST 脚本不一致；写于运行任何对齐后的格子之前）
+
+**发现**：v3 `--final` 之后读 BenchmarkST 仓库的 `run_BASS/BASS_clustering.rst`，发现我们的 BASS 与基准脚本有 5 处不同。依据只有脚本本身，与分数无关。v3 的 BASS 格子用的是包默认值；运行前我只核对了包默认值，没有对照基准脚本，这是本应先做的一步。
+
+| 项 | v3 所用 | BenchmarkST 脚本 |
+|---|---|---|
+| 初始化 | kmeans | mclust |
+| 特征缩放 `scaleFeature` | TRUE | FALSE |
+| 采样数 `nsample` | 5000 | 1000（burnin 同为 2000） |
+| 坐标 | 像素坐标 `obsm['spatial']` | Visium 阵列坐标 `row`、`col` |
+| 基因 | 去掉在少于 50 个 spot 中表达的基因 | 全部基因 |
+
+**处理（事先定死）**：
+1. `baselines/runners/bass.R` 与 `bass_runner.py` 的默认配置改为基准脚本的配置。
+   - 基因改为只去掉全零基因：全零基因不改变文库大小，也进不了 SPARK-X 的前 3000，结果与"全部基因"等价，I/O 减半。
+   - 旧配置可用环境变量完整复现：`SE_BASS_INIT_METHOD=kmeans SE_BASS_SCALE_FEATURE=TRUE SE_BASS_NSAMPLE=5000 SE_BASS_COORDS=spatial SE_BASS_MIN_CELLS=50`。
+   - 智能体运行时的 BASS 随之对齐。
+2. 对齐后的 BASS 在 DLPFC-12 上按同一矩阵协议重跑（5 个重启种子，给定 K）。
+   - 以独立的工具名 `bass_bst` 存放；v3 的 `bass` 格子保留不动。
+3. **次要分析 v3a**：主池中的 BASS 换成 `bass_bst`，其余不变（GraphST、STAGATE、BANKSY、CellCharter、bass_bst）。
+   - 规则与 v3 完全相同（S4+ 留一供体），写入 `outputs/o3b_sdd_consensus_v3a.json`。
+   - 按 O2 中 SpatialDE2 GPU 补跑的先例：v3 已定稿，这是看到结果之后的改动，**主表 v3 行与部署计划不变**，v3a 只作次要结果报告。
+4. 计算预算同前：首片 5 次重启超过 1800 s 就不入池，其余切片每格 7200 s。
