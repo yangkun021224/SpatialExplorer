@@ -33,10 +33,10 @@
   "of": 50,
   "best_method": "SPARK-X",
   "best_value": 0.8848110215810919,
-  "agent": 0.88479,
+  "agent": 0.9021862533282426,
   "oracle": 0.9095351757048954,
-  "wins": "18",
-  "verdict": "reaches"
+  "wins": "39",
+  "verdict": "exceeds"
  },
  {
   "function": "spatial_variable_genes",
@@ -46,9 +46,9 @@
   "of": 50,
   "best_method": "SPARK-X",
   "best_value": 0.9938999856626601,
-  "agent": 0.993904,
+  "agent": 0.9930831798948165,
   "oracle": 0.9957512849406439,
-  "wins": "27",
+  "wins": "22",
   "verdict": "reaches"
  },
  {

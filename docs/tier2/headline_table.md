@@ -6,8 +6,8 @@
 |---|---|---:|---|---:|---:|---|---:|---:|
 | deconvolution | PCC | 29/32 | Cell2location | 0.8518 | 0.8167 | 未达到 | 6/29 | 0.8710 |
 | deconvolution | JSD（越低越好） | 29/32 | SpatialDWLS | 0.2838 | 0.2862 | 达到 | 9/29 | 0.2680 |
-| spatial_variable_genes | Kendall | 50/50 | SPARK-X | 0.8848 | 0.8848 | 达到 | 18/50 | 0.9095 |
-| spatial_variable_genes | auPRC | 50/50 | SPARK-X | 0.9939 | 0.9939 | 达到 | 27/50 | 0.9958 |
+| spatial_variable_genes | Kendall | 50/50 | SPARK-X | 0.8848 | 0.9022 | **超过** | 39/50 | 0.9095 |
+| spatial_variable_genes | auPRC | 50/50 | SPARK-X | 0.9939 | 0.9931 | 达到 | 22/50 | 0.9958 |
 | cell_type_annotation | Accuracy | 1/1 | STAMapper | 0.8630 | 0.8801 | **超过** | 1/1 | 0.8630 |
 | spatial_domain_detection | ARI (v1) | 12/12 | GraphST | 0.5572 | 0.4502 | 未达到 | — | — |
 | spatial_domain_detection | ARI (v2) | 12/12 | GraphST | 0.5572 | 0.5361 | 未达到 | — | — |
