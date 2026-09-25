@@ -91,6 +91,19 @@
   "verdict": "below"
  },
  {
+  "function": "spatial_domain_detection",
+  "metric": "ARI (v3)",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.5344811092173501,
+  "oracle": null,
+  "wins": null,
+  "verdict": "below"
+ },
+ {
   "function": "cell_communication",
   "metric": "pathway F1",
   "verdict": "not comparable"

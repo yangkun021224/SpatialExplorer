@@ -44,7 +44,7 @@
 | 反卷积 | SpatialBenchmarking Fig. 4，32 个模拟数据集 | PCC、JSD | 池内 SpatialDWLS / STRIDE / RCTD / Cell2location / Tangram（五个都按基准脚本对齐；SPOTlight 因基准所用版本在本机不可复现而不纳入）的比例矩阵等权集成（去 unassigned、行归一、剔除退化输出、按共有 spot 对齐），工具与个数按训练数据集的平均 PCC 选 | L1：留一数据集的前 k 个等权集成 |
 | SVG | Li & Pinello 2025，50 个模拟数据集 | Kendall、auPRC | 池内 SPARK-X、Moran's I、Spanve、SpatialDE2、SOMDE、scGCO、nnSVG（SPARK、SpatialDE 因内存需求超出本机而排除）：各工具统计量统一为"越大越像 SVG"后在数据集内转排名百分位、等权平均；工具与个数按训练数据集平均 Kendall 选，同一测序平台的训练数据集不少于 3 个时只用同平台的 | R3：平台感知的留一数据集前 k 个合并排名（未被采纳则为 SPARK-X） |
 | 细胞类型 | STAMapper 论文 Fig. 4a，MERFISH 下丘脑 | Accuracy | STAMapper（与论文同方法、全量配置） | 单数据集 |
-| 空间域识别 | DLPFC-12 | ARI | v1：冻结结果 0.4502；v2：多工具共识（共同归属矩阵 + 平均连接切到给定 K），工具与个数按训练供体选，S4 另加 GraphST 的 `refine_label` 空间平滑 | v2 为留一供体 |
+| 空间域识别 | DLPFC-12 | ARI | v1：冻结结果 0.4502；v2：多工具共识（共同归属矩阵 + 平均连接切到给定 K），工具与个数按训练供体选，S4 另加 GraphST 的 `refine_label` 空间平滑；v3：同一规则用于 09-25 的部署池（GraphST、STAGATE、BANKSY、CellCharter、BASS） | v2、v3 为留一供体 |
 | 细胞通讯 | Benchmarking-CCI | 通路 F1 | — | 不可比 |
 
 ## 4. 采纳与部署
@@ -81,6 +81,10 @@
   第二个预注册规则 L2（按平均 PCC − 平均 JSD 选）：0.8479 / 0.2888，PCC 满足、JSD 差距中位数比 SpatialDWLS 单独低 0.0010 → 同样不采纳（主表规则下为 PCC 达到、JSD 超过）。
 - **空间域识别（O3，v2）**：最终 7 工具池上 S4+ 留一供体 0.5361（GraphST 0.5572，未达到；v1 0.4502）。
   ADEPT、CCST 超出首片计算预算不入池；DeepST 入池但三个供体折都未选中它。
+- **空间域识别（O3c，v3，2026-09-25）**：部署池换成 GraphST、STAGATE、BANKSY、CellCharter、BASS（用户依据外部证据决定）。
+  - 同一 S4+ 规则留一供体得 0.5345（未达到）；9 工具并集 0.5351。
+  - 采纳判准（≥ v1 + 0.005）满足：智能体在 Visium 上改用训练出的计划 GraphST + STAGATE，共识后平滑。
+  - 在其他平台上仍用推导出的池做共识；BASS 受单工具耗时上限约束，约 6.7k spot 以内才入池。
 - **SVG（O2）**：最终池 SPARK-X、Moran's I、Spanve、scGCO（nnSVG、SpatialDE2、SOMDE 各缺 1–2 个数据集出池）。R3 平均 Kendall 0.9022、auPRC 0.9931，对 SPARK-X 0.8848 / 0.9939：Kendall 高 0.0174（判准 ≥ 0.005）、auPRC 降 0.0008（判准 ≤ 0.002）→ **采纳**。主表 SVG 行：Kendall 超过、auPRC 达到。逐数据集 32 个高于 SPARK-X、13 个相同（选中 SPARK-X 单独）、5 个更低（主表"逐数据集胜"列按严格大于计数，相同的 13 个里有些因浮点噪声也被计入）。部署：采纳的平台计划随工具打包（`resources/svg/ensemble_plan_o2_r3.json`），SVG 步骤在未指定单一工具时默认执行。
 
 ## 5. 复现

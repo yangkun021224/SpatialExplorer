@@ -183,7 +183,7 @@ svg_23 用 97 s，报 `failed to allocate memory`，显存峰值 22.9 GB；svg_2
 按预注册不再尝试，SpatialDE2 仍为 48 / 50，R3' 不运行，主表不变。
 调度器从这次起用仓库版本（`scripts/optimization/lane_scheduler.py`），状态放在 `outputs/lane_scheduler/`：WSL 重启会清空 /tmp，原来放在 scratchpad 的队列随之丢失。
 
-## O3c：空间域识别 v3（新部署池，预注册 `prereg/sdd_v3_deploy_pool_20260925.md`；09-25 05:39 进行中）
+## O3c：空间域识别 v3（新部署池，预注册 `prereg/sdd_v3_deploy_pool_20260925.md`；09-25 07:20 `--final` 完成）
 
 - **用户决定（09-25）**：运行时池去掉 Novae，换上 CellCharter，再加 BASS。
   - v3 主池 = GraphST、STAGATE、BANKSY、CellCharter、BASS；规则同 v2（S4+ 留一供体）。
@@ -198,6 +198,12 @@ svg_23 用 97 s，报 `failed to allocate memory`，显存峰值 22.9 GB；svg_2
     BASS 约 6.7k spot 以内入池（DLPFC 全部在内），8.5k 的 Stereo-seq、2 万的 MERFISH 上会被拒绝，原因写进日志。
   - 推导结果：Visium 5 个；MERFISH 4k 为 cellcharter、banksy、bass；MERFISH 2 万为 cellcharter、banksy。
   - 测试：`tests/trace_st/test_deploy_pool_20260925.py`。跨环境模板用假的环境和 runner 实际执行，断言重启分区原样带回；把种子改成只传一个的变异会让测试变红。
+
+**O3c 结果（07:20）**：
+- 主池 S4+ 留一供体 0.5345（主表 v3，未达到；GraphST 0.5572）。S3+ 0.5345，S2+ 0.5315。
+- 次要 9 工具池 S4+ 0.5351，与主池基本相同。
+- 采纳判准（≥ v1 + 0.005）满足：Visium 部署计划 = GraphST + STAGATE + 共识后平滑，已打包。
+- 端到端回归 D1 在计划打包后运行，D3 接在其后。
 
 ## O1 最终结果（09-24 17:33，`--final`）
 
