@@ -47,11 +47,35 @@ def _positive_int_env(name: str, default: int | None, *, minimum: int = 1) -> in
 
 
 def _bass_runtime_options() -> dict[str, int | None]:
+    # min_cells 1 drops only all-zero genes: BenchmarkST's run_BASS passes every gene, and an all-zero gene
+    # changes no library size and cannot enter SPARK-X's top 3000, so the result is the same with half the I/O.
     return {
-        "min_cells": _positive_int_env("SE_BASS_MIN_CELLS", 50),
+        "min_cells": _positive_int_env("SE_BASS_MIN_CELLS", 1),
         "timeout_sec": _positive_int_env("SE_BASS_TIMEOUT_SEC", 7200),
         "c_celltypes": _positive_int_env("SE_BASS_C_CELLTYPES", None),
     }
+
+
+def _bass_coords(adata) -> tuple:
+    """Coordinates for BASS's spatial neighbour graph.
+
+    BenchmarkST's run_BASS feeds Visium's array coordinates (row, col), so those are used when the data carries
+    them (obsm['spatial_array'], or obs array_row / array_col); otherwise the spatial coordinates.
+    SE_BASS_COORDS=spatial forces the spatial coordinates (the behaviour before 2026-09-25).
+    """
+    import numpy as np
+
+    if os.environ.get("SE_BASS_COORDS", "auto").strip().lower() != "spatial":
+        if "spatial_array" in adata.obsm:
+            return np.asarray(adata.obsm["spatial_array"], dtype=float), "spatial_array"
+        if "array_row" in adata.obs and "array_col" in adata.obs:
+            return adata.obs[["array_row", "array_col"]].to_numpy(dtype=float), "array_row/array_col"
+    if "spatial" in adata.obsm:
+        return np.asarray(adata.obsm["spatial"], dtype=float), "spatial"
+    for cx, cy in [("x_centroid", "y_centroid"), ("array_row", "array_col")]:
+        if cx in adata.obs and cy in adata.obs:
+            return adata.obs[[cx, cy]].to_numpy(dtype=float), f"{cx}/{cy}"
+    raise RuntimeError("BASS: no spatial coords found")
 
 
 def run(adata, n_clusters: int, seed: int):
@@ -64,16 +88,7 @@ def run(adata, n_clusters: int, seed: int):
     adata_b = ensure_raw_counts(adata)
     sc.pp.filter_genes(adata_b, min_cells=int(options["min_cells"]))
 
-    # Spatial coords
-    if "spatial" in adata_b.obsm:
-        xy = np.asarray(adata_b.obsm["spatial"], dtype=float)
-    else:
-        for cx, cy in [("x_centroid", "y_centroid"), ("array_row", "array_col")]:
-            if cx in adata_b.obs and cy in adata_b.obs:
-                xy = adata_b.obs[[cx, cy]].to_numpy(dtype=float)
-                break
-        else:
-            raise RuntimeError("BASS: no spatial coords found")
+    xy, coord_source = _bass_coords(adata_b)
 
     rscript = _HERE / "bass.R"
     R_domains = n_clusters
@@ -101,7 +116,7 @@ def run(adata, n_clusters: int, seed: int):
         ]
         env = {**os.environ, **_R_ENV_OVERRIDE}
         print(f"[BASS] subprocess: C={C_celltypes} R={R_domains} "
-              f"genes={len(genes)} cells={len(cells)} "
+              f"genes={len(genes)} cells={len(cells)} coords={coord_source} "
               f"min_cells={options['min_cells']} timeout={options['timeout_sec']}")
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=int(options["timeout_sec"]), env=env)
         sys.stdout.write(r.stdout)

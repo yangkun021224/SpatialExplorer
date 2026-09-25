@@ -27,17 +27,23 @@ env_int <- function(name, default, min_value = 1L) {
   value
 }
 
+# Defaults follow BenchmarkST's run_BASS/BASS_clustering.rst (aligned 2026-09-25): init mclust, scaleFeature FALSE,
+# nsample 1000 (burnin 2000, nSE 3000, nPC 20, C 20). The package defaults used before are
+# SE_BASS_INIT_METHOD=kmeans SE_BASS_SCALE_FEATURE=TRUE SE_BASS_NSAMPLE=5000.
 burnin <- env_int("SE_BASS_BURNIN", 2000)
-nsample <- env_int("SE_BASS_NSAMPLE", 5000)
+nsample <- env_int("SE_BASS_NSAMPLE", 1000)
 n_pc <- env_int("SE_BASS_N_PCS", 20)
+init_method <- Sys.getenv("SE_BASS_INIT_METHOD", unset = "mclust")
+if (!(init_method %in% c("mclust", "kmeans"))) stop("SE_BASS_INIT_METHOD must be mclust or kmeans")
+scale_feature <- toupper(Sys.getenv("SE_BASS_SCALE_FEATURE", unset = "FALSE")) %in% c("TRUE", "1", "YES")
 
 cnts <- as.matrix(read.table(count_tsv, header = TRUE, row.names = 1,
                              sep = "\t", check.names = FALSE))
 xy <- as.matrix(read.table(coord_tsv, header = TRUE, row.names = 1, sep = "\t"))
 storage.mode(cnts) <- "double"
 cat(sprintf(
-  "[BASS.R] genes=%d cells=%d C=%d R=%d burnin=%d nsample=%d nPC=%d\n",
-  nrow(cnts), ncol(cnts), C, R, burnin, nsample, n_pc
+  "[BASS.R] genes=%d cells=%d C=%d R=%d burnin=%d nsample=%d nPC=%d init=%s scaleFeature=%s\n",
+  nrow(cnts), ncol(cnts), C, R, burnin, nsample, n_pc, init_method, scale_feature
 ))
 
 # Single section → wrap in list
@@ -46,11 +52,12 @@ XY <- list(xy)
 
 BASS <- createBASSObject(
   X, XY, C = C, R = R,
-  init_method = "kmeans",
+  init_method = init_method,
   beta_method = "SW",
   burnin = burnin, nsample = nsample
 )
-BASS <- BASS.preprocess(BASS, geneSelect = "sparkx", doBatchCorrect = FALSE, nPC = n_pc)
+BASS <- BASS.preprocess(BASS, doLogNormalize = TRUE, geneSelect = "sparkx", nSE = 3000, doPCA = TRUE,
+                        scaleFeature = scale_feature, doBatchCorrect = FALSE, nPC = n_pc)
 BASS <- BASS.run(BASS)
 BASS <- BASS.postprocess(BASS)
 

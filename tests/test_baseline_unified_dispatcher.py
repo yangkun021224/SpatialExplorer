@@ -302,8 +302,9 @@ def test_bass_runner_bounded_options_keep_full_defaults(monkeypatch):
     ]:
         monkeypatch.delenv(name, raising=False)
 
+    # min_cells 1 = only all-zero genes dropped (BenchmarkST's run_BASS passes every gene; aligned 2026-09-25)
     assert bass_runner._bass_runtime_options() == {
-        "min_cells": 50,
+        "min_cells": 1,
         "timeout_sec": 7200,
         "c_celltypes": None,
     }
@@ -405,3 +406,36 @@ def test_nicheformer_runner_rejects_ambiguous_checkpoint_directory(monkeypatch, 
 
     with pytest.raises(FileNotFoundError, match="multiple Nicheformer checkpoint candidates"):
         nicheformer_runner._require_checkpoint()
+
+
+def _coords_adata(obs_cols=(), obsm=()):
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    n = 4
+    obs = pd.DataFrame(index=[f"s{i}" for i in range(n)])
+    for c in obs_cols:
+        obs[c] = np.arange(n) * (2 if c.endswith("col") else 1)
+    a = ad.AnnData(X=np.zeros((n, 1), dtype=np.float32), obs=obs)
+    for k in obsm:
+        a.obsm[k] = np.full((n, 2), 100.0 if k == "spatial" else 7.0)
+    return a
+
+
+def test_bass_uses_visium_array_coordinates_like_benchmarkst(monkeypatch):
+    bass_runner = _load_bass_runner()
+    monkeypatch.delenv("SE_BASS_COORDS", raising=False)
+    xy, src = bass_runner._bass_coords(_coords_adata(obsm=("spatial", "spatial_array")))
+    assert src == "spatial_array" and xy[0, 0] == 7.0
+    xy, src = bass_runner._bass_coords(_coords_adata(obs_cols=("array_row", "array_col"), obsm=("spatial",)))
+    assert src == "array_row/array_col" and list(xy[1]) == [1.0, 2.0]
+    xy, src = bass_runner._bass_coords(_coords_adata(obsm=("spatial",)))
+    assert src == "spatial" and xy[0, 0] == 100.0
+
+
+def test_bass_coords_can_be_forced_back_to_spatial(monkeypatch):
+    bass_runner = _load_bass_runner()
+    monkeypatch.setenv("SE_BASS_COORDS", "spatial")
+    xy, src = bass_runner._bass_coords(_coords_adata(obsm=("spatial", "spatial_array")))
+    assert src == "spatial" and xy[0, 0] == 100.0
