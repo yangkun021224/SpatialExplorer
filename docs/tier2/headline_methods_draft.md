@@ -64,7 +64,7 @@
 | SVG | Spanve | 50 | 0.0000 / 0.0000 | svg_49、50 经统一补跑 |
 | SVG | nnSVG（scran 文库因子、固定种子） | 49 | 0.0000 / 0.0000 | 论文也缺 svg_38 |
 | SVG | SOMDE（k=10） | 44 | −0.0000 / −0.0002 | 工具在 svg_22、47 无有效输出（论文同） |
-| SVG | SpatialDE2（x_rowsum 协变量） | 48 | −0.0085 / −0.0000 | svg_23、24 在 CPU 上内存不足（论文用 GPU） |
+| SVG | SpatialDE2（x_rowsum 协变量） | 48 | −0.0085 / −0.0000 | svg_23、24 内存不足：CPU 上如此，09-25 改用 GPU（24 GB）也不够（论文用 GPU） |
 | SVG | scGCO（按基因分进程） | 50 | +0.0107 / +0.0019 | 基准导入的 `scGCO_simple` 未公开 |
 | 反卷积 | SpatialDWLS（`runDWLSDeconv` 流程） | 29 | PCC / JSD 差值中位数 −0.0010 / +0.0011 | 26 / 29 在 0.01 内 |
 | 反卷积 | RCTD（full 模式） | 30 | +0.0034 / −0.0008 | |

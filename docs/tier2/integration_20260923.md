@@ -178,6 +178,11 @@ auPRC 差值中位数 0.0000（±0.0003）——完全复现。
 
 最终池 SPARK-X、Moran's I、Spanve、scGCO；R3 平均 Kendall 0.9022 / auPRC 0.9931（SPARK-X 0.8848 / 0.9939）→ **采纳**；主表 SVG 行 Kendall 超过、auPRC 达到。部署计划随工具打包并成为 SVG 默认（44284e1），单一工具被指定时（基准车道）不受影响。
 
+**SpatialDE2 的 GPU 补跑（09-25 05:00）**：用户下载的 CUDA 依赖装好后，svg_23、24 在 RTX 4090（24 GB）上各跑一次，都因显存不足失败：
+svg_23 用 97 s，报 `failed to allocate memory`，显存峰值 22.9 GB；svg_24 用 67 s，单个 6.9 GB 的 double 张量分配不下。
+按预注册不再尝试，SpatialDE2 仍为 48 / 50，R3' 不运行，主表不变。
+调度器从这次起用仓库版本（`scripts/optimization/lane_scheduler.py`），状态放在 `outputs/lane_scheduler/`：WSL 重启会清空 /tmp，原来放在 scratchpad 的队列随之丢失。
+
 ## O1 最终结果（09-24 17:33，`--final`）
 
 L1 平均 PCC 0.8578 / JSD 0.3114（31 个数据集；选择多为 Cell2location + RCTD）；SpatialDWLS 单独 0.8167 / 0.2862（29 个）。按预注册判准 PCC 满足（差距中位数好 0.043）、JSD 变差（不满足）→ **不采纳**；主表反卷积行取 SpatialDWLS（基准协议）：PCC 未达到、JSD 达到（0.2862 对 0.2838）。L1 若按主表判定为 PCC 超过、JSD 达到，照记于预注册结果节，不进主表。18:02 另跑事先登记的第二规则 L2（按平均 PCC − 平均 JSD 选）：0.8479 / 0.2888，多选 RCTD + SpatialDWLS；PCC 满足、JSD 差距中位数比 SpatialDWLS 单独低 0.0010 → 按判准严格执行也不采纳（主表判定下为 PCC 达到、JSD 超过，照记）。

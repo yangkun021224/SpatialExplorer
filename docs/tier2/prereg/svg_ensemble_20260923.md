@@ -193,3 +193,17 @@ SOMDE 48 / 50（工具在 svg_22、47 无有效输出）。据此运行 `scripts
 - 若两个都出结果：SpatialDE2 满 50 个，另报**次要分析 R3'**——5 工具池（R3 的 4 个 + SpatialDE2），规则、判定方式与 R3 完全相同，
   结果写入单独文件（`--pool`、`--tag r3prime`）。**主表不变**：O2 已于 20:43 定稿，此后改池属于看到结果之后的变动，只作为次要结果报告。
 - 若仍失败（显存不足或超时）：如实记录，不再尝试。
+
+## 结果（2026-09-25 05:00，SpatialDE2 的 GPU 补跑；按上一条执行）
+
+svg_23、svg_24 各用 GPU 跑一次（配置不变，TensorFlow 2.15.1 + CUDA 12.2，RTX 4090 24 GB，其上无其他 GPU 任务），**两个都失败**：
+
+| 数据集 | 用时 | 失败原因（`spatialde2_stderr.txt`） |
+|---|---:|---|
+| svg_23（小鼠小脑 Slide-seqV2） | 97 s | GPU 上 `ResourceExhaustedError: failed to allocate memory [Op:Exp]`；资源日志显存峰值 22.9 GB |
+| svg_24（小鼠海马 Slide-seqV2） | 67 s | GPU 上 `OOM when allocating tensor with shape[858988661] and type double`（单个张量约 6.9 GB） |
+
+- 按上一条"若仍失败：如实记录，不再尝试"：SpatialDE2 仍为 48 / 50，不入池；**次要分析 R3' 不运行**。主表与部署不变。
+- 差异照记：下载清单引用的论文表 S3 给出 SpatialDE2 在 4 万点上用显存 16.6 GB，而本机 2.5 万点就超过 22.9 GB。
+  在其余 48 个数据集上，本机 SpatialDE2 与论文同方法的 Kendall 均值差为 −0.0085；调用方式与基准脚本 `run_SpatialDE2.py` 相同（`SpatialDE.fit`，协变量取 X 的行和）。
+  显存差异的来源（TensorFlow / XLA 版本、显卡或测量口径）无公开信息可查，不再追查。
