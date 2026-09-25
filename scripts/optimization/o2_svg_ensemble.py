@@ -75,6 +75,22 @@ for ds in datasets:
     per[ds] = {"truth": truth, "scores": scores, "single": single}
 
 tools_avail = [t for t in TOOLS if sum(t in v["scores"] for v in per.values()) == len(per)]
+
+
+def _arg(flag):
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else None
+
+
+# --pool a,b,c: fix the pool explicitly (each must have all datasets); --tag x: write *_x.json, leaving the headline files
+POOL = _arg("--pool")
+TAG = _arg("--tag")
+if POOL:
+    wanted = POOL.split(",")
+    missing = [t for t in wanted if t not in tools_avail]
+    if missing:
+        sys.exit(f"--pool: {missing} lack output on some datasets (complete: {tools_avail})")
+    tools_avail = [t for t in tools_avail if t in wanted]
+SUFFIX = f"_{TAG}" if TAG else ""
 print(f"datasets: {len(per)}; tools with output on every dataset: {tools_avail}")
 PAPER_NAME = {"sparkx": "SPARK-X", "moran_i": "Moran's I", "spanve": "Spanve", "spatialde2": "SpatialDE2",
               "somde": "SOMDE", "scgco": "scGCO", "nnsvg": "nnSVG"}
@@ -165,6 +181,6 @@ for p in sorted({platform(d) for d in per}):
     if len(members) >= 3 and len(canon) == 1:
         plan["by_platform"][canon.pop()] = select_on(members)
 print("deployment plan (used only if R3 is adopted):", plan)
-(ROOT / "outputs/full_20260923_o2_svg_plan.json").write_text(json.dumps(plan, indent=1))
-(ROOT / "outputs/full_20260923_o2_svg_ensemble.json").write_text(json.dumps(
+(ROOT / f"outputs/full_20260923_o2_svg_plan{SUFFIX}.json").write_text(json.dumps(plan, indent=1))
+(ROOT / f"outputs/full_20260923_o2_svg_ensemble{SUFFIX}.json").write_text(json.dumps(
     {"r0": r0, "r1": r1, "r2": r2, "r2_selection": chosen, "r3": r3, "r3_selection": chosen3, "r3_basis": basis3}, indent=1))
