@@ -176,3 +176,10 @@ SOMDE 48 / 50（工具在 svg_22、47 无有效输出）。据此运行 `scripts
   {SPARK-X, Moran's I, Spanve}；merfish、slide_tag、stereo_seq {SPARK-X}（`outputs/full_20260923_o2_svg_plan.json`）。
   智能体经 `SPATIAL_EXPLORER_SVG_ENSEMBLE_PLAN` 执行；采纳后在代表性数据集上端到端复验（交付排名与评估脚本同一组工具的合并一致）。
 - 主表 SVG 行取 R3：Kendall 0.9022（SPARK-X 0.8848，超过），auPRC 0.9931（达到）。
+
+## 部署复验（2026-09-24 20:48）
+
+采纳的计划随工具打包（`src/spatial_explorer/resources/svg/ensemble_plan_o2_r3.json`），SVG 步骤在未指定单一工具时默认执行（44284e1）。
+在代表性数据集 svg_01（Visium）上走真实路径、不指定工具（`verify_dataset_matrix --tool agent-default --fidelity benchmark`）：
+智能体按计划取 visium 列表 {SPARK-X, Spanve}，两个成员都成功；交付的合并排名与评估脚本对 O2 车道同两工具输出的合并逐基因相同
+（1050 个基因，最大差 1.1e-16）。产物 `outputs/deploy_check_20260924/`。
