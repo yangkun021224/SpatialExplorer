@@ -26,3 +26,11 @@ def test_v3_row_is_its_own_row_from_its_own_file(tmp_path):
     assert abs(rows["ARI (v2)"]["agent"] - 0.50) < 1e-12
     assert abs(rows["ARI (v3)"]["agent"] - 0.58) < 1e-12 and rows["ARI (v3)"]["verdict"] == "exceeds"
     assert "ARI (v3)" not in {r["metric"] for r in headline_table.sdd_rows(v2)}
+
+
+def test_v4_row_is_labelled_post_hoc(tmp_path):
+    slices = [f"s{i}" for i in range(12)]
+    v4 = tmp_path / "v4.json"
+    v4.write_text(json.dumps({"s4plus_donor": {s: 0.5547 for s in slices}}))
+    rows = {r["metric"]: r for r in headline_table.sdd_rows(None, None, v4)}
+    assert rows["ARI (v4，事后)"]["verdict"] == "reaches"

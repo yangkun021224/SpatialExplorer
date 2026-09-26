@@ -1,17 +1,16 @@
 {
  "platform": "visium",
  "tools": [
-  "graphst",
-  "stagate"
+  "graphst"
  ],
  "refine": "GraphST refine_label, 50 nearest spots",
- "rule": "O3c: S4+ trained on all 12 DLPFC slices (tool order by mean single-restart ARI, k by refined consensus ARI)",
+ "rule": "O3c v4 (post hoc, user-authorised 2026-09-25): the best single tool by leave-one-donor-out training ARI (k = 1), consensus of all its restart partitions, then GraphST refine_label",
  "pool": [
   "banksy",
-  "bass",
+  "bass_bst",
   "cellcharter",
   "graphst",
   "stagate"
  ],
- "provenance": "prereg docs/tier2/prereg/sdd_v3_deploy_pool_20260925.md; written by scripts/optimization/o3_sdd_consensus_eval.py --final --pool graphst,stagate,banksy,cellcharter,bass --tag v3 (2026-09-25 07:2x) as outputs/o3_sdd_plan_v3.json; adopted because v3 S4+ leave-one-donor-out 0.5345 >= v1 0.4502 + 0.005"
+ "provenance": "prereg docs/tier2/prereg/sdd_v3_deploy_pool_20260925.md (v4); o3_sdd_consensus_eval.py --final --pool graphst,stagate,banksy,cellcharter,bass_bst --max-k 1 --tag v4; adopted because v4 0.5547 >= v3 0.5345 + 0.005. Replaces the v3 plan (graphst + stagate)."
 }

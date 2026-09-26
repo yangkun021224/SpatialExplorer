@@ -180,9 +180,10 @@ def test_refine_takes_the_majority_of_the_50_nearest_spots():
 
 
 def test_the_bundled_plan_is_the_adopted_one(monkeypatch):
-    """O3c result (07:2x): v3 0.5345 >= v1 0.4502 + 0.005, so the all-slice plan ships: graphst + stagate, smoothed."""
+    """O3c v4 (post hoc, user-authorised; 0.5547 >= v3 0.5345 + 0.005): the plan is GraphST alone, its restarts'
+    consensus, smoothed (it replaced v3's graphst + stagate)."""
     monkeypatch.delenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", raising=False)
     plan = AnalystAgent._sdd_plan(_Ctx("visium", 3611, 33538, True))
-    assert plan and plan["tools"] == ["graphst", "stagate"] and plan["refine"]
+    assert plan and plan["tools"] == ["graphst"] and plan["refine"]
     assert AnalystAgent._sdd_plan(_Ctx("merfish", 4000, 500)) is None
-    assert AnalystAgent._direct_tools_for_step(_SddStep(), _Ctx("visium", 3611, 33538, True)) == ["graphst", "stagate"]
+    assert AnalystAgent._direct_tools_for_step(_SddStep(), _Ctx("visium", 3611, 33538, True)) == ["graphst"]

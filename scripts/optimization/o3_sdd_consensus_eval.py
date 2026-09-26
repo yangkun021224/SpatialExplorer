@@ -52,6 +52,10 @@ def _arg(flag):
 # Without --pool every complete tool is pooled, so v2 is reproduced only with its own pool:
 #   --pool banksy,deepst,graphst,novae,sedr,spagcn,stagate   (prereg sdd_v2_consensus, 09-24 13:10)
 POOL, TAG = _arg("--pool"), _arg("--tag")
+# --max-k N caps how many top tools a rule may merge (v4, user-authorised post hoc: --max-k 1 = the best single
+# tool by training ARI, its restarts' consensus, smoothed). Unset = every k, as in v2 / v3.
+MAX_K = int(_arg("--max-k") or 0) or None
+kmax = lambda n: min(n, MAX_K) if MAX_K else n
 if POOL:
     missing = [t for t in POOL.split(",") if t not in TOOLS]
     if missing:
@@ -74,7 +78,7 @@ for scheme, folds in FOLDS.items():
     for h, train in folds.items():
         order = sorted(TOOLS, key=lambda t: -statistics.mean(restart_ari[t][s] for s in train))
         orders[(scheme, h)] = order
-        for k in range(1, len(order) + 1):
+        for k in range(1, kmax(len(order)) + 1):
             pref = tuple(sorted(order[:k]))
             for s in SLICES:
                 needed[s].add(pref)
@@ -82,7 +86,7 @@ for s in SLICES:
     needed[s].add(tuple(sorted(TOOLS)))   # S2+
 # deployment plan: the same S4+ rule trained on all 12 slices (used only if the prereg adopts it)
 order_all = sorted(TOOLS, key=lambda t: -statistics.mean(restart_ari[t][s] for s in SLICES))
-for k in range(1, len(order_all) + 1):
+for k in range(1, kmax(len(order_all)) + 1):
     for s in SLICES:
         needed[s].add(tuple(sorted(order_all[:k])))
 
@@ -139,13 +143,13 @@ for scheme, folds in FOLDS.items():
     for h, train in folds.items():
         order = orders[(scheme, h)]
         # ties -> smaller k (max returns the first maximum)
-        best_k = max(range(1, len(order) + 1), key=lambda k: statistics.mean(ari[(s, tuple(sorted(order[:k])))] for s in train))
+        best_k = max(range(1, kmax(len(order)) + 1), key=lambda k: statistics.mean(ari[(s, tuple(sorted(order[:k])))] for s in train))
         picks[scheme][h] = order[:best_k]
         s3[scheme][h] = ari[(h, tuple(sorted(order[:best_k])))]
 s4 = {}
 for h, train in FOLDS["donor"].items():   # S4+: refined consensus, k chosen on refined training ARI, leave-one-donor-out
     order = orders[("donor", h)]
-    best_k = max(range(1, len(order) + 1), key=lambda k: statistics.mean(ari_ref[(s, tuple(sorted(order[:k])))] for s in train))
+    best_k = max(range(1, kmax(len(order)) + 1), key=lambda k: statistics.mean(ari_ref[(s, tuple(sorted(order[:k])))] for s in train))
     picks.setdefault("s4_donor", {})[h] = order[:best_k]
     s4[h] = ari_ref[(h, tuple(sorted(order[:best_k])))]
 s2 = {sl: ari[(sl, tuple(sorted(TOOLS)))] for sl in SLICES}
@@ -157,7 +161,7 @@ print(f"S4+ picks:", {DONOR[h]: p for h, p in picks["s4_donor"].items()})
 print("single-restart means:", {t: round(statistics.mean(restart_ari[t].values()), 4) for t in TOOLS})
 print("S3+ donor picks:", {DONOR[h]: p for h, p in picks["donor"].items()})
 print("S3+ slice picks:", picks["slice"])
-k_all = max(range(1, len(order_all) + 1),
+k_all = max(range(1, kmax(len(order_all)) + 1),
             key=lambda k: statistics.mean(ari_ref[(s, tuple(sorted(order_all[:k])))] for s in SLICES))
 plan = {"tools": order_all[:k_all], "refine": "GraphST refine_label, 50 nearest spots", "pool": TOOLS,
         "rule": "S4+ trained on all 12 DLPFC slices (tool order by mean single-restart ARI, k by refined consensus ARI)"}

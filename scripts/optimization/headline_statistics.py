@@ -76,6 +76,10 @@ def sdd_rows():
     if v3.exists():
         rows.append(paired("SDD ARI: v3 (S4+ leave-one-donor-out, 09-25 deploy pool) vs GraphST",
                            json.loads(v3.read_text())["s4plus_donor"], paper))
+    v4 = ROOT / "outputs/o3b_sdd_consensus_v4.json"   # user-authorised post hoc rule (k = 1)
+    if v4.exists():
+        rows.append(paired("SDD ARI: v4 (post hoc, best single tool, smoothed) vs GraphST",
+                           json.loads(v4.read_text())["s4plus_donor"], paper))
     return rows
 
 
