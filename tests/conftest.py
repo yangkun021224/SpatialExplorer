@@ -88,3 +88,13 @@ def _sdd_plan_off_unless_a_test_sets_it(monkeypatch):
     import os
     if "SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN" not in os.environ:
         monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "off")
+
+
+@pytest.fixture(autouse=True)
+def _deconv_plan_off_unless_a_test_sets_it(monkeypatch):
+    """The bundled O1 L2 plan (RCTD + SpatialDWLS, adopted 2026-09-25) turns an unpinned deconvolution step into an
+    ensemble. Tests of the single-tool path describe the unplanned behaviour, so the plan is off unless the
+    environment or a test sets SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN itself (tests/test_deconvolution_ensemble.py does)."""
+    import os
+    if "SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN" not in os.environ:
+        monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN", "off")
