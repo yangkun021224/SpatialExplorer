@@ -21,9 +21,9 @@ REACH, EXCEED = -0.01, 0.005
 ROWS = [   # (prefix of the statistics row, panel title)
     ("SVG Kendall", "SVG, Kendall tau: R3 platform-aware LODO vs SPARK-X"),
     ("SVG auPRC", "SVG, auPRC: R3 vs SPARK-X"),
-    ("Deconvolution PCC", "Deconvolution, PCC: SpatialDWLS (agent default) vs Cell2location"),
-    ("Deconvolution JSD", "Deconvolution, JSD (sign flipped): SpatialDWLS vs SpatialDWLS (paper)"),
-    ("SDD ARI: v3", "Spatial domains, ARI: v3 S4+ leave-one-donor-out vs GraphST"),
+    ("Deconvolution PCC: L2", "Deconvolution, PCC: L2 ensemble RCTD+SpatialDWLS (adopted post hoc) vs Cell2location"),
+    ("Deconvolution JSD: L2", "Deconvolution, JSD (sign flipped): L2 ensemble (adopted post hoc) vs SpatialDWLS"),
+    ("SDD ARI: v4", "Spatial domains, ARI: v4 best single tool by LODO, smoothed (post hoc) vs GraphST"),
 ]
 
 

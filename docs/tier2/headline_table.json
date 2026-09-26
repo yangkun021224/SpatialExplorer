@@ -1,29 +1,29 @@
 [
  {
   "function": "deconvolution",
-  "metric": "PCC",
+  "metric": "PCC\uff08L2 \u96c6\u6210\uff0c\u4e8b\u540e\u91c7\u7eb3\uff09",
   "higher": true,
-  "n": 29,
+  "n": 31,
   "of": 32,
   "best_method": "Cell2location",
-  "best_value": 0.851790087341795,
-  "agent": 0.8166931034482758,
-  "oracle": 0.8710358485173383,
-  "wins": "6",
-  "verdict": "below"
+  "best_value": 0.843215278961576,
+  "agent": 0.8478894330392823,
+  "oracle": 0.866279781013977,
+  "wins": "17",
+  "verdict": "reaches"
  },
  {
   "function": "deconvolution",
-  "metric": "JSD",
+  "metric": "JSD\uff08L2 \u96c6\u6210\uff0c\u4e8b\u540e\u91c7\u7eb3\uff09",
   "higher": false,
-  "n": 29,
+  "n": 31,
   "of": 32,
   "best_method": "SpatialDWLS",
-  "best_value": 0.28375620446957456,
-  "agent": 0.2862344827586207,
-  "oracle": 0.2680157183947932,
-  "wins": "9",
-  "verdict": "reaches"
+  "best_value": 0.30165505967530293,
+  "agent": 0.28883533027599756,
+  "oracle": 0.2788551280609932,
+  "wins": "23",
+  "verdict": "exceeds"
  },
  {
   "function": "spatial_variable_genes",
@@ -102,6 +102,19 @@
   "oracle": null,
   "wins": null,
   "verdict": "below"
+ },
+ {
+  "function": "spatial_domain_detection",
+  "metric": "ARI (v4\uff0c\u4e8b\u540e)",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.5546781452970584,
+  "oracle": null,
+  "wins": null,
+  "verdict": "reaches"
  },
  {
   "function": "cell_communication",

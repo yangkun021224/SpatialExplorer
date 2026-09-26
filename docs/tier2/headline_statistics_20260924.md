@@ -9,10 +9,13 @@
 |---|---:|---:|---:|---:|---|---|---:|---:|
 | SVG Kendall: R3 vs SPARK-X | 50 | 0.9022 | 0.8848 | +0.0174 | [+0.0058, +0.0271] | 32 / 13 / 5 | 7.4e-06 | 3.4e-06 |
 | SVG auPRC: R3 vs SPARK-X | 50 | 0.9931 | 0.9939 | -0.0008 | [-0.0016, -0.0001] | 14 / 15 / 21 | 0.31 | 0.075 |
-| Deconvolution PCC: SpatialDWLS (agent default) vs Cell2location | 29 | 0.8167 | 0.8518 | -0.0351 | [-0.0491, -0.0214] | 6 / 0 / 23 | 0.0023 | 3.2e-05 |
-| Deconvolution JSD: SpatialDWLS (agent default) vs SpatialDWLS | 29 | 0.2862 | 0.2838 | -0.0025 | [-0.0040, -0.0010] | 8 / 3 / 18 | 0.076 | 0.0036 |
+| Deconvolution PCC: SpatialDWLS (preregistered default) vs Cell2location | 29 | 0.8167 | 0.8518 | -0.0351 | [-0.0491, -0.0214] | 6 / 0 / 23 | 0.0023 | 3.2e-05 |
+| Deconvolution JSD: SpatialDWLS (preregistered default) vs SpatialDWLS | 29 | 0.2862 | 0.2838 | -0.0025 | [-0.0040, -0.0010] | 8 / 3 / 18 | 0.076 | 0.0036 |
+| Deconvolution PCC: L2 ensemble (adopted post hoc) vs Cell2location | 31 | 0.8479 | 0.8432 | +0.0047 | [-0.0050, +0.0145] | 17 / 0 / 14 | 0.72 | 0.61 |
+| Deconvolution JSD: L2 ensemble (adopted post hoc) vs SpatialDWLS | 31 | 0.2888 | 0.3017 | +0.0128 | [+0.0026, +0.0231] | 23 / 0 / 8 | 0.011 | 0.014 |
 | SDD ARI: v2 (S4+ leave-one-donor-out) vs GraphST | 12 | 0.5361 | 0.5572 | -0.0211 | [-0.0442, +0.0027] | 2 / 0 / 10 | 0.039 | 0.077 |
 | SDD ARI: v3 (S4+ leave-one-donor-out, 09-25 deploy pool) vs GraphST | 12 | 0.5345 | 0.5572 | -0.0227 | [-0.0628, +0.0165] | 3 / 0 / 9 | 0.15 | 0.27 |
+| SDD ARI: v4 (post hoc, best single tool, smoothed) vs GraphST | 12 | 0.5547 | 0.5572 | -0.0025 | [-0.0195, +0.0149] | 6 / 0 / 6 | 1 | 0.97 |
 
 **解读**
 - **SVG Kendall（超过）**：R3 平均高 0.0174，区间 [+0.006, +0.027] 整体在 0 以上，32 个数据集更好、5 个更差，两种检验 p ≈ 10⁻⁶——"超过"稳定。
@@ -25,3 +28,12 @@
   区间 [−0.063, +0.017] 跨过 0，12 片中 9 片更低。与 v2 结论相同。
 
 图：`docs/tier2/headline_paired_differences.png`（由 `scripts/optimization/headline_figure.py` 生成）。每一行一格，点为逐数据集差值，菱形与横线为均值及 95% 区间，虚线为主表的"超过"（+0.005）与"达到"（−0.01）线；细胞类型一格画的是 3 次重复运行的共识准确率。
+
+**09-25 09-25 23:00 更新（用户事后决定）**：
+- **反卷积 L2**（RCTD + SpatialDWLS 集成，看过结果后由用户破例采纳）：
+  - PCC 比 Cell2location 平均高 0.0047，区间 [−0.005, +0.015] 跨 0，为达到；
+  - JSD 比 SpatialDWLS 平均好 0.0128，区间 [+0.003, +0.023] 整体在 0 以上，31 个数据集中 23 个更好（符号检验 p = 0.011），超过而且稳定。
+  - 事先登记的 SpatialDWLS 两行保留在表中。
+- **空间域识别 v4**（看过 v2/v3 结果后、用户授权的事后规则：只取留一选出的最佳单工具 GraphST，多次重启共识后平滑）：
+  - 比 GraphST 平均低 0.0025，区间 [−0.020, +0.015]，6 胜 6 负，与论文最佳在统计上无差别，为达到。
+

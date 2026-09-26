@@ -66,7 +66,7 @@ def _failing_adapter(**kwargs):
     raise RuntimeError("R bridge timed out")
 
 
-def _run_template(monkeypatch, tmp_path, selected, adapters, ensemble_env):
+def _run_template(monkeypatch, tmp_path, selected, adapters, ensemble_env, plan=None, pinned=None):
     from spatial_explorer.agents.analyst_agent import AnalystAgent
     import spatial_explorer.core5.deconvolution_adapters as deconv_adapters
 
@@ -85,6 +85,14 @@ def _run_template(monkeypatch, tmp_path, selected, adapters, ensemble_env):
         monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS", raising=False)
     else:
         monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS", ensemble_env)
+    if plan is None:                      # the single-tool path: switch the bundled default plan off
+        monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN", "off")
+    elif plan == "default":               # nothing set: the O1 L2 plan bundled with the tool
+        monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN", raising=False)
+    if pinned is None:
+        monkeypatch.delenv("SPATIAL_EXPLORER_DECONV_TOOL", raising=False)
+    else:
+        monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_TOOL", pinned)
     ns = {"adata": adata, "ADATA_PATH": str(h5)}
     exec(compile(AnalystAgent._direct_deconvolution_template(selected), "<deconv_template>", "exec"), ns)
     return ns["adata"], tmp_path / "csv" / "cell_type_proportions.csv"
@@ -176,3 +184,38 @@ def test_spatialbenchmarking_scoring_without_an_ensemble_is_unchanged(tmp_path):
     _bridge_result(tmp_path, "rctd", B)
     _, records = compute_spatialbenchmarking_deconv_metric(h5, tmp_path)
     assert {r["agent_method"] for r in records} == {"rctd"}
+
+
+
+def test_the_bundled_l2_plan_is_the_default(monkeypatch, tmp_path, capsys):
+    """Adopted 2026-09-25 by the user's decision (prereg deconv_ensemble, L2): RCTD + SpatialDWLS, equal weight."""
+    calls = []
+    out, csv = _run_template(monkeypatch, tmp_path, ["spatialdwls"], {
+        "run_rctd_deconvolution_adapter": _fake_adapter("rctd", B, calls),
+        "run_spatialdwls_deconvolution_adapter": _fake_adapter("spatialdwls", A, calls),
+    }, None, plan="default")
+    assert "DECONV_ENSEMBLE_PLAN: tools=rctd,spatialdwls" in capsys.readouterr().out
+    assert calls == ["rctd", "spatialdwls"]
+    want, _ = equal_weight_ensemble({"rctd": B, "spatialdwls": A})
+    np.testing.assert_allclose(pd.read_csv(csv, index_col=0).to_numpy(), want.to_numpy())
+    assert out.uns["deconvolution_adapter"]["tool"] == "ensemble:rctd+spatialdwls"
+
+
+def test_a_pinned_single_tool_skips_the_default_plan(monkeypatch, tmp_path):
+    """The benchmark lanes pin one tool per run; the default plan must never turn them into an ensemble."""
+    calls = []
+    out, _ = _run_template(monkeypatch, tmp_path, ["tangram"], {
+        "run_tangram_deconvolution_adapter": _fake_adapter("tangram", A, calls),
+        "run_rctd_deconvolution_adapter": _fake_adapter("rctd", B, calls),
+    }, None, plan="default", pinned="tangram")
+    assert calls == ["tangram"]
+    assert out.uns["deconvolution_adapter"]["tool"] == "tangram"
+
+
+def test_an_explicit_tool_list_wins_over_the_default_plan(monkeypatch, tmp_path):
+    calls = []
+    _run_template(monkeypatch, tmp_path, ["tangram"], {
+        "run_tangram_deconvolution_adapter": _fake_adapter("tangram", A, calls),
+        "run_rctd_deconvolution_adapter": _fake_adapter("rctd", B, calls),
+    }, "tangram,rctd", plan="default")
+    assert calls == ["tangram", "rctd"]

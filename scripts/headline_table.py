@@ -47,11 +47,12 @@ def _scores(root: Path, function: str) -> dict[str, dict[str, float]]:
     return out
 
 
-def _deconv_from_json(path: Path) -> dict[str, dict[str, float]]:
-    """O1 L1 (leave-one-dataset-out top-k ensemble) per dataset; missing datasets stay missing."""
+def _deconv_from_json(path: Path, rule: str = "l1") -> dict[str, dict[str, float]]:
+    """O1 leave-one-dataset-out ensemble per dataset (rule l1, or l2 = adopted by the user after the results on
+    2026-09-25, prereg deconv_ensemble); missing datasets stay missing."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    return {k: {m: v["l1"][m] for m in ("PCC", "JSD") if isinstance(v.get("l1", {}).get(m), (int, float))}
-            for k, v in data.items() if not v.get("l1", {}).get("missing")}
+    return {k: {m: v[rule][m] for m in ("PCC", "JSD") if isinstance(v.get(rule, {}).get(m), (int, float))}
+            for k, v in data.items() if not v.get(rule, {}).get("missing")}
 
 
 def _svg_from_json(path: Path) -> dict[str, dict[str, float]]:
@@ -61,7 +62,7 @@ def _svg_from_json(path: Path) -> dict[str, dict[str, float]]:
     return {k: {"Kendall": v[0], "auPRC": v[1]} for k, v in res.items()}
 
 
-def deconv_rows(root: Path, override: dict | None = None) -> list[dict]:
+def deconv_rows(root: Path, override: dict | None = None, label: str = "") -> list[dict]:
     base = REPO / "data/functions/deconv/baseline/SpatialBenchmarking_Figure4"
     methods = ["RCTD", "Cell2location", "Tangram", "Seurat", "Stereoscope", "SPOTlight", "SpatialDWLS",
                "DestVI", "STRIDE", "DSTG"]
@@ -78,7 +79,7 @@ def deconv_rows(root: Path, override: dict | None = None) -> list[dict]:
         oracle = (per_ds.loc[ds].max(axis=1) if higher else per_ds.loc[ds].min(axis=1)).mean() if ds else None
         wins = sum((ours[d][metric] > per_ds.loc[d, best]) if higher else (ours[d][metric] < per_ds.loc[d, best])
                    for d in ds)
-        rows.append({"function": "deconvolution", "metric": metric, "higher": higher, "n": len(ds), "of": len(per_ds),
+        rows.append({"function": "deconvolution", "metric": metric + label, "higher": higher, "n": len(ds), "of": len(per_ds),
                      "best_method": best, "best_value": best_on_same, "agent": agent, "oracle": oracle,
                      "wins": wins, "verdict": verdict(agent, best_on_same, higher)})
     return rows
@@ -175,6 +176,7 @@ def main() -> int:
     ap.add_argument("--svg-root", default="outputs/full_20260923")
     ap.add_argument("--celltype-root", default="outputs/full_20260923")
     ap.add_argument("--deconv-json")
+    ap.add_argument("--deconv-rule", default="l1", choices=["l1", "l2"])
     ap.add_argument("--svg-json")
     ap.add_argument("--sdd-json")
     ap.add_argument("--sdd-v3-json")
@@ -182,7 +184,9 @@ def main() -> int:
     ap.add_argument("--celltype-robustness-json", default="outputs/celltype_member_scores_20260925.json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
-    rows = (deconv_rows(REPO / a.deconv_root, _deconv_from_json(REPO / a.deconv_json) if a.deconv_json else None)
+    dlabel = "（L2 集成，事后采纳）" if (a.deconv_json and a.deconv_rule == "l2") else ""
+    rows = (deconv_rows(REPO / a.deconv_root, _deconv_from_json(REPO / a.deconv_json, a.deconv_rule) if a.deconv_json else None,
+                        dlabel)
             + svg_rows(REPO / a.svg_root, _svg_from_json(REPO / a.svg_json) if a.svg_json else None)
             + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None,
                        REPO / a.sdd_v3_json if a.sdd_v3_json else None,

@@ -99,6 +99,11 @@
   - 主表行仍取事先登记的首次运行，表下附注记。
 - **配对差值图**：`docs/tier2/headline_paired_differences.png`（`scripts/optimization/headline_figure.py`），逐数据集画出"智能体 − 论文最佳"，附均值、95% 自助法区间与判定线，可作为正文主图的候选。
 
+- **事后决定（2026-09-25，用户看过全部结果后破例，正文与补充材料中如实标注）**：
+  - 反卷积采纳 L2（按事先判准差 0.0010 未采纳）：PCC 达到、JSD 超过。
+  - 空间域识别采纳 v4（只取留一交叉验证选出的最佳单工具，多次重启共识后平滑）：0.5547，达到。
+  - 事先登记的结果（SpatialDWLS；v1–v3）在表与统计中并列保留。
+
 ## 5. 复现
 
 评估脚本见 `scripts/optimization/`（README 列出每个脚本对应的预注册、输入与输出）；总表由 `scripts/headline_table.py` 生成。

@@ -1,0 +1,8 @@
+{
+ "tools": [
+  "rctd",
+  "spatialdwls"
+ ],
+ "rule": "O1 L2: equal-weight ensemble of the top-k tools ranked by mean PCC - mean JSD, trained on all benchmark datasets",
+ "provenance": "prereg docs/tier2/prereg/deconv_ensemble_20260923.md (L2, 09-24 18:01); outputs/full_20260923_o1_deploy_l2.json. L2 missed its adoption criterion by 0.0010 (a clause written without tolerance) and was adopted on 2026-09-25 by the user's decision after seeing the results; disclosed as such."
+}

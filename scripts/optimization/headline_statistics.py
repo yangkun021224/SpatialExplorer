@@ -61,8 +61,18 @@ def deconv_rows():
     for metric, fname, method, higher in (("PCC", "PCC.csv", "Cell2location", True), ("JSD", "JS.csv", "SpatialDWLS", False)):
         per = pd.read_csv(base / fname).groupby("dataset")[method].mean()
         paper = {str(k): v for k, v in per.items()}
-        out.append(paired(f"Deconvolution {metric}: SpatialDWLS (agent default) vs {method}",
+        out.append(paired(f"Deconvolution {metric}: SpatialDWLS (preregistered default) vs {method}",
                           {k: v.get(metric) for k, v in ours.items()}, paper, higher))
+    # O1 L2 (RCTD + SpatialDWLS, leave-one-dataset-out), adopted by the user after the results on 2026-09-25
+    ens = ROOT / "outputs/full_20260923_o1_ensemble.json"
+    if ens.exists():
+        l2 = {k.replace("deconv_sb_dataset", ""): v["l2"] for k, v in json.loads(ens.read_text()).items()
+              if not v.get("l2", {}).get("missing")}
+        for metric, fname, method, higher in (("PCC", "PCC.csv", "Cell2location", True), ("JSD", "JS.csv", "SpatialDWLS", False)):
+            per = pd.read_csv(base / fname).groupby("dataset")[method].mean()
+            paper = {str(k): v for k, v in per.items()}
+            out.append(paired(f"Deconvolution {metric}: L2 ensemble (adopted post hoc) vs {method}",
+                              {k: v.get(metric) for k, v in l2.items()}, paper, higher))
     return out
 
 
