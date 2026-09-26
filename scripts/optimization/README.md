@@ -11,6 +11,7 @@
 | `o3_sdd_consensus_eval.py` | `docs/tier2/prereg/sdd_v2_consensus_20260923.md`（S4+ 留一供体为主表 v2 数，S3+ 照记）；`sdd_v3_deploy_pool_20260925.md`（v3） | `outputs/matrix/dlpfc*_visium/<工具>/rep0/{labels.npz,cell.json}` | `outputs/o3b_sdd_consensus{_标签}.json`；部署计划 `outputs/o3_sdd_plan{_标签}.json`（同一规则在全部 12 片上训练，只在被采纳时使用） |
 | `o3b_sdd_pool_driver.py` | 同上（O3b 扩池；计算预算：首片 5 次重启超过 30 分钟不入池） | — | `outputs/matrix/...`（按 v1 矩阵协议补跑扩池工具） |
 | `headline_figure.py` | — | `outputs/headline_statistics_20260924.json`（`headline_statistics.py` 写出，含逐数据集差值）、`outputs/celltype_member_scores_20260925.json` | `docs/tier2/headline_paired_differences.{png,pdf}`：主表各行逐数据集的"智能体 − 论文最佳"，附均值、95% 区间与判定线（只作描述） |
+| `leaderboard_position.py` | — | 各基准的逐方法逐数据集表、智能体各行的逐数据集结果 | `outputs/leaderboard_position_20260925.json`：智能体在各排行榜上的两两比较名次、比中位方法高多少、拿到的上限空间（只作描述） |
 | `retry_memcap_failures.py` | — | 某工具输出目录 | 把只因队列地址空间上限（MemoryError）失败的数据集移到一边，供 `--skip-done` 补跑；只看失败原因，不看分数 |
 | `lane_scheduler.py` | — | `$LANE_SCHEDULER_DIR/sched_queue.json` | 同目录的 `sched.log`、`sched_res.log`（逐 10 秒资源记录，落盘）、`sched_state.json` |
 
