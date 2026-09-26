@@ -92,6 +92,12 @@ if POOL:
     tools_avail = [t for t in tools_avail if t in wanted]
 SUFFIX = f"_{TAG}" if TAG else ""
 print(f"datasets: {len(per)}; tools with output on every dataset: {tools_avail}")
+# --dump-singles PATH: every tool's own (Kendall, auPRC) per dataset, as the reproduction check computes them
+# (per-tool numbers only; used by blind_selection_audit.py)
+if _arg("--dump-singles"):
+    Path(_arg("--dump-singles")).write_text(json.dumps(
+        {"complete_tools": tools_avail, "single": {ds: {t: list(v) for t, v in per[ds]["single"].items()} for ds in per}},
+        indent=1))
 PAPER_NAME = {"sparkx": "SPARK-X", "moran_i": "Moran's I", "spanve": "Spanve", "spatialde2": "SpatialDE2",
               "somde": "SOMDE", "scgco": "scGCO", "nnsvg": "nnSVG"}
 
