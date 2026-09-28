@@ -39,7 +39,13 @@ Five public benchmarks, each compared with its paper's best single method on the
 ## Robustness
 
 - **LLM calls**: a prompt of 20,000 characters or more is streamed, and a call cut off by the gateway (HTTP 524) is retried streamed. Short calls are unchanged.
-- **Memory**: the audit copies of the dataset loaded after the spatial-domain step are released (they pushed D1 past the 30 GB guard).
+- **Memory**:
+  - The audit copies of the dataset loaded after the spatial-domain step are released (they pushed D1 past the 30 GB guard).
+  - CellCharter's isolated-env worker frees each restart's copy (scvi-tools keeps every AnnData it was set up on) and reads the input per restart. On MOSTA (8,494 × 22,385, dense), where the baseline hit the 30 GB guard, the worker's peak falls to 8.4 GB. The tool, inputs, seeds and parameters are unchanged.
+- **Tools in their own environments**: STAMapper's venv (anndata 0.11) could not read a None in `.uns` written by the analysis env's anndata 0.12, which failed every STAMapper member on seqFISH+. It now reads X, obs and var without `.uns` when the normal read fails.
+- **Reports**:
+  - Each DLPFC run is scored against GraphST's 12-slice mean ARI 0.557217, the headline's value (it was a rounded 0.55).
+  - HER2ST F1 is scored against ConGI's ARI 0.153215 (Hu2024), which its report lacked.
 - **Image generation**: follows the gateway protocol (task polling; no quality field). The AI-illustrated panels can be drawn in a later pass with `scripts/generate_predicted_visuals.py`.
 - **Network**: the process inherits the machine's proxy settings; the helper that removed a proxy variable is gone.
 - **Tests**: 2530 pass.
@@ -50,3 +56,4 @@ Five public benchmarks, each compared with its paper's best single method on the
 - README and the reproduction guide still describe run19. The environment archive predates this version; see the exact package lists in `docs/env/`.
 - The full run19 baseline with this code (`outputs/final_19_benchmark_20260928`, images drawn afterwards) is in progress.
 - The AI-illustrated panels, to be drawn once the image gateway is stable.
+- CellCharter's labels vary between runs with the same seed (GPU nondeterminism). On HER2ST, 1 of 5 restarts came out identical across 3 runs; with PyTorch's deterministic mode, 5 of 5 did. Turning that mode on changes the numbers of the six datasets whose pool includes CellCharter (none is a headline row) and needs a rerun of those six. Owner's choice.
