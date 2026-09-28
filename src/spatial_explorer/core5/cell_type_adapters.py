@@ -271,6 +271,29 @@ def _filter_marker_dict_to_genes(
     return {label: genes_for_label for label, genes_for_label in filtered.items() if genes_for_label}
 
 
+# Runs inside the STAMapper venv (anndata 0.11.4). The analysis env's anndata 0.12 writes a None in .uns as
+# encoding 'null', which 0.11 has no reader for, so one None anywhere in .uns failed the whole read: on the
+# 2026-09-28 seqfish_plus_deconv run, uns['pca']['params']['mask_var'] (written by a PCA fallback) failed all
+# five members. STAMapper uses X, obs and var only; a file that reads normally is unaffected.
+_STAMAPPER_READ_SPATIAL = r'''
+def read_spatial_h5ad(path):
+    try:
+        return sc.read_h5ad(path)
+    except Exception as exc:
+        import anndata as ad
+        import h5py
+        try:
+            from anndata.io import read_elem
+        except ImportError:
+            from anndata.experimental import read_elem
+        with h5py.File(path, "r") as f:
+            x, obs, var = (read_elem(f[k]) for k in ("X", "obs", "var"))
+            obsm = {k: read_elem(f["obsm"][k]) for k in f["obsm"]} if "obsm" in f else {}
+        print(f"[stamapper] read {path} without .uns ({type(exc).__name__}: {str(exc)[:300]})", file=sys.stderr)
+        return ad.AnnData(X=x, obs=obs, var=var, obsm=obsm)
+'''
+
+
 def _build_stamapper_runner() -> str:
     return r'''
 from __future__ import annotations
@@ -289,6 +312,7 @@ import scanpy as sc
 def dense_matrix(x):
     return x.toarray() if hasattr(x, "toarray") else np.asarray(x)
 
+''' + _STAMAPPER_READ_SPATIAL + r'''
 
 def select_reference_variable_genes(reference, max_genes):
     if reference.n_vars <= max_genes:
@@ -311,7 +335,7 @@ sys.path.insert(0, str(source_root))
 from STAMapper import pipeline  # noqa: E402
 
 reference = sc.read_h5ad(payload["reference_h5ad"])
-spatial = sc.read_h5ad(payload["spatial_h5ad"])
+spatial = read_spatial_h5ad(payload["spatial_h5ad"])
 label_column = payload["label_column"]
 if label_column not in reference.obs:
     raise ValueError(f"reference h5ad missing label column: {label_column}")
