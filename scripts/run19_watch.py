@@ -10,7 +10,9 @@ the first slice instead of the last.
 Markers, and what their absence means:
   GRANULARITY_LADDER        the ladder never ran -- one granularity, not three
   LADDER_RUNG_PARTITIONS    rung partitions were not collected for pooling
-  SDD_RESTART               restarts did not run (or did not announce themselves)
+  SDD_RESTART / GRAPHST_RESTART
+                            restarts did not run (or did not announce themselves); the GraphST template, the only
+                            tool of the Visium plan since v4, prints GRAPHST_RESTART, the runner templates SDD_RESTART
   CONSENSUS_DOMAINS         no consensus column: the answer is a single tool again
   CONSENSUS_SKIPPED         the consensus refused -- fewer than three partitions
   CONSENSUS_DEGENERATE      linkage returned a different cluster count than asked
@@ -25,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("RUN19_OUT") or (ROOT / "outputs/final_19_benchmark"))
 
-WANT = ("GRANULARITY_LADDER", "LADDER_RUNG_PARTITIONS", "SDD_RESTART", "CONSENSUS_DOMAINS")
+WANT = ("GRANULARITY_LADDER", "LADDER_RUNG_PARTITIONS", ("SDD_RESTART", "GRAPHST_RESTART"), "CONSENSUS_DOMAINS")
 ALARM = ("CONSENSUS_SKIPPED", "CONSENSUS_DEGENERATE", "tool pool NOT derived")
 
 
@@ -83,7 +85,8 @@ def main() -> int:
     running = sorted(d.name for d in OUT.iterdir()
                      if d.is_dir() and not (OUT / f"{d.name}.DONE").exists())
     print(f"{OUT}\n  finished {len(keys)}  in flight {running}\n")
-    print(f"{'dataset':<32}" + "".join(f"{w.split('_')[0][:7]:>9}" for w in WANT) + "   alarms")
+    label = lambda w: (w[0] if isinstance(w, tuple) else w).split('_')[0][:7]
+    print(f"{'dataset':<32}" + "".join(f"{label(w):>9}" for w in WANT) + "   alarms")
     bad = 0
     for k in keys:
         d = OUT / k
@@ -91,7 +94,7 @@ def main() -> int:
                                   if (OUT / f"{k}.log").is_file() else "")
         marks = []
         for w in WANT:
-            n = len(re.findall(re.escape(w), blob))
+            n = sum(len(re.findall(re.escape(a), blob)) for a in (w if isinstance(w, tuple) else (w,)))
             marks.append(f"{n:>9}" if n else f"{'MISSING':>9}")
         alarms = [a for a in ALARM if a in blob]
         if any("MISSING" in m for m in marks) or alarms:
