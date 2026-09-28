@@ -183,3 +183,45 @@
   - Visium 部署计划改为 v4 在全部 12 片上的选择：GraphST 单工具，多次重启与多级阶梯的全部分区共识后平滑。
   - 打包文件 `resources/sdd/ensemble_plan_o3c.json` 相应更新。
 - 论文中写明：v4 是看过 v2、v3、v3a 结果后，经用户授权的事后规则。
+
+## 更正二（2026-09-27 21:20，GraphST 与 BenchmarkST 脚本逐项对照；写于运行任何对齐后的格子之前）
+
+**起因**：主表 SDD 的 v4（0.5547）离"超过"差 0.0075，而 v4 唯一的成员是 GraphST。
+- BASS 那次漏了"先对基准脚本"这一步，这次对 GraphST 补做。
+- 对照对象：BenchmarkST 的 `run_GraphST/tutorial.ipynb`（DLPFC 段）、`st_loading_utils.load_DLPFC` 和仓库自带的 GraphST 源码。
+- 依据只有脚本和源码，与分数无关。
+
+**逐项对照**：
+
+| 项 | 我们的封装（v4 所用） | BenchmarkST 脚本 / GraphST 包 | 结论 |
+|---|---|---|---|
+| GraphST 代码 | pip GraphST 1.1.1 | 仓库自带副本 | 相同（4 个源文件逐行一致） |
+| 训练用 spot | 只用有标注的 spot（151673 为 3611 个） | `load_DLPFC` 去掉无标注 spot | 相同（12 片 spot 数一致） |
+| K | 7 / 5 | 7 / 5 | 相同 |
+| 训练超参 | 包默认（600 轮、64 维、alpha 10、beta 1、10X 图 3 近邻） | 包默认 | 相同 |
+| 基因 | 去掉在少于 50 个 spot 中表达的基因（2026-05-29 建封装时加入，无记录的理由） | 全部基因 | **不同** |
+| 聚类前 PCA | 20 维，random_state = 重启种子 | 20 维，random_state = 42 | 名义不同，实际无影响：sklearn 1.8 在此形状下用 covariance_eigh，与种子无关（已核，逐位相同） |
+| mclust | EEE，set.seed(重启种子) | EEE，set.seed(2020)（`mclust_R` 默认） | **不同**：mclust 6.1.2 在 n > 2000 时用随机 2000 个点做层次聚类初始化，种子决定初始化 |
+| 平滑 | `refine_label` 50 近邻 | 同 | 相同 |
+| 训练种子 | 重启种子 0–4 | 41（20 次重复同一种子） | 协议差异，不改（见下） |
+
+**关于种子**：
+- 按代码，论文的 GraphST 数是种子 41 的结果：20 次重复都用 41，`fix_seed` 设了 cudnn 确定性。
+- 我们的矩阵协议用 0–4 五个重启种子，这是既定协议，不改；改成 41 等于挑种子。
+- 按我们的 5 次重启估计，单一种子下 12 片平均的标准差约 0.013。我们五次重启的平均 0.5505 与论文 0.5572 之差为 −0.0067，在一个标准差之内。
+
+**处理（事先定死）**：
+1. `baselines/runners/graphst_runner.py` 与智能体运行时的 GraphST 模板改为基准配置。
+   - 不过滤基因。
+   - 聚类前的 PCA 与 mclust 用 GraphST 包自己的固定种子（42、2020）；训练种子仍是重启种子。
+   - 旧配置可用环境变量完整复现：`SE_GRAPHST_MIN_CELLS=50 SE_GRAPHST_CLUSTER_SEEDS=restart`。
+2. 对齐后的 GraphST 以独立工具名 `graphst_bst` 在 DLPFC-12 上按同一矩阵协议重跑（重启种子 0–4，给定 K）。v4 的 `graphst` 格子保留不动。
+3. 复现核验：用旧配置的环境变量在 151508 上以种子 0 重跑，标签须与 v4 该格的 restart_0 逐个相同。不同就先查清再往下走。
+4. **v4b**：规则与 v4 完全相同（S4+，k = 1，留一供体，共识 + 平滑），只是池中 `graphst` 换成 `graphst_bst`。
+   - 命令：`o3_sdd_consensus_eval.py --final --pool graphst_bst,stagate,banksy,cellcharter,bass_bst --max-k 1 --tag v4b`，只算一次。
+5. **主表与部署（事先定死，与结果方向无关）**：
+   - 第 1 条已把运行时的 GraphST 对齐，而主表 SDD 行必须描述实际部署的智能体。所以**无论 v4b 高于还是低于 v4，主表 SDD 行都改报 v4b**，按主表规则判定。
+   - v4（0.5547）并列保留，标"GraphST 对齐前"；v1–v3 行不动。
+   - v4b 在全部 12 片上的选择若不是 GraphST，部署计划按该选择更新。
+   - 这是保真更正，不是规则变更：规则、池的其余成员、重启种子、判定线都不变。
+6. 预算同前：首片 5 次重启超过 1800 s 就不入池，其余切片每格 7200 s。
