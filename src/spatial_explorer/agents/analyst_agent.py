@@ -3488,12 +3488,10 @@ class AnalystAgent:
     }
 
     @staticmethod
-    def _cross_env_runner_direct_template(tool_id: str) -> str:
-        spec = AnalystAgent._CROSS_ENV_RUNNERS.get(tool_id)
-        if spec is None:
-            return ""
-        env_name, module_name, produced_col = spec
-        worker = (
+    def _cross_env_worker_source(module_name: str) -> str:
+        """The script the isolated env runs: every restart seed, all their labels to one csv."""
+        return (
+            "import gc\n"
             "import sys\n"
             "from pathlib import Path\n"
             "repo = Path(__REPO__)\n"
@@ -3504,21 +3502,55 @@ class AnalystAgent:
             "import pandas as pd\n"
             "from _common import set_seed\n"
             f"from {module_name} import run as _run\n"
-            "base = ad.read_h5ad(__INPUT__)\n"
             "cols = {}\n"
+            "obs_names = None\n"
             "for seed in __SEEDS__:\n"
+            "    a = None\n"
             "    try:\n"
             "        set_seed(seed)\n"
-            "        a = base.copy()\n"
+            # Each restart reads its own copy instead of copying one held for the whole
+            # run: on mosta_e105_cci the held copy kept 3 GB alive in the worker's
+            # steady state (7.4 GB between restarts, 11.2 GB peak, measured 2026-09-28).
+            # Reading the same file gives the same data.
+            "        a = ad.read_h5ad(__INPUT__)\n"
+            "        if obs_names is None:\n"
+            "            obs_names = a.obs_names.astype(str)\n"
             "        col, method = _run(a, n_clusters=__K__, seed=seed)\n"
             "        cols['restart_' + str(seed)] = a.obs[col].astype(str).to_numpy()\n"
             "        print('XENV_RESTART: seed=' + str(seed) + ' method=' + str(method), flush=True)\n"
             "    except Exception as e:\n"
             "        print('XENV_RESTART_FAIL: seed=' + str(seed) + ' ' + type(e).__name__ + ': ' + str(e), flush=True)\n"
+            # Empty the copy itself, not just the name: scvi-tools keeps every AnnData it
+            # was set up on in a class-level registry (SCVI._setup_adata_manager_store),
+            # so CellCharter's restarts each left a whole copy behind. On mosta_e105_cci
+            # (8494 x 22385, four dense float32 matrices, 3 GB a copy) that took the run
+            # past the 30 GB guard on 2026-09-28. The labels are taken before this and
+            # the next restart reads its own copy, so every restart gets the same input,
+            # seed and parameters as before.
+            "    finally:\n"
+            "        try:\n"
+            "            if a is not None:\n"
+            "                a.X = None\n"
+            "                for _store in (a.layers, a.obsm, a.obsp, a.varm):\n"
+            "                    for _k in list(_store.keys()):\n"
+            "                        del _store[_k]\n"
+            "                del a.raw\n"
+            "        except Exception:\n"
+            "            pass\n"
+            "        a = None\n"
+            "        gc.collect()\n"
             "if not cols:\n"
             "    raise SystemExit('every restart failed')\n"
-            "pd.DataFrame(cols, index=base.obs_names.astype(str)).to_csv(__OUTPUT__)\n"
+            "pd.DataFrame(cols, index=obs_names).to_csv(__OUTPUT__)\n"
         )
+
+    @staticmethod
+    def _cross_env_runner_direct_template(tool_id: str) -> str:
+        spec = AnalystAgent._CROSS_ENV_RUNNERS.get(tool_id)
+        if spec is None:
+            return ""
+        env_name, module_name, produced_col = spec
+        worker = AnalystAgent._cross_env_worker_source(module_name)
         return (
             f"# {tool_id} isolated-env runner template\n"
             f"# Runs baselines/runners/{module_name}.py inside the {env_name} conda env\n"
