@@ -1279,8 +1279,9 @@ def _sdd_targets_for_dataset(dataset_name: str | None):
         # CrossBenchmark block F — iSTBench multi-slice DLPFC.
         return {"ARI": (0.5184, "BANKSY"), "NMI": (0.6054, "STAligner")}
     if "dlpfc" in name:
-        # BenchmarkST single-slice DLPFC reference (Hu2024 leaderboard range).
-        return {"ARI": (0.55, "GraphST (BenchmarkST DLPFC)"),
+        # BenchmarkST DLPFC-12: GraphST's mean ARI and BASS's mean NMI over the 12 slices, the
+        # values the headline table compares against. The ARI was a rounded 0.55 until 2026-09-28.
+        return {"ARI": (0.557217, "GraphST (BenchmarkST DLPFC)"),
                 "NMI": (0.6425, "BASS (BenchmarkST DLPFC)")}
     if "starmap" in name:
         # BenchmarkST STARmap_20180505_BY3_1k (imaging, mouse brain).
