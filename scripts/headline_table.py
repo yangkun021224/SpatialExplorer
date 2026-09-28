@@ -10,6 +10,7 @@ Usage: python scripts/headline_table.py [--deconv-root DIR] [--svg-root DIR] [--
        [--deconv-json outputs/full_20260923_o1_ensemble.json] [--svg-json outputs/full_20260923_o2_svg_ensemble.json]
        [--sdd-json outputs/o3b_sdd_consensus.json] [--sdd-v3-json outputs/o3b_sdd_consensus_v3.json]
        [--sdd-v4-json outputs/o3b_sdd_consensus_v4.json] [--sdd-v4b-json outputs/o3b_sdd_consensus_v4b.json]
+       [--sdd-deployed-json outputs/sdd_deployed_path_20260927/results.json]
 The --*-json options take the agent's value from an adopted multi-tool configuration (its leave-one-out version)
 instead of the single-tool runs under --*-root.
 """
@@ -145,7 +146,7 @@ def celltype_robustness_note(scores_json: Path, best: float = 0.863) -> str | No
 
 
 def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None, v4_json: Path | None = None,
-             v4b_json: Path | None = None) -> list[dict]:
+             v4b_json: Path | None = None, deployed_json: Path | None = None) -> list[dict]:
     best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
     agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
     rows = [{"function": "spatial_domain_detection", "metric": "ARI (v1)", "higher": True, "n": 12, "of": 12,
@@ -177,6 +178,13 @@ def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None, v4_json: 
         rows.append({"function": "spatial_domain_detection", "metric": "ARI (v4b，事后规则 + GraphST 按基准脚本对齐)",
                      "higher": True, "n": len(per), "of": 12, "best_method": "GraphST", "best_value": best, "agent": v4b,
                      "oracle": None, "wins": None, "verdict": verdict(v4b, best, True)})
+    if deployed_json:  # the v4b plan as the agent runs it (ladder K-1/K/K+1, consensus, smoothing); prereg
+        # sdd_v3_deploy_pool_20260925, 部署路径评估: fixed in advance to be the SDD headline row either way
+        per = {s: r["consensus_domains"]["ari"] for s, r in json.loads(deployed_json.read_text(encoding="utf-8")).items()}
+        dep = statistics.mean(per.values())
+        rows.append({"function": "spatial_domain_detection", "metric": "ARI（部署路径，事后）", "higher": True,
+                     "n": len(per), "of": 12, "best_method": "GraphST", "best_value": best, "agent": dep,
+                     "oracle": None, "wins": None, "verdict": verdict(dep, best, True)})
     return rows
 
 
@@ -192,6 +200,7 @@ def main() -> int:
     ap.add_argument("--sdd-v3-json")
     ap.add_argument("--sdd-v4-json")
     ap.add_argument("--sdd-v4b-json")
+    ap.add_argument("--sdd-deployed-json")
     ap.add_argument("--celltype-robustness-json", default="outputs/celltype_member_scores_20260925.json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
@@ -202,7 +211,8 @@ def main() -> int:
             + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None,
                        REPO / a.sdd_v3_json if a.sdd_v3_json else None,
                        REPO / a.sdd_v4_json if a.sdd_v4_json else None,
-                       REPO / a.sdd_v4b_json if a.sdd_v4b_json else None))
+                       REPO / a.sdd_v4b_json if a.sdd_v4b_json else None,
+                       REPO / a.sdd_deployed_json if a.sdd_deployed_json else None))
     rows.append({"function": "cell_communication", "metric": "pathway F1", "verdict": "not comparable"})
     f = lambda v: f"{v:.4f}" if isinstance(v, (int, float)) else "—"
     lines = ["# 主结果总表：智能体 vs 论文最佳单方法", "",

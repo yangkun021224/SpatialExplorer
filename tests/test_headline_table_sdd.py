@@ -45,3 +45,13 @@ def test_v4b_row_follows_v4_and_marks_v4_as_before_alignment(tmp_path):
     assert rows[-2:] == ["ARI (v4，事后，GraphST 对齐前)", "ARI (v4b，事后规则 + GraphST 按基准脚本对齐)"]
     by = {r["metric"]: r for r in headline_table.sdd_rows(None, None, v4, v4b)}
     assert abs(by[rows[-1]]["agent"] - 0.54) < 1e-12 and by[rows[-1]]["verdict"] == "below"
+
+
+def test_deployed_path_row_reads_the_delivered_consensus(tmp_path):
+    slices = [f"s{i}" for i in range(12)]
+    dep = tmp_path / "results.json"
+    dep.write_text(json.dumps({s: {"consensus_domains": {"ari": 0.57}, "graphst_domains": {"ari": 0.10}} for s in slices}))
+    rows = headline_table.sdd_rows(None, None, None, None, dep)
+    row = rows[-1]
+    assert row["metric"] == "ARI（部署路径，事后）"
+    assert abs(row["agent"] - 0.57) < 1e-12 and row["n"] == 12 and row["verdict"] == "exceeds"

@@ -14,6 +14,7 @@
 | spatial_domain_detection | ARI (v3) | 12/12 | GraphST | 0.5572 | 0.5345 | 未达到 | — | — |
 | spatial_domain_detection | ARI (v4，事后，GraphST 对齐前) | 12/12 | GraphST | 0.5572 | 0.5547 | 达到 | — | — |
 | spatial_domain_detection | ARI (v4b，事后规则 + GraphST 按基准脚本对齐) | 12/12 | GraphST | 0.5572 | 0.5491 | 达到 | — | — |
+| spatial_domain_detection | ARI（部署路径，事后） | 12/12 | GraphST | 0.5572 | 0.5544 | 达到 | — | — |
 | cell_communication | pathway F1 | — | — | — | — | 不可比 | — | — |
 
 **细胞类型稳健性**（预注册 `celltype_robustness_20260925`；主表行仍取事先登记的 F 阶段运行）：

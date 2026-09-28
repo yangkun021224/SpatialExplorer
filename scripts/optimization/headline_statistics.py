@@ -94,6 +94,12 @@ def sdd_rows():
     if v4b.exists():
         rows.append(paired("SDD ARI: v4b (v4 rule, GraphST aligned to BenchmarkST's script) vs GraphST",
                            json.loads(v4b.read_text())["s4plus_donor"], paper))
+    dep = ROOT / "outputs/sdd_deployed_path_20260927/results.json"   # the v4b plan as the agent runs it (ladder)
+    if dep.exists():
+        per = {s: r["consensus_domains"]["ari"] for s, r in json.loads(dep.read_text()).items()}
+        if len(per) == 12:
+            rows.append(paired("SDD ARI: deployed path (v4b plan as the agent runs it: ladder K-1/K/K+1, consensus, "
+                               "smoothed) vs GraphST", per, paper))
     return rows
 
 

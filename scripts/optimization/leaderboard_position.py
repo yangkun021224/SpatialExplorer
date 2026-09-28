@@ -86,6 +86,11 @@ def sdd():
     table = ari[[str(s).startswith("DLPFC") for s in ari.index]].copy()
     table.index = [str(s).replace("DLPFC", "") for s in table.index]
     out = []
+    dep = ROOT / "outputs/sdd_deployed_path_20260927/results.json"   # the v4b plan as the agent runs it (ladder)
+    if dep.exists():
+        per = {s: r["consensus_domains"]["ari"] for s, r in json.loads(dep.read_text()).items()}
+        if len(per) == 12:
+            out.append(position("SDD ARI (deployed path, post hoc)", per, table.apply(pd.to_numeric, errors="coerce"), True))
     for tag, label in (("v4b", "SDD ARI (v4b, post hoc, GraphST aligned to BenchmarkST)"), ("v4", "SDD ARI (v4, post hoc)"),
                        ("v3", "SDD ARI (v3, preregistered)")):
         f = ROOT / f"outputs/o3b_sdd_consensus_{tag}.json"

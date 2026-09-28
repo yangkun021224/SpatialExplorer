@@ -130,6 +130,19 @@
   "verdict": "reaches"
  },
  {
+  "function": "spatial_domain_detection",
+  "metric": "ARI\uff08\u90e8\u7f72\u8def\u5f84\uff0c\u4e8b\u540e\uff09",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.5544164973039821,
+  "oracle": null,
+  "wins": null,
+  "verdict": "reaches"
+ },
+ {
   "function": "cell_communication",
   "metric": "pathway F1",
   "verdict": "not comparable"
