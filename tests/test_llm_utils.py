@@ -250,3 +250,26 @@ def test_streaming_can_be_switched_off(monkeypatch):
     resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "x" * 25000}])
     assert resp.choices[0].message.content == "plain answer"
     assert calls == [("https://p1.example", False)]
+
+
+def test_plain_call_cut_off_by_the_gateway_is_retried_streamed(monkeypatch):
+    """A short prompt can still run past the gateway's ~100 s limit at high reasoning effort (HTTP 524); the next
+    attempt at the same request streams."""
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.delenv("SE_LLM_STREAM_MIN_CHARS", raising=False)
+    calls, behaviour = _stream_harness(monkeypatch)
+    import litellm
+    plain = litellm.completion
+
+    def cut_off_first(**kwargs):
+        if not kwargs.get("stream") and kwargs["api_base"] == "https://p1.example":
+            calls.append((kwargs["api_base"], False))
+            raise RuntimeError("litellm.Timeout: OpenAIException - Error code: 524")
+        return plain(**kwargs)
+
+    monkeypatch.setattr(litellm, "completion", cut_off_first)
+    behaviour["https://p2.example"] = ["streamed ", "answer"]
+    resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "short prompt"}])
+    assert resp.choices[0].message.content == "streamed answer"
+    assert calls == [("https://p1.example", False), ("https://p2.example", True)]

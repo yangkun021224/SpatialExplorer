@@ -28,6 +28,10 @@ PY = "/home/indulge/envs/spatial-explorer/bin/python3"
 # reference directory, whose name is cited across docs/ as the run19 artifacts.
 # The .DONE markers live under it, so a fresh root also starts a fresh queue.
 OUT = Path(os.environ.get("RUN19_OUT") or (ROOT / "outputs/final_19_benchmark"))
+# Extra run_agent flags for every dataset, e.g. RUN19_EXTRA_ARGS="--no-predict-visual" to leave the AI-illustrated
+# panels to a later pass: they are drawn from the saved analysis_report.json after the analysis and report are
+# written, and nothing reads them back. Unset = the official configuration.
+EXTRA_ARGS = os.environ.get("RUN19_EXTRA_ARGS", "").split()
 
 HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
 RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
@@ -62,7 +66,8 @@ def ts() -> str:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    print(f"[{ts()}] RUN-19 OFFICIAL DRIVER START — {len(QUEUE)} datasets, serial MAX_PAR=1", flush=True)
+    print(f"[{ts()}] RUN-19 OFFICIAL DRIVER START — {len(QUEUE)} datasets, serial MAX_PAR=1"
+          + (f", extra args {EXTRA_ARGS}" if EXTRA_ARGS else ""), flush=True)
     for key, args in QUEUE:
         done = OUT / f"{key}.DONE"
         if done.exists():
@@ -71,7 +76,7 @@ def main() -> None:
         log = open(OUT / f"{key}.log", "w")
         env = {**os.environ, "PYTHONPATH": "src"}
         p = subprocess.Popen(
-            [PY, "run_agent.py", *args, "--output-dir", str(OUT / key)],
+            [PY, "run_agent.py", *args, *EXTRA_ARGS, "--output-dir", str(OUT / key)],
             stdout=log, stderr=subprocess.STDOUT, cwd=str(ROOT), env=env,
         )
         print(f"[{ts()}] LAUNCH {key} pid={p.pid}", flush=True)

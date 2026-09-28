@@ -232,6 +232,12 @@ def _completion_with_retry(
                     raise  # genuine 4xx / auth — don't waste other providers
                 if not is_failover_only:
                     cycle_had_retryable = True
+                # A plain call that the gateway cut off (HTTP 524, ~100 s) is long-running whatever its prompt size:
+                # on 2026-09-28 the step-5 interpretation (a ~2,000-character prompt at reasoning_effort=xhigh) hit it
+                # in D1. The next attempts at this request stream, which keeps the connection alive.
+                if not stream and ("524" in err_str or "timeout" in err_str or "timed out" in err_str):
+                    stream = True
+                    print("  [LLM] gateway timed out on a plain call: the next attempt streams this request")
                 kind = "bot-detect" if is_failover_only else type(e).__name__
                 more_providers = p_idx < len(pool) - 1
                 if more_providers:

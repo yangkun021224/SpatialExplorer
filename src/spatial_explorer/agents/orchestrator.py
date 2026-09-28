@@ -1675,6 +1675,12 @@ class Orchestrator:
                                     f"  [nclusters_drift] check skipped: "
                                     f"{type(e).__name__}: {e}"
                                 )
+                        # Each audit above loaded a full copy of the slice (1.9 GB on disk for DLPFC). As locals
+                        # of this loop they stayed alive through every later step; on 2026-09-28 they and the SVG
+                        # step's own copies pushed the D1 run past the 30 GB memory guard. Drop them here.
+                        _ad = _adb = _adv = _adata = _sp = None
+                        import gc as _gc_audit
+                        _gc_audit.collect()
                     else:
                         print(f"  [Context] Produced columns: {new_cols}")
                         kept = domain_context.get("latest_domain_col")
