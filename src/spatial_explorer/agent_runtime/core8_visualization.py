@@ -1286,6 +1286,14 @@ class Cartographer:
                 return build_overview_prompt(report, findings, tissue, self.views, fb)
             return build_focused_prompt(report, findings, view, tissue, fb)
 
+        # A later pass over a finished run (scripts/generate_predicted_visuals.py) keeps panels an earlier pass
+        # already drew, so only the failed ones cost another image request.
+        if out_path.exists() and os.getenv("SE_PREDICT_SKIP_EXISTING", "").strip().lower() in {"1", "true", "yes", "on"}:
+            res.update(status="ok", path=str(out_path), reused=True)
+            res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title, view.function,
+                                                           provider_start=provider_start)
+            res["consistent"] = None
+            return res
         rounds = self.cfg.refine_rounds if view.refine else 0
         prompt, ok = _prompt(), False
         for rnd in range(max(1, rounds + 1)):
