@@ -1287,6 +1287,9 @@ def _sdd_targets_for_dataset(dataset_name: str | None):
         # BenchmarkST STARmap_20180505_BY3_1k (imaging, mouse brain).
         # tier2 target-to-beat: STAGATE ARI 0.307. Only a verified ARI target exists.
         return {"ARI": (0.307, "STAGATE (BenchmarkST STARmap)")}
+    if name == "her2st_f1":
+        # Hu2024 reproducibility table, Her2tumorF1 (row sdd_hu2024_her2tumorf1). Only an ARI target exists.
+        return {"ARI": (0.153215, "ConGI (Hu2024 Her2tumorF1)")}
     return None
 
 

@@ -1,7 +1,8 @@
-"""Each DLPFC run's report and the headline table compare the agent against the same BenchmarkST numbers.
+"""Each run's report scores the agent against the same paper numbers as the headline and the target table.
 
-The report's ARI target was a rounded 0.55 while the headline used GraphST's 12-slice mean, 0.557217, so the
-per-slice deltas and the headline disagreed by 0.007 (found in the 2026-09-28 baseline summary)."""
+The DLPFC report's ARI target was a rounded 0.55 while the headline used GraphST's 12-slice mean, 0.557217, so
+the per-slice deltas and the headline disagreed by 0.007; her2st_f1 carried no target at all, though the target
+table has Hu2024's (both found in the 2026-09-28 baseline summary)."""
 from __future__ import annotations
 
 import contextlib
@@ -42,6 +43,9 @@ def test_dlpfc_targets_match_the_target_csv():
     if not p.is_file():
         pytest.skip("data/ is not part of a release checkout")
     rows = {r["target_id"]: r for r in csv.DictReader(p.open(encoding="utf-8"))}
-    target = _run_agent()._sdd_targets_for_dataset("dlpfc151507_visium")
-    assert target["ARI"][0] == float(rows["sdd_crossbenchmark_a_benchmarkst_ari"]["target_value"])
-    assert target["NMI"][0] == float(rows["sdd_crossbenchmark_b_benchmarkst_nmi"]["target_value"])
+    targets = _run_agent()._sdd_targets_for_dataset
+    assert targets("dlpfc151507_visium")["ARI"][0] == float(rows["sdd_crossbenchmark_a_benchmarkst_ari"]["target_value"])
+    assert targets("dlpfc151507_visium")["NMI"][0] == float(rows["sdd_crossbenchmark_b_benchmarkst_nmi"]["target_value"])
+    her2st = rows["sdd_hu2024_her2tumorf1"]
+    assert targets("her2st_f1") == {"ARI": (float(her2st["target_value"]), "ConGI (Hu2024 Her2tumorF1)")}
+    assert her2st["best_method"] == "ConGI" and her2st["metric"] == "ARI"
