@@ -382,3 +382,35 @@
   - stGRL 自报平均 0.5615，与 GraphST 同一水平。
   - 都没有可信且干净的增益。
 - **结论**：在现有证据下，没有外部工具能在盲态协议下可信地超过 GraphST。SDD 主表维持部署路径 0.5544（达到）。
+
+## 新工具 SpatialDG（2026-09-28 01:44，写于运行之前；用户 09-28 提供论文 bbag145、补充材料与代码，要求尝试，无效就删除）
+
+**依据**：
+- 论文 Methods 与补充 Table S1：SpatialDG 12 片平均 0.61，同表 GraphST 0.5475，与我们的 GraphST 同一水平，基线不偏低。
+- 官方脚本 `dlpfctest.py` 每个 epoch 对人工标注算 ARI，取最高的 epoch，本协议禁止。
+- 论文 Methods 描述的是不看真值的流程：固定训练，按重建损失早停，K-means。这里按论文 Methods 实现；论文没写的按代码。
+
+**盲态协议（事先定死）**：
+- **预处理**：
+  - 去掉在少于 100 个 spot 中表达的基因（代码）。
+  - Seurat v3 选 3000 个高变基因（论文）。
+  - 按文库大小归一到 1e4，log1p（论文写 log-transformed；代码无 log），再按基因缩放（不中心化、上限 10，代码的写法，保证 ZINB 的输入非负）。
+- **空间图**：
+  - 论文写明半径的意图是"恰好覆盖中心 spot 及其 6 个紧邻"，并与 STAGATE 的协议对齐。这里用第一圈邻居：半径 = 1.2 × 该片 spot 间距的中位数。
+  - 代码的 560 像素无法照搬：我们的 DLPFC 文件只有低分辨率坐标（间距约 6.2），没有全分辨率的缩放因子。
+  - 缺失的 `spatial_construct_graph1` 用代码里同义的 `spatial_construct_graph_radius`，与论文公式 (1) 一致。
+- **特征图**：余弦相似度 15 近邻（代码）。
+- **模型**：Spatial_GraST_DGI（128 / 64，dropout 0.1，对比维 128），DGI 数据增强比例 0.5（代码）。
+- **优化**：Adam，lr 1e-3、weight decay 1e-5（论文；代码为 3e-4、5e-4）。
+- **损失权重**：α 10、β 0.1、γ 0.1、δ 0.15（论文；代码 δ 0.3）。
+- **早停**：最多 200 个 epoch，按重建（ZINB）损失早停。论文未给耐心值，定为 20；取重建损失最低的 epoch 的嵌入。
+- **聚类**：K-means（K 给定，random_state = 重启种子）。
+- **其余**：重启种子 0–4，GPU；首片 5 次重启超过 1800 s 就不入池。
+
+**评估 v6**：v4 规则（留一供体选最佳单工具，全部重启分区共识后平滑，k = 1）。
+- 池：graphst_bst、spatialdg、banksy_paper、stagate、cellcharter、bass_bst。
+- 命令：`o3_sdd_consensus_eval.py --final --pool graphst_bst,spatialdg,banksy_paper,stagate,cellcharter,bass_bst --max-k 1 --tag v6`，只算一次。
+
+**采纳判准**：
+- 若 v6 ≥ v4b（0.5491）+ 0.005：接入运行时，部署计划改为 v6 在全部 12 片上的选择。主表 SDD 行改为 v6 计划的部署路径重放（逐折用各折自己的计划），无论高低。
+- 否则判为无效：按用户指示删除 SpatialDG 的全部接入（runner、代码副本、矩阵格子），只在本预注册中保留这段记录与结果。
