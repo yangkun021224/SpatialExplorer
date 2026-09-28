@@ -9,6 +9,7 @@ each dataset) is reported as an upper-bound column only.
 Usage: python scripts/headline_table.py [--deconv-root DIR] [--svg-root DIR] [--out docs/tier2/headline_table.md]
        [--deconv-json outputs/full_20260923_o1_ensemble.json] [--svg-json outputs/full_20260923_o2_svg_ensemble.json]
        [--sdd-json outputs/o3b_sdd_consensus.json] [--sdd-v3-json outputs/o3b_sdd_consensus_v3.json]
+       [--sdd-v4-json outputs/o3b_sdd_consensus_v4.json] [--sdd-v4b-json outputs/o3b_sdd_consensus_v4b.json]
 The --*-json options take the agent's value from an adopted multi-tool configuration (its leave-one-out version)
 instead of the single-tool runs under --*-root.
 """
@@ -143,7 +144,8 @@ def celltype_robustness_note(scores_json: Path, best: float = 0.863) -> str | No
             f"- {len(members)} 个单成员（单次运行）：{statistics.mean(members):.4f}{sd}，范围 {min(members):.4f}–{max(members):.4f}。")
 
 
-def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None, v4_json: Path | None = None) -> list[dict]:
+def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None, v4_json: Path | None = None,
+             v4b_json: Path | None = None) -> list[dict]:
     best = 0.557217   # BenchmarkST DLPFC-12 GraphST mean ARI (data/targets/sdd/sdd_target_to_beat.csv)
     agent = 0.4502    # frozen v1 (docs/tier2/SDD_DLPFC12_FINAL.md, truth-K)
     rows = [{"function": "spatial_domain_detection", "metric": "ARI (v1)", "higher": True, "n": 12, "of": 12,
@@ -164,9 +166,17 @@ def sdd_rows(v2_json: Path | None = None, v3_json: Path | None = None, v4_json: 
     if v4_json:   # v4: user-authorised post hoc rule (k = 1: best single tool by LODO, restart consensus + smoothing)
         per = json.loads(v4_json.read_text(encoding="utf-8"))["s4plus_donor"]
         v4 = statistics.mean(per.values())
-        rows.append({"function": "spatial_domain_detection", "metric": "ARI (v4，事后)", "higher": True, "n": len(per),
-                     "of": 12, "best_method": "GraphST", "best_value": best, "agent": v4, "oracle": None,
+        rows.append({"function": "spatial_domain_detection",
+                     "metric": "ARI (v4，事后，GraphST 对齐前)" if v4b_json else "ARI (v4，事后)", "higher": True,
+                     "n": len(per), "of": 12, "best_method": "GraphST", "best_value": best, "agent": v4, "oracle": None,
                      "wins": None, "verdict": verdict(v4, best, True)})
+    if v4b_json:  # v4b: the v4 rule with GraphST run under BenchmarkST's script (prereg sdd_v3_deploy_pool_20260925,
+        # correction 2); fixed in advance to be the row for the deployed agent whichever way it moved
+        per = json.loads(v4b_json.read_text(encoding="utf-8"))["s4plus_donor"]
+        v4b = statistics.mean(per.values())
+        rows.append({"function": "spatial_domain_detection", "metric": "ARI (v4b，事后规则 + GraphST 按基准脚本对齐)",
+                     "higher": True, "n": len(per), "of": 12, "best_method": "GraphST", "best_value": best, "agent": v4b,
+                     "oracle": None, "wins": None, "verdict": verdict(v4b, best, True)})
     return rows
 
 
@@ -181,6 +191,7 @@ def main() -> int:
     ap.add_argument("--sdd-json")
     ap.add_argument("--sdd-v3-json")
     ap.add_argument("--sdd-v4-json")
+    ap.add_argument("--sdd-v4b-json")
     ap.add_argument("--celltype-robustness-json", default="outputs/celltype_member_scores_20260925.json")
     ap.add_argument("--out", default="docs/tier2/headline_table.md")
     a = ap.parse_args()
@@ -190,7 +201,8 @@ def main() -> int:
             + svg_rows(REPO / a.svg_root, _svg_from_json(REPO / a.svg_json) if a.svg_json else None)
             + celltype_rows(REPO / a.celltype_root) + sdd_rows(REPO / a.sdd_json if a.sdd_json else None,
                        REPO / a.sdd_v3_json if a.sdd_v3_json else None,
-                       REPO / a.sdd_v4_json if a.sdd_v4_json else None))
+                       REPO / a.sdd_v4_json if a.sdd_v4_json else None,
+                       REPO / a.sdd_v4b_json if a.sdd_v4b_json else None))
     rows.append({"function": "cell_communication", "metric": "pathway F1", "verdict": "not comparable"})
     f = lambda v: f"{v:.4f}" if isinstance(v, (int, float)) else "—"
     lines = ["# 主结果总表：智能体 vs 论文最佳单方法", "",

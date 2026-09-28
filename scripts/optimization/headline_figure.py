@@ -23,7 +23,7 @@ ROWS = [   # (prefix of the statistics row, panel title)
     ("SVG auPRC", "SVG, auPRC: R3 vs SPARK-X"),
     ("Deconvolution PCC: L2", "Deconvolution, PCC: L2 ensemble RCTD+SpatialDWLS (adopted post hoc) vs Cell2location"),
     ("Deconvolution JSD: L2", "Deconvolution, JSD (sign flipped): L2 ensemble (adopted post hoc) vs SpatialDWLS"),
-    ("SDD ARI: v4", "Spatial domains, ARI: v4 best single tool by LODO, smoothed (post hoc) vs GraphST"),
+    ("SDD ARI: v4b", "Spatial domains, ARI: v4b = v4 rule with GraphST aligned to BenchmarkST's script (post hoc) vs GraphST"),
 ]
 
 

@@ -3039,7 +3039,8 @@ def _main_body(args, ds, output_dir):
                             **(_benchmark_targets_for_dataset(args.dataset) or {})} or None
                 _fig = enrich_outputs_with_figures(
                     output_dir, gt_col=_gt_col, targets=_targets, run_vlm=True,
-                    report=_rep["report"])
+                    report=_rep["report"],
+                    delivered_domain_col=getattr(report, "delivered_domain_col", None))
                 _benchmark_metrics = _fig.get("benchmark_metrics", []) or []
                 print(f"  [Core8] figures: overviews={len(_fig.get('overviews') or [])} "
                       f"qc={len(_fig.get('qc') or [])} svg={len(_fig.get('svg') or [])} "

@@ -351,6 +351,9 @@ class AnalysisReport:
     # Per-partition verdicts from the label-free control test, for every column
     # the run puts forward -- not only the selected one.
     partition_verdicts: dict | None = None
+    # The domain column the run hands on, so a report scores that column instead
+    # of re-deriving the choice.
+    delivered_domain_col: str | None = None
 
     @property
     def success_rate(self) -> float:
@@ -430,6 +433,8 @@ class AnalysisReport:
             d["domain_count_provenance"] = self.domain_count_provenance
         if self.partition_verdicts is not None:
             d["partition_verdicts"] = self.partition_verdicts
+        if self.delivered_domain_col is not None:
+            d["delivered_domain_col"] = self.delivered_domain_col
         return d
 
 
@@ -1512,10 +1517,12 @@ class Orchestrator:
                             except Exception as _bio_e:
                                 print(f"  [Context] biology selection skipped: "
                                       f"{type(_bio_e).__name__}: {_bio_e}")
+                        _plan_col = (None if canonical_col
+                                     else self._plan_consensus_col(new_cols, platform_context))
                         best = (
                             canonical_col
                             if canonical_col
-                            else self._select_best_domain_col(
+                            else _plan_col or self._select_best_domain_col(
                                 new_cols, sr.findings,
                                 platform_context=platform_context,
                                 col_pas=_col_pas or None,
@@ -1524,12 +1531,15 @@ class Orchestrator:
                             )
                         )
                         domain_context["latest_domain_col"] = best
+                        report.delivered_domain_col = best
                         print(f"  [Context] Produced columns: {new_cols}")
                         if _col_pas:
                             print("  [Context] domain PAS (lower=better): "
                                   + ", ".join(f"{c}={_col_pas[c]:.3f}"
                                               for c in _col_pas))
-                        print(f"  [Context] Best domain col: '{best}'")
+                        print(f"  [Context] Best domain col: '{best}'"
+                              + (" (the adopted SDD plan's consensus is the deliverable)"
+                                 if _plan_col else ""))
                         # Surface the CHOSEN column's blind PAS (GT-free spatial coherence) into the
                         # step findings so score_function_confidence can calibrate SDD confidence on
                         # it — turning "reflects that it ran" into "reflects whether it's reliable".
@@ -2540,6 +2550,26 @@ class Orchestrator:
                 cols.append(name)
 
         return cols
+
+    @staticmethod
+    def _plan_consensus_col(cols: list[str], platform_context=None) -> str | None:
+        """Under an adopted SDD plan the deliverable is the plan's consensus.
+
+        The plan's rule is the consensus of the tool's restart partitions, smoothed
+        (prereg sdd_v3_deploy_pool_20260925, v4 / v4b), and that is what the headline
+        scores. The step also leaves each tool's own column behind, which for GraphST
+        is its PAS-best restart; re-selecting among them by PAS would put back the
+        best-of-5 that prereg pool_the_restarts removed. On 151673 on 2026-09-27 a
+        0.001 marker-agreement tie-break handed on that restart instead of the
+        consensus. No plan, or no consensus column: None, and the usual selection runs.
+        """
+        if "consensus_domains" not in cols:
+            return None
+        try:
+            from spatial_explorer.agents.analyst_agent import AnalystAgent
+            return "consensus_domains" if AnalystAgent._sdd_plan(platform_context) else None
+        except Exception:
+            return None
 
     @staticmethod
     def _select_best_domain_col(

@@ -90,6 +90,10 @@ def sdd_rows():
     if v4.exists():
         rows.append(paired("SDD ARI: v4 (post hoc, best single tool, smoothed) vs GraphST",
                            json.loads(v4.read_text())["s4plus_donor"], paper))
+    v4b = ROOT / "outputs/o3b_sdd_consensus_v4b.json"   # v4 with GraphST under BenchmarkST's script (correction 2)
+    if v4b.exists():
+        rows.append(paired("SDD ARI: v4b (v4 rule, GraphST aligned to BenchmarkST's script) vs GraphST",
+                           json.loads(v4b.read_text())["s4plus_donor"], paper))
     return rows
 
 

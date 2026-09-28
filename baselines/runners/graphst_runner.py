@@ -28,6 +28,16 @@ from _common import (
 )
 
 
+def _config() -> tuple[int, bool]:
+    """BenchmarkST's run_GraphST configuration, which is the GraphST package's own path (2026-09-27; prereg
+    sdd_v3_deploy_pool_20260925, correction 2): every gene, and the package's fixed PCA / mclust seeds (42, 2020)
+    with only the training seed following the restart. The earlier wrapper (genes in >= 50 spots, restart seed
+    everywhere) is reproduced by SE_GRAPHST_MIN_CELLS=50 SE_GRAPHST_CLUSTER_SEEDS=restart."""
+    min_cells = int(os.environ.get("SE_GRAPHST_MIN_CELLS", "0"))
+    restart_seeds = os.environ.get("SE_GRAPHST_CLUSTER_SEEDS", "package").strip().lower() == "restart"
+    return min_cells, restart_seeds
+
+
 def run(adata, n_clusters: int, seed: int):
     import scanpy as sc
     import torch
@@ -35,8 +45,11 @@ def run(adata, n_clusters: int, seed: int):
     from GraphST import GraphST
     from GraphST.utils import clustering
 
+    min_cells, restart_seeds = _config()
+    pca_seed, mclust_seed = (seed, seed) if restart_seeds else (42, 2020)
     adata_gst = ensure_raw_counts(adata)
-    sc.pp.filter_genes(adata_gst, min_cells=50)
+    if min_cells > 0:
+        sc.pp.filter_genes(adata_gst, min_cells=min_cells)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[GraphST] device={device}, n_obs={adata_gst.n_obs}, "
@@ -57,7 +70,7 @@ def run(adata, n_clusters: int, seed: int):
         from sklearn.decomposition import PCA
         from GraphST.utils import refine_label
 
-        pca = PCA(n_components=20, random_state=seed)
+        pca = PCA(n_components=20, random_state=pca_seed)
         adata_gst.obsm["emb_pca"] = pca.fit_transform(
             adata_gst.obsm["emb"].copy()
         )
@@ -65,7 +78,7 @@ def run(adata, n_clusters: int, seed: int):
             adata_gst.obsm["emb_pca"],
             list(adata_gst.obs_names),
             n_clusters=n_clusters,
-            seed=seed,
+            seed=mclust_seed,
             model_name="EEE",
         )
         adata_gst.obs["domain"] = labels_series.astype(str).values

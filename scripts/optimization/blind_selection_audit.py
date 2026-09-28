@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PAPER_NAME = {"sparkx": "SPARK-X", "moran_i": "Moran's I", "spanve": "Spanve", "scgco": "scGCO",
               "cell2location": "Cell2location", "spatialdwls": "SpatialDWLS", "rctd": "RCTD", "stride": "STRIDE",
               "tangram": "Tangram", "graphst": "GraphST", "stagate": "STAGATE", "sedr": "SEDR", "spagcn": "SpaGCN",
-              "deepst": "DeepST", "banksy": "BANKSY", "novae": "Novae", "cellcharter": "CellCharter", "bass_bst": "BASS"}
+              "deepst": "DeepST", "banksy": "BANKSY", "novae": "Novae", "cellcharter": "CellCharter", "bass_bst": "BASS",
+              "graphst_bst": "GraphST"}
 
 
 def audit(name, scores: dict, folds: dict, paper: dict, paper_best: str, higher=True, paper_all: dict | None = None):
@@ -105,8 +106,14 @@ def sdd():
     a = json.loads((ROOT / "outputs/o3b_sdd_consensus_v3a.json").read_text())["restart_ari"]
     ra = {t: v for t, v in u.items() if t != "bass"}
     ra["bass_bst"] = a["bass_bst"]
+    pools = [("SDD ARI (single run of the chosen tool)", ra)]
+    b = ROOT / "outputs/o3b_sdd_consensus_v4b.json"   # GraphST aligned to BenchmarkST's script (correction 2)
+    if b.exists():
+        rb = {t: v for t, v in ra.items() if t != "graphst"}
+        rb["graphst_bst"] = json.loads(b.read_text())["restart_ari"]["graphst_bst"]
+        pools = [("SDD ARI (single run, GraphST aligned to BenchmarkST; deployed)", rb),
+                 ("SDD ARI (single run, GraphST before alignment)", ra)]
     slices = sorted(next(iter(ra.values())))
-    scores = {s: {t: ra[t][s] for t in ra} for s in slices}
     ari = pd.read_excel(ROOT / "data/benchmarks/benchmarkst/metrics/BenchmarkST_ALL_metrics_clean.xlsx", sheet_name="ARI")
     ari = ari.rename(columns={ari.columns[0]: "slice"}).set_index("slice")
     paper = {s: float(ari.loc[f"DLPFC{s}", "GraphST"]) for s in slices}
@@ -114,7 +121,8 @@ def sdd():
     donor = lambda s: "Br5292" if s < "151600" else "Br5595" if s < "151673" else "Br8100"
     folds = {dn: ([s for s in slices if donor(s) != dn], [s for s in slices if donor(s) == dn])
              for dn in ("Br5292", "Br5595", "Br8100")}
-    return [audit("SDD ARI (single run of the chosen tool)", scores, folds, paper, "GraphST", True, paper_all)]
+    return [audit(name, {s: {t: pool[t][s] for t in pool} for s in slices}, folds, paper, "GraphST", True, paper_all)
+            for name, pool in pools]
 
 
 def main():

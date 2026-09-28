@@ -19,10 +19,13 @@
 - `o1_deconv_ensemble.py`、`o2_svg_ensemble.py`、`o3_sdd_consensus_eval.py` 默认只算逐工具分数（复现检查）；集成、L1、R0–R3、S3+ / S4+ 要显式加 `--final`，只在工具池各车道都跑完后运行一次（2026-09-24 更正：此前复现检查会顺带算出集成分数，见两份预注册的更正条）。
 - `o3_sdd_consensus_eval.py` 不加 `--pool` 时，把 12 片齐全的工具全部入池。BASS、CellCharter 补齐后就会自动进池，所以 v2 要显式带上它的 7 个工具才能复现：
   `--final --pool banksy,deepst,graphst,novae,sedr,spagcn,stagate`。v3 主池：`--pool graphst,stagate,banksy,cellcharter,bass --tag v3`。
+  v4（事后，k = 1）：`--pool graphst,stagate,banksy,cellcharter,bass_bst --max-k 1 --tag v4`；v4b 把 `graphst` 换成按 BenchmarkST 脚本对齐的
+  `graphst_bst`（`baselines/runners/graphst_bst_runner.py`；旧封装用 `SE_GRAPHST_MIN_CELLS=50 SE_GRAPHST_CLUSTER_SEEDS=restart` 复现）。
 - 反卷积集成与智能体共用 `src/spatial_explorer/core5/deconvolution_ensemble.py`（智能体里用 `SPATIAL_EXPLORER_DECONV_ENSEMBLE_TOOLS` 打开）。
 - 打分：反卷积 `core5/deconvolution_metrics.score_spatialbenchmarking_prediction`；SVG `core5/svg_metrics`（与论文评估 notebook 一致，
   SPARK-X、Moran's I 与论文逐数据集复现到 0.0000）；SDD 为对 `original_domain` 的 ARI，共识算法与 `AnalystAgent._consensus_domain_lines` 相同。
 - `headline_table.py --deconv-json / --svg-json / --sdd-json` 读上面三个 JSON 生成总表（只有被采纳的配置才传入）。
+  SDD 另有 `--sdd-v3-json / --sdd-v4-json / --sdd-v4b-json`，各成一行。
 
 ## 为什么要有 `lane_scheduler.py`
 

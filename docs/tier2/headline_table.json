@@ -105,13 +105,26 @@
  },
  {
   "function": "spatial_domain_detection",
-  "metric": "ARI (v4\uff0c\u4e8b\u540e)",
+  "metric": "ARI (v4\uff0c\u4e8b\u540e\uff0cGraphST \u5bf9\u9f50\u524d)",
   "higher": true,
   "n": 12,
   "of": 12,
   "best_method": "GraphST",
   "best_value": 0.557217,
   "agent": 0.5546781452970584,
+  "oracle": null,
+  "wins": null,
+  "verdict": "reaches"
+ },
+ {
+  "function": "spatial_domain_detection",
+  "metric": "ARI (v4b\uff0c\u4e8b\u540e\u89c4\u5219 + GraphST \u6309\u57fa\u51c6\u811a\u672c\u5bf9\u9f50)",
+  "higher": true,
+  "n": 12,
+  "of": 12,
+  "best_method": "GraphST",
+  "best_value": 0.557217,
+  "agent": 0.5491148453961142,
   "oracle": null,
   "wins": null,
   "verdict": "reaches"

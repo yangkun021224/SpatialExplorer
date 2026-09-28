@@ -662,8 +662,12 @@ def generate_cci_heatmap(out_dir) -> list[str]:
     return paths
 
 
-def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, marker_panel=None) -> tuple[list[str], list[dict]]:
+def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, marker_panel=None,
+                                   delivered_col=None) -> tuple[list[str], list[dict]]:
     """Score agent domain columns vs GT (ARI/NMI) + comparison/metric figures.
+
+    ``delivered_col``: the column the run handed on (AnalysisReport.delivered_domain_col). When it
+    is among the scored columns it is the reported one; otherwise the live selection is mirrored.
 
     Returns (figure_paths, metric_records). ``targets`` is an optional dict like
     ``{"ARI": (0.5184, "BANKSY"), "NMI": (0.6054, "STAligner")}``. Never raises.
@@ -767,7 +771,10 @@ def compute_sdd_metric_and_figures(adata_path, out_dir, gt_col, targets=None, ma
         # winner — the live DLPFC-151673 lesson). Biology is gated (markers present + K fits the
         # panel). GT (ARI/NMI) only SCORES the blindly chosen column. See biology_validation.md.
         best, selection_basis = oracle, "ari_best_no_pas_fallback"
-        if xy is not None:
+        _delivered = eval_df[eval_df["column"] == delivered_col] if delivered_col else eval_df.iloc[:0]
+        if len(_delivered):
+            best, selection_basis = _delivered.iloc[0], "pipeline_delivered"
+        elif xy is not None:
             try:
                 import numpy as _np
                 from spatial_explorer.ground_truth import compute_pas
@@ -2074,7 +2081,7 @@ def _interleave_main_notebook(nb_path: Path, figs_by_function: dict, vlm_by_func
 
 def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: dict | None = None,
                                 run_vlm: bool = False, model: str | None = None,
-                                report: dict | None = None) -> dict:
+                                report: dict | None = None, delivered_domain_col: str | None = None) -> dict:
     """Generate the full figure set, inject into sub + main notebooks, score SDD,
     and (optionally) add VLM 'Visual Evidence' descriptions of the figures.
 
@@ -2093,7 +2100,8 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             result["svg"] = generate_svg_spatial_grid(adata_cache, out_dir)
             result["extra"] = generate_extra_figures(adata_cache, out_dir)
             result["advanced"] = generate_advanced_figures(adata_cache, out_dir)
-            sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets)
+            sdd_figs, metrics = compute_sdd_metric_and_figures(adata_cache, out_dir, gt_col, targets,
+                                                               delivered_col=delivered_domain_col)
             result["sdd"] = sdd_figs
             # SVG real-data metric: downstream clustering ARI on the top SVG genes vs the
             # same GT layers (Genome Biology 2025 real-data track; direct Kendall is sim-only).

@@ -4482,7 +4482,16 @@ class AnalystAgent:
                 "    else:\n"
                 "        adata_gst.X = np.expm1(adata_gst.X)\n"
                 "    print('[GraphST] WARNING: no raw counts found, using expm1 approximation')\n\n"
-                "sc.pp.filter_genes(adata_gst, min_cells=50)\n"
+                # BenchmarkST's run_GraphST configuration, which is the GraphST package's
+                # own path (prereg sdd_v3_deploy_pool_20260925, correction 2): every gene,
+                # and PCA / mclust with the package's fixed seeds 42 / 2020 -- only the
+                # training seed follows the restart. Same as baselines/runners/graphst_runner;
+                # the earlier settings: SE_GRAPHST_MIN_CELLS=50 SE_GRAPHST_CLUSTER_SEEDS=restart.
+                "import os as _gst_os\n"
+                "_gst_min_cells = int(_gst_os.getenv('SE_GRAPHST_MIN_CELLS', '0'))\n"
+                "if _gst_min_cells > 0:\n"
+                "    sc.pp.filter_genes(adata_gst, min_cells=_gst_min_cells)\n"
+                "_gst_restart_cluster_seeds = _gst_os.getenv('SE_GRAPHST_CLUSTER_SEEDS', 'package').strip().lower() == 'restart'\n"
                 "device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')\n"
                 "n_clusters = 7\n"
                 "# Stage-C autonomous improvement (2026-06-18): GraphST is HIGH-VARIANCE\n"
@@ -4519,8 +4528,8 @@ class AnalystAgent:
                 "        torch.backends.cudnn.deterministic = True; torch.backends.cudnn.benchmark = False\n"
                 "        _ag = _gst_base.copy()\n"
                 "        _ag = GraphST.GraphST(adata=_ag, device=device, random_seed=_seed).train()\n"
-                "        _ag.obsm['emb_pca'] = PCA(n_components=20, random_state=_seed).fit_transform(_ag.obsm['emb'].copy())\n"
-                "        _lab = mclust_via_subprocess(_ag.obsm['emb_pca'], list(_ag.obs_names), n_clusters=n_clusters, seed=_seed, model_name='EEE')\n"
+                "        _ag.obsm['emb_pca'] = PCA(n_components=20, random_state=(_seed if _gst_restart_cluster_seeds else 42)).fit_transform(_ag.obsm['emb'].copy())\n"
+                "        _lab = mclust_via_subprocess(_ag.obsm['emb_pca'], list(_ag.obs_names), n_clusters=n_clusters, seed=(_seed if _gst_restart_cluster_seeds else 2020), model_name='EEE')\n"
                 "        _ag.obs['domain'] = _lab.astype(str).values\n"
                 "        _ag.obs['domain'] = refine_label(_ag, radius=50, key='domain')\n"
                 "        _labels = _ag.obs['domain'].astype(str).values\n"

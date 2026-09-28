@@ -86,7 +86,8 @@ def sdd():
     table = ari[[str(s).startswith("DLPFC") for s in ari.index]].copy()
     table.index = [str(s).replace("DLPFC", "") for s in table.index]
     out = []
-    for tag, label in (("v4", "SDD ARI (v4, post hoc)"), ("v3", "SDD ARI (v3, preregistered)")):
+    for tag, label in (("v4b", "SDD ARI (v4b, post hoc, GraphST aligned to BenchmarkST)"), ("v4", "SDD ARI (v4, post hoc)"),
+                       ("v3", "SDD ARI (v3, preregistered)")):
         f = ROOT / f"outputs/o3b_sdd_consensus_{tag}.json"
         if f.exists():
             out.append(position(label, json.loads(f.read_text())["s4plus_donor"], table.apply(pd.to_numeric, errors="coerce"), True))
