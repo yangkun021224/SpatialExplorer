@@ -172,3 +172,81 @@ def test_llm_call_json_forwards_model_and_provider_start(monkeypatch):
     assert captured["provider_start"] == 3
     assert llm_utils.os.environ["ANTHROPIC_MODEL"] == "outer-model"
     assert llm_utils.os.environ["SE_API_PROVIDER_START"] == "7"
+
+
+def _stream_harness(monkeypatch, providers=("https://p1.example", "https://p2.example")):
+    """Fake litellm: plain calls return one response; stream=True yields text chunks; the chunk builder joins them."""
+    from types import SimpleNamespace
+
+    import litellm
+
+    for i, base in enumerate(providers, start=1):
+        monkeypatch.setenv(f"SE_API_{i}_BASE", base)
+        monkeypatch.setenv(f"SE_API_{i}_KEY", f"k{i}")
+    calls = []
+    behaviour = {}                                 # base -> list of chunk texts, or an Exception raised mid-stream
+
+    def fake_completion(**kwargs):
+        calls.append((kwargs["api_base"], bool(kwargs.get("stream"))))
+        if not kwargs.get("stream"):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="plain answer"),
+                                                            finish_reason="stop")])
+        plan = behaviour[kwargs["api_base"]]
+
+        def gen():
+            for piece in plan:
+                if isinstance(piece, Exception):
+                    raise piece
+                yield piece
+        return gen()
+
+    def fake_builder(chunks, messages=None):
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="".join(chunks)),
+                                                        finish_reason="stop")])
+
+    monkeypatch.setattr(litellm, "completion", fake_completion)
+    monkeypatch.setattr(litellm, "stream_chunk_builder", fake_builder)
+    return calls, behaviour
+
+
+def test_short_prompt_keeps_the_plain_call(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.delenv("SE_LLM_STREAM_MIN_CHARS", raising=False)
+    calls, _ = _stream_harness(monkeypatch)
+    resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "short"}])
+    assert resp.choices[0].message.content == "plain answer"
+    assert calls == [("https://p1.example", False)]
+
+
+def test_long_prompt_is_streamed_and_reassembled(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.delenv("SE_LLM_STREAM_MIN_CHARS", raising=False)
+    calls, behaviour = _stream_harness(monkeypatch)
+    behaviour["https://p1.example"] = ["This step ", "computes ", "domains."]
+    resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "x" * 25000}])
+    assert resp.choices[0].message.content == "This step computes domains."
+    assert calls == [("https://p1.example", True)]
+
+
+def test_broken_stream_drops_the_partial_text_and_fails_over(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.delenv("SE_LLM_STREAM_MIN_CHARS", raising=False)
+    calls, behaviour = _stream_harness(monkeypatch)
+    behaviour["https://p1.example"] = ["half an ans", ConnectionError("connection reset by peer")]
+    behaviour["https://p2.example"] = ["complete answer"]
+    resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "x" * 25000}])
+    assert resp.choices[0].message.content == "complete answer"
+    assert calls == [("https://p1.example", True), ("https://p2.example", True)]
+
+
+def test_streaming_can_be_switched_off(monkeypatch):
+    import spatial_explorer.agents.llm_utils as llm_utils
+
+    monkeypatch.setenv("SE_LLM_STREAM_MIN_CHARS", "off")
+    calls, _ = _stream_harness(monkeypatch)
+    resp = llm_utils._completion_with_retry(model="m", messages=[{"role": "user", "content": "x" * 25000}])
+    assert resp.choices[0].message.content == "plain answer"
+    assert calls == [("https://p1.example", False)]

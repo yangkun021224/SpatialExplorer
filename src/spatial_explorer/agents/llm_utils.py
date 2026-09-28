@@ -104,6 +104,46 @@ def _load_provider_pool(provider_start: int | None = None) -> list[dict]:
     return pool
 
 
+def _stream_min_chars() -> int | None:
+    """Prompt size (characters) from which a call is streamed; None = never.
+
+    With reasoning_effort=xhigh a ~32,000-character prompt took 97 s to answer unstreamed on 2026-09-28, right at
+    the gateway's ~100 s cut-off (HTTP 524 twice in the D1 end-to-end run); streamed, the first bytes came at 46 s.
+    Streaming only changes how the answer arrives, not what is generated. Short calls keep the plain path.
+    SE_LLM_STREAM_MIN_CHARS overrides the 20,000 default; "off" disables streaming.
+    """
+    raw = os.getenv("SE_LLM_STREAM_MIN_CHARS", "20000").strip().lower()
+    if raw in {"off", "none", "disable", "disabled"}:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return 20000
+
+
+def _prompt_chars(messages) -> int:
+    total = 0
+    for m in messages or []:
+        content = m.get("content") if isinstance(m, dict) else None
+        if isinstance(content, str):
+            total += len(content)
+        elif isinstance(content, list):   # multimodal parts: count the text parts
+            total += sum(len(str(part.get("text", ""))) for part in content if isinstance(part, dict))
+    return total
+
+
+def _complete(litellm, call_kwargs: dict, stream: bool):
+    """One provider attempt. A streamed answer is rebuilt into the same response shape as an unstreamed one; if the
+    stream breaks midway the exception propagates, so the partial text is discarded and the caller fails over."""
+    if not stream:
+        return litellm.completion(**call_kwargs)
+    chunks = list(litellm.completion(stream=True, **call_kwargs))
+    resp = litellm.stream_chunk_builder(chunks, messages=call_kwargs.get("messages"))
+    if resp is None:
+        raise EmptyLLMResponseError("empty message.content (stream produced no chunks)")
+    return resp
+
+
 def _completion_with_retry(
     max_retries: int = 4,
     backoff: int = 30,
@@ -139,9 +179,15 @@ def _completion_with_retry(
     kwargs.pop("api_base", None)
     kwargs.pop("api_key", None)
 
+    threshold = _stream_min_chars()
+    n_chars = _prompt_chars(kwargs.get("messages"))
+    stream = threshold is not None and n_chars >= threshold
+    if stream:
+        print(f"  [LLM] long prompt ({n_chars} chars): streaming the answer")
+
     if not pool:
         # No provider configured anywhere — let litellm read its own env.
-        return litellm.completion(**kwargs)
+        return _complete(litellm, kwargs, stream)
 
     last_err: Exception | None = None
     for cycle in range(max_retries + 1):
@@ -151,7 +197,7 @@ def _completion_with_retry(
             call_kwargs["api_base"] = provider["base"]
             call_kwargs["api_key"] = provider["key"]
             try:
-                resp = litellm.completion(**call_kwargs)
+                resp = _complete(litellm, call_kwargs, stream)
                 choice = resp.choices[0]
                 content = getattr(choice.message, "content", None)
                 if content is None or not str(content).strip():
@@ -168,7 +214,7 @@ def _completion_with_retry(
                                 continue
                             retry_kwargs = dict(call_kwargs)
                             retry_kwargs["max_tokens"] = bump
-                            resp = litellm.completion(**retry_kwargs)
+                            resp = _complete(litellm, retry_kwargs, stream)
                             choice = resp.choices[0]
                             content = getattr(choice.message, "content", None)
                             if content is not None and str(content).strip():
