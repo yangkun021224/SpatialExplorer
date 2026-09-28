@@ -32,6 +32,9 @@ OUT = Path(os.environ.get("RUN19_OUT") or (ROOT / "outputs/final_19_benchmark"))
 # panels to a later pass: they are drawn from the saved analysis_report.json after the analysis and report are
 # written, and nothing reads them back. Unset = the official configuration.
 EXTRA_ARGS = os.environ.get("RUN19_EXTRA_ARGS", "").split()
+# Datasets to leave out of this pass (comma or space separated), e.g. one that needs more memory than the machine's
+# guard allows; they get no .DONE marker, so a later pass without the variable runs them.
+SKIP = set(os.environ.get("RUN19_SKIP", "").replace(",", " ").split())
 
 HYPO_REF = "data/functions/celltype/raw/MERFISH_hypothalamic/scRNA/hypothalamic_sc.h5ad"
 RETINA_REF = "data/functions/celltype/raw/MERFISH_retina/scRNA/mouse_LD_P60.h5ad"
@@ -72,6 +75,9 @@ def main() -> None:
         done = OUT / f"{key}.DONE"
         if done.exists():
             print(f"[{ts()}] SKIP {key} (DONE marker)", flush=True)
+            continue
+        if key in SKIP:
+            print(f"[{ts()}] SKIP {key} (RUN19_SKIP; no DONE marker, left for a later pass)", flush=True)
             continue
         log = open(OUT / f"{key}.log", "w")
         env = {**os.environ, "PYTHONPATH": "src"}
