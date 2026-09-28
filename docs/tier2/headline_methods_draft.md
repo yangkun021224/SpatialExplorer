@@ -104,7 +104,7 @@
 | 空间域识别 | SEDR（当前版本包） | 12 | +0.0769 | 高于论文：BenchmarkST 跑的是早期版本 |
 | 空间域识别 | SpaGCN（只用坐标建邻接） | 12 | −0.0706 | 低于论文：BenchmarkST 把 H&E 组织学图像纳入邻接矩阵，本机 runner 不用图像 |
 | 空间域识别 | DeepST（`deepstkit`） | 12 | +0.1352 | 高于论文：BenchmarkST 跑的是早期的 DeepST 代码 |
-| 空间域识别 | BANKSY、Novae、CellCharter、BASS | 12 | — | 不在 BenchmarkST 的方法表里，无论文值。BASS 于 09-25 按其仓库的 `run_BASS` 脚本对齐配置（单次重启平均 0.4533 → 0.4877） |
+| 空间域识别 | BANKSY、Novae、CellCharter、BASS | 12 | — | 不在 BenchmarkST 的方法表里，无论文值。BASS 于 09-25 按其仓库的 `run_BASS` 脚本对齐配置（单次重启平均 0.4533 → 0.4877）；BANKSY 于 09-28 按其论文的 DLPFC 设置（λ 0.2、k_geom 18、2000 个高变基因）重跑，单次重启平均 0.3209（旧封装 0.3228）。论文的中位 0.518 是所有给出正确层数的参数设置的中位数，不是单一配置 |
 
 ## 4b. 已定稿的结果（2026-09-24）
 

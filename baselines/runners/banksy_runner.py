@@ -86,6 +86,69 @@ def run(adata, n_clusters: int, seed: int):
     return "banksy_domains", f"BANKSY+leiden(res={best_res})"
 
 
+def run_paper(adata, n_clusters: int, seed: int):
+    """BANKSY as its paper ran the 12 DLPFC Visium sections (Singhal et al., Nat Genet 2024, Methods; prereg
+    sdd_v3_deploy_pool_20260925, correction 3): counts scaled to the median library size (no log), 2,000 highly
+    variable genes, lambda 0.2 (the authors' setting for Visium v1/v2 domain finding), k_geom 18 for the hexagonal
+    grid, AGF (max_m 1), 20 PCs, and a Leiden resolution in 0.1-1.5 that gives the annotated layer count."""
+    import numpy as np
+    import pandas as pd
+    from banksy.initialize_banksy import initialize_banksy
+    from banksy.embed_banksy import generate_banksy_matrix
+    from banksy.run_banksy import pca_umap, run_Leiden_partition
+    from banksy_utils.filter_utils import filter_hvg, normalize_total
+    from _common import ensure_raw_counts
+
+    a = ensure_raw_counts(adata)
+    normalize_total(a)                                             # sc.pp.normalize_total: median library size
+    a, _ = filter_hvg(a, n_top_genes=2000, flavor="seurat")        # chosen on a log1p copy; values stay unlogged
+    a = a.copy()
+    coords = a.obsm["spatial"]
+    a.obs["x"], a.obs["y"] = coords[:, 0], coords[:, 1]
+    banksy_dict = initialize_banksy(
+        a, coord_keys=("x", "y", "spatial"), num_neighbours=18,
+        nbr_weight_decay="scaled_gaussian", max_m=1,
+        plt_edge_hist=False, plt_nbr_weights=False, plt_agf_angles=False, plt_theta=False,
+    )
+    banksy_dict, mat = generate_banksy_matrix(
+        a, banksy_dict, lambda_list=[0.2], max_m=1, plot_std=False, save_matrix=False, verbose=False,
+    )
+    print(f"[BANKSY paper] feature matrix shape: {mat.shape}")
+    pca_umap(banksy_dict, pca_dims=[20], plt_remaining_var=False, add_umap=False)
+
+    def _run_res(res):
+        df, _ = run_Leiden_partition(banksy_dict, resolutions=[res], num_nn=50, num_iterations=-1,
+                                     partition_seed=seed, match_labels=False)
+        lab = df.iloc[0]["labels"]
+        arr = np.asarray(lab.dense if hasattr(lab, "dense") else lab)
+        return arr, int(len(np.unique(arr)))
+
+    sweep = []
+    for res in [round(0.1 * i, 1) for i in range(1, 16)]:          # 0.1 .. 1.5, as in the paper
+        arr, n = _run_res(res)
+        print(f"[BANKSY paper] res={res}: {n} clusters")
+        sweep.append((res, n, arr))
+        if n == n_clusters:
+            break
+    sweep.sort(key=lambda t: (abs(t[1] - n_clusters), t[0]))
+    best_res, best_n, best_lab = sweep[0]
+    if best_n != n_clusters:                                        # narrow the step between the bracketing pair
+        below = [t for t in sweep if t[1] < n_clusters]
+        above = [t for t in sweep if t[1] > n_clusters]
+        if below and above:
+            lo = max(below, key=lambda t: (t[1], t[0]))[0]
+            hi = min(above, key=lambda t: (t[1], -t[0]))[0]
+            for r in [round(float(x), 4) for x in np.linspace(min(lo, hi), max(lo, hi), 6)[1:-1]]:
+                arr, n = _run_res(r)
+                print(f"[BANKSY paper] refine res={r}: {n} clusters")
+                if abs(n - n_clusters) < abs(best_n - n_clusters):
+                    best_res, best_n, best_lab = r, n, arr
+                if n == n_clusters:
+                    break
+    adata.obs["banksy_domains"] = pd.Series(best_lab.astype(str), index=adata.obs_names).astype("category")
+    return "banksy_domains", f"BANKSY(paper DLPFC config)+leiden(res={best_res})"
+
+
 if __name__ == "__main__":
     try:
         import banksy

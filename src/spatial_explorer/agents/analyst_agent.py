@@ -3367,7 +3367,7 @@ class AnalystAgent:
         elif tid == "adept":
             body = AnalystAgent._adept_direct_template()
         elif tid in {"stagate", "banksy", "bass"}:
-            body = AnalystAgent._baseline_runner_direct_template(tid)
+            body = AnalystAgent._baseline_runner_direct_template(tid, platform_context=platform_context)
         elif tid in AnalystAgent._CROSS_ENV_RUNNERS:
             body = AnalystAgent._cross_env_runner_direct_template(tid)
         else:
@@ -3586,7 +3586,7 @@ class AnalystAgent:
         )
 
     @staticmethod
-    def _baseline_runner_direct_template(tool_id: str) -> str:
+    def _baseline_runner_direct_template(tool_id: str, platform_context=None) -> str:
         specs = {
             "stagate": (
                 "STAGATE paper-faithful local template",
@@ -3611,6 +3611,15 @@ class AnalystAgent:
             return ""
         title, module_name, note, produced_col = specs[tool_id]
         runner_name = f"_run_{tool_id}"
+        run_fn = "run"
+        # BANKSY's authors set lambda 0.2 for Visium v1/v2 domain finding and 0.8 elsewhere; on Visium the runner's
+        # paper configuration is used (lambda 0.2, k_geom 18, 2,000 HVGs; prereg sdd_v3_deploy_pool_20260925,
+        # correction 3). Other platforms keep the lambda-0.8 runner.
+        if tool_id == "banksy":
+            from spatial_explorer.data_io.platform_aliases import canonical_platform
+            if canonical_platform(getattr(platform_context, "platform", None)) == "visium":
+                run_fn = "run_paper"
+                note = "BANKSY runner in its paper's Visium configuration (lambda 0.2, k_geom 18, 2,000 HVGs) + Leiden sweep"
         return (
             f"# {title}\n"
             "# Calls the same verified baseline runner used by "
@@ -3626,7 +3635,7 @@ class AnalystAgent:
             "if str(_runner_dir) not in sys.path:\n"
             "    sys.path.insert(0, str(_runner_dir))\n"
             "from baselines.runners._common import set_seed as _runner_set_seed\n"
-            f"from baselines.runners.{module_name} import run as {runner_name}\n\n"
+            f"from baselines.runners.{module_name} import {run_fn} as {runner_name}\n\n"
             "n_clusters = 7\n"
             # ── Autonomous improvement (general, not graphst-specific): multi-restart
             # + blind PAS-best. Same GT-free spatial-coherence selection used for the
