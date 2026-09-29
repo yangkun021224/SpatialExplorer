@@ -90,6 +90,43 @@ def test_every_restart_that_ran_still_reaches_the_csv(tmp_path):
         assert labels[f"restart_{seed}"].tolist() == [str((i + seed) % 3) for i in range(30)]
 
 
+_RECORDING_RUNNER = '''
+import json, os
+def run(adata, n_clusters, seed):
+    import torch
+    with open(os.environ["RECORDING_RUNNER_LOG"], "a") as fh:
+        fh.write(json.dumps({"seed": seed, "deterministic": torch.are_deterministic_algorithms_enabled(),
+                             "cublas": os.environ.get("CUBLAS_WORKSPACE_CONFIG")}) + "\\n")
+    adata.obs["stub_domains"] = [str(i % n_clusters) for i in range(adata.n_obs)]
+    return "stub_domains", "stub"
+'''
+
+
+def test_restarts_run_under_the_kernels_determinism_settings(tmp_path):
+    """The isolated env gets what the kernel's reproducibility preamble gives every other tool: CellCharter's
+    restarts differed between runs with the same seed until it did (HER2ST k=4, 2026-09-28)."""
+    import anndata as ad
+    from spatial_explorer.agents.analyst_agent import AnalystAgent
+
+    (tmp_path / "recording_runner.py").write_text(_RECORDING_RUNNER)
+    a = ad.AnnData(np.ones((10, 4), dtype=np.float32))
+    a.write_h5ad(tmp_path / "input.h5ad")
+    src = (AnalystAgent._cross_env_worker_source("recording_runner")
+           .replace("__REPO__", repr(str(ROOT))).replace("__INPUT__", repr(str(tmp_path / "input.h5ad")))
+           .replace("__OUTPUT__", repr(str(tmp_path / "labels.csv"))).replace("__SEEDS__", "[0, 1]")
+           .replace("__K__", "3"))
+    (tmp_path / "run_worker.py").write_text(src)
+    log = tmp_path / "seen.jsonl"
+    env = {k: v for k, v in os.environ.items() if k != "CUBLAS_WORKSPACE_CONFIG"}
+    env.update(PYTHONPATH=os.pathsep.join(p for p in (str(tmp_path), os.environ.get("PYTHONPATH", "")) if p),
+               RECORDING_RUNNER_LOG=str(log))
+    done = subprocess.run([sys.executable, str(tmp_path / "run_worker.py")], cwd=str(tmp_path), env=env,
+                          capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-2000:]
+    seen = [json.loads(line) for line in log.read_text().splitlines()]
+    assert seen == [{"seed": s, "deterministic": True, "cublas": ":4096:8"} for s in (0, 1)]
+
+
 def test_the_sdd_template_embeds_this_worker():
     from spatial_explorer.agents.analyst_agent import AnalystAgent
 

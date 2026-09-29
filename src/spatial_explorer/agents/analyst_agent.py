@@ -3530,6 +3530,14 @@ class AnalystAgent:
     def _cross_env_worker_source(module_name: str) -> str:
         """The script the isolated env runs: every restart seed, all their labels to one csv."""
         return (
+            # The analysis kernel runs every tool under the project's reproducibility preamble
+            # (_DETERMINISM_PREAMBLE: cuDNN deterministic, torch.use_deterministic_algorithms,
+            # CUBLAS_WORKSPACE_CONFIG). This worker is a process of its own in another env, so none of
+            # it reached CellCharter, whose restarts then differed between runs with the same seed:
+            # on HER2ST k=4, 1 of 5 restarts identical across 3 runs; 5 of 5 with these settings
+            # (2026-09-28). cuBLAS reads the variable when it initialises, so it is set first.
+            "import os\n"
+            "os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')\n"
             "import gc\n"
             "import sys\n"
             "from pathlib import Path\n"
@@ -3541,6 +3549,11 @@ class AnalystAgent:
             "import pandas as pd\n"
             "from _common import set_seed\n"
             f"from {module_name} import run as _run\n"
+            "try:\n"
+            "    import torch\n"
+            "    torch.use_deterministic_algorithms(True, warn_only=True)\n"
+            "except Exception:\n"
+            "    pass\n"
             "cols = {}\n"
             "obs_names = None\n"
             "for seed in __SEEDS__:\n"
