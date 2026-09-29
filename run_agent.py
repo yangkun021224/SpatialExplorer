@@ -1298,8 +1298,9 @@ def _benchmark_targets_for_dataset(dataset_name: str | None):
 
     Scoring only, never tool selection -- the counterpart of _sdd_targets_for_dataset
     for the SVG (Li & Pinello 2025) and SpatialBenchmarking (Li et al. 2022) datasets in
-    function_benchmark_registry. Keys are the metric names those hooks emit, which do not
-    collide with the SDD ones. Returns None when the dataset has no such baseline.
+    function_benchmark_registry, and for the cell-type runs in _CELLTYPE_TARGET_IDS. Keys are
+    the metric names those hooks emit, which do not collide with the SDD ones. Returns None
+    when the dataset has no such baseline.
     """
     ds = DATASETS.get(dataset_name or "") or {}
     function, target_id = ds.get("function"), ds.get("target_dataset_id")
@@ -1331,9 +1332,27 @@ def _benchmark_targets_for_dataset(dataset_name: str | None):
                 best = means.idxmin() if lower_is_better else means.idxmax()
                 out[metric] = (float(means[best]), f"{best} (SpatialBenchmarking Fig. 4)")
             return out or None
+        if dataset_name in _CELLTYPE_TARGET_IDS:
+            # The headline's cell-type row; only targets the table marks ready (retina's is an estimate).
+            table = pd.read_csv(PROJECT_ROOT / "data/targets/cell_type_annotation/cell_type_annotation_target_to_beat.csv")
+            rows = table[(table["target_id"] == _CELLTYPE_TARGET_IDS[dataset_name])
+                         & (table["comparison_status"] == "ready")]
+            if len(rows):
+                row = rows.iloc[0]
+                return {row["metric"]: (float(row["target_value"]), f"{row['best_method']} (paper, full 64k query)")}
+            return None
     except Exception:
         return None
     return None
+
+
+# Cell-type runs whose paper target lives in data/targets/cell_type_annotation. The paper, and the headline's
+# celltype_merfish_hypothalamic_full, score the full 64k query; celltype_merfish_hypothalamic is a random 20k
+# subsample of it, so its comparison is with the same target on a sample of the same cells.
+_CELLTYPE_TARGET_IDS = {
+    "celltype_merfish_hypothalamic_full": "celltype_merfish_hypothalamic_stamapper_accuracy",
+    "celltype_merfish_hypothalamic": "celltype_merfish_hypothalamic_stamapper_accuracy",
+}
 
 
 _DATASET_PLATFORM = {

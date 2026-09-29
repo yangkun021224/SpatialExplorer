@@ -1,8 +1,9 @@
 """Each run's report scores the agent against the same paper numbers as the headline and the target table.
 
 The DLPFC report's ARI target was a rounded 0.55 while the headline used GraphST's 12-slice mean, 0.557217, so
-the per-slice deltas and the headline disagreed by 0.007; her2st_f1 carried no target at all, though the target
-table has Hu2024's (both found in the 2026-09-28 baseline summary)."""
+the per-slice deltas and the headline disagreed by 0.007; her2st_f1 and the hypothalamus cell-type runs carried
+no target at all, though the target tables have Hu2024's and STAMapper's (all found in the 2026-09-28 baseline
+summary)."""
 from __future__ import annotations
 
 import contextlib
@@ -49,3 +50,13 @@ def test_dlpfc_targets_match_the_target_csv():
     her2st = rows["sdd_hu2024_her2tumorf1"]
     assert targets("her2st_f1") == {"ARI": (float(her2st["target_value"]), "ConGI (Hu2024 Her2tumorF1)")}
     assert her2st["best_method"] == "ConGI" and her2st["metric"] == "ARI"
+
+
+def test_hypothalamus_cell_type_target_is_the_headline_value():
+    if not (ROOT / "data" / "targets" / "cell_type_annotation" / "cell_type_annotation_target_to_beat.csv").is_file():
+        pytest.skip("data/ is not part of a release checkout")
+    targets = _run_agent()._benchmark_targets_for_dataset
+    headline = _headline_table().celltype_rows(ROOT / "no_scores_here")[0]
+    for key in ("celltype_merfish_hypothalamic_full", "celltype_merfish_hypothalamic"):
+        assert targets(key) == {"Accuracy": (headline["best_value"], "STAMapper (paper, full 64k query)")}
+    assert targets("celltype_merfish_retina") is None   # the table marks retina's value an estimate only
