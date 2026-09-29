@@ -1,83 +1,99 @@
 # SpatialExplorer
 
-SpatialExplorer is an **autonomous, extensible LLM-agent framework for spatial-transcriptomics
-analysis**. Given a dataset — with no ground truth and no leaderboard — the agent plans the
-analysis, selects an appropriate tool for each step, runs it, adapts the configuration to the
-data, and produces a result with a calibrated confidence, end to end (`run_agent.py --core8-pipeline`).
+SpatialExplorer is an **autonomous LLM-agent for spatial-transcriptomics analysis that works without ground
+truth**. Given a dataset it plans the analysis, **selects the tools for each step blind** — without seeing the
+answers for that dataset — runs them across R / Python / GPU environments, combines their outputs where they
+complement each other, and reports each result with a ground-truth-free confidence
+(`run_agent.py --core8-pipeline`).
 
-**Extensible by design.** The framework ships with **8 built-in analysis functions** — quality
-control, spatial-domain detection, spatially-variable-gene detection, cell-type annotation,
-deconvolution, cell–cell communication, pathway enrichment, and gene-regulatory-network inference
-— but is **not limited to them**. The same *plan → select → run → assess* mechanism drives an open
-tool catalog: register a new tool or a new analysis function, and the agent can select and
-orchestrate it automatically. The eight functions are a starting set, not a boundary.
+It covers eight analysis functions — quality control, spatial-domain detection, spatially variable genes,
+cell-type annotation, deconvolution, cell–cell communication, pathway enrichment and gene-regulatory networks —
+and the same *plan → select → run → assess* loop drives an open tool catalog.
 
-## Capabilities
+## What is new
 
-- **Autonomous tool selection** — for each step the agent selects a method from its catalog using
-  data-driven, ground-truth-free signals, then executes it.
-- **Adaptive configuration with self-acceptance** — it tunes a method to the data, evaluates the
-  change without ground truth, keeps only validated improvements, and otherwise reverts to a safe default.
-- **Calibrated confidence** — every result carries a confidence derived from ground-truth-free
-  quality signals, so the report states how far it can be trusted.
+- **Blind selection, learned by cross-validation.** The selection knowledge (which tool, and how many to merge,
+  per platform) is learned by leave-one-out cross-validation on the other datasets of each benchmark and ships
+  as plans under `src/spatial_explorer/resources/`. On held-out folds the blind choice matched the benchmark's
+  winning method in 53 of 53 folds (SVG 50/50, spatial domains 3/3).
+- **Orchestration for complementarity.** Where tools complement each other, the agent merges them instead of
+  picking one:
+  - platform-aware rank merging for SVGs;
+  - an equal-weight proportion ensemble for deconvolution;
+  - a co-association consensus of every tool, restart and granularity rung, plus spatial smoothing, for spatial
+    domains;
+  - majority voting across members for cell types.
+- **Safe end-to-end execution.**
+  - The tools are aligned to each benchmark's own configuration.
+  - Gates refuse to run when a prerequisite is missing, instead of inventing data.
+  - A rank veto annotates each delivered partition with a calibration-free false-pass rate.
 
-The framework has been evaluated on a 19-dataset benchmark across 9 analysis tasks; the
-quantitative results and the methodological contribution are presented in the accompanying paper.
+## Results: the agent against each benchmark's best published method
 
-## Reproduction
+Each benchmark's best single method on the same datasets; rules preregistered in `docs/tier2/prereg/` before any
+score was computed. Full table and statistics: `docs/tier2/headline_table.md`.
 
-**Full step-by-step guide: [`docs/REPRODUCE_run19.md`](docs/REPRODUCE_run19.md)** (prerequisites, archive
-placement, environment restore, config, run, verify). Quick version below.
+| Function (benchmark) | Metric | Agent | Paper's best | Verdict |
+|---|---|---:|---:|---|
+| Spatially variable genes (Li & Pinello 2025, 50 datasets) | Kendall | 0.9022 | SPARK-X 0.8848 | exceeds |
+| Spatially variable genes | auPRC | 0.9931 | SPARK-X 0.9939 | reaches (per-dataset ceiling 0.9958) |
+| Cell type (STAMapper, MERFISH hypothalamus) | Accuracy | 0.8801 | STAMapper 0.863 | exceeds |
+| Deconvolution (SpatialBenchmarking, 31 datasets) | JSD | 0.2888 | SpatialDWLS 0.3017 | exceeds (rule adopted post hoc) |
+| Deconvolution | PCC | 0.8479 | Cell2location 0.8432 | reaches (rule adopted post hoc) |
+| Spatial domains (BenchmarkST, DLPFC-12) | ARI | 0.5544 | GraphST 0.5572 | reaches (post hoc: deployed path) |
+| Cell–cell communication | pathway F1 | — | — | not comparable |
 
-Code is in this repo (archive 1); the large artifacts are on Google Drive:
+Verdicts: *exceeds* at a gain of at least +0.005, *reaches* within −0.01.
 
-| # | Archive (`.tar.gz`) | Size | Extract to | Link |
-|---|---|---|---|---|
-| 1 | `SpatialExplorer_1_code_6019ff3.tar.gz` | 3.3M | (use this git repo — same code) | this repo |
-| 2 | `SpatialExplorer_2_env.tar.gz` | 16G | → `SpatialExplorer_Core8_Reproducible_Package_20260621/` (restore env) | [Drive](https://drive.google.com/file/d/1tArCeVZEvQ8aRfY9gRHZldsQNFFKsA49/view?usp=sharing) |
-| 3 | `SpatialExplorer_3_data.tar.gz` | 111G | project root → `data/` | [Drive](https://drive.google.com/file/d/12g3tGRdFPPD-zarCd9tVUI9WVJtngg-c/view?usp=sharing) |
-| 4 | `SpatialExplorer_4_vendor.tar.gz` | 2.8G | project root → `vendor/` | [Drive](https://drive.google.com/file/d/1v3tPjJilWH_9rEUWC7C0FMazXxNCC6zp/view?usp=sharing) |
-| 5 | `SpatialExplorer_5_tools.tar.gz` | 21G | project root → `tools/` | [Drive](https://drive.google.com/file/d/1FUGQm49fbNpXE3wt12USxwm9d9priZ8C/view?usp=sharing) |
-| 6 | `SpatialExplorer_6_baselines.tar.gz` | 1.1G | project root → `baselines/` | [Drive](https://drive.google.com/file/d/1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6/view?usp=sharing) |
-| 7 | `SpatialExplorer_7_results.tar.gz` | 4.2G | `outputs/` → `outputs/final_19_benchmark/` | [Drive](https://drive.google.com/file/d/1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m/view?usp=sharing) |
+Caveats:
+- With the preregistered results only, 2 rows exceed, 2 reach, 2 fall below and 1 is not comparable. The post hoc
+  rows are labelled, and the preregistered numbers are kept beside them.
+- The cell-type row rests on one dataset.
+- The paper's GraphST value is a single seed; re-run under the same conditions, the agent is +0.013 ARI above
+  GraphST (10 of 12 slices).
 
-**Which archives to download** (details + gdown block in the [guide](docs/REPRODUCE_run19.md)):
-- **Reproduce the run19 paper benchmark** → `2` (env) + `3` (data) + `4` (vendor) [+ `5` tools]
-- **Run the tool on your own data** (no paper reproduction) → `2` (env) + `4` (vendor) [+ `5`] — **skip `3`**
-- **Just view the results** → nothing (numbers in `docs/tier2/run19_final_results.md`); or `7` for the reference output files
-- **Run competitor baselines yourself** → add `6`
+**Full baseline with this code**: the 19-dataset run19 set was run end to end with the released code
+(2026-09-28/29). All 19 datasets finished; the DLPFC slices reproduce the headline row exactly. The process,
+verification and every fix made while it ran are in the handoff document (`交接文档_20260924.md`, section 〇·零·一)
+and `docs/RELEASE_NOTES_draft.md`.
+
+## Running it
+
+Linux or WSL, an NVIDIA GPU, and your own LLM API keys (`.env.local`, from `.env.local.example`; never commit it).
 
 ```bash
-# Quick start (environment restore details in the guide, §5)
-git clone https://github.com/yangkun021224/SpatialExplorer.git && cd SpatialExplorer
-git checkout freeze-run19-20260625
-tar xzf SpatialExplorer_3_data.tar.gz   -C .          # -> data/
-tar xzf SpatialExplorer_4_vendor.tar.gz -C .          # -> vendor/
-tar xzf SpatialExplorer_5_tools.tar.gz  -C .          # -> tools/
-tar xzf SpatialExplorer_2_env.tar.gz                  # then restore env -> ~/envs/spatial-explorer (guide §5)
-cp .env.local.example .env.local                      # add your own LLM API keys + model
 export PYTHONPATH=src
-~/envs/spatial-explorer/bin/python3 scripts/run19_driver.py
+PY=~/envs/spatial-explorer/bin/python3
+
+# one dataset from the registry, all functions it supports
+$PY run_agent.py --dataset dlpfc151673_visium --core8-pipeline --benchmark --output-dir outputs/demo
+
+# the 19-dataset run19 baseline (serial, resumable through <dataset>.DONE markers)
+RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
 ```
 
-Prerequisites: Linux/WSL + NVIDIA GPU + your own LLM API keys (`.env.local` from `.env.local.example`).
+- **Environments**: exact package lists of the 13 environments the code uses are in `docs/env/`. The June 2026
+  environment archive predates BANKSY, the BASS R setup and the CellCharter env, so restore from those lists.
+- **Data**: benchmark data live under `data/` (not in git). See `docs/DATASETS.md` and each benchmark's own
+  release. For your own data `data/` is not needed. Cell-type annotation and deconvolution need a reference
+  (`--reference-h5ad`).
+- **Large datasets**: the spatial-domain step sets its own kernel time limit from the tools it admits.
+  `SE_KERNEL_CELL_TIMEOUT_SEC` raises the executor's floor (default 7200 s).
+- **Tests**: `$PY -m pytest tests` (2,555 pass at this release, 35 skipped without optional data or envs).
 
-## Documentation
+## Previous release
 
-- **[`docs/REPRODUCE_run19.md`](docs/REPRODUCE_run19.md)** — full reproduction & usage guide: which
-  archives to download for each use case, environment restore, configuration, and running the
-  benchmark or your own data.
-- **[`docs/ARCHITECTURE_DATA_SEPARATION.md`](docs/ARCHITECTURE_DATA_SEPARATION.md)** — how code, data,
-  tools, and environment are separated (and why `data/` is optional for running on your own data).
+The June 2026 release is tag `freeze-run19-20260625`. Its archives (code `6019ff3`, environment, data, vendor,
+tools, baselines, results) are on Google Drive:
+[env](https://drive.google.com/file/d/1tArCeVZEvQ8aRfY9gRHZldsQNFFKsA49/view?usp=sharing),
+[data](https://drive.google.com/file/d/12g3tGRdFPPD-zarCd9tVUI9WVJtngg-c/view?usp=sharing),
+[vendor](https://drive.google.com/file/d/1v3tPjJilWH_9rEUWC7C0FMazXxNCC6zp/view?usp=sharing),
+[tools](https://drive.google.com/file/d/1FUGQm49fbNpXE3wt12USxwm9d9priZ8C/view?usp=sharing),
+[baselines](https://drive.google.com/file/d/1AevZZYCcTqkO4IV9pNvwCM4-8Ls4jLe6/view?usp=sharing),
+[results](https://drive.google.com/file/d/1I9v7oN9g8P76WxUmVWgBBETbwsrmLh6m/view?usp=sharing).
+They describe that release, not this one.
 
-## Notes
+## License
 
-- `data/`, `outputs/`, and vendored caches are **not** part of the portable source tree
-  (`outputs/` is gitignored and regenerable).
-- **`data/` is optional for running on your own data** — the tools resolve their resources from the
-  environment package and `vendor/`, so the benchmark `data/` archive is only needed to reproduce the
-  benchmark. (Cell-type annotation and deconvolution require a user-provided `--reference-h5ad`.)
-  See `docs/ARCHITECTURE_DATA_SEPARATION.md`.
-- Runtime interpreter: `~/envs/spatial-explorer/bin/python3` (`PYTHONPATH=src`).
-- Environment package: `SpatialExplorer_Core8_Reproducible_Package_20260621/` (16 GB, hosted
-  externally); freeze notes under `docs/environment_freeze/`.
+MIT for the code of this project (`LICENSE`). Third-party code under `vendored/` keeps its own license
+(`THIRD_PARTY_NOTICES.md`). The tools the agent runs are installed separately under their own licenses.
