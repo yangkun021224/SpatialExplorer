@@ -264,6 +264,7 @@ class AnalystAgent:
         code = self._verified_direct_code_override(
             step, domain_context, platform_context,
         )
+        verified_code = bool(code)
         if code:
             print("  [Direct] Using verified local code template override")
         else:
@@ -353,9 +354,18 @@ class AnalystAgent:
             ))
             executor.run_last_cell(nb)
 
-            # 4. Add and run generated code
+            # 4. Add and run generated code (a verified SDD step carries its own cell time limit)
+            _limit = re.search(rf"^{re.escape(self._CELL_TIMEOUT_MARKER)}(\d+)$", code, flags=re.MULTILINE)
             nb.cells.append(nbf.v4.new_code_cell(code))
-            success, error_msg, nb = executor.run_last_cell(nb)
+            success, error_msg, nb = self._run_cell_with_timeout(
+                executor, nb, int(_limit.group(1)) if _limit else None)
+
+            # A verified template that ran out of time is not broken code: an LLM "fix" of it rewrote
+            # mosta_e105_cci's SDD into a quick fallback that then passed as the step's result (2026-09-29).
+            if not success and verified_code and self._cell_timed_out(error_msg):
+                raise RuntimeError(
+                    "Verified template code ran past its cell time limit; it is not handed to the LLM "
+                    f"to rewrite: {error_msg}")
 
             # 5. Fix loop if code fails
             if not success:
@@ -569,6 +579,7 @@ class AnalystAgent:
         # Under the O3c plan even a single tool goes through the ladder consensus: the plan's k = 1 means the
         # consensus of that tool's restart partitions, smoothed -- not its PAS-best single restart.
         plan = AnalystAgent._sdd_plan(platform_context)
+        n_rungs = 1
         if len(code_parts) == 1 and not plan:
             code = code_parts[0][1]
         else:
@@ -583,6 +594,7 @@ class AnalystAgent:
                     _ladder = [int(k) for k in _raw if int(k) > 1]
             code = AnalystAgent._compose_verified_direct_tool_sequence(
                 code_parts, ladder=_ladder, refine=bool(plan and plan.get("refine")))
+            n_rungs = len(_ladder) if _ladder else 3
         if n_classes and n_classes > 1:
             code = re.sub(
                 r"^(\s*(?:n_clusters|n_domains)\s*=\s*)\d+",
@@ -590,7 +602,9 @@ class AnalystAgent:
                 code,
                 flags=re.MULTILINE,
             )
-        return code
+        timeout = AnalystAgent._sdd_step_cell_timeout(
+            [tool_id for tool_id, _ in code_parts], platform_context, n_rungs=n_rungs)
+        return f"{AnalystAgent._CELL_TIMEOUT_MARKER}{timeout}\n" + code
 
     @staticmethod
     def _verified_non_sdd_code_override(
@@ -2853,6 +2867,43 @@ class AnalystAgent:
     _SDD_STEP_TOOL_BUDGET_SECONDS = 7200
     _SDD_COST_REFERENCE_SPOTS = 4221
     _SDD_RUNS_PER_TOOL = 5 * 3
+
+    # The whole SDD step runs as one kernel cell, which the executor stops after SE_KERNEL_CELL_TIMEOUT_SEC
+    # (7200 s). The pool is admitted tool by tool against 7200 s each, so an admitted pool need not fit in one
+    # cell: on mosta_e105_cci (8,494 spots; graphst, cellcharter, stagate, banksy, bass) the step needed 8,314 s,
+    # the cell was stopped at 7,200 and an LLM "fix" replaced the verified code (2026-09-29). The step's cell
+    # gets twice the pool's projected cost at the rungs it runs, never less than the executor's own limit.
+    _SDD_STEP_TIMEOUT_MARGIN = 2.0
+    _CELL_TIMEOUT_MARKER = "# sdd_step_cell_timeout_sec = "
+
+    @staticmethod
+    def _run_cell_with_timeout(executor, nb, seconds):
+        """executor.run_last_cell(nb) with the executor's cell limit raised to `seconds` for this call only
+        (never lowered; the executor reads SE_KERNEL_CELL_TIMEOUT_SEC when the cell starts)."""
+        if not seconds:
+            return executor.run_last_cell(nb)
+        prev = os.environ.get("SE_KERNEL_CELL_TIMEOUT_SEC")
+        os.environ["SE_KERNEL_CELL_TIMEOUT_SEC"] = str(int(max(float(seconds), float(prev or 7200))))
+        try:
+            return executor.run_last_cell(nb)
+        finally:
+            if prev is None:
+                os.environ.pop("SE_KERNEL_CELL_TIMEOUT_SEC", None)
+            else:
+                os.environ["SE_KERNEL_CELL_TIMEOUT_SEC"] = prev
+
+    @staticmethod
+    def _cell_timed_out(error_msg) -> bool:
+        return "Cell execution timed out after" in str(error_msg or "")
+
+    @classmethod
+    def _sdd_step_cell_timeout(cls, tool_ids, platform_context, n_rungs: int) -> int:
+        base = float(os.getenv("SE_KERNEL_CELL_TIMEOUT_SEC", "7200"))
+        n_obs = int(getattr(platform_context, "n_obs", 0) or 0)
+        scale = max(1.0, n_obs / cls._SDD_COST_REFERENCE_SPOTS)
+        per_run = sum(cls._TOOL_COST_SECONDS.get(str(t).lower(), 0) for t in tool_ids)
+        projected = per_run * scale * 5 * max(1, int(n_rungs))
+        return int(max(base, cls._SDD_STEP_TIMEOUT_MARGIN * projected))
 
     # Measured the same way for spatial variable genes, on a 1049-spot STARMap
     # section with a 166-gene panel: run each adapter, record the seconds, drop
