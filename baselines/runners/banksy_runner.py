@@ -19,6 +19,34 @@ sys.path.insert(0, str(_HERE))
 from _common import runner_main, ensure_log_normalized
 
 
+def _banksy_gene_cap() -> int | None:
+    """Most genes the lambda-0.8 runner hands BANKSY; None means every gene.
+
+    BANKSY builds [X, neighbour mean, AGF] over every gene it is given and runs PCA on it. On a whole-
+    transcriptome matrix (mosta_e105_cci: 8,494 x 22,385, dense) that alone took 16.5 GB and put the run past the
+    machine's 30 GB guard. Above the cap it keeps the most variable genes (Seurat flavour, on the log-normalised
+    data), as BANKSY's own examples do and as our Visium configuration (run_paper) does with 2,000. Adopted after
+    the 2026-09-28 baseline by the owner's decision (post hoc); of the 19 run19 datasets only MOSTA has more genes
+    than the cap and BANKSY in its pool. SE_BANKSY_MAX_GENES=0 gives every gene, the behaviour before.
+    """
+    raw = os.environ.get("SE_BANKSY_MAX_GENES", "2000").strip()
+    cap = int(raw)
+    return cap if cap > 0 else None
+
+
+def _banksy_input(adata):
+    """adata itself when it is within the cap, else a copy restricted to the cap's most variable genes."""
+    cap = _banksy_gene_cap()
+    if cap is None or adata.n_vars <= cap:
+        return adata
+    import scanpy as sc
+
+    hv = sc.pp.highly_variable_genes(adata, n_top_genes=cap, flavor="seurat", inplace=False)
+    sub = adata[:, hv["highly_variable"].to_numpy()].copy()
+    print(f"[BANKSY] {adata.n_vars} genes > {cap}: using the {sub.n_vars} most variable (Seurat flavour)")
+    return sub
+
+
 def run(adata, n_clusters: int, seed: int):
     import numpy as np
     import pandas as pd
@@ -33,15 +61,16 @@ def run(adata, n_clusters: int, seed: int):
         adata.obs["x"] = coords[:, 0]
         adata.obs["y"] = coords[:, 1]
 
+    a = _banksy_input(adata)
     coord_keys = ("x", "y", "spatial")
     banksy_dict = initialize_banksy(
-        adata, coord_keys=coord_keys, num_neighbours=15,
+        a, coord_keys=coord_keys, num_neighbours=15,
         nbr_weight_decay="scaled_gaussian", max_m=1,
         plt_edge_hist=False, plt_nbr_weights=False,
         plt_agf_angles=False, plt_theta=False,
     )
     banksy_dict, mat = generate_banksy_matrix(
-        adata, banksy_dict, lambda_list=[0.8], max_m=1,
+        a, banksy_dict, lambda_list=[0.8], max_m=1,
         plot_std=False, save_matrix=False, verbose=False,
     )
     print(f"[BANKSY] feature matrix shape: {mat.shape}")
@@ -83,7 +112,8 @@ def run(adata, n_clusters: int, seed: int):
     adata.obs["banksy_domains"] = pd.Series(
         best_lab.astype(str), index=adata.obs_names,
     ).astype("category")
-    return "banksy_domains", f"BANKSY+leiden(res={best_res})"
+    genes = "" if a is adata else f", {a.n_vars} HVGs"
+    return "banksy_domains", f"BANKSY+leiden(res={best_res}{genes})"
 
 
 def run_paper(adata, n_clusters: int, seed: int):
