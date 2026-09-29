@@ -30,6 +30,7 @@ Five public benchmarks, each compared with its paper's best single method on the
   - Deconvolution: an RCTD + SpatialDWLS ensemble.
   - Visium spatial domains: GraphST restarts at K−1, K, K+1, then consensus and `refine_label` smoothing.
     The plan's consensus is what the run hands on (it no longer re-picks a single restart by PAS).
+  - Every other platform: the step's consensus is delivered too, no longer the lowest-PAS column (prereg `sdd_nonvisium_delivery_20260929`: on 8 BenchmarkST sections never scored before, mean ARI +0.061, 5 wins, 1 loss, 2 ties; adopted by its preregistered criteria).
 - **Fidelity to the benchmark scripts**, each preregistered and reproducible with the old settings via environment variables:
   - SpatialDWLS (`runDWLSDeconv`), STRIDE, scGCO and nnSVG.
   - BASS (`run_BASS`).
@@ -43,6 +44,8 @@ Five public benchmarks, each compared with its paper's best single method on the
   - The audit copies of the dataset loaded after the spatial-domain step are released (they pushed D1 past the 30 GB guard).
   - The SDD ladder runs the five self-copying tool templates on the data itself instead of a 3 GB per-rung copy, and restores exactly the column state the copying version left (tested for identical results). BASS's runner releases its per-restart copy before R starts. Neither changes a result.
   - CellCharter's isolated-env worker frees each restart's copy (scvi-tools keeps every AnnData it was set up on) and reads the input per restart. On MOSTA (8,494 × 22,385, dense), where the baseline hit the 30 GB guard, the worker's peak falls to 8.4 GB. The tool, inputs, seeds and parameters are unchanged.
+- **Reproducibility**: CellCharter's isolated-env worker runs under the same determinism settings as the in-kernel tools (they never reached its process). Same seed and input now give identical labels: 5 of 5 restarts across 3 runs, from 1 of 5.
+- **Time limits**: the spatial-domain step's kernel cell gets twice its pool's projected cost, never less than the executor's 7,200 s. A verified template that still times out fails as a timeout; it is no longer handed to the LLM to rewrite into a fallback, as happened on MOSTA.
 - **Tools in their own environments**: STAMapper's venv (anndata 0.11) could not read a None in `.uns` written by the analysis env's anndata 0.12, which failed every STAMapper member on seqFISH+. It now reads X, obs and var without `.uns` when the normal read fails.
 - **BANKSY on whole-transcriptome data** (post hoc, owner's decision): above 2,000 genes the lambda-0.8 runner keeps the 2,000 most variable genes, as BANKSY's examples and our Visium configuration do (it took 16.5 GB on MOSTA's 22,385 dense genes). Of the 19 run19 datasets only MOSTA is affected; `SE_BANKSY_MAX_GENES=0` restores every gene.
 - **Reports**:
@@ -50,13 +53,12 @@ Five public benchmarks, each compared with its paper's best single method on the
   - HER2ST F1 is scored against ConGI's ARI 0.153215 (Hu2024), and the hypothalamus cell-type runs against STAMapper's 0.863; their reports lacked them.
 - **Image generation**: follows the gateway protocol (task polling; no quality field). The AI-illustrated panels can be drawn in a later pass with `scripts/generate_predicted_visuals.py`.
 - **Network**: the process inherits the machine's proxy settings; the helper that removed a proxy variable is gone.
-- **Tests**: 2555 pass, 35 skipped (2026-09-28 22:29).
+- **Tests**: 2564 pass, 35 skipped (2026-09-29 15:56).
 
 ## Still open before the final release
 
-- A LICENSE for the project code (owner's choice). Third-party code carries its own licenses (`THIRD_PARTY_NOTICES.md`).
-- README and the reproduction guide still describe run19. The environment archive predates this version; see the exact package lists in `docs/env/`.
-- The full run19 baseline is done and verified (`outputs/final_19_benchmark_20260928/RUN_NOTE.md`): 19/19 rc=0, DLPFC 12/12 equal to the deployed-path replay (mean ARI 0.5544). The prediction panels are still to be drawn. MOSTA needed `SE_KERNEL_CELL_TIMEOUT_SEC=14400`: its five-tool SDD step runs 8,314 s in one kernel cell.
-- Non-Visium SDD delivers the lowest-PAS column. On all four such datasets the consensus scored higher (post hoc; a preregistered test on unscored sections would be needed to change it). Owner's choice.
-- The AI-illustrated panels, to be drawn once the image gateway is stable.
-- CellCharter's labels vary between runs with the same seed (GPU nondeterminism). On HER2ST, 1 of 5 restarts came out identical across 3 runs; with PyTorch's deterministic mode, 5 of 5 did. Turning that mode on changes the numbers of the six datasets whose pool includes CellCharter (none is a headline row) and needs a rerun of those six. Owner's choice.
+- The AI-illustrated prediction panels, to be drawn once the image API is available (`scripts/generate_predicted_visuals.py`, serial, keeps panels already drawn).
+- The environment archive predates this version; restore from the exact package lists in `docs/env/`.
+- Merging `trace-st-minimal-merge` into the default branch (owner's call).
+
+Done since the draft: MIT LICENSE; a README for this release; the full run19 baseline, verified, with the six datasets affected by CellCharter determinism and the consensus rule rerun on the final code (`outputs/final_19_benchmark_20260928/RUN_NOTE.md`).

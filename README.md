@@ -79,7 +79,7 @@ RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
   (`--reference-h5ad`).
 - **Large datasets**: the spatial-domain step sets its own kernel time limit from the tools it admits.
   `SE_KERNEL_CELL_TIMEOUT_SEC` raises the executor's floor (default 7200 s).
-- **Tests**: `$PY -m pytest tests` (2,555 pass at this release, 35 skipped without optional data or envs).
+- **Tests**: `$PY -m pytest tests` (2,564 pass at this release, 35 skipped without optional data or envs).
 
 ## Previous release
 
