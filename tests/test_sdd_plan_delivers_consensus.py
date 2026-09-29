@@ -1,6 +1,7 @@
-"""Under an adopted SDD plan the run hands on the plan's consensus, and the Core8 report scores the column the
-run handed on (prereg sdd_v3_deploy_pool_20260925; the tool's own column is its PAS-best restart, and re-selecting
-by PAS would put back the best-of-5 that prereg pool_the_restarts removed).
+"""The run hands on the step's consensus whenever the step made one, and the Core8 report scores the column the
+run handed on. Under the Visium plan that is the plan's rule (prereg sdd_v3_deploy_pool_20260925); on every other
+platform it replaced a PAS selection after prereg sdd_nonvisium_delivery_20260929 (eight unscored BenchmarkST
+sections: mean ARI +0.061, 5 wins, 1 loss, 2 ties).
 """
 from __future__ import annotations
 
@@ -28,15 +29,18 @@ def test_plan_active_delivers_the_consensus(tmp_path, monkeypatch):
     assert Orchestrator._plan_consensus_col(COLS, VISIUM) == "consensus_domains"
 
 
-def test_no_plan_leaves_the_usual_selection(monkeypatch):
+def test_without_a_plan_the_consensus_is_still_delivered(monkeypatch):
     monkeypatch.setenv("SPATIAL_EXPLORER_SDD_ENSEMBLE_PLAN", "off")
-    assert Orchestrator._plan_consensus_col(COLS, VISIUM) is None
+    assert Orchestrator._plan_consensus_col(COLS, VISIUM) == "consensus_domains"
 
 
-def test_plan_for_another_platform_or_no_consensus_column(tmp_path, monkeypatch):
+def test_other_platforms_deliver_the_consensus_and_no_consensus_means_the_usual_selection(tmp_path, monkeypatch):
     _plan(tmp_path, monkeypatch)
-    assert Orchestrator._plan_consensus_col(COLS, SimpleNamespace(platform="merfish")) is None
+    for platform in ("merfish", "starmap", "stereo_seq", "slide_seq"):
+        cols = ["banksy_domains", "bass_domains", "consensus_domains"]
+        assert Orchestrator._plan_consensus_col(cols, SimpleNamespace(platform=platform)) == "consensus_domains"
     assert Orchestrator._plan_consensus_col(["graphst_domains"], VISIUM) is None
+    assert Orchestrator._plan_consensus_col(["banksy_domains"], SimpleNamespace(platform="merfish")) is None
 
 
 def test_delivered_column_is_serialised():

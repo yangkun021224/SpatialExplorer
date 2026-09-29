@@ -1538,7 +1538,7 @@ class Orchestrator:
                                   + ", ".join(f"{c}={_col_pas[c]:.3f}"
                                               for c in _col_pas))
                         print(f"  [Context] Best domain col: '{best}'"
-                              + (" (the adopted SDD plan's consensus is the deliverable)"
+                              + (" (the step's consensus is the deliverable)"
                                  if _plan_col else ""))
                         # Surface the CHOSEN column's blind PAS (GT-free spatial coherence) into the
                         # step findings so score_function_confidence can calibrate SDD confidence on
@@ -2559,23 +2559,19 @@ class Orchestrator:
 
     @staticmethod
     def _plan_consensus_col(cols: list[str], platform_context=None) -> str | None:
-        """Under an adopted SDD plan the deliverable is the plan's consensus.
+        """The step's consensus is its deliverable whenever the step made one, on every platform.
 
-        The plan's rule is the consensus of the tool's restart partitions, smoothed
-        (prereg sdd_v3_deploy_pool_20260925, v4 / v4b), and that is what the headline
-        scores. The step also leaves each tool's own column behind, which for GraphST
-        is its PAS-best restart; re-selecting among them by PAS would put back the
-        best-of-5 that prereg pool_the_restarts removed. On 151673 on 2026-09-27 a
-        0.001 marker-agreement tie-break handed on that restart instead of the
-        consensus. No plan, or no consensus column: None, and the usual selection runs.
+        Under the Visium plan this is the plan's rule: the consensus of the tool's restart partitions,
+        smoothed (prereg sdd_v3_deploy_pool_20260925, v4 / v4b), which the headline scores; the tool's own
+        column is its PAS-best restart, and re-selecting by PAS would put back the best-of-5 that prereg
+        pool_the_restarts removed. Elsewhere the deliverable used to be a PAS selection among the tools'
+        columns and the consensus, and PAS tracks BANKSY's spatial smoothing more than correctness. Prereg
+        sdd_nonvisium_delivery_20260929 tested "deliver the consensus" on eight BenchmarkST sections never
+        scored before and adopted it: mean ARI +0.061, 5 wins, 1 loss, 2 ties, worst -0.024. The smoothing
+        stays with the Visium plan. No consensus column (fewer than three partitions): None, and the usual
+        selection runs. platform_context is kept for callers; the rule no longer depends on it.
         """
-        if "consensus_domains" not in cols:
-            return None
-        try:
-            from spatial_explorer.agents.analyst_agent import AnalystAgent
-            return "consensus_domains" if AnalystAgent._sdd_plan(platform_context) else None
-        except Exception:
-            return None
+        return "consensus_domains" if "consensus_domains" in cols else None
 
     @staticmethod
     def _select_best_domain_col(

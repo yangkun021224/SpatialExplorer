@@ -65,3 +65,28 @@
 - 不看结果调容差。
 - 不把已看过的 4 个数据集并入证据。
 - 不在 C 落败后改试别的选列规则并当作本次结论。
+
+## 六、结果与裁决（2026-09-29 08:57；按上文执行，裁决脚本 `scripts/optimization/adjudicate_nonvisium_delivery.py`）
+
+**运行情况**：8 片全部跑完（rc=0，05:48–08:54），代码为 commit cd928aa。原始记录见 `outputs/delivery_rule_heldout_20260929/verdict.json`。
+
+| 切片 | 现行交付 (A) | A ARI | 共识 (C) ARI | C − A |
+|---|---|---:|---:|---:|
+| mhypo_0_04 | banksy | 0.4099 | 0.4306 | +0.0206 |
+| mhypo_0_09 | banksy | 0.4997 | 0.5568 | +0.0570 |
+| mhypo_0_14 | banksy | 0.4217 | 0.4890 | +0.0674 |
+| mhypo_0_19 | consensus | 0.5955 | 0.5955 | 0（平手） |
+| mhypo_0_24 | consensus | 0.6383 | 0.6383 | 0（平手） |
+| mpfc1 | banksy | 0.7796 | 0.7560 | −0.0237 |
+| mpfc2 | banksy | 0.4332 | 0.5277 | +0.0946 |
+| mpfc3 | banksy | 0.5344 | 0.8024 | +0.2680 |
+
+**判准**：
+1. 均值增益 +0.0605，要求 ≥ +0.02，✔。
+2. 胜 5、负 1、平 2，✔。
+3. 最差一片 −0.0237，下限 −0.10，✔。
+4. 跑完 8/8，要求 ≥ 6，✔。
+
+**裁决：采纳 C。** 实施：任何平台只要产出 `consensus_domains` 就交付它（`Orchestrator._plan_consensus_col`）；refine 平滑仍只属于 Visium 计划。
+
+**附带观察**：现行规则选中 BANKSY 的 6 片里，共识 5 片更好、1 片略差。与 agreement_as_selector 的诊断一致：PAS 偏向 BANKSY 的平滑，而不是正确性。
