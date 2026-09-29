@@ -3088,12 +3088,32 @@ class AnalystAgent:
             # the tool block sets its own n_clusters literal; the loop supplies it
             body = re.sub(r"^\s*n_clusters\s*=\s*\d+\s*$", "",
                           code.rstrip(), flags=re.MULTILINE)
+            # These templates copy the data themselves for every restart and write nothing to adata but their
+            # output column, so the rung's own full copy only doubled the memory: on mosta_e105_cci (3 GB a copy)
+            # it decided whether BASS fit under the 30 GB guard. They run on the base; their column is cleared
+            # before each rung, and afterwards the base gets back what the copying version left on it -- the
+            # centre rung's column, else the column it had before this tool (a retry step), in its old place.
+            in_place = bool(expected_col) and tool_id in cls._SELF_COPYING_DIRECT_TOOLS
+            if in_place:
+                lines.extend([
+                    "_ladder_centre_col = None",
+                    f"_ladder_prior_loc = (list(_direct_base_adata.obs.columns).index({expected_col!r}) "
+                    f"if {expected_col!r} in _direct_base_adata.obs.columns else None)",
+                    f"_ladder_prior_col = (_direct_base_adata.obs[{expected_col!r}].copy() "
+                    "if _ladder_prior_loc is not None else None)",
+                ])
             lines.extend([
                 "for _rung_k in _ladder_ks:",
                 f"    print('DIRECT_TOOL_START: {tool_id} (k=' + str(_rung_k) + ')')",
                 "    n_clusters = int(_rung_k)",
-                "    _ladder_scratch = _direct_base_adata.copy()",
-                "    adata = _ladder_scratch",
+                *(
+                    [f"    if {expected_col!r} in _direct_base_adata.obs.columns:",
+                     f"        del _direct_base_adata.obs[{expected_col!r}]",
+                     "    adata = _direct_base_adata"]
+                    if in_place else
+                    ["    _ladder_scratch = _direct_base_adata.copy()",
+                     "    adata = _ladder_scratch"]
+                ),
                 "    try:",
                 textwrap.indent(body, "        "),
             ])
@@ -3113,8 +3133,9 @@ class AnalystAgent:
                     f"        if {expected_col!r} in adata.obs.columns:",
                     "            if _rung_k == _ladder_centre:",
                     (
-                        f"                _direct_base_adata.obs[{expected_col!r}] = "
-                        f"adata.obs[{expected_col!r}].reindex("
+                        ("                _ladder_centre_col = " if in_place
+                         else f"                _direct_base_adata.obs[{expected_col!r}] = ")
+                        + f"adata.obs[{expected_col!r}].reindex("
                         f"_direct_base_adata.obs_names).astype('category')"
                     ),
                     f"                _direct_success_cols.append({expected_col!r})",
@@ -3154,6 +3175,19 @@ class AnalystAgent:
                 "        _ladder_trim_heap()",
                 "n_clusters = _ladder_centre",
             ])
+            if in_place:
+                lines.extend([
+                    f"if {expected_col!r} in _direct_base_adata.obs.columns:",
+                    f"    del _direct_base_adata.obs[{expected_col!r}]",
+                    "_ladder_keep = _ladder_centre_col if _ladder_centre_col is not None else _ladder_prior_col",
+                    "if _ladder_keep is not None:",
+                    "    if _ladder_prior_loc is not None:",
+                    f"        _direct_base_adata.obs.insert(min(_ladder_prior_loc, _direct_base_adata.obs.shape[1]), "
+                    f"{expected_col!r}, _ladder_keep)",
+                    "    else:",
+                    f"        _direct_base_adata.obs[{expected_col!r}] = _ladder_keep",
+                    "_ladder_centre_col = _ladder_prior_col = _ladder_keep = None",
+                ])
 
         lines.extend([
             (
@@ -3175,6 +3209,11 @@ class AnalystAgent:
             lines.extend(cls._refine_consensus_lines())
         lines.append("adata.write_h5ad(output_h5ad_path)")
         return "\n".join(lines) + "\n"
+
+    # SDD templates that copy the data themselves for every restart and write nothing to adata but their output
+    # column (checked 2026-09-28: graphst's own template, the runner template for stagate/banksy/bass, the
+    # isolated-env template for cellcharter), so the ladder runs them on the base instead of a per-rung copy.
+    _SELF_COPYING_DIRECT_TOOLS = frozenset({"graphst", "cellcharter", "stagate", "banksy", "bass"})
 
     # Module-level copies the SDD tool templates create and never need after their block.
     _DIRECT_TOOL_TEMPORARIES = ("adata_gst", "_gst_base", "_ag", "_ad", "model", "_adept_input_adata",

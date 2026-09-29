@@ -63,11 +63,28 @@ def test_the_rung_buffer_is_cleared_between_rungs():
     assert "_restart_partitions = []" in code[i:i + 200]
 
 
-def test_the_reported_column_is_still_one_per_tool():
-    """Pooling changes what the consensus eats, not what the tool reports."""
-    code = _emit()
-    assert "_direct_success_cols.append('stagate_domains')" in code
-    assert code.count("_direct_base_adata.obs['stagate_domains']") == 1
+def test_the_reported_column_is_still_one_per_tool(tmp_path):
+    """Pooling changes what the consensus eats, not what the tool reports: the step ends with one stagate column,
+    the centre rung's, whichever rungs ran. (This used to count one assignment in the emitted code; since
+    2026-09-28 the ladder runs self-copying templates on the base and restores the centre column afterwards.)"""
+    import re
+
+    import anndata as ad
+    import numpy as np
+
+    stub = ("import pandas as pd\nn_clusters = 7\n"
+            "adata.obs['stagate_domains'] = pd.Categorical([str(i % int(n_clusters)) for i in range(adata.n_obs)])")
+    code = AnalystAgent._compose_verified_direct_tool_sequence([("stagate", stub)], ladder=[3, 4, 5])
+    code = re.sub(r"^(\s*(?:n_clusters|n_domains)\s*=\s*)\d+", r"\g<1>4", code, flags=re.MULTILINE)
+    a = ad.AnnData(np.zeros((30, 2), dtype=np.float32))
+    a.obs_names = [f"s{i}" for i in range(30)]
+    a.obsm["spatial"] = np.array([(i % 6, i // 6) for i in range(30)], dtype=float)
+    ns = {"adata": a, "output_h5ad_path": str(tmp_path / "out.h5ad")}
+    exec(compile(code, "<composed>", "exec"), ns)
+    obs = ns["_direct_base_adata"].obs
+    assert list(obs.columns).count("stagate_domains") == 1
+    assert obs["stagate_domains"].astype(str).tolist() == [str(i % 4) for i in range(30)]
+    assert ns["_direct_success_cols"] == ["stagate_domains"]
 
 
 def test_the_rung_partition_count_is_logged():
