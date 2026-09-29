@@ -3644,6 +3644,10 @@ class AnalystAgent:
         title, module_name, note, produced_col = specs[tool_id]
         runner_name = f"_run_{tool_id}"
         run_fn = "run"
+        # BASS runs R for minutes, and the per-restart copy it is handed is read only for its obs afterwards: the
+        # runner drops its matrices before R starts (on mosta_e105_cci R holds ~10 GB and the copy 3 GB more).
+        # The files R reads are the same.
+        extra_kwargs = ", release_input=True" if tool_id == "bass" else ""
         # BANKSY's authors set lambda 0.2 for Visium v1/v2 domain finding and 0.8 elsewhere; on Visium the runner's
         # paper configuration is used (lambda 0.2, k_geom 18, 2,000 HVGs; prereg sdd_v3_deploy_pool_20260925,
         # correction 3). Other platforms keep the lambda-0.8 runner.
@@ -3689,7 +3693,7 @@ class AnalystAgent:
             "    try:\n"
             "        _runner_set_seed(_seed)\n"
             "        _ad = adata.copy()\n"
-            f"        _c, _m = {runner_name}(_ad, n_clusters=n_clusters, seed=_seed)\n"
+            f"        _c, _m = {runner_name}(_ad, n_clusters=n_clusters, seed=_seed{extra_kwargs})\n"
             "        if _c not in _ad.obs.columns:\n"
             f"            raise RuntimeError('{tool_id} runner did not write returned obs column: ' + str(_c))\n"
             "        _labs = _ad.obs[_c].astype(str).values\n"
