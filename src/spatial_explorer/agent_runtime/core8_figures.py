@@ -2107,7 +2107,7 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             # same GT layers (Genome Biology 2025 real-data track; direct Kendall is sim-only).
             # Returns [] when there is no GT (unlabeled data) -> blind paradigm preserved.
             try:
-                _svg_figs, _svg_metrics = compute_svg_downstream_metric(adata_cache, out_dir, gt_col)
+                _svg_figs, _svg_metrics = compute_svg_downstream_metric(adata_cache, out_dir, gt_col, targets)
                 if _svg_figs:
                     result["svg"] = (result.get("svg") or []) + _svg_figs
                 metrics = (metrics or []) + (_svg_metrics or [])
@@ -2116,7 +2116,7 @@ def enrich_outputs_with_figures(out_dir, *, gt_col: str | None = None, targets: 
             # cell_type real metric: Accuracy of predicted cell types vs GT labels.
             # Returns [] unless gt_col is the cell-type GT AND a prediction column exists.
             try:
-                _ct_figs, _ct_metrics = compute_celltype_metric(adata_cache, out_dir, gt_col)
+                _ct_figs, _ct_metrics = compute_celltype_metric(adata_cache, out_dir, gt_col, targets)
                 metrics = (metrics or []) + (_ct_metrics or [])
             except Exception:
                 pass
