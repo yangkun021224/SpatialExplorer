@@ -16,6 +16,13 @@ Two render paths, selected by SE_IMAGE_PENDING_AWARE (default OFF -> legacy):
     With SE_IMAGE_TASK_POLL=1 a 202 that carries a task ``id`` is followed the way the
     ccgoai gateway documents it instead (GET /v1/images/tasks/{id} until 'succeeded',
     then GET its result_url for the image bytes). Off by default (2026-09-25).
+SE_IMAGE_STRICT=1 selects a third path that takes precedence over both (2026-09-29, the huanling
+gateway's call rules): each image goes to exactly one key (``provider_start`` mod pool size), one
+synchronous POST with quality sent explicitly, and nothing is ever retried — any failure (HTTP
+error, timeout, a size other than the exact requested one) stops every later request in the
+process and reports the server's request id; a wrong-size image is kept as ``*_REJECTED``.
+SE_IMAGE_STRICT_ON_FAIL=continue (user decision 2026-09-29) keeps the other images going after an HTTP error or
+timeout: the failed image is still not re-sent, and its request id is returned. A wrong size always stops.
 ALL endpoint-specific tuning (size, wait window, poll interval, the flag itself)
 is read from env (.env.local) so swapping the API needs NO code change and the
 code's built-in defaults stay conservative/general.
@@ -30,8 +37,11 @@ from __future__ import annotations
 
 import base64
 import json
+import io
 import os
+import re
 import socket
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -325,6 +335,128 @@ def _generate_image_legacy(prompt, out_path, *, size, model, timeout, max_retrie
     return {"status": "fail", "error": "; ".join(errors[:4]), "attempts": attempts}
 
 
+# ---- strict path (SE_IMAGE_STRICT=1) ----------------------------------------------------------------------------
+# Once any strict request fails, every later call returns without sending, until reset_halt(); whether to retry is
+# the user's decision, not the code's. One lock per key keeps at most one request in flight on each key.
+_HALT: dict[str, str] = {}
+_STATE_LOCK = threading.Lock()
+_KEY_LOCKS: dict[int, threading.Lock] = {}
+
+
+def halted() -> str | None:
+    """Why the strict path stopped sending image requests, or None while it has not."""
+    return _HALT.get("reason")
+
+
+def reset_halt() -> None:
+    with _STATE_LOCK:
+        _HALT.clear()
+
+
+def _halt(reason: str) -> str:
+    with _STATE_LOCK:
+        _HALT.setdefault("reason", reason)
+    return reason
+
+
+def _key_lock(idx: int) -> threading.Lock:
+    with _STATE_LOCK:
+        return _KEY_LOCKS.setdefault(idx, threading.Lock())
+
+
+def _redact(text: str) -> str:
+    return re.sub(r"sk-[A-Za-z0-9_\-]{8,}", "sk-<redacted>", text)
+
+
+def _server_error(resp) -> str:
+    """The server's own account of a failed response: its message and any request id it returned."""
+    ids = [f"{k}={v}" for k, v in resp.headers.items()
+           if re.search(r"request[-_]?id|trace[-_]?id|cf-ray", k, re.I)]
+    try:
+        payload = resp.json()
+    except Exception:  # noqa: BLE001
+        payload = None
+    err = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(err, dict):
+        msg = str(err.get("message") or err.get("type") or "")
+        if err.get("request_id"):
+            ids.append(f"request_id={err['request_id']}")
+    elif err:
+        msg = str(err)
+    else:
+        text = resp.text or ""
+        title = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)   # a proxy's HTML error page
+        msg = re.sub(r"\s+", " ", title.group(1)).strip() if title else text[:200]
+    if not ids:
+        m = re.search(r"request[ _-]?id[\"':=\s]+([A-Za-z0-9_\-]{6,})", resp.text or "", re.I)
+        ids = [f"request_id={m.group(1)}"] if m else ["no request id returned"]
+    return _redact(f"{msg[:200]} [{', '.join(ids)}]")
+
+
+def _generate_image_strict(prompt, out_path, *, size, model, quality, pool, provider_start,
+                           timeout) -> dict[str, Any]:
+    out_path = Path(out_path)
+    idx = provider_start % len(pool)
+    tag = f"key {idx + 1}"
+    keep_going = os.getenv("SE_IMAGE_STRICT_ON_FAIL", "stop").strip().lower() == "continue"
+
+    def failed(reason: str) -> dict[str, Any]:           # sent, answered with an error or not at all
+        if keep_going:
+            return {"status": "fail", "error": reason, "sent": True}
+        return {"status": "fail", "error": _halt(reason), "halted": True, "sent": True}
+
+    if not quality:
+        return {"status": "fail", "error": _halt("SE_IMAGE_QUALITY is not set; the strict path sends it on "
+                                                 "every request"), "halted": True}
+    try:
+        expected = tuple(int(v) for v in str(size).lower().split("x"))
+    except ValueError:
+        return {"status": "fail", "error": _halt(f"size {size!r} is not WIDTHxHEIGHT"), "halted": True}
+    import httpx
+    with _key_lock(idx):
+        if halted():
+            return {"status": "fail", "error": f"not sent: image requests stopped earlier ({halted()})",
+                    "halted": True, "sent": False}
+        body = {"model": model, "prompt": str(prompt)[: int(os.getenv("SE_IMAGE_PROMPT_MAX", "8000"))],
+                "size": size, "quality": quality, "n": 1}
+        try:
+            resp = httpx.post(f"{pool[idx]['base']}/v1/images/generations", json=body, timeout=timeout,
+                              headers={"Authorization": f"Bearer {pool[idx]['key']}"})
+            if resp.status_code != 200:
+                raise RuntimeError(f"HTTP {resp.status_code}: {_server_error(resp)}")
+            if resp.headers.get("content-type", "").startswith("image/"):
+                raw = resp.content
+            else:
+                item = (resp.json().get("data") or [{}])[0]
+                if item.get("b64_json"):
+                    raw = base64.b64decode(item["b64_json"])
+                elif item.get("url"):
+                    got = httpx.get(item["url"], timeout=timeout)
+                    got.raise_for_status()
+                    raw = got.content
+                else:
+                    raise RuntimeError("HTTP 200 without b64_json or url")
+        except httpx.TimeoutException:
+            return failed(f"{tag}: no response within {timeout:g}s (the server returned no request id)")
+        except Exception as e:  # noqa: BLE001
+            return failed(f"{tag}: {_redact(str(e) if isinstance(e, RuntimeError) else f'{type(e).__name__}: {e}')[:300]}")
+    try:
+        from PIL import Image
+        with Image.open(io.BytesIO(raw)) as im:                 # header only; the pixels are never touched
+            actual = im.size
+    except Exception:  # noqa: BLE001
+        actual = None
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if actual != expected:
+        kept = out_path.with_name(f"{out_path.stem}_REJECTED{out_path.suffix}")
+        kept.write_bytes(raw)
+        reason = f"{tag}: returned {actual}, not {size}; kept unchanged as {kept.name}"
+        return {"status": "fail", "error": _halt(reason), "halted": True, "sent": True, "rejected_path": str(kept)}
+    out_path.write_bytes(raw)                                   # the API's bytes as returned
+    return {"status": "ok", "path": str(out_path), "model": model, "size": size, "quality": quality,
+            "attempts": 1, "key_index": idx + 1, "long_edge": max(expected), "sent": True}
+
+
 def generate_image(
     prompt: str,
     *,
@@ -361,6 +493,13 @@ def generate_image(
     # omitted all return a TRUE native 3840x2160 (5.5 / 5.3 / 4.7 MB, no upscaling). So the
     # tier belongs in .env.local per endpoint; SE_IMAGE_QUALITY unset simply omits the field.
     quality = os.getenv("SE_IMAGE_QUALITY") or None
+    if os.getenv("SE_IMAGE_STRICT", "0").strip().lower() in ("1", "true", "yes"):
+        try:
+            return _generate_image_strict(
+                prompt, out_path, size=size, model=model, quality=quality, pool=pool,
+                provider_start=provider_start, timeout=float(os.getenv("SE_IMAGE_REQ_TIMEOUT", "900")))
+        except Exception as e:  # noqa: BLE001 — never falls through to a path that retries
+            return {"status": "fail", "error": _halt(f"strict path error: {type(e).__name__}"), "halted": True}
     if os.getenv("SE_IMAGE_PENDING_AWARE", "0").strip().lower() in ("1", "true", "yes"):
         try:
             return _generate_image_async_aware(

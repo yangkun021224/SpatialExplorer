@@ -45,3 +45,22 @@ def test_a_second_embedding_replaces_the_first(tmp_path):
     # re-embedding the same set is a no-op on the notebook
     assert _embed_prediction_into_notebook(tmp_path, second, {"n_domains": 7})
     assert json.loads((tmp_path / "main_notebook.ipynb").read_text())["cells"] == twice
+
+
+def test_a_panel_in_the_run_directory_is_linked_not_inlined(tmp_path):
+    """Inlining each native 4K PNG as base64 made one notebook 80 MB (2026-09-29); a panel under the run directory is
+    linked by its relative path, so the notebook shows the saved file unchanged."""
+    from spatial_explorer.agent_runtime.core8_visualization import _embed_prediction_into_notebook
+
+    _notebook(tmp_path)
+    (tmp_path / "predicted_visualizations").mkdir()
+    png = tmp_path / "predicted_visualizations" / "02_domains map.png"
+    png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 4096)
+    outside = tmp_path.parent / f"{tmp_path.name}_elsewhere.png"
+    outside.write_bytes(b"\x89PNG\r\n\x1a\n" + b"1" * 32)
+    panels = [{"status": "ok", "path": str(png), "title": "domains", "function": "spatial_domain_detection"},
+              {"status": "ok", "path": str(outside), "title": "overview", "function": None}]
+    assert _embed_prediction_into_notebook(tmp_path, panels, {"n_domains": 7})
+    text = (tmp_path / "main_notebook.ipynb").read_text()
+    assert "![domains](predicted_visualizations/02_domains%20map.png)" in text
+    assert text.count("data:image/png;base64,") == 1          # only the panel outside the run directory

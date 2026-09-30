@@ -34,7 +34,10 @@ explicit 'AI-generated ... not raw microscopy' caption.
 from __future__ import annotations
 
 import glob
+import json
 import os
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -1070,16 +1073,26 @@ def _step_function(step_header_src: str) -> str | None:
     return None
 
 
-def _panel_block(panel: dict) -> list[dict]:
+def _panel_block(panel: dict, out_dir: Path | None = None) -> list[dict]:
     """Markdown cells for one predicted panel: confidence-scaled honesty label + image +
-    figure↔text↔evidence interpretation."""
+    figure↔text↔evidence interpretation. A panel inside the run directory is linked by its relative path, so the
+    notebook shows the native file as saved; inlining each 4K PNG as base64 made one notebook 80 MB (2026-09-29).
+    A panel elsewhere is still inlined."""
     import base64
+    from urllib.parse import quote
     cells = [_md_cell(f"#### {panel.get('title', 'Predicted view')}\n\n"
                       f"> {_TONE_LABEL.get(panel.get('tone', 'cautious'), _TONE_LABEL['cautious'])}")]
     p = Path(panel["path"])
     if p.exists():
-        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-        cells.append(_md_cell(f"![{panel.get('title', 'predicted')}](data:image/png;base64,{b64})"))
+        try:
+            rel = p.resolve().relative_to(Path(out_dir).resolve()).as_posix() if out_dir is not None else None
+        except ValueError:
+            rel = None
+        if rel:
+            src = quote(rel)
+        else:
+            src = f"data:image/png;base64,{base64.b64encode(p.read_bytes()).decode('ascii')}"
+        cells.append(_md_cell(f"![{panel.get('title', 'predicted')}]({src})"))
     if panel.get("interpretation"):
         cells.append(_md_cell(panel["interpretation"]))
     return cells
@@ -1124,7 +1137,7 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
                 if fn and fn in by_fn and fn not in placed:
                     out.append(_md_cell(f"### 🎨 Predicted visualization — {fn.replace('_', ' ')} (by the Cartographer agent)"))
                     for p in by_fn[fn]:
-                        out += _panel_block(p)
+                        out += _panel_block(p, out_dir)
                     placed.add(fn)
         # focused panels whose function had no matching step fall back to the summary
         for fn, ps in by_fn.items():
@@ -1138,7 +1151,7 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
                 "domains and the real marker genes / pathways / communication). These are illustrations — "
                 "not measured data; the quantitative results are in the per-function figures/CSVs above."))
             for p in summary:
-                out += _panel_block(p)
+                out += _panel_block(p, out_dir)
             out.append(_md_cell(f"> {_DISCLAIMER}"))
         nb["cells"] = out
         nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1275,6 +1288,33 @@ class Cartographer:
         return selected[: self.cfg.max_panels]
 
     # -- generation of a single panel --
+    # The send ledger (predicted_visualizations/send_ledger.json) counts, per panel key, the image requests that were
+    # sent and failed, across passes and processes. With SE_IMAGE_MAX_FAILED_SENDS=N a panel that has failed N times
+    # is not sent again: the user allowed one redraw of a failed image, at most 2 sends (2026-09-29).
+    _LEDGER_LOCK = threading.Lock()
+
+    @staticmethod
+    def _ledger_entry(panel_dir: Path, key: str) -> dict:
+        try:
+            return json.loads((panel_dir / "send_ledger.json").read_text(encoding="utf-8")).get(key) or {}
+        except (OSError, ValueError):
+            return {}
+
+    @classmethod
+    def _ledger_record_failure(cls, panel_dir: Path, key: str, error: str) -> None:
+        with cls._LEDGER_LOCK:
+            path = panel_dir / "send_ledger.json"
+            try:
+                ledger = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                ledger = {}
+            entry = ledger.setdefault(key, {"failed_sends": 0, "errors": []})
+            entry["failed_sends"] += 1
+            entry["errors"].append({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "error": str(error)[:300]})
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(path)
+
     def _gen_panel(self, report: dict, out_dir: Path, view: ViewSpec, findings: dict,
                    tissue: str, idx: int, tone: str = "cautious", provider_start: int = 0) -> dict:
         from spatial_explorer.bridges.image_bridge import generate_image
@@ -1291,20 +1331,36 @@ class Cartographer:
 
         # A later pass over a finished run (scripts/generate_predicted_visuals.py) keeps panels an earlier pass
         # already drew, so only the failed ones cost another image request.
-        if out_path.exists() and os.getenv("SE_PREDICT_SKIP_EXISTING", "").strip().lower() in {"1", "true", "yes", "on"}:
+        skip_existing = os.getenv("SE_PREDICT_SKIP_EXISTING", "").strip().lower() in {"1", "true", "yes", "on"}
+        if skip_existing and not out_path.exists():
+            # the plan can number the same view differently on a later pass; the key names the panel
+            drawn = sorted(panel_dir.glob(f"[0-9][0-9]_{view.key}.png"))
+            out_path = drawn[0] if drawn else out_path
+        if out_path.exists() and skip_existing:
             res.update(status="ok", path=str(out_path), reused=True)
             res["interpretation"] = _interpret_prediction(out_path, report, findings, view.title, view.function,
                                                            provider_start=provider_start)
             res["consistent"] = None
+            return res
+        max_failed = int(os.getenv("SE_IMAGE_MAX_FAILED_SENDS", "0") or 0)
+        so_far = self._ledger_entry(panel_dir, view.key)
+        if max_failed and so_far.get("failed_sends", 0) >= max_failed:
+            last = (so_far.get("errors") or [{}])[-1].get("error", "")
+            res.update(status="fail", error=f"not sent: {so_far['failed_sends']} failed sends already, the limit is "
+                                            f"{max_failed} (last: {last})")
             return res
         rounds = self.cfg.refine_rounds if view.refine else 0
         prompt, ok = _prompt(), False
         for rnd in range(max(1, rounds + 1)):
             gen = generate_image(prompt, out_path=out_path, size=self.cfg.size,
                                  provider_start=provider_start)
+            if gen.get("status") != "ok" and gen.get("sent"):
+                self._ledger_record_failure(panel_dir, view.key, str(gen.get("error")))
             if gen.get("status") != "ok":
+                # A failed request is not re-sent: the refine rounds exist to redraw an image the consistency check
+                # rejected, and re-using them as retries resent failed requests (2026-09-29 gateway rules).
                 res["rounds"].append({"round": rnd + 1, "gen": "fail", "error": gen.get("error")})
-                continue
+                break
             ok = True
             if rounds == 0:
                 break

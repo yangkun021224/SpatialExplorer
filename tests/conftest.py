@@ -98,3 +98,15 @@ def _deconv_plan_off_unless_a_test_sets_it(monkeypatch):
     import os
     if "SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN" not in os.environ:
         monkeypatch.setenv("SPATIAL_EXPLORER_DECONV_ENSEMBLE_PLAN", "off")
+
+
+@pytest.fixture(autouse=True)
+def _image_strict_off_and_not_halted(monkeypatch):
+    """.env.local turns on SE_IMAGE_STRICT for the live gateway (2026-09-29); the image tests describe the paths they
+    select, so strict is off unless a test sets it (tests/test_image_bridge_strict.py does). A failure in the
+    strict path stops every later image request in the process, so each test also starts and ends un-halted."""
+    from spatial_explorer.bridges import image_bridge
+    monkeypatch.delenv("SE_IMAGE_STRICT", raising=False)
+    image_bridge.reset_halt()
+    yield
+    image_bridge.reset_halt()

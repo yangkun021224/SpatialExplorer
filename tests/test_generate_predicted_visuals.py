@@ -83,3 +83,30 @@ def test_existing_panel_is_kept_without_an_image_request(tmp_path, monkeypatch):
     res = viz.Cartographer()._gen_panel({}, tmp_path, view, {}, "brain", 1)
     assert res["status"] == "ok" and res["reused"] and res["interpretation"] == "reused"
     assert calls == []
+
+
+def test_a_stop_is_kept_for_the_next_pass(tmp_path, monkeypatch):
+    """A stop (e.g. a wrong-size image, rule 4) ends the pass and writes a marker; the next pass is a new process
+    that would otherwise send again, so it reads the marker and sends nothing (2026-09-29)."""
+    m = _mod()
+    _run(tmp_path, "dlpfc151507_visium")
+    _run(tmp_path, "dlpfc151508_visium")
+    from spatial_explorer.bridges import image_bridge
+    drawn = []
+
+    class HaltingCartographer:
+        def visualize(self, report, out_dir, *, tissue=""):
+            drawn.append(Path(out_dir).name)
+            image_bridge._halt("key 2: returned (2048, 1152), not 3840x2160")
+            return {"status": "ok", "n_panels": 1, "n_failed_panels": 1}
+
+    import dotenv
+    import spatial_explorer.agent_runtime.core8_visualization as viz
+    monkeypatch.setattr(viz, "Cartographer", HaltingCartographer)
+    monkeypatch.setattr(m, "tissue_for", lambda run_dir: "brain")
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: False)
+    monkeypatch.setenv("SE_IMAGE_PARALLEL", "1")
+    assert m.main([str(tmp_path)]) == 2 and drawn == ["dlpfc151507_visium"]
+    assert "not 3840x2160" in (tmp_path / m.STOP_MARKER).read_text()
+    image_bridge.reset_halt()                               # a new process starts un-halted
+    assert m.main([str(tmp_path)]) == 2 and drawn == ["dlpfc151507_visium"]

@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+STOP_MARKER = "IMAGE_REQUESTS_STOPPED.txt"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -68,6 +69,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="list the runs that would be drawn; send no request")
     a = ap.parse_args(argv)
     os.environ.setdefault("SE_PREDICT_SKIP_EXISTING", "1")
+    stopped = [Path(p) / STOP_MARKER for p in a.paths if (Path(p) / STOP_MARKER).is_file()]
+    if stopped:   # an earlier pass stopped the image requests; only the user lifts that (delete the file)
+        print(f"STOPPED earlier, nothing sent: {stopped[0]}: {stopped[0].read_text(encoding='utf-8').strip()}")
+        return 2
     todo = [d for d in run_dirs(a.paths) if needs_panels(d)]
     print(f"{len(todo)} run(s) need prediction panels", flush=True)
     if a.dry_run:
@@ -81,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["SE_IMAGE_PARALLEL"] = str(max(1, n_keys))
     print(f"panels drawn {os.environ['SE_IMAGE_PARALLEL']} at a time", flush=True)
     from spatial_explorer.agent_runtime.core8_visualization import Cartographer
+    from spatial_explorer.bridges import image_bridge
     for d in todo:
         t0 = time.time()
         report = json.loads((d / "analysis_report.json").read_text(encoding="utf-8"))
@@ -91,6 +97,12 @@ def main(argv: list[str] | None = None) -> int:
         with open(d / "predicted_visualizations_PASS.log", "a", encoding="utf-8") as fh:
             fh.write(note)
         print(f"{d.name}: {note.strip()} ({time.time() - t0:.0f}s)", flush=True)
+        if image_bridge.halted():   # SE_IMAGE_STRICT: a failed request stops the pass; retrying is the user's call
+            print(f"STOPPED after {d.name}: {image_bridge.halted()}", flush=True)
+            for p in a.paths:                       # later passes are separate processes; they read this
+                (Path(p) / STOP_MARKER).write_text(f"{time.strftime('%Y-%m-%d %H:%M:%S')} after {d.name}: "
+                                                   f"{image_bridge.halted()}\n", encoding="utf-8")
+            return 2
     return 0
 
 
