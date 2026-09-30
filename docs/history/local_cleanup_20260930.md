@@ -44,3 +44,10 @@ The first version of the zip check matched code references with a malformed rege
 nothing, so no zip counted as "named in code", and 31 zips (28.7 GB) looked deletable. The failure was noticed before
 anything was deleted. The check now asserts that the grep succeeded and found the known names, and after the fix 12
 zips (7.5 GB) qualified.
+
+## Size
+- Before: 570.2 GB on disk. A per-directory scan reported 587.3 GB because 17.1 GB of SCRIPro reference files
+  (`hg38_scripro.h5` and `mm10_scripro.h5`) are hard-linked into both `data/functions/grn/tools/runtime_resources/` and
+  `.venvs/scripro_uv310/…/lisa/data/`, and that scan counted them twice. Windows Explorer's 586 GB counts them twice as well.
+- After: 426.8 GB (one `du -s` over the whole directory, 2026-09-30). Freed: 143.4 GB, matching the per-item total.
+  The hard-linked files are intact.
