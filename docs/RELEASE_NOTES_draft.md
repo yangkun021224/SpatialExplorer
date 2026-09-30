@@ -53,12 +53,11 @@ Five public benchmarks, each compared with its paper's best single method on the
   - HER2ST F1 is scored against ConGI's ARI 0.153215 (Hu2024), and the hypothalamus cell-type runs against STAMapper's 0.863; their reports lacked them.
 - **Image generation**: follows the gateway protocol (task polling; no quality field). The AI-illustrated panels can be drawn in a later pass with `scripts/generate_predicted_visuals.py`.
 - **Network**: the process inherits the machine's proxy settings; the helper that removed a proxy variable is gone.
-- **Tests**: 2564 pass, 35 skipped (2026-09-29 15:56).
+- **Tests**: 2580 pass, 35 skipped (2026-09-30 00:03).
 
 ## Still open before the final release
 
-- The AI-illustrated prediction panels, to be drawn once the image API is available (`scripts/generate_predicted_visuals.py`, serial, keeps panels already drawn).
 - The environment archive predates this version; restore from the exact package lists in `docs/env/`.
 - Merging `trace-st-minimal-merge` into the default branch (owner's call).
 
-Done since the draft: MIT LICENSE; a README for this release; the full run19 baseline, verified, with the six datasets affected by CellCharter determinism and the consensus rule rerun on the final code (`outputs/final_19_benchmark_20260928/RUN_NOTE.md`).
+Done since the draft: the AI-illustrated prediction panels for all 19 runs (135 native 3840×2160 images; see the handoff doc, section 〇·零·三). The image bridge's strict path (`SE_IMAGE_STRICT=1`) sends each image once, on its own key, and stops or records the request id on any failure. Notebooks link the panels by relative path. MIT LICENSE; a README for this release; the full run19 baseline, verified, with the six datasets affected by CellCharter determinism and the consensus rule rerun on the final code (`outputs/final_19_benchmark_20260928/RUN_NOTE.md`).
