@@ -78,3 +78,38 @@ Checks after this round:
 - `verify_run19.py outputs/final_19_benchmark_20260928` reports VERIFIED: 19/19, DLPFC 12 slices equal to the replay (mean 0.5544), 18 SDD rows.
 
 Sizes: `outputs/` went from 155.1 GB to 87.0 GB, and the whole working copy is about 359 GB.
+
+## Third round: data/ (2026-09-30 03:4x, user decision)
+The pipeline registry (`run_agent.DATASETS`, 229 entries) and the code paths were traced against `data/`. The user
+chose to delete these unused items:
+
+| item | size | why nothing depends on it |
+|---|---:|---|
+| `data/functions/grn/tools/runtime_resources/scenicplus_resources` (cisTarget region-vs-motif rankings and scores, `.feather`) | 46.2 GB | Used only by the SCENIC+ adapter. The registry marks SCENIC+ `deployment_in_progress_requires_multiome_and_cistarget_resources`, none of the datasets has ATAC, and it never ran in any result. The files are public on aertslab. |
+| `data/functions/grn/raw/test_inputs/dictys_inputs`, `scenicplus_inputs` | 8.4 GB | Test inputs for Dictys and SCENIC+, which both need multiome input and are not deployable. |
+| `data/benchmarks/nar2025/data` | 23.7 GB | No registered dataset points into it; the one NAR entry uses `nar2025/code`, which is kept. Only data-inventory and manifest scripts name it. Public benchmark data. |
+| 6 zips already unpacked beside themselves (checked entry by entry just before deletion) and the SPACEL `scripts.zip` (the paper's code bundle, which the pipeline does not use) | 16.1 GB | `unpacked_paths.py` uses zip names only to find the unpacked directory and never opens a zip. |
+
+Kept by the user's choice: the pathology foundation-model weights in `tools/` (27 GB). No pipeline step calls
+them (only `smoke_test_all_tools.py` loads them), and several are gated on HuggingFace.
+Kept because deleting would free nothing: `SCRIPro_references` (17.2 GB), hard-linked with the scripro environment.
+
+Checks after this round:
+- `verify_run19.py` reports VERIFIED.
+- `headline_table.py` regenerates the table byte-identical to the committed one.
+- `registry_availability.py` reports 160 of 161 available, the same as before. The missing one, MENDER frontal cortex,
+  was missing before the cleanup.
+- The full test suite result is recorded below.
+- The full test suite gave 2579 passed, 35 skipped and 1 failed:
+  `test_heavy_grn_probe_distinguishes_partial_scenicplus_resources`.
+  - The test runs the probe against the real `data/`. Until this round the resources were present, so it always
+    took the "ready" branch. Its "missing" branch allowed two statuses but expected only one stage text, and it
+    had never run.
+  - The probe was right: with the whole directory gone it reports `missing_runtime_requirements` /
+    `blocked_until_scenicplus_runtime_requirements_exist` / `do_not_auto_select…`. The test now expects the stage
+    text that belongs to each status.
+  - Deleting the resources does not change the 19 final runs. Their GRN candidate list was
+    {arboreto_grnboost2, genie3, celloracle, scripro} every time and never included SCENIC+. All 19 used
+    arboreto_grnboost2. No selection code reads the SCENIC+ resource files.
+- Final size: 264.3 GB (one `du -s`, hard links counted once). Windows Explorer shows about 281 GB because it counts
+  the 17 GB of SCRIPro hard links twice.

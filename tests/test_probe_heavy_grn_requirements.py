@@ -65,11 +65,16 @@ def test_heavy_grn_probe_distinguishes_partial_scenicplus_resources():
     assert "has_hg38_rankings" in scenicplus
     assert "has_hg38_scores" in scenicplus
     if scenicplus["recommended_hg38_rankings"]["exists"] is False:
-        assert scenicplus["status"] in {
-            "missing_hg38_rankings_feather",
-            "missing_runtime_requirements",
+        # Each blocked status has its own stage text. This branch first ran on 2026-09-30, after the unused SCENIC+
+        # resources were deleted (the whole resource directory gone -> missing_runtime_requirements); until then
+        # the resources were present, and the expectation it held for that status had never been checked.
+        expected_stage = {
+            "missing_hg38_rankings_feather": "blocked_until_rankings_feather_present",
+            "missing_runtime_requirements": "blocked_until_scenicplus_runtime_requirements_exist",
         }
-        assert scenicplus["agent_stage_status"] == "blocked_until_rankings_feather_present"
+        assert scenicplus["status"] in expected_stage
+        assert scenicplus["agent_stage_status"] == expected_stage[scenicplus["status"]]
+        assert scenicplus["default_agent_policy"].startswith("do_not_auto_select")
     else:
         assert scenicplus["status"] == "ready"
         assert scenicplus["agent_stage_status"].startswith("bounded_tf_to_gene_eregulon_stage_executable")

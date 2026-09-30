@@ -10,3 +10,10 @@ deleted  data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated Datase
 deleted  data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master.zip
 deleted  data/functions/celltype/raw/STARmap_cortex.zip
 deleted  data/functions/deconv/raw/SpatialBenchmarking/SimualtedDataUpload.zip
+deleted (extracted beside it) data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies.zip
+deleted (extracted beside it) data/benchmarks/benchmarkst/data/BenchmarkST_dataset/MOSTA Embryo dataset for ST studies/Embryo.zip
+deleted (extracted beside it) data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/data.zip
+deleted (extracted beside it) data/benchmarks/sdmbench/data/new SDMBench dataset/10x visium datasets.zip
+deleted (extracted beside it) data/benchmarks/sdmbench/data/new SDMBench dataset/SMI datasets.zip
+deleted (extracted beside it) data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 25–29/doi_10_5061_dryad_8t8s248__v20181103.zip
+deleted (unused SPACEL code bundle) data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Scripts and data for paper titled SPACEL characterizing spatial transcriptome architectures by deep-learning/scripts.zip
