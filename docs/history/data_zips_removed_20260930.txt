@@ -1,0 +1,12 @@
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/DLPFC dataset for ST studies/DLPFC12.zip
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/HER2 Positive Breast Tumors/Her2_tumor.zip
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Human Breast Cancer Block A/BC.zip
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Brain Section 2 Sagittal Anterior and Posterior/mMAMP.zip
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hippocampus dataset for ST studies/mouse_hyppocampus_slideseqv2.zip
+deleted  data/benchmarks/benchmarkst/data/BenchmarkST_dataset/Mouse Hypothalamus dataset for ST studies/mHypothalamus.zip
+deleted  data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset1.zip
+deleted  data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated  Dataset2.zip
+deleted  data/benchmarks/nar2025/data/NAR2025_Benchmark_dataset/Simulated Dataset3.zip
+deleted  data/benchmarks/sdmbench/data/old SDMBench dataset/SDMBench 1–12/HumanPilot-master.zip
+deleted  data/functions/celltype/raw/STARmap_cortex.zip
+deleted  data/functions/deconv/raw/SpatialBenchmarking/SimualtedDataUpload.zip
