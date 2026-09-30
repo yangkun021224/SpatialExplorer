@@ -51,13 +51,20 @@ def test_passes_the_saved_report_and_logs_the_pass(tmp_path, monkeypatch):
     import spatial_explorer.agent_runtime.core8_visualization as viz
     monkeypatch.setattr(viz, "Cartographer", FakeCartographer)
     monkeypatch.setattr(m, "tissue_for", lambda run_dir: "brain")
+    import dotenv
+    import os
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: False)     # no real .env.local in this test
     monkeypatch.delenv("SE_IMAGE_PARALLEL", raising=False)
     monkeypatch.delenv("SE_PREDICT_SKIP_EXISTING", raising=False)
+    for key in [k for k in os.environ if k.startswith("SE_IMAGE_API_")]:
+        monkeypatch.delenv(key, raising=False)
+    for i in (1, 2, 3):
+        monkeypatch.setenv(f"SE_IMAGE_API_{i}_KEY", "placeholder")
     assert m.main([str(tmp_path)]) == 0
     assert seen["report"] == {"dataset_name": "dlpfc151673_visium", "functions": []}
     assert seen["out_dir"] == d and seen["tissue"] == "brain"
-    import os
-    assert os.environ["SE_IMAGE_PARALLEL"] == "1" and os.environ["SE_PREDICT_SKIP_EXISTING"] == "1"
+    # parallel across the configured keys by default (three here), and existing panels kept
+    assert os.environ["SE_IMAGE_PARALLEL"] == "3" and os.environ["SE_PREDICT_SKIP_EXISTING"] == "1"
     assert "panels=4 failed=1" in (d / "predicted_visualizations_PASS.log").read_text()
 
 

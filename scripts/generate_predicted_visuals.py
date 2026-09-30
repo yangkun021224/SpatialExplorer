@@ -4,8 +4,10 @@
 The full baseline of 2026-09-28 ran with --no-predict-visual because the image gateway was unreliable (3 of 8 panels
 returned 503 on 151673). The panels are drawn from what a run saved (analysis_report.json, csv/, figures/) and nothing
 reads them back, so drawing them afterwards with the same Cartographer gives the same inputs as drawing them at the
-end of the run. One run at a time and one panel at a time (SE_IMAGE_PARALLEL=1); panels an earlier pass already drew
-are kept (SE_PREDICT_SKIP_EXISTING=1), so a second pass only retries the failed ones.
+end of the run. One run at a time; within a run the panels are drawn in parallel, one per image key
+(SE_IMAGE_PARALLEL from .env.local, else the number of SE_IMAGE_API_<n>_KEY entries). Panels an earlier pass already
+drew are kept (SE_PREDICT_SKIP_EXISTING=1), so a second pass only retries the failed ones, and the notebook section is
+replaced rather than duplicated.
 
 Usage:
   python scripts/generate_predicted_visuals.py outputs/final_19_benchmark_20260928 [more roots or run dirs] [--dry-run]
@@ -18,6 +20,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -64,7 +67,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--dry-run", action="store_true", help="list the runs that would be drawn; send no request")
     a = ap.parse_args(argv)
-    os.environ.setdefault("SE_IMAGE_PARALLEL", "1")
     os.environ.setdefault("SE_PREDICT_SKIP_EXISTING", "1")
     todo = [d for d in run_dirs(a.paths) if needs_panels(d)]
     print(f"{len(todo)} run(s) need prediction panels", flush=True)
@@ -74,6 +76,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env.local", override=False)   # keys and image settings, as run_agent.py loads them
+    if not os.environ.get("SE_IMAGE_PARALLEL"):
+        n_keys = sum(1 for k in os.environ if re.fullmatch(r"SE_IMAGE_API_\d+_KEY", k) and os.environ[k].strip())
+        os.environ["SE_IMAGE_PARALLEL"] = str(max(1, n_keys))
+    print(f"panels drawn {os.environ['SE_IMAGE_PARALLEL']} at a time", flush=True)
     from spatial_explorer.agent_runtime.core8_visualization import Cartographer
     for d in todo:
         t0 = time.time()

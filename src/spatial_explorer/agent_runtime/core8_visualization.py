@@ -1052,7 +1052,9 @@ _TITLE_TO_FN = {
 
 
 def _md_cell(text: str) -> dict:
-    return {"cell_type": "markdown", "metadata": {}, "source": text}
+    # Tagged, so a later embedding (a second pass that retries failed panels) replaces these cells instead
+    # of appending a second copy of the whole prediction section.
+    return {"cell_type": "markdown", "metadata": {"cartographer": True}, "source": text}
 
 
 def _src(cell: dict) -> str:
@@ -1093,7 +1095,8 @@ def _embed_prediction_into_notebook(out_dir: Path, panels: list, findings: dict)
         if not nb_path.exists():
             return False
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
-        cells = nb.get("cells", [])
+        # cells an earlier embedding placed come out first; the full current set goes back in below
+        cells = [c for c in nb.get("cells", []) if not (c.get("metadata") or {}).get("cartographer")]
         ok = [p for p in panels if p.get("status") == "ok" and p.get("path") and Path(p["path"]).exists()]
         by_fn: dict[str, list] = {}
         summary: list = []
