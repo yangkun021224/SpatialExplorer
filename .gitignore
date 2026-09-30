@@ -100,3 +100,4 @@ config/literature_sources.json
 
 # user-downloaded large installers (docs/tier2/download_*.md)
 downloads/
+archive/
