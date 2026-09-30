@@ -2972,13 +2972,10 @@ class AnalystAgent:
         # another checkout's copy let the two drift: moran_i was added here,
         # runs, and ranks well on small panels, and the derivation could not see
         # it because it was reading the other repository's file. The two were
-        # otherwise identical entry for entry when this was found. The old
-        # location stays as a fallback for installs that have no co-located copy.
+        # otherwise identical entry for entry when this was found. The absolute fallback to the baseline
+        # machine's checkout was removed at the 2026-09-30 freeze: the co-located copy ships with the code.
         here = _Path(__file__).resolve().parents[2] / "spatial_explorer/tool_registry/tools.json"
-        fallback = _Path("/mnt/f/Resource/SpatialExplorer_Standalone/src/spatial_explorer"
-                         "/tool_registry/tools.json")
-        path = _Path(registry_path) if registry_path else (
-            here if here.is_file() else fallback)
+        path = _Path(registry_path) if registry_path else here
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
@@ -3541,7 +3538,9 @@ class AnalystAgent:
             "_worker_path = _adept_dir / 'run_adept_worker.py'\n"
             "_worker_path.write_text(_worker, encoding='utf-8')\n"
             "_cmd = [\n"
-            "    '/home/indulge/miniforge3/bin/conda', 'run', '-n', 'legacy_pyg',\n"
+            "    (__import__('os').environ.get('SPATIAL_EXPLORER_CONDA') or __import__('os').path.join("
+            "__import__('os').environ.get('SPATIAL_EXPLORER_CONDA_ROOT') or __import__('os').path.expanduser('~/miniforge3'), "
+            "'bin', 'conda')), 'run', '-n', 'legacy_pyg',\n"
             "    '--no-capture-output', 'python', str(_worker_path),\n"
             "]\n"
             "print('DIRECT_TOOL_SUBPROCESS: adept legacy_pyg')\n"

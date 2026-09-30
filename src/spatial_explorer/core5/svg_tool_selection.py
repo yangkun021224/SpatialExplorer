@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import host_python
 from typing import Any
 
 
@@ -86,8 +87,8 @@ def _candidate_for_tool(tool_id: str, rank: int) -> dict[str, Any]:
         ],
     }
     routes = {
-        "moran_i": "local:/home/indulge/envs/spatial-explorer/bin/python",
-        "spanve": "local:/home/indulge/envs/spatial-explorer/bin/python",
+        "moran_i": f"local:{host_python()}",
+        "spanve": f"local:{host_python()}",
         "sparkx": "host:Rscript+SPARK",
         "spark": "host:Rscript+SPARK",
         "nnsvg": "docker:spatialexplorer/core5-r-apt:latest",

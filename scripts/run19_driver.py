@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
-ROOT = Path("/mnt/f/Resource/SpatialExplorer_Standalone")
-PY = "/home/indulge/envs/spatial-explorer/bin/python3"
+ROOT = Path(__file__).resolve().parents[1]
+# The interpreter that runs this driver also runs each dataset (the main env on the baseline machine);
+# SPATIAL_EXPLORER_HOST_PYTHON overrides it.
+PY = os.environ.get("SPATIAL_EXPLORER_HOST_PYTHON") or sys.executable
 # The output root is overridable so a later frozen run does not overwrite run19's
 # reference directory, whose name is cited across docs/ as the run19 artifacts.
 # The .DONE markers live under it, so a fresh root also starts a fresh queue.

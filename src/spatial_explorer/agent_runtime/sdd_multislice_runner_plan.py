@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import host_python
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ SDD_MULTISLICE_RUNNER_PLAN_SCHEMA_VERSION = (
     "agent_runtime_sdd_multislice_runner_plan.v1"
 )
 SDD_MULTISLICE_RUNNER_SCRIPT = "scripts/run_agent_function_sdd_multislice_contract.py"
-HOST_PYTHON = "/home/indulge/envs/spatial-explorer/bin/python"
+HOST_PYTHON = str(host_python())
 DEFAULT_OUTPUT_ROOT = "outputs/agent_runtime_leaderboard10"
 
 

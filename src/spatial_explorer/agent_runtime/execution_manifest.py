@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import host_python
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -31,7 +32,7 @@ from spatial_explorer.agent_runtime.cci_multislice_runner_plan import (
 )
 
 EXECUTION_MANIFEST_SCHEMA_VERSION = "agent_runtime_execution_manifest.v1"
-HOST_PYTHON = "/home/indulge/envs/spatial-explorer/bin/python"
+HOST_PYTHON = str(host_python())
 DEFAULT_OUTPUT_ROOT = "outputs/agent_runtime_leaderboard10"
 DEFAULT_SDD_MULTISLICE_RUNNER_PLAN = (
     "docs/leaderboard10_20260609/agent_runtime_sdd_multislice_runner_plan.v1.json"

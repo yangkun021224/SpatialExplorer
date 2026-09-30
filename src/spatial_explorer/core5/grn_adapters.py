@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import env_path
 import json
 import importlib.util
 import os
@@ -65,7 +66,7 @@ DEFAULT_SCENICPLUS_RESOURCE_DIR = GRN_RUNTIME_RESOURCE_DIR / "scenicplus_resourc
 DEFAULT_SCENICPLUS_INPUT_DIR = GRN_TEST_INPUT_DIR / "scenicplus_inputs"
 DEFAULT_SCRIPRO_PYTHON = REPO_ROOT / ".venvs/scripro_uv310/bin/python"
 DEFAULT_SCENICPLUS_PYTHON = Path(
-    os.environ.get("SPATIAL_EXPLORER_SCENICPLUS_PYTHON", "/home/indulge/envs/scenicplus_env/bin/python")
+    os.environ.get("SPATIAL_EXPLORER_SCENICPLUS_PYTHON", str(env_path("scenicplus_env", "bin", "python")))
 )
 FALLBACK_SCENICPLUS_PYTHON = REPO_ROOT / ".venvs/scenicplus/bin/python"
 DEFAULT_DICTYS_SOURCE_DIR = tool_source("GRN/dictys-master/dictys-master")
@@ -250,7 +251,7 @@ def _import_celloracle() -> Any:
 
 # CellOracle lives in its own env (its pins do not fit the analysis env). When the
 # current interpreter cannot import it, run_celloracle_adapter re-runs itself there.
-DEFAULT_CELLORACLE_PYTHON = Path("/home/indulge/envs/celloracle_env/bin/python")
+DEFAULT_CELLORACLE_PYTHON = env_path("celloracle_env", "bin", "python")
 _CELLORACLE_CHILD_FLAG = "SPATIAL_EXPLORER_CELLORACLE_CHILD"
 _CELLORACLE_PATH_ARGS = ("h5ad_path", "out_dir", "base_grn_path")
 

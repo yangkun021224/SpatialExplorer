@@ -24,7 +24,7 @@ from typing import Any
 
 FM_WEIGHTS_DIR = Path(os.environ.get(
     "SPATIAL_EXPLORER_FM_DIR",
-    "/mnt/f/Resource/SpatialExplorer_Standalone/tools",
+    str(Path(__file__).resolve().parents[3] / "tools"),   # <repo>/tools
 ))
 
 # Disable HF hub network by default (weights are local)

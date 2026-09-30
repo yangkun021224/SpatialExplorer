@@ -1,0 +1,2 @@
+# built from conda-meta/*.json (conda does not recognise this prefix as an env)
+@EXPLICIT

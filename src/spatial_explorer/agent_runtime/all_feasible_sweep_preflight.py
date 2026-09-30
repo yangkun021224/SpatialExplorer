@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import host_python
 import json
 from collections import Counter
 from pathlib import Path
@@ -506,7 +507,7 @@ def _planned_argv_template(
     if not runner:
         return []
     argv = [
-        "/home/indulge/envs/spatial-explorer/bin/python",
+        str(host_python()),
         runner,
         "--tool",
         runtime_id,

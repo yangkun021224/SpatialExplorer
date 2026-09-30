@@ -1,0 +1,11 @@
+# System snapshot (2026-09-30), the machine that ran outputs/final_19_benchmark_20260928
+os: Ubuntu 22.04.5 LTS (WSL2, kernel 6.18.33.2-microsoft-standard-WSL2)
+cpu: 24 threads; ram: 73 GB visible to WSL
+gpu: NVIDIA GeForce RTX 4090, 616.92, 24564 MiB
+cuda (driver): 
+system R: Rscript (R) version 4.6.0 (2026-04-24)
+R_LIBS_USER: ~/R/library (set in ~/.Renviron)
+julia: julia version 1.10.5
+uv: uv 0.11.7 (x86_64-unknown-linux-gnu)
+uv pythons: cpython-3.10-linux-x86_64-gnu cpython-3.10.20-linux-x86_64-gnu cpython-3.11-linux-x86_64-gnu cpython-3.11.15-linux-x86_64-gnu cpython-3.12-linux-x86_64-gnu cpython-3.12.13-linux-x86_64-gnu 
+conda: conda 26.3.2

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from spatial_explorer.env_paths import conda_env_path, conda_exe, env_path
 import json
 import os
 import subprocess
@@ -20,11 +21,11 @@ from spatial_explorer.resources import tool_source
 DEFAULT_DLPFC_H5AD = Path(resolve_unpacked_rel("data/derived/unpacked_benchmarks/SDMBench/001_SDMBench_10x_visium_datasets_43f813eb44/151673.h5ad"))
 
 DEFAULT_CELLBENDER_SOURCE = tool_source("qc/CellBender-main/CellBender-main")
-DEFAULT_R46_TOOLFIX_LIB = Path("/home/indulge/envs/spatialexplorer_r46_toolfix_minlib")
+DEFAULT_R46_TOOLFIX_LIB = env_path("spatialexplorer_r46_toolfix_minlib")
 DEFAULT_R46_RSCRIPT = Path("/usr/bin/Rscript")
-DEFAULT_R_QC_BIOCONDA2_LIB = Path("/home/indulge/envs/spatialexplorer_r_qc_bioconda2/lib/R/library")
-DEFAULT_R_QC_BIOCONDA2_RSCRIPT = Path("/home/indulge/envs/spatialexplorer_r_qc_bioconda2/bin/Rscript")
-DEFAULT_R_SPATIAL_LIB = Path("/home/indulge/miniforge3/envs/r_spatial/lib/R/library")
+DEFAULT_R_QC_BIOCONDA2_LIB = env_path("spatialexplorer_r_qc_bioconda2", "lib", "R", "library")
+DEFAULT_R_QC_BIOCONDA2_RSCRIPT = env_path("spatialexplorer_r_qc_bioconda2", "bin", "Rscript")
+DEFAULT_R_SPATIAL_LIB = conda_env_path("r_spatial", "lib", "R", "library")
 
 
 @dataclass(frozen=True)
@@ -265,7 +266,7 @@ def _qc_rscript_command(script_path: Path, *, r_package: str | None = None) -> l
             cmd.extend(["-v", mount])
         cmd.extend(["-w", workdir.as_posix(), docker_image, "Rscript", "--vanilla", script_path.as_posix()])
         return cmd
-    conda = os.environ.get("SPATIAL_EXPLORER_R_SPATIAL_CONDA", "/home/indulge/miniforge3/bin/conda")
+    conda = os.environ.get("SPATIAL_EXPLORER_R_SPATIAL_CONDA", str(conda_exe()))
     env_name = os.environ.get("SPATIAL_EXPLORER_R_SPATIAL_CONDA_ENV", "r_spatial")
     rscript = os.environ.get("SPATIAL_EXPLORER_RSCRIPT")
     if rscript:

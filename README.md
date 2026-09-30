@@ -72,14 +72,21 @@ $PY run_agent.py --dataset dlpfc151673_visium --core8-pipeline --benchmark --out
 RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
 ```
 
-- **Environments**: exact package lists of the 13 environments the code uses are in `docs/env/`. The June 2026
-  environment archive predates BANKSY, the BASS R setup and the CellCharter env, so restore from those lists.
+- **Environments**: `docs/env/` has the exact package lists of every environment the code uses (`docs/env/README.md`).
+  Their locations default to paths under `$HOME` and can be overridden (`src/spatial_explorer/env_paths.py`).
 - **Data**: benchmark data live under `data/` (not in git). See `docs/DATASETS.md` and each benchmark's own
   release. For your own data `data/` is not needed. Cell-type annotation and deconvolution need a reference
   (`--reference-h5ad`).
 - **Large datasets**: the spatial-domain step sets its own kernel time limit from the tools it admits.
   `SE_KERNEL_CELL_TIMEOUT_SEC` raises the executor's floor (default 7200 s).
-- **Tests**: `$PY -m pytest tests` (2,564 pass at this release, 35 skipped without optional data or envs).
+- **Tests**: `$PY -m pytest tests` (all pass at this release; 35 are skipped without optional data or envs).
+
+## Reproducing this release
+
+`REPRODUCE.md` explains how to check every reported number from the saved results (minutes, no GPU) and how to rerun
+the 19-dataset baseline. The archives are in the release's Google Drive folder, with `SHA256SUMS.txt`. They hold the
+code at tag `freeze-release-20260930`, the tool sources that are not in git, `data/` (129 GB), the results, and every
+environment the code uses. Link: _to be added once the upload is complete_.
 
 ## Previous release
 
