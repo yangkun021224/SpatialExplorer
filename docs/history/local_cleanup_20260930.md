@@ -51,3 +51,30 @@ zips (7.5 GB) qualified.
   `.venvs/scripro_uv310/…/lisa/data/`, and that scan counted them twice. Windows Explorer's 586 GB counts them twice as well.
 - After: 426.8 GB (one `du -s` over the whole directory, 2026-09-30). Freed: 143.4 GB, matching the per-item total.
   The hard-linked files are intact.
+
+## Second round (2026-09-30 03:1x–03:30, user decision)
+The user asked which of `outputs/` must stay. Every script on the path to a reported number was traced:
+- `headline_table.py` reads `full_20260923/<function>/*/score.json` and the JSONs listed below it.
+- `o1_deconv_ensemble.py` reads the five pooled deconvolution runs.
+- `o2_svg_ensemble.py` reads `full_20260923_svg_*` and `full_20260923`.
+- `o3_sdd_consensus_eval.py` reads `matrix`.
+- `sdd_deployed_path.py` reads `tool_matrix_20260923/_sdd_run` and `core8_e2e_regress_20260927_gstbst`.
+- `celltype_member_scores.py` reads the member predictions in `full_20260923` and `repeat_20260925_celltype_r2/r3`.
+- `verify_run19.py` reads `sdd_deployed_path_20260927`.
+- `adjudicate_nonvisium_delivery.py` reads `delivery_rule_heldout_20260929`.
+
+Everything not on those paths was deleted, as the user chose:
+
+| item | size |
+|---|---:|
+| process runs: `core8_e2e_20260923`, `core8_e2e_regress_20260924`, `_20260925`, `_20260925b`, `full_20260923_cci_cp10k`, `dataset_matrix_20260923`, `dataset_matrix_20260923_cci_native` | 26.3 GB |
+| early deconvolution attempts outside the pooled five (`full_20260923_deconv_{stride,stride_sb,stride_default,rctd,rctd_full,cell2location}`) | 0.9 GB |
+| small process dirs (`consensus`, `simple_flow_test_20260923`, `deploy_check_20260924`, `probes`, `blind_k`, `logs`, `tool_matrix_20260923_factor_naming`) | 0.6 GB |
+| `outputs/runs` (run20, run21). Scripts that still default to them: `build_core8_table.py`, `benchmark_validity_check.py`, `adjudicate_member_agreement.py`, `coldstart_effect_probe.py`. They no longer run without an explicit `--run-dir` / `RUN19_OUT`. | 32.3 GB |
+| 32 SpatialDWLS temp input dirs (`spatialdwls_sb_<8 chars>`: sc.mtx, st.mtx, …), removed with the same check as before: moved aside, `o1_deconv_ensemble.py --final` rerun, three outputs and stdout byte-identical | 9.3 GB |
+
+Checks after this round:
+- `headline_table.py` was rerun from what remains, with the adopted inputs (L2 deconvolution, SVG ensemble, SDD v1–v4b and deployed path). The regenerated table is byte-identical to `docs/tier2/headline_table.md`.
+- `verify_run19.py outputs/final_19_benchmark_20260928` reports VERIFIED: 19/19, DLPFC 12 slices equal to the replay (mean 0.5544), 18 SDD rows.
+
+Sizes: `outputs/` went from 155.1 GB to 87.0 GB, and the whole working copy is about 359 GB.
