@@ -96,7 +96,7 @@ Google Drive folder: _link pending (added once the upload is complete)_
 | `REPRODUCE.md` | 8 KB | _link pending_ |
 | `RELEASE_MANIFEST.md` | 5 KB | _link pending_ |
 | `SHA256SUMS.txt` | 1 KB | _link pending_ |
-| `SE_code_freeze-release-20260930-p1.tar.gz` | 4.9 MB | _link pending_ |
+| `SE_code_freeze-release-20260930-p1.tar.gz` | 5.0 MB | _link pending_ |
 | `SE_code_history_freeze-release-20260930-p1.bundle` | 20.6 MB | _link pending_ |
 | `SE_repo_data_benchmarks.tar.zst` | 14.90 GB | _link pending_ |
 | `SE_repo_data_functions.tar.zst` | 31.24 GB | _link pending_ |
