@@ -86,8 +86,31 @@ RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
 `REPRODUCE.md` explains how to check every reported number from the saved results (minutes, no GPU) and how to rerun
 the 19-dataset baseline. The archives are in the release's Google Drive folder, with `SHA256SUMS.txt`. They hold the
 code at tag `freeze-release-20260930`, the tool sources that are not in git, `data/` (129 GB), the results, and every
-environment the code uses: 15 files, 101.5 GB, listed with sizes and SHA-256 in `docs/release/RELEASE_20260930.md`.
-Link: _to be added once the upload is complete_.
+environment the code uses: 15 archives, 101.5 GB, listed with sizes and SHA-256 in
+`docs/release/RELEASE_20260930.md`. Download the whole folder, then run `sha256sum -c SHA256SUMS.txt`.
+
+Google Drive folder: _link pending (added once the upload is complete)_
+
+| File | Size | Google Drive |
+|---|---:|---|
+| `REPRODUCE.md` | 8 KB | _link pending_ |
+| `RELEASE_MANIFEST.md` | 5 KB | _link pending_ |
+| `SHA256SUMS.txt` | 1 KB | _link pending_ |
+| `SE_code_freeze-release-20260930.tar.gz` | 4.9 MB | _link pending_ |
+| `SE_code_history_freeze-release-20260930.bundle` | 20.6 MB | _link pending_ |
+| `SE_repo_data_benchmarks.tar.zst` | 14.90 GB | _link pending_ |
+| `SE_repo_data_functions.tar.zst` | 31.24 GB | _link pending_ |
+| `SE_repo_data_misc.tar.zst` | 832.9 MB | _link pending_ |
+| `SE_repo_env_venvs.tar.zst` | 2.63 GB | _link pending_ |
+| `SE_repo_results_evidence.tar.zst` | 12.93 GB | _link pending_ |
+| `SE_repo_results_final19.tar.zst` | 6.97 GB | _link pending_ |
+| `SE_repo_toolsrc.tar.zst` | 3.99 GB | _link pending_ |
+| `SE_home_env_R.tar.zst` | 6.99 GB | _link pending_ |
+| `SE_home_env_conda.tar.zst` | 11.73 GB | _link pending_ |
+| `SE_home_env_julia.tar.zst` | 1.56 GB | _link pending_ |
+| `SE_home_env_main.tar.zst` | 6.03 GB | _link pending_ |
+| `SE_home_env_uvtools.tar.zst` | 1.42 GB | _link pending_ |
+| `SE_home_models.tar.zst` | 298.4 MB | _link pending_ |
 
 ## Previous release
 
