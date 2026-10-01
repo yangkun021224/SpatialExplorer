@@ -86,7 +86,8 @@ RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
 `REPRODUCE.md` explains how to check every reported number from the saved results (minutes, no GPU) and how to rerun
 the 19-dataset baseline. The archives are in the release's Google Drive folder, with `SHA256SUMS.txt`. They hold the
 code at tag `freeze-release-20260930`, the tool sources that are not in git, `data/` (129 GB), the results, and every
-environment the code uses. Link: _to be added once the upload is complete_.
+environment the code uses: 15 files, 101.5 GB, listed with sizes and SHA-256 in `docs/release/RELEASE_20260930.md`.
+Link: _to be added once the upload is complete_.
 
 ## Previous release
 
