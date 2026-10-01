@@ -1,4 +1,4 @@
-# Reproducing SpatialExplorer (release `freeze-release-20260930`)
+# Reproducing SpatialExplorer (release `freeze-release-20260930-p1`)
 
 Two levels are supported:
 
@@ -26,8 +26,8 @@ sha256sum -c SHA256SUMS.txt
 
 | Archive | Unpack into | Contents |
 |---|---|---|
-| `SE_code_freeze-release-20260930.tar.gz` | anywhere; creates `SpatialExplorer/` (called `$REPO` below) | the code at the release tag |
-| `SE_code_history_freeze-release-20260930.bundle` | optional | full git history (`git clone <bundle>`) |
+| `SE_code_freeze-release-20260930-p1.tar.gz` | anywhere; creates `SpatialExplorer/` (called `$REPO` below) | the code at the release tag |
+| `SE_code_history_freeze-release-20260930-p1.bundle` | optional | full git history (`git clone <bundle>`) |
 | `SE_repo_toolsrc.tar.zst` | `$REPO` | third-party tool sources that are not in git (`vendor/`, `vendored/`, `baselines/tools_src/`, …) |
 | `SE_repo_data_benchmarks.tar.zst`, `SE_repo_data_functions.tar.zst`, `SE_repo_data_misc.tar.zst` | `$REPO` | `data/`: every dataset a reported result uses (117 datasets, all present), the other registered datasets, references and paper targets |
 | `SE_repo_results_final19.tar.zst` | `$REPO` | `outputs/final_19_benchmark_20260928`, the verified 19-dataset baseline |
@@ -43,7 +43,7 @@ sha256sum -c SHA256SUMS.txt
 Unpack:
 
 ```bash
-tar -xzf SE_code_freeze-release-20260930.tar.gz              # -> SpatialExplorer/
+tar -xzf SE_code_freeze-release-20260930-p1.tar.gz              # -> SpatialExplorer/
 REPO=$PWD/SpatialExplorer
 for a in SE_repo_*.tar.zst; do tar -C "$REPO" -I zstd -xf "$a"; done
 for a in SE_home_*.tar.zst; do tar -C "$HOME" -I zstd -xf "$a"; done
@@ -59,6 +59,11 @@ ln -f "$R/hg38_scripro.h5" "$L/hg38_1000_2.0.h5" && ln -f "$R/mm10_scripro.h5" "
 relocatable: the uv venvs and conda prefixes record the absolute path they were built at, `/home/indulge/...`. Either
 make that path point at your home (`sudo ln -s "$HOME" /home/indulge`), or rebuild the environments from the exact lists
 in `docs/env/` (see `docs/env/README.md` for the few entries that need care).
+
+Python's user site (`~/.local/lib/pythonX.Y`) is switched off for everything the pipeline starts:
+`run_agent.py` and `scripts/release/activate.sh` set `PYTHONNOUSERSITE=1`. The tools' conda environments are not
+venvs, so otherwise they would load whatever other software has pip-installed into `~/.local`, which the archives do
+not contain. Check every environment with `python scripts/release/quick_env_check.py` (about 2 min, no network).
 
 Then activate:
 

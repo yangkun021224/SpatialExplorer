@@ -134,6 +134,10 @@ for p in [str(PROJECT_ROOT / "src"), str(PROJECT_ROOT / "vendored")]:
 from dotenv import load_dotenv
 
 load_dotenv(PROJECT_ROOT / ".env.local", override=True)
+# Before any kernel or tool subprocess starts: the tools' environments must not load packages from ~/.local.
+from spatial_explorer.env_paths import isolate_user_site
+
+isolate_user_site()
 if os.getenv("ANTHROPIC_AUTH_TOKEN") and not os.getenv("ANTHROPIC_API_KEY"):
     os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
 os.environ.setdefault("ANTHROPIC_MODEL", "gpt-5.6-sol")

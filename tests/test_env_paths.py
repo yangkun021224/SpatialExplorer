@@ -30,7 +30,8 @@ REPRO_SCRIPTS = ["scripts/run19_driver.py", "scripts/verify_run19.py", "scripts/
 
 
 def test_no_absolute_machine_path_is_left_on_the_reproduction_path():
-    files = [*(ROOT / "src").rglob("*.py"), ROOT / "run_agent.py", *(ROOT / s for s in REPRO_SCRIPTS)]
+    files = [*(ROOT / "src").rglob("*.py"), ROOT / "run_agent.py", *(ROOT / s for s in REPRO_SCRIPTS),
+             *(ROOT / "baselines" / "runners").glob("*.py")]   # the cross-env runners the pipeline starts
     assert all(f.is_file() for f in files)
     offenders = [f"{p.relative_to(ROOT)}:{i}" for p in files
                  for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
@@ -73,3 +74,59 @@ def test_the_emitted_adept_command_finds_conda_when_it_runs(clean_env, monkeypat
     cmd_src = re.search(r"_cmd = (\[.*?\n\])", src, re.S).group(1)
     cmd = eval(cmd_src, {"__builtins__": __builtins__}, {"_worker_path": "w.py"})   # noqa: S307
     assert cmd[0] == expected.format(home=clean_env) and cmd[1:4] == ["run", "-n", "legacy_pyg"]
+
+
+def test_isolate_user_site_sets_the_variable_once_and_can_be_opted_out(monkeypatch):
+    from spatial_explorer.env_paths import isolate_user_site
+    monkeypatch.delenv("PYTHONNOUSERSITE", raising=False)
+    monkeypatch.delenv("SPATIAL_EXPLORER_ALLOW_USER_SITE", raising=False)
+    isolate_user_site()
+    assert __import__("os").environ["PYTHONNOUSERSITE"] == "1"
+    monkeypatch.setenv("PYTHONNOUSERSITE", "keep")             # an explicit setting is left alone
+    isolate_user_site()
+    assert __import__("os").environ["PYTHONNOUSERSITE"] == "keep"
+    monkeypatch.delenv("PYTHONNOUSERSITE")
+    monkeypatch.setenv("SPATIAL_EXPLORER_ALLOW_USER_SITE", "1")
+    isolate_user_site()
+    assert "PYTHONNOUSERSITE" not in __import__("os").environ
+
+
+def test_run_agent_isolates_the_user_site_for_everything_it_starts(tmp_path):
+    """The kernel and every cross-env tool inherit run_agent's environment, so the variable must be set on import."""
+    import os
+    import subprocess
+    import sys
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONNOUSERSITE", "SPATIAL_EXPLORER_ALLOW_USER_SITE")}
+    code = ("import contextlib, io, os, subprocess, sys\n"
+            "with contextlib.redirect_stdout(io.StringIO()):\n    import run_agent\n"
+            "child = subprocess.run([sys.executable, '-c', 'import os; print(os.environ.get(\"PYTHONNOUSERSITE\"))'],\n"
+            "                       capture_output=True, text=True).stdout.strip()\n"
+            "print(os.environ.get('PYTHONNOUSERSITE'), child)")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    assert out.stdout.strip().splitlines()[-1] == "1 1", out.stderr[-2000:]
+
+
+def _load_runner(name):
+    import importlib.util
+    import sys
+    sys.path.insert(0, str(ROOT / "baselines" / "runners"))
+    try:
+        spec = importlib.util.spec_from_file_location(f"_t_{name}", ROOT / "baselines" / "runners" / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.path.remove(str(ROOT / "baselines" / "runners"))
+
+
+def test_the_r_runners_find_the_r_spatial_env_from_home_or_the_conda_root(clean_env, monkeypatch, tmp_path):
+    home = clean_env
+    common = _load_runner("_common")
+    lib = home / "miniforge3" / "envs" / "r_spatial" / "lib" / "R" / "library"
+    assert common._CONDA_BASE == str(home / "miniforge3")
+    assert common._R_ENV_OVERRIDE == {"R_ENVIRON_USER": "/dev/null", "R_LIBS_USER": str(lib), "R_LIBS_SITE": str(lib)}
+    r_tool = _load_runner("r_tool_runner")
+    assert r_tool._R_SPATIAL_PREFIX == home / "miniforge3" / "envs" / "r_spatial"
+    monkeypatch.setenv("SPATIAL_EXPLORER_CONDA_ROOT", str(tmp_path / "mf"))
+    assert _load_runner("_common")._CONDA_BASE == str(tmp_path / "mf")
+    assert _load_runner("r_tool_runner")._R_SPATIAL_PREFIX == tmp_path / "mf" / "envs" / "r_spatial"

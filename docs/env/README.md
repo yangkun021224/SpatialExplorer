@@ -44,6 +44,14 @@ replace that prefix with `https://conda.anaconda.org/`: the packages are the sam
   `data/functions/grn/tools/runtime_resources/SCRIPro_references/{hg38,mm10}_scripro.h5` (hard-linked on the baseline
   machine). The environment archive leaves them out; `REPRODUCE.md` shows how to link them back.
 
+## Python's user site
+The conda environments are not venvs, so Python adds the user site `~/.local/lib/pythonX.Y` to their path. On the
+baseline machine, other software had pip-installed 185 packages into `~/.local/lib/python3.10` since May 2026. The two
+Python 3.10 environments loaded them first: modern_pyg (DeepST, SEDR, STAligner) took numpy from there, and
+huggingface_hub 2.0.0 (installed 2026-09-30) broke `import nicheformer`. None of the 19 final runs used a tool from
+those two environments. Since release `-p1`, `run_agent.py` sets `PYTHONNOUSERSITE=1` before any kernel or tool
+starts (`env_paths.isolate_user_site`), so the environments run exactly as archived.
+
 ## Present on the baseline machine but not used
 - Environments for other projects: deepaden, dgt, smrtnet, smrtnet_u, spacedeconv-env.
 - `<repo>/.venvs/{istbench_scib_py311, paperbest_graphst_py311, paperbest_py311, r_qc_bioconda, r_qc_bioc318}` and

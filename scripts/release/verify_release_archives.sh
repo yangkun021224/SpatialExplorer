@@ -5,7 +5,7 @@
 # Usage: scripts/release/verify_release_archives.sh <out_dir> [<tag>]
 set -uo pipefail
 OUT="$1"
-TAG="${2:-freeze-release-20260930}"
+TAG="${2:-freeze-release-20260930-p1}"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 ZSTD="${ZSTD:-zstd}"
 LISTS="${LISTS:-$REPO/outputs/release_lists}"   # member listings, kept out of the upload folder

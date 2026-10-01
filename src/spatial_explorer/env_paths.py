@@ -36,6 +36,17 @@ def host_python() -> Path:
     return _override("SPATIAL_EXPLORER_HOST_PYTHON") or envs_root() / "spatial-explorer" / "bin" / "python"
 
 
+def isolate_user_site() -> None:
+    """Keep every environment from loading packages from ~/.local (Python's user site): set PYTHONNOUSERSITE for this
+    process and so for every subprocess it starts. The tools' conda environments are not venvs, so they read the user
+    site. On the baseline machine the Python 3.10 environments loaded 185 packages that other software had
+    pip-installed into ~/.local/lib/python3.10, and huggingface_hub 2.0.0 among them broke `import nicheformer` (found
+    2026-10-01). The release archives do not contain ~/.local, so with this set the machine runs what the archives
+    hold. SPATIAL_EXPLORER_ALLOW_USER_SITE=1 opts out."""
+    if os.environ.get("SPATIAL_EXPLORER_ALLOW_USER_SITE", "").strip().lower() not in ("1", "true", "yes"):
+        os.environ.setdefault("PYTHONNOUSERSITE", "1")
+
+
 def env_path(*parts: str) -> Path:
     """A path inside the uv venv / R library root, e.g. env_path("celloracle_env", "bin", "python")."""
     return envs_root().joinpath(*parts)

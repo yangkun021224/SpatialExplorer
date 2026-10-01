@@ -22,12 +22,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import runner_main
 
 # r_spatial conda env ships R 4.3 + Bioconductor libs. ~/.Renviron may set
-# R_LIBS_USER=/home/indulge/R/library (R 4.6 user lib), which gets prepended
+# R_LIBS_USER=~/R/library (R 4.6 user lib), which gets prepended
 # to .libPaths() and loads ABI-incompatible Rcpp/Biobase. Bypass it.
 # The interpreter must come from the same env: the system Rscript (R 4.6)
 # cannot load these R 4.3 builds ("undefined symbol: SETLENGTH / VECTOR_PTR").
-_R_SPATIAL_PREFIX = Path(os.environ.get("SPATIAL_EXPLORER_R_SPATIAL_PREFIX",
-                                        "/home/indulge/miniforge3/envs/r_spatial"))
+_CONDA_ROOT = Path(os.environ.get("SPATIAL_EXPLORER_CONDA_ROOT", "").strip() or Path.home() / "miniforge3")
+_R_SPATIAL_PREFIX = Path(os.environ.get("SPATIAL_EXPLORER_R_SPATIAL_PREFIX", "").strip() or _CONDA_ROOT / "envs" / "r_spatial")
 _RSCRIPT = str(_R_SPATIAL_PREFIX / "bin" / "Rscript")
 _R_ENV_OVERRIDE = {
     "R_ENVIRON_USER": "/dev/null",

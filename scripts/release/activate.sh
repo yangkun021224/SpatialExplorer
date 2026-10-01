@@ -10,6 +10,8 @@ export PYTHONPATH="$REPO/src:$REPO/vendored"
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 export QT_QPA_PLATFORM=offscreen
 export DASK_DATAFRAME__QUERY_PLANNING=True
+# The tools' conda environments must not load packages from ~/.local (see isolate_user_site in env_paths.py).
+export PYTHONNOUSERSITE=1
 # Julia is only needed for Baysor (segmentation); no reported result uses it.
 [ -d "$HOME/julia-1.10.5/bin" ] && export PATH="$HOME/julia-1.10.5/bin:$PATH"
 # The main interpreter; SPATIAL_EXPLORER_ENVS_ROOT moves every uv environment at once (see src/spatial_explorer/env_paths.py).

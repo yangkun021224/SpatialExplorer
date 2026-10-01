@@ -6,7 +6,7 @@ GraphST + mclust (refinement=True). Falls back to leiden if mclust unavailable
 but using the standalone _dataset_loader (no run_agent dependency).
 
 Invoke from the orchestrator:
-    /home/indulge/envs/spatial-explorer/bin/python \
+    ~/envs/spatial-explorer/bin/python \
         baselines/runners/graphst_runner.py --dataset dlpfc_151673 \
         --seed 42 --out outputs/baselines/dlpfc_151673/graphst
 """

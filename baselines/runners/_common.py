@@ -139,13 +139,16 @@ def set_seed(seed: int) -> None:
         pass
 
 
+# Environment locations follow src/spatial_explorer/env_paths.py: the same variables, the same defaults under $HOME.
+# This module runs inside the tools' own conda envs, so it cannot import that package.
+_CONDA_BASE = os.environ.get("SPATIAL_EXPLORER_CONDA_ROOT", "").strip() or os.path.join(os.path.expanduser("~"), "miniforge3")
+_R_SPATIAL_LIB = os.path.join(_CONDA_BASE, "envs", "r_spatial", "lib", "R", "library")
 # r_spatial conda env override (mirrors r_tool_runner.py)
 _R_ENV_OVERRIDE = {
     "R_ENVIRON_USER": "/dev/null",
-    "R_LIBS_USER": "/home/indulge/miniforge3/envs/r_spatial/lib/R/library",
-    "R_LIBS_SITE": "/home/indulge/miniforge3/envs/r_spatial/lib/R/library",
+    "R_LIBS_USER": _R_SPATIAL_LIB,
+    "R_LIBS_SITE": _R_SPATIAL_LIB,
 }
-_CONDA_BASE = "/home/indulge/miniforge3"
 
 
 def mclust_via_subprocess(
