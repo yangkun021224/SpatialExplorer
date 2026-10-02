@@ -89,28 +89,28 @@ code at tag `freeze-release-20260930-p1`, the tool sources that are not in git, 
 environment the code uses: 15 archives, 101.5 GB, listed with sizes and SHA-256 in
 `docs/release/RELEASE_20260930.md`. Download the whole folder, then run `sha256sum -c SHA256SUMS.txt`.
 
-Google Drive folder: _link pending (added once the upload is complete)_
+Google Drive folder: <https://drive.google.com/drive/folders/1sb3jmiHYd35vaaA5VM_f5vMWsWG4c0uU?usp=drive_link> (public: anyone with the link can view and download)
 
 | File | Size | Google Drive |
 |---|---:|---|
-| `REPRODUCE.md` | 8 KB | _link pending_ |
-| `RELEASE_MANIFEST.md` | 5 KB | _link pending_ |
-| `SHA256SUMS.txt` | 1 KB | _link pending_ |
-| `SE_code_freeze-release-20260930-p1.tar.gz` | 5.0 MB | _link pending_ |
-| `SE_code_history_freeze-release-20260930-p1.bundle` | 20.6 MB | _link pending_ |
-| `SE_repo_data_benchmarks.tar.zst` | 14.90 GB | _link pending_ |
-| `SE_repo_data_functions.tar.zst` | 31.24 GB | _link pending_ |
-| `SE_repo_data_misc.tar.zst` | 832.9 MB | _link pending_ |
-| `SE_repo_env_venvs.tar.zst` | 2.63 GB | _link pending_ |
-| `SE_repo_results_evidence.tar.zst` | 12.93 GB | _link pending_ |
-| `SE_repo_results_final19.tar.zst` | 6.97 GB | _link pending_ |
-| `SE_repo_toolsrc.tar.zst` | 3.99 GB | _link pending_ |
-| `SE_home_env_R.tar.zst` | 6.99 GB | _link pending_ |
-| `SE_home_env_conda.tar.zst` | 11.73 GB | _link pending_ |
-| `SE_home_env_julia.tar.zst` | 1.56 GB | _link pending_ |
-| `SE_home_env_main.tar.zst` | 6.03 GB | _link pending_ |
-| `SE_home_env_uvtools.tar.zst` | 1.42 GB | _link pending_ |
-| `SE_home_models.tar.zst` | 298.4 MB | _link pending_ |
+| `REPRODUCE.md` | 8 KB | [download](https://drive.google.com/file/d/1ptE0G9On4E6QdA3lMbH4v5XRhanfTyWF/view?usp=drive_link) |
+| `RELEASE_MANIFEST.md` | 6 KB | [download](https://drive.google.com/file/d/1iekr8yXk0_IqHTyiVZURMNRzaOnJpUKK/view?usp=drive_link) |
+| `SHA256SUMS.txt` | 1 KB | [download](https://drive.google.com/file/d/1TD_BFGhXzPqY6BlM3MU7DpEreLxifqwb/view?usp=drive_link) |
+| `SE_code_freeze-release-20260930-p1.tar.gz` | 5.0 MB | [download](https://drive.google.com/file/d/1OnXINbL4IwcaVcNROeGelDN4JNJLaOM-/view?usp=drive_link) |
+| `SE_code_history_freeze-release-20260930-p1.bundle` | 20.6 MB | [download](https://drive.google.com/file/d/1poYTWOBC9SsZOoJYLk1Hnt6nxwIaKC3b/view?usp=drive_link) |
+| `SE_repo_data_benchmarks.tar.zst` | 14.90 GB | [download](https://drive.google.com/file/d/19yIgzXUXfVEfUXxJY6t46qVM_njsM42E/view?usp=drive_link) |
+| `SE_repo_data_functions.tar.zst` | 31.24 GB | [download](https://drive.google.com/file/d/18wzjLXNHqPs7J-Gp2t8sV6hDEP66LWgE/view?usp=drive_link) |
+| `SE_repo_data_misc.tar.zst` | 832.9 MB | [download](https://drive.google.com/file/d/1DwozCmv5YuZSTDd3UTBkDwKegS_jew2B/view?usp=drive_link) |
+| `SE_repo_env_venvs.tar.zst` | 2.63 GB | [download](https://drive.google.com/file/d/10CeyLPUbGrXvdx_7p7YGrhfdGefFHa_N/view?usp=drive_link) |
+| `SE_repo_results_evidence.tar.zst` | 12.93 GB | [download](https://drive.google.com/file/d/1ZjnPU9TXJ3b8LvZzvKoBvxRJirhO4kzM/view?usp=drive_link) |
+| `SE_repo_results_final19.tar.zst` | 6.97 GB | [download](https://drive.google.com/file/d/1f_RWUiljHxGow2TrFnrg44dU8vVko2JH/view?usp=drive_link) |
+| `SE_repo_toolsrc.tar.zst` | 3.99 GB | [download](https://drive.google.com/file/d/19jYZWITbnm6l0uymVHiA-3f3u758pmi5/view?usp=drive_link) |
+| `SE_home_env_R.tar.zst` | 6.99 GB | [download](https://drive.google.com/file/d/1DuQN-9PrLJK5tObgNXTFafwPmdLhXabs/view?usp=drive_link) |
+| `SE_home_env_conda.tar.zst` | 11.73 GB | [download](https://drive.google.com/file/d/1bd6V96efyu1Igtg7XZ8T-lOOYsAI7Upy/view?usp=drive_link) |
+| `SE_home_env_julia.tar.zst` | 1.56 GB | [download](https://drive.google.com/file/d/1ZDntpWLvHyBO-QEnRWdPGH6OrsZ7fGZT/view?usp=drive_link) |
+| `SE_home_env_main.tar.zst` | 6.03 GB | [download](https://drive.google.com/file/d/18MCSOUOJrneolSZQYGg-JQbY0v0A7xKx/view?usp=drive_link) |
+| `SE_home_env_uvtools.tar.zst` | 1.42 GB | [download](https://drive.google.com/file/d/1P8irE8pIaq84vKTgk5lyZ-tZUdhafwaS/view?usp=drive_link) |
+| `SE_home_models.tar.zst` | 298.4 MB | [download](https://drive.google.com/file/d/1j9pHASF0BptT1oA7o4PJ2-felsAtz6L0/view?usp=drive_link) |
 
 ## Previous release
 
