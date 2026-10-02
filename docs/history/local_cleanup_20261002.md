@@ -22,3 +22,32 @@ References that pointed at these files were updated:
   pre-registrations instead of `.planning/`.
 
 Kept: `README.md`, `REPRODUCE.md`, `THIRD_PARTY_NOTICES.md` and `LICENSE`, which are part of the release.
+
+## Second part (2026-10-02, user decision)
+
+After an inventory of the working copy, the user chose the following.
+
+Moved out of the repository, to `retired_from_repo/` in the same folder with their paths kept (22 files, checksums
+matched after the move):
+- `setup.sh`, the April setup script. It calls `scripts/run_spatial_analysis.py`, which no longer exists, and neither
+  README nor REPRODUCE uses it.
+- 21 process notes from `docs/tier2/`, written 2026-09-20 to 09-24, that no code or other document cites:
+  `NEXT_STEPS_20260921.md`, `data_collection_status_20260922.md`, `data_integrity_20260922.md`,
+  `data_reorg_20260921/` (7 files), `data_restructure_20260922/` (2), `data_unpack_20260922/` (4),
+  `benchmark_survey_20260920.md`, `benchmark_paper_links_20260920.md`, `cci_baseline_collection.md`,
+  `pipeline_walkthrough_cn.md` and `baseline_landscape_19.md`.
+
+`docs/README.md`, which still described the state of 2026-09-22, was rewritten as an index of the release, and
+`docs/env/README.md` now says which of the unused environments code still names.
+
+Deleted (none of it in git):
+
+| item | size | why nothing depends on it |
+|---|---:|---|
+| `.venv` | 1.31 GB, 30,950 files | no code, `.env.local` entry or scheduler file names it, and no release archive contains it |
+| `.venvs/istbench_scib_py311`, `paperbest_graphst_py311`, `paperbest_py311` | 2.45 GB, 39,292 files | the same; `quick_env_check.py` and `make_release_archives.sh` list other environments only |
+| `logs/` | 92 KB, 292 files | header-only stubs written by the vendored cellvoyager logger, which recreates the directory |
+| `.env.local.bak_20260912`, `.env.local.bak_qualityfix_20260912` | 6 KB | identical old copies of the key file; code loads `.env.local` by name only |
+| `.benchmarks/`, `.worktrees/`, `downloads/` | 0 | empty directories (`downloads/` held only an empty `tf215_cuda_wheels/`) |
+
+Freed: about 3.76 GB.

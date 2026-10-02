@@ -54,7 +54,10 @@ starts (`env_paths.isolate_user_site`), so the environments run exactly as archi
 
 ## Present on the baseline machine but not used
 - Environments for other projects: deepaden, dgt, smrtnet, smrtnet_u, spacedeconv-env.
-- `<repo>/.venvs/{istbench_scib_py311, paperbest_graphst_py311, paperbest_py311, r_qc_bioconda, r_qc_bioc318}` and
-  `<repo>/.venv`: no code or document references them.
+- `<repo>/.venvs/r_qc_bioconda`: no pipeline code names it; only `scripts/smoke_test_all_tools.py` does.
+- `<repo>/.venvs/r_qc_bioc318`: an empty directory, which `core5/qc_adapters.py` uses as its default extra R library
+  path (`SPATIAL_EXPLORER_R_QC_LIB`).
+- `<repo>/.venv` and `<repo>/.venvs/{istbench_scib_py311, paperbest_graphst_py311, paperbest_py311}`: nothing referenced
+  them, and they were deleted on 2026-10-02.
 - `tools/`: pathology foundation-model weights. Only `scripts/smoke_test_all_tools.py` loads them, several are gated on
   HuggingFace, and they are not redistributed.
