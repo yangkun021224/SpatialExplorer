@@ -54,8 +54,8 @@ Caveats:
 
 **Full baseline with this code**: the 19-dataset run19 set was run end to end with the released code
 (2026-09-28/29). All 19 datasets finished; the DLPFC slices reproduce the headline row exactly. The process,
-verification and every fix made while it ran are in the handoff document (`交接文档_20260924.md`, section 〇·零·一)
-and `docs/RELEASE_NOTES_draft.md`.
+verification and every fix made while it ran are in `outputs/final_19_benchmark_20260928/RUN_NOTE.md` (shipped in
+`SE_repo_results_final19.tar.zst`) and `docs/RELEASE_NOTES_draft.md`.
 
 ## Running it
 

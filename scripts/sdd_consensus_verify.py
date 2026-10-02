@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Does a GraphST multi-seed consensus partition beat a single draw on DLPFC-12?
 
-The pre-registration is .planning/sdd_consensus/prereg.md and its criteria were
-fixed before this ran: the consensus mean over all twelve sections must exceed
-the current 0.5813, and consensus must be at least the member mean on every one
-of the twelve, the same uniformity gate ct_consensus used.
+The pre-registration is docs/tier2/prereg/sdd_consensus_seeds.md and its
+criteria were fixed before this ran: the consensus mean over all twelve
+sections must exceed the current 0.5813, and consensus must be at least the
+member mean on every one of the twelve, the same uniformity gate ct_consensus
+used.
 
 Why seeds rather than more tools: blind selection is already at oracle on 11 of
 12 sections, so choosing better inside the pool is worth at most +0.003. A

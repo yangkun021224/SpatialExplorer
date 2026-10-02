@@ -96,8 +96,8 @@ Excel 版细胞通讯基线表：`F:\Resource\New_Download\细胞通讯\细胞�
    `environment_freeze/` `superpowers/`，各自只剩一个 README，且其中代码引用的
    9 个文件在本次清理**之前就已不存在**。
 
-**删除前全量备份**：`.docs_backup/docs_before_cleanup_20260922.tar.gz`（2.1 MB / 179 文件）。
-其中 118 个已被 git 跟踪，可从历史恢复。
+**删除前全量备份**：`docs_before_cleanup_20260922.tar.gz`（2.1 MB / 179 文件），其中 118 个已被 git 跟踪，可从历史恢复。
+原在 `.docs_backup/`，2026-10-02 移出仓库，现存于维护者本地 `F:\Resource\SpatialExplorer_过程归档\docs_backup\`。
 
 **已知副作用**：约 14 处源码注释仍引用被删文档（纯出处标注，不影响运行）。
 删除前逐个验证过无 `open()` / `read_text()` / `json.load()` 真实读取；

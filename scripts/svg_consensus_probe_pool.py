@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Decide the SVG consensus pool by cost, before any ARI is computed.
 
-The pre-registration (.planning/svg_consensus/prereg.md) fixes the rule: the pool
-is every adapter that finishes inside a per-section budget and returns a non-empty
-ranking. Cost is a constraint on what can be run at all; it is not a judgement
-about a tool's results, and nothing here reads ground truth or scores anything.
+The pre-registration (docs/tier2/prereg/svg_consensus_median_rank.md) fixes the
+rule: the pool is every adapter that finishes inside a per-section budget and
+returns a non-empty ranking. Cost is a constraint on what can be run at all; it
+is not a judgement about a tool's results, and nothing here reads ground truth
+or scores anything.
 
 Deciding the pool here, in a separate step that cannot see an ARI, is what keeps
 the pool from quietly becoming a best-of-N selection later.

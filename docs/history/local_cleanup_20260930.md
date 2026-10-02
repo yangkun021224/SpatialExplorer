@@ -11,7 +11,8 @@ only items that are provably safe were removed without asking.
 - Deleted `fix/run1-round1`: it had no commits outside master.
 - Deleted `trace-st-integration`: 87 commits outside master, superseded by the minimal merge. The user chose to
   archive it first. The complete history is in `archive/git/trace-st-integration_20260930.bundle` (18.7 MB,
-  gitignored; a test clone restored head 358b013 with 580 commits).
+  gitignored; a test clone restored head 358b013 with 580 commits). On 2026-10-02 the bundle was moved out of the
+  working copy; see `local_cleanup_20261002.md`.
 - Deleted 16 internal milestone tags whose messages quote metrics from earlier protocols. They are listed in
   `removed_tags_20260930.md` and can be restored; every commit is still in master. Kept `freeze-run19-20260929`
   (this release) and `freeze-run19-20260625` (the previous release, described in the README with its archives).
