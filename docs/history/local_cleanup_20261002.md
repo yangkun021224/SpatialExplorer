@@ -76,3 +76,29 @@ depend on, and left the choices to me.
 
 Checks after this part, with the release's own commands (`REPRODUCE.md`, level 1): `verify_run19.py` reports
 VERIFIED, and `headline_table.py` regenerates `docs/tier2/headline_table.md` byte-identically.
+
+## Fourth part: audit of the working copy (2026-10-02)
+
+The user asked whether the repository meets the requirements for publishing the baseline, and whether anything
+unrelated was left in it.
+
+- Code: since `freeze-release-20260930-p1` only two docstrings and one shell comment changed, and `setup.sh` left, so
+  the published code archive matches the code functionally.
+- Secrets: no current key value and no common key format in any tracked file, or anywhere in the git history of all
+  refs (what the public history bundle holds). The four format hits were task identifiers (`task-41-…`) in a design
+  note deleted in May.
+- Links: README, REPRODUCE, the release documents and `docs/env/README.md` name no missing path.
+- Moved out, to `retired_from_repo/src/spatial_explorer/tool_registry/`: four registry snapshots from April and May
+  (`tools.json.bak_pre_add_missing`, `tools.json.bak_pre_prune_191`, `verified_tools.json`,
+  `verified_tools_linux_2026-04-23.json`). No code reads them, and the package-data rules do not include them.
+- Left as they are:
+  - `.DS_Store`, `.ipynb_checkpoints`, `*.orig` and similar files inside upstream raw data
+    (`data/functions/deconv/raw/SpatialBenchmarking`) and third-party sources (`baselines/tools_src`, `vendor/`,
+    `tools/baysor`). They are part of the released archives, and upstream data is not edited.
+  - Every `outputs/` entry: all are in the released evidence archive, except `release_lists`, which
+    `verify_release_archives.sh` reads.
+  - The empty `data/tools`, which `make_release_archives.sh` packs.
+- Tests: the full suite on this tree gives 2589 passed and 35 skipped, the same as at `-p1`.
+- Not changed here, for the owner to decide: `THIRD_PARTY_NOTICES.md` covers only the two vendored packages in git,
+  not the third-party sources that `SE_repo_toolsrc.tar.zst` redistributes; and the headline documents and 34 of the
+  35 pre-registrations are written in Chinese.
