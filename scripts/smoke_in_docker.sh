@@ -9,7 +9,7 @@
 #   ./scripts/smoke_in_docker.sh                # all 10 images
 #   ./scripts/smoke_in_docker.sh main r_spatial # just these
 #
-# Assumes images have been built (see docs/ENVIRONMENT_AND_REPRODUCING.md).
+# Assumes images have been built (baselines/docker/docker-compose.yml, docker/core5/docker-compose.yml).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

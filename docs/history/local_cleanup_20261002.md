@@ -51,3 +51,28 @@ Deleted (none of it in git):
 | `.benchmarks/`, `.worktrees/`, `downloads/` | 0 | empty directories (`downloads/` held only an empty `tf215_cuda_wheels/`) |
 
 Freed: about 3.76 GB.
+
+## Third part (2026-10-02)
+
+The user asked that archiving take only process files and leave alone anything the environments or the reproduction
+depend on, and left the choices to me.
+
+- Moved out, to `retired_from_repo/docs/`: `docs/DATASETS.md` and `docs/ENVIRONMENT_AND_REPRODUCING.md`, two notes
+  from the 2026-06-14 handoff. The first describes the `data/datasets/` layout that the 2026-09-21 reorganisation
+  replaced. The second gives the baseline machine's paths and is superseded by `REPRODUCE.md`, `docs/env/` and
+  `scripts/release/activate.sh`. No code reads either; two scripts name a different file, `data/datasets/DATASETS.md`.
+  README's data line now points to the archive table in `REPRODUCE.md`. The comment in `scripts/smoke_in_docker.sh`
+  that sent readers to the environment note for building images (the note says nothing about Docker) now names the
+  two compose files.
+- `docs/RELEASE_NOTES_draft.md` is now `docs/release/RELEASE_NOTES_20260930.md`. It is no longer marked as a draft,
+  the two items it listed as still open (the environment archives and the merge into `master`) are marked done, the
+  `-p1` patch is described, and the test count is the release's (2589 passed, 35 skipped).
+- Kept: the Docker files. The user had first chosen to retire `docker/core5/` and `.dockerignore`; it then emerged
+  that `docker/core5/vendor/` is part of the released `SE_repo_toolsrc.tar.zst` (and `make_release_archives.sh` packs
+  it), and that `scripts/smoke_in_docker.sh` uses the images of both `docker/core5/` and `baselines/docker/`. Moving
+  half of that development route would break it, so all of it stays.
+- Kept: the four top-level JSON files under `docs/` that only June audit scripts and their tests read. Moving them
+  would change the test suite.
+
+Checks after this part, with the release's own commands (`REPRODUCE.md`, level 1): `verify_run19.py` reports
+VERIFIED, and `headline_table.py` regenerates `docs/tier2/headline_table.md` byte-identically.

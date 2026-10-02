@@ -55,7 +55,7 @@ Caveats:
 **Full baseline with this code**: the 19-dataset run19 set was run end to end with the released code
 (2026-09-28/29). All 19 datasets finished; the DLPFC slices reproduce the headline row exactly. The process,
 verification and every fix made while it ran are in `outputs/final_19_benchmark_20260928/RUN_NOTE.md` (shipped in
-`SE_repo_results_final19.tar.zst`) and `docs/RELEASE_NOTES_draft.md`.
+`SE_repo_results_final19.tar.zst`) and `docs/release/RELEASE_NOTES_20260930.md`.
 
 ## Running it
 
@@ -74,9 +74,9 @@ RUN19_OUT=outputs/run19_mine $PY -u scripts/run19_driver.py
 
 - **Environments**: `docs/env/` has the exact package lists of every environment the code uses (`docs/env/README.md`).
   Their locations default to paths under `$HOME` and can be overridden (`src/spatial_explorer/env_paths.py`).
-- **Data**: benchmark data live under `data/` (not in git). See `docs/DATASETS.md` and each benchmark's own
-  release. For your own data `data/` is not needed. Cell-type annotation and deconvolution need a reference
-  (`--reference-h5ad`).
+- **Data**: benchmark data live under `data/` (not in git). `REPRODUCE.md` lists the data archives; each benchmark's
+  own release has the originals. For your own data `data/` is not needed. Cell-type annotation and deconvolution need
+  a reference (`--reference-h5ad`).
 - **Large datasets**: the spatial-domain step sets its own kernel time limit from the tools it admits.
   `SE_KERNEL_CELL_TIMEOUT_SEC` raises the executor's floor (default 7200 s).
 - **Tests**: `$PY -m pytest tests` (all pass at this release; 35 are skipped without optional data or envs).

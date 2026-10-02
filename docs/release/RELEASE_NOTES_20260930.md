@@ -1,7 +1,8 @@
-# Release notes (draft, 2026-09-28): changes since `freeze-run19-20260625`
+# Release notes: `freeze-release-20260930-p1`, changes since `freeze-run19-20260625`
 
-257 commits on `trace-st-minimal-merge` since the June run19 release. Draft for review before the final freeze; the
-headline numbers are final, the wording of the contribution is not.
+Drafted on 2026-09-28, 257 commits after the June run19 release. The release was frozen on 2026-09-30
+(`freeze-release-20260930`) and patched to `-p1` on 2026-10-01; its archives are listed in `RELEASE_20260930.md`. The
+headline numbers are final; the wording of the contribution is still a draft.
 
 ## Evaluation: the agent against each benchmark's best published method
 
@@ -53,11 +54,19 @@ Five public benchmarks, each compared with its paper's best single method on the
   - HER2ST F1 is scored against ConGI's ARI 0.153215 (Hu2024), and the hypothalamus cell-type runs against STAMapper's 0.863; their reports lacked them.
 - **Image generation**: follows the gateway protocol (task polling; no quality field). The AI-illustrated panels can be drawn in a later pass with `scripts/generate_predicted_visuals.py`.
 - **Network**: the process inherits the machine's proxy settings; the helper that removed a proxy variable is gone.
-- **Tests**: 2580 pass, 35 skipped (2026-09-30 00:03).
+- **Tests**: 2589 pass, 35 skipped at `-p1` (2026-10-01).
 
-## Still open before the final release
+## Patch `-p1` (2026-10-01)
 
-- The environment archive predates this version; restore from the exact package lists in `docs/env/`.
-- Merging `trace-st-minimal-merge` into the default branch (owner's call).
+- The BASS and R tool runners (`baselines/runners/_common.py`, `r_tool_runner.py`) find conda through
+  `SPATIAL_EXPLORER_CONDA_ROOT`, else `~/miniforge3`, instead of the baseline machine's path.
+- `run_agent.py` sets `PYTHONNOUSERSITE=1` before any kernel or tool starts (`env_paths.isolate_user_site`), so
+  packages pip-installed into `~/.local` cannot shadow an environment's own. None of the 19 final runs was affected.
+- Only the code archive and the history bundle were rebuilt; the data, results and environment archives are unchanged.
+
+## Done before the release
+
+- The environment archives were built for this version on 2026-09-30, alongside the exact package lists in `docs/env/`.
+- `trace-st-minimal-merge` was merged into `master`, now the default branch, on 2026-09-30 (owner's decision).
 
 Done since the draft: the AI-illustrated prediction panels for all 19 runs (135 native 3840×2160 images; see the "Prediction panels" section of `outputs/final_19_benchmark_20260928/RUN_NOTE.md`). The image bridge's strict path (`SE_IMAGE_STRICT=1`) sends each image once, on its own key, and stops or records the request id on any failure. Notebooks link the panels by relative path. MIT LICENSE; a README for this release; the full run19 baseline, verified, with the six datasets affected by CellCharter determinism and the consensus rule rerun on the final code (`outputs/final_19_benchmark_20260928/RUN_NOTE.md`).
