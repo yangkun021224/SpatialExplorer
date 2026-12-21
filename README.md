@@ -14,8 +14,7 @@ and the same *plan → select → run → assess* loop drives an open tool catal
 
 - **Blind selection, learned by cross-validation.** The selection knowledge (which tool, and how many to merge,
   per platform) is learned by leave-one-out cross-validation on the other datasets of each benchmark and ships
-  as plans under `src/spatial_explorer/resources/`. On held-out folds the blind choice matched the benchmark's
-  winning method in 53 of 53 folds (SVG 50/50, spatial domains 3/3).
+  as plans under `src/spatial_explorer/resources/`.
 - **Orchestration for complementarity.** Where tools complement each other, the agent merges them instead of
   picking one:
   - platform-aware rank merging for SVGs;
@@ -28,34 +27,9 @@ and the same *plan → select → run → assess* loop drives an open tool catal
   - Gates refuse to run when a prerequisite is missing, instead of inventing data.
   - A rank veto annotates each delivered partition with a calibration-free false-pass rate.
 
-## Results: the agent against each benchmark's best published method
+## Architecture and workflow
 
-Each benchmark's best single method on the same datasets; rules preregistered in `docs/tier2/prereg/` before any
-score was computed. Full table and statistics: `docs/tier2/headline_table.md`.
-
-| Function (benchmark) | Metric | Agent | Paper's best | Verdict |
-|---|---|---:|---:|---|
-| Spatially variable genes (Li & Pinello 2025, 50 datasets) | Kendall | 0.9022 | SPARK-X 0.8848 | exceeds |
-| Spatially variable genes | auPRC | 0.9931 | SPARK-X 0.9939 | reaches (per-dataset ceiling 0.9958) |
-| Cell type (STAMapper, MERFISH hypothalamus) | Accuracy | 0.8801 | STAMapper 0.863 | exceeds |
-| Deconvolution (SpatialBenchmarking, 31 datasets) | JSD | 0.2888 | SpatialDWLS 0.3017 | exceeds (rule adopted post hoc) |
-| Deconvolution | PCC | 0.8479 | Cell2location 0.8432 | reaches (rule adopted post hoc) |
-| Spatial domains (BenchmarkST, DLPFC-12) | ARI | 0.5544 | GraphST 0.5572 | reaches (post hoc: deployed path) |
-| Cell–cell communication | pathway F1 | — | — | not comparable |
-
-Verdicts: *exceeds* at a gain of at least +0.005, *reaches* within −0.01.
-
-Caveats:
-- With the preregistered results only, 2 rows exceed, 2 reach, 2 fall below and 1 is not comparable. The post hoc
-  rows are labelled, and the preregistered numbers are kept beside them.
-- The cell-type row rests on one dataset.
-- The paper's GraphST value is a single seed; re-run under the same conditions, the agent is +0.013 ARI above
-  GraphST (10 of 12 slices).
-
-**Full baseline with this code**: the 19-dataset run19 set was run end to end with the released code
-(2026-09-28/29). All 19 datasets finished; the DLPFC slices reproduce the headline row exactly. The process,
-verification and every fix made while it ran are in `outputs/final_19_benchmark_20260928/RUN_NOTE.md` (shipped in
-`SE_repo_results_final19.tar.zst`) and `docs/release/RELEASE_NOTES_20260930.md`.
+![SpatialExplorer profiles the input, selects and runs tools, combines their outputs by consensus, and generates reports.](docs/images/spatialexplorer-architecture.png)
 
 ## Running it
 
